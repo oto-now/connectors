@@ -1679,8 +1679,8 @@ DESCRIPTION = {'connector': {'name': 'pennylane',
                                'credit-note template before finalizing. To choose how a draft is paid, read '
                                'its installment ids (list_customer_invoice_installments) and set their '
                                'payment_methods through installments.update. On a finalized document '
-                               'Pennylane only accepts label, external_reference and line updates: never use '
-                               'this to correct an issued document.',
+                               'Pennylane only accepts label, external_reference, line and installment '
+                               '(unpaid installments) updates: never use this to correct an issued document.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],

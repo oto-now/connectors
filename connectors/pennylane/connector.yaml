@@ -38,6 +38,9 @@
 # line leaves to Pennylane: it is not described. Without installments,
 # Pennylane creates one installment with no payment method; the methods are then
 # set by updating it (update_customer_invoice, installments.update).
+# The card fees quoted under credit_card (0.75% and 2% excl. VAT) are not in the
+# API: they come from the request for this change (2026-11-27) and can change
+# on Pennylane's side; check its pricing before relying on them.
 # create_invoice_from_quote takes no installments either. The request enum has
 # eight values; the installments read back may carry three more
 # (pro_account_sepa_core, pro_account_payment_link, pro_account_sepa_b2b) that a
@@ -1054,8 +1057,8 @@ functions:
       choose how a draft is paid, read its installment ids
       (list_customer_invoice_installments) and set their payment_methods
       through installments.update. On a finalized document Pennylane only
-      accepts label, external_reference and line updates: never use this to
-      correct an issued document.
+      accepts label, external_reference, line and installment (unpaid
+      installments) updates: never use this to correct an issued document.
     input:
       type: object
       additionalProperties: false
