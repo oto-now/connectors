@@ -13,10 +13,9 @@ rest: a field Nextmotion adds tomorrow never reaches the caller.
 - Files — the recording of a visit, a prescription's PDF, a patient document,
   photos and videos — as METADATA only: id, type, size, date, counts. Never a
   URL (`media_file`), never a preview, never the bytes.
-- An answer embedded inline in a questionnaire or a note (`data:` URI: a
-  drawing, a photo, a signature) is dropped and replaced by a marker, and so is
-  a web link a note's HTML points to (`src`, `href`, `url(...)`): a signed URL
-  never leaves either.
+- A text is returned with its HTML entities decoded. An inline file in it (`data:`
+  URI: a drawing, a photo, a signature) is dropped and replaced by a marker, and so
+  is every absolute URL, wherever it stands: a signed URL never leaves.
 - Every value kept is a scalar (text, number, boolean, null). A reference to
   another record is its id; any other object or list where a scalar is expected
   is refused (`ValueError`), never passed on.
@@ -33,6 +32,7 @@ function is served as is by every host.
 """
 from __future__ import annotations
 
+import html
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -64,21 +64,73 @@ QUESTION_FIELDS = ("id", "type", "val", "y", "n", "min", "max")
 
 #: What replaces an inline file found in a text or an answer.
 INLINE_FILE_OMITTED = "[inline file omitted]"
-#: What replaces a web link an HTML note points to.
+#: What replaces an absolute URL found in a text.
 LINK_OMITTED = "[link omitted]"
-#: An inline file: any case, blanks around its parts, its payload cut by line breaks.
-_DATA_URI = re.compile(
-    r"data\s*:\s*(?:[a-z0-9.+-]+\s*/\s*[a-z0-9.+-]+)?"
-    r"(?:\s*;\s*[a-z0-9.+-]+(?:\s*=\s*[a-z0-9.+-]*)?)*\s*,\s*[a-z0-9+/=%._~\r\n-]*",
-    re.IGNORECASE)
+
+# Every pattern below is searched on the text with its HTML entities DECODED, and
+# runs in linear time (bounded repetitions, anchored starts): a text of any length
+# never stalls a read.
+
+#: The start of an inline file: `data:` then a media type, a parameter or its comma —
+#: never the word of a sentence ("data: allergies").
+_DATA_START = re.compile(r"(?<![a-z0-9])data\s*:\s*(?=[a-z0-9.+-]{0,64}\s*/|[;,])",
+                         re.IGNORECASE)
+#: Where an inline file ends: a quote, a bracket, a tag sign, or the end of the text.
+_DATA_STOP = re.compile(r"[\"'<>)]")
+#: A base64 payload is swallowed whole, past a quoted parameter or blanks.
+_BASE64_HEAD = re.compile(r"base64\s*,", re.IGNORECASE)
+_BASE64_BODY = re.compile(r"[a-z0-9+/=%\s]*", re.IGNORECASE)
+_HEAD_SPAN = 256
+#: An inline SVG, XML or HTML document: swallowed up to its last closing tag.
+_MARKUP_TYPE = re.compile(r"[a-z0-9.+-]{0,32}\s*/\s*[a-z0-9.+-]{0,32}(?:svg|xml|html)",
+                          re.IGNORECASE)
+_MARKUP_END = re.compile(r"<\s*/\s*(?:svg|xml|html)\s*>", re.IGNORECASE)
 #: The start of an answer that IS an inline file.
 _DATA_ANSWER = re.compile(r"\s*data\s*:", re.IGNORECASE)
-#: A web link in an HTML attribute (`src`, `srcset`, `data-src`, `href`, `poster`…) or
-#: a CSS `url(...)`: its URL, up to the closing quote, blank or bracket.
-_HTML_LINK = re.compile(
-    r"""(\b(?:[\w-]*src(?:set)?|href|poster|background)\s*=\s*["']?\s*|url\(\s*["']?\s*)"""
-    r"""(?:https?:)?//[^"'\s>)]*""",
+#: An absolute URL, wherever it stands (attribute, CSS, markdown, bare text): a scheme
+#: then two slashes or backslashes, or a protocol-relative `//host.tld`.
+_URL = re.compile(
+    r"(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,15}\s*:\s*[/\\]{2}[^\s\"'<>]*"
+    r"|(?<![\w:/\\])[/\\]{2}[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+[^\s\"'<>]*",
     re.IGNORECASE)
+_DECODE_PASSES = 5
+
+
+def _decoded(value: str) -> str:
+    """The text with its HTML entities decoded, nested ones included (`&amp;#58;`)."""
+    for _ in range(_DECODE_PASSES):
+        plain = html.unescape(value)
+        if plain == value:
+            break
+        value = plain
+    return value
+
+
+def _data_end(value: str, at: int) -> int:
+    """Where the inline file whose header ends at `at` ends."""
+    if _MARKUP_TYPE.match(value, at):
+        last = None
+        for last in _MARKUP_END.finditer(value, at):
+            pass
+        return last.end() if last else len(value)
+    stop = _DATA_STOP.search(value, at)
+    end = stop.start() if stop else len(value)
+    head = _BASE64_HEAD.search(value, at, min(len(value), at + _HEAD_SPAN))
+    if head is not None:
+        end = max(end, _BASE64_BODY.match(value, head.end()).end())
+    return end
+
+
+def _without_inline_files(value: str) -> str:
+    out, pos = [], 0
+    while True:
+        found = _DATA_START.search(value, pos)
+        if found is None:
+            out.append(value[pos:])
+            return "".join(out)
+        out += [value[pos:found.start()], INLINE_FILE_OMITTED]
+        pos = _data_end(value, found.end())
+
 
 _SCALARS = (str, int, float, bool, type(None))
 
@@ -99,8 +151,9 @@ def _ref(value: Any, what: str) -> Any:
 
 
 def _pick(row: Dict[str, Any], fields: Iterable[str]) -> Dict[str, Any]:
-    """The named fields, each a scalar or an object reduced to its id."""
-    return {k: _ref(row.get(k), k) for k in fields}
+    """The named fields, each a scalar or an object reduced to its id, a string
+    through the text rules."""
+    return {k: text(_ref(row.get(k), k)) for k in fields}
 
 
 def _obj(value: Any, what: str) -> Optional[Dict[str, Any]]:
@@ -115,13 +168,12 @@ def _sub(value: Any, fields: Iterable[str], what: str) -> Optional[Dict[str, Any
 
 
 def text(value: Any) -> Any:
-    """A free text with every inline file (`data:` URI) and every web link of its
-    HTML replaced by a marker. Any other scalar is kept; an object or a list is
-    refused."""
+    """A free text, its HTML entities decoded, with every inline file (`data:` URI)
+    and every absolute URL replaced by a marker. Any other scalar is kept; an object
+    or a list is refused."""
     if not isinstance(value, str):
         return _scalar(value, "text")
-    return _HTML_LINK.sub(lambda m: m.group(1) + LINK_OMITTED,
-                          _DATA_URI.sub(INLINE_FILE_OMITTED, value))
+    return _URL.sub(LINK_OMITTED, _without_inline_files(_decoded(value)))
 
 
 def file_meta(value: Any) -> Optional[Dict[str, Any]]:
@@ -141,9 +193,12 @@ def answers(value: Any) -> List[Dict[str, Any]]:
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("unexpected Nextmotion answer: not an object.")
-        q_id, val = _scalar(row.get("q_id"), "answer id"), row.get("val")
-        if isinstance(val, str) and _DATA_ANSWER.match(val):
+        q_id, val = text(_scalar(row.get("q_id"), "answer id")), row.get("val")
+        if isinstance(val, str) and _DATA_ANSWER.match(_decoded(val)):
             out.append({"q_id": q_id, "val": None, "omitted": "inline_file"})
+        elif isinstance(val, list):
+            # A multiple choice: its scalars, each through the text rules.
+            out.append({"q_id": q_id, "val": [text(v) for v in val]})
         else:
             out.append({"q_id": q_id, "val": text(val)})
     return out

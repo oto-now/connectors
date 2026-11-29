@@ -289,7 +289,8 @@ def test_a_text_or_an_answer_that_is_not_a_scalar_is_refused(value):
     with pytest.raises(ValueError, match="scalar"):
         records.text(value)
     with pytest.raises(ValueError, match="scalar"):
-        records.answers({"a": [{"q_id": "q", "val": value}]})
+        records.answers({"a": [{"q_id": "q", "val": value if isinstance(value, dict)
+                                else [value]}]})
 
 
 def test_a_reference_is_kept_as_its_id_and_nothing_else(api, client):
@@ -344,3 +345,70 @@ def test_a_list_answer_names_no_upstream_page_url(api, client):
     api.queue.append(_Resp({"count": 3, "next": f"{BASE}/v4/x?offset=1",
                             "previous": None, "data": []}))
     assert client.list_prescriptions(P) == {"count": 3, "data": []}
+
+
+# --- 1.3.2 : toute URL absolue, entités décodées, durée linéaire --------------------
+
+@pytest.mark.parametrize("texte", [
+    f'<div style="background:url(&quot;{LINK}&quot;)">',
+    f'<img srcset="a.jpg 1x, {LINK} 2x">',
+    f'<a href="#">{LINK}</a>', f"Voir {LINK} demain", f"![scan]({LINK})",
+    "<img src=\"&#104;ttps://cdn.example.test/x.jpg?sig=1\">",
+    "<img src=\"https:&#47;&#47;cdn.example.test/x.jpg\">",
+    "lien https:\\\\cdn.example.test\\x.jpg", "&amp;#104;ttps://cdn.example.test/x",
+    f'<meta http-equiv="refresh" content="0;url={LINK}">', f'<form action="{LINK}">',
+    f'<object data="{LINK}">', "HTTPS://CDN.EXAMPLE.TEST/X",
+])
+def test_every_absolute_url_is_dropped_wherever_it_stands(texte):
+    out = records.text(texte)
+    assert "example.test" not in out.lower() and records.LINK_OMITTED in out
+
+
+@pytest.mark.parametrize("texte", [
+    "<img src=\"data:image/svg+xml;utf8,<svg xmlns='x'><text>SECRET</text></svg>\">",
+    "data:image/svg+xml,<svg><text>SECRET</text></svg>",
+    "<img src=\"data:image/png;base64,AAAA BBBB&#61;SECRET\">",
+    "<img src='data:image/png;name=\"a b\";base64,SECRETAAAA'>",
+    "<img src=\"d&#97;ta:image/png;base64,SECRET\">",
+    "<img src=\"data&#58;image/png;base64,SECRET\">",
+    "x DATA:IMAGE/PNG;BASE64,SECRET",
+])
+def test_an_inline_file_is_dropped_whole(texte):
+    out = records.text(texte)
+    assert "SECRET" not in out and records.INLINE_FILE_OMITTED in out
+
+
+def test_entities_are_decoded_in_what_is_returned():
+    assert records.text("Cr&egrave;me &amp; s&eacute;rum") == "Crème & sérum"
+
+
+@pytest.mark.parametrize("texte", [
+    "a-" * 40000, "data:" * 20000, "data:image/svg+xml," * 5000, "https://" * 10000,
+    "//a." * 20000, "&#" * 40000, "base64," * 20000, "src=" * 20000,
+    "data:,base64," * 10000,
+])
+def test_a_long_hostile_text_is_reduced_in_linear_time(texte):
+    import time
+    t0 = time.perf_counter()
+    records.text(texte)
+    assert time.perf_counter() - t0 < 1.0
+
+
+def test_picked_strings_go_through_the_text_rules(api, client):
+    api.queue.append(_Resp({"count": 1, "data": [{
+        "id": A, "patient": P, "status": f"signed {LINK}", "document_type": "consent_form"}]}))
+    out = client.list_consent_signatures(A)["data"][0]
+    assert "example.test" not in out["status"] and out["document_type"] == "consent_form"
+
+
+def test_a_multiple_choice_answer_keeps_its_scalars():
+    assert records.answers({"a": [{"q_id": "q", "val": ["b1", f"x {LINK}", 3]}]}) == [
+        {"q_id": "q", "val": ["b1", f"x {records.LINK_OMITTED}", 3]}]
+    with pytest.raises(ValueError):
+        records.answers({"a": [{"q_id": "q", "val": [{"x": 1}]}]})
+
+
+def test_a_count_that_is_not_a_scalar_is_refused(api, client):
+    api.queue.append(_Resp({"count": {"x": URL}, "data": []}))
+    with pytest.raises(ValueError):
+        client.list_prescriptions(P)
