@@ -5,11 +5,13 @@ Requires: requests
 """
 
 import re
+import time
 from typing import Optional, Dict, Any, List
 
 import requests
 
 from ..common.credentials import require
+from ..common.errors import UpstreamHTTPError, retry_after_seconds
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -52,6 +54,29 @@ _ACCEPTES = DATA_TO_GET + DATA_TO_GET_TOLERES
 DATA_TO_GET_DEFAUT = ["workEmail", "phone"]
 
 
+# A 429 is replayed ONCE, after Kaspr's `Retry-After` when it asks for this many seconds or less (1 s when it says
+# nothing); a longer wait, or a second 429, is raised as `KasprRateLimited` with the delay, never slept through.
+# Each enrichment bills credits: a caller that keeps firing into a 429 burns into the next refusal (402) instead.
+MAX_RETRY_WAIT_S = 10.0
+DEFAULT_RETRY_WAIT_S = 1.0
+
+# Read at the call, never bound at import: a test replaces it.
+_sleep = time.sleep
+
+
+class KasprRateLimited(UpstreamHTTPError):
+    """Kaspr answered 429 and the bounded replay did not get through.
+
+    `retry_after` = the seconds Kaspr asks to wait (`None` when it said nothing). `response` is the last 429, as on
+    the `requests.HTTPError` the client raises for any other status, so a caller reading `e.response.status_code`
+    keeps working. A caller enriching a list stops at this error: the next calls would be refused the same way."""
+
+    def __init__(self, response: Any, retry_after: Optional[float]):
+        wait = f"retry in {retry_after:g} s" if retry_after is not None else "retry later"
+        super().__init__(429, f"Kaspr rate limit reached: {wait}.", service="kaspr", retry_after=retry_after)
+        self.response = response
+
+
 def linkedin_slug(raw: str) -> str:
     """Normalizes a LinkedIn identifier (bare slug OR profile URL) → bare slug."""
     raw = (raw or "").strip()
@@ -85,7 +110,8 @@ class KasprClient:
         self.api_key = require(api_key, "KASPR_API_KEY")
 
     def _request(self, method: str, endpoint: str, **kwargs) -> Dict[str, Any]:
-        """Make API request."""
+        """Make API request. A 429 is replayed once within `MAX_RETRY_WAIT_S`, otherwise raised as
+        `KasprRateLimited`; any other error status raises `requests.HTTPError`."""
         url = f"{self.BASE_URL}/{endpoint}"
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -95,6 +121,14 @@ class KasprClient:
 
         kwargs.setdefault("timeout", self.TIMEOUT)
         response = requests.request(method, url, headers=headers, **kwargs)
+        if response.status_code == 429:
+            wait = retry_after_seconds(response)
+            if wait is not None and wait > MAX_RETRY_WAIT_S:
+                raise KasprRateLimited(response, wait)
+            _sleep(DEFAULT_RETRY_WAIT_S if wait is None else wait)
+            response = requests.request(method, url, headers=headers, **kwargs)
+            if response.status_code == 429:
+                raise KasprRateLimited(response, retry_after_seconds(response))
         response.raise_for_status()
         return response.json()
 
