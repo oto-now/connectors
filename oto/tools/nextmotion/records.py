@@ -14,7 +14,12 @@ rest: a field Nextmotion adds tomorrow never reaches the caller.
   photos and videos — as METADATA only: id, type, size, date, counts. Never a
   URL (`media_file`), never a preview, never the bytes.
 - An answer embedded inline in a questionnaire or a note (`data:` URI: a
-  drawing, a photo, a signature) is dropped and replaced by a marker.
+  drawing, a photo, a signature) is dropped and replaced by a marker, and so is
+  a web link a note's HTML points to (`src`, `href`, `url(...)`): a signed URL
+  never leaves either.
+- Every value kept is a scalar (text, number, boolean, null). A reference to
+  another record is its id; any other object or list where a scalar is expected
+  is refused (`ValueError`), never passed on.
 - The patient as an id only (`patient`), on every record, so that a host can
   name each patient it served. `patients_served` reads them back.
 
@@ -59,11 +64,43 @@ QUESTION_FIELDS = ("id", "type", "val", "y", "n", "min", "max")
 
 #: What replaces an inline file found in a text or an answer.
 INLINE_FILE_OMITTED = "[inline file omitted]"
-_DATA_URI = re.compile(r"data:[A-Za-z0-9.+/-]*(;[A-Za-z0-9=.+-]+)*,[A-Za-z0-9+/=%._~-]*")
+#: What replaces a web link an HTML note points to.
+LINK_OMITTED = "[link omitted]"
+#: An inline file: any case, blanks around its parts, its payload cut by line breaks.
+_DATA_URI = re.compile(
+    r"data\s*:\s*(?:[a-z0-9.+-]+\s*/\s*[a-z0-9.+-]+)?"
+    r"(?:\s*;\s*[a-z0-9.+-]+(?:\s*=\s*[a-z0-9.+-]*)?)*\s*,\s*[a-z0-9+/=%._~\r\n-]*",
+    re.IGNORECASE)
+#: The start of an answer that IS an inline file.
+_DATA_ANSWER = re.compile(r"\s*data\s*:", re.IGNORECASE)
+#: A web link in an HTML attribute (`src`, `srcset`, `data-src`, `href`, `poster`…) or
+#: a CSS `url(...)`: its URL, up to the closing quote, blank or bracket.
+_HTML_LINK = re.compile(
+    r"""(\b(?:[\w-]*src(?:set)?|href|poster|background)\s*=\s*["']?\s*|url\(\s*["']?\s*)"""
+    r"""(?:https?:)?//[^"'\s>)]*""",
+    re.IGNORECASE)
+
+_SCALARS = (str, int, float, bool, type(None))
+
+
+def _scalar(value: Any, what: str) -> Any:
+    if not isinstance(value, _SCALARS):
+        raise ValueError(f"unexpected Nextmotion {what}: a scalar was expected.")
+    return value
+
+
+def _ref(value: Any, what: str) -> Any:
+    """A scalar, or a referenced object reduced to its id."""
+    if isinstance(value, dict):
+        value = value.get("id")
+        if not isinstance(value, (str, int)) or isinstance(value, bool):
+            raise ValueError(f"unexpected Nextmotion {what}: an object without an id.")
+    return _scalar(value, what)
 
 
 def _pick(row: Dict[str, Any], fields: Iterable[str]) -> Dict[str, Any]:
-    return {k: row.get(k) for k in fields}
+    """The named fields, each a scalar or an object reduced to its id."""
+    return {k: _ref(row.get(k), k) for k in fields}
 
 
 def _obj(value: Any, what: str) -> Optional[Dict[str, Any]]:
@@ -78,8 +115,13 @@ def _sub(value: Any, fields: Iterable[str], what: str) -> Optional[Dict[str, Any
 
 
 def text(value: Any) -> Any:
-    """A free text with every inline file (`data:` URI) replaced by a marker."""
-    return _DATA_URI.sub(INLINE_FILE_OMITTED, value) if isinstance(value, str) else value
+    """A free text with every inline file (`data:` URI) and every web link of its
+    HTML replaced by a marker. Any other scalar is kept; an object or a list is
+    refused."""
+    if not isinstance(value, str):
+        return _scalar(value, "text")
+    return _HTML_LINK.sub(lambda m: m.group(1) + LINK_OMITTED,
+                          _DATA_URI.sub(INLINE_FILE_OMITTED, value))
 
 
 def file_meta(value: Any) -> Optional[Dict[str, Any]]:
@@ -97,12 +139,13 @@ def answers(value: Any) -> List[Dict[str, Any]]:
         raise ValueError("unexpected Nextmotion answers: `a` is not a list.")
     out = []
     for row in rows:
-        val = row.get("val") if isinstance(row, dict) else None
-        if isinstance(val, str) and val.startswith("data:"):
-            out.append({"q_id": row.get("q_id"), "val": None, "omitted": "inline_file"})
+        if not isinstance(row, dict):
+            raise ValueError("unexpected Nextmotion answer: not an object.")
+        q_id, val = _scalar(row.get("q_id"), "answer id"), row.get("val")
+        if isinstance(val, str) and _DATA_ANSWER.match(val):
+            out.append({"q_id": q_id, "val": None, "omitted": "inline_file"})
         else:
-            out.append({"q_id": row.get("q_id") if isinstance(row, dict) else None,
-                        "val": text(val)})
+            out.append({"q_id": q_id, "val": text(val)})
     return out
 
 
@@ -113,15 +156,23 @@ def questions(value: Any) -> Optional[Dict[str, Any]]:
     if obj is None:
         return None
     header = _obj(obj.get("h"), "questionnaire header")
+    rows = obj.get("q") or []
+    if not isinstance(rows, list):
+        raise ValueError("unexpected Nextmotion questionnaire: `q` is not a list.")
     out = []
-    for q in obj.get("q") or []:
+    for q in rows:
         if not isinstance(q, dict):
             raise ValueError("unexpected Nextmotion question: not an object.")
-        row = {k: q[k] for k in QUESTION_FIELDS if k in q}
+        row = {k: text(q[k]) for k in QUESTION_FIELDS if k in q}
         if "boxes" in q:
-            row["boxes"] = [_pick(b, ("id", "val")) for b in q.get("boxes") or []]
+            boxes = q.get("boxes") or []
+            if not isinstance(boxes, list) or not all(isinstance(b, dict) for b in boxes):
+                raise ValueError("unexpected Nextmotion question: `boxes` is not a list "
+                                 "of objects.")
+            row["boxes"] = [{"id": _scalar(b.get("id"), "box id"), "val": text(b.get("val"))}
+                            for b in boxes]
         out.append(row)
-    return {"header": None if header is None else header.get("val"), "questions": out}
+    return {"header": None if header is None else text(header.get("val")), "questions": out}
 
 
 def patient_id(row: Dict[str, Any], given: Optional[str] = None) -> str:
@@ -182,12 +233,13 @@ def media_record(row: Dict[str, Any], patient: str) -> Dict[str, Any]:
     assets = row.get("media_assets") or []
     if not isinstance(assets, list):
         raise ValueError("unexpected Nextmotion media record: `media_assets` is not a list.")
-    consult = row.get("consultation")
+    if not all(isinstance(a, dict) for a in assets):
+        raise ValueError("unexpected Nextmotion media record: an asset is not an object.")
     return {**_pick(row, MEDIA_RECORD_FIELDS),
-            "consultation": consult.get("id") if isinstance(consult, dict) else consult,
+            "consultation": _ref(row.get("consultation"), "consultation"),
             "patient": patient_id(row, patient),
             "asset_count": len(assets),
-            "asset_types": [a.get("media_type") for a in assets if isinstance(a, dict)]}
+            "asset_types": [_scalar(a.get("media_type"), "media type") for a in assets]}
 
 
 def patient_document(row: Dict[str, Any], patient: str) -> Dict[str, Any]:

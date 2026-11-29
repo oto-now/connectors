@@ -98,7 +98,7 @@ def test_list_paths_and_filters(api, client, fn, args, kwargs, path, params):
     assert api[0]["method"] == "GET"
     assert api[0]["url"] == f"{BASE}{path}"
     assert api[0]["params"] == params
-    assert out == {"count": 0, "next": None, "previous": None, "data": []}
+    assert out == {"count": 0, "data": []}
 
 
 @pytest.mark.parametrize("fn,path", [
@@ -250,3 +250,97 @@ def test_no_read_of_the_patient_file_is_described():
     path = pathlib.Path(__file__).resolve().parents[1] / "connectors/nextmotion/connector.yaml"
     described = {f["name"] for f in yaml.safe_load(path.read_text())["functions"]}
     assert not described & set(_RECORDS)
+
+
+# --- durcissement : scalaires seuls, références par id, fichiers et liens neutralisés ----
+
+LINK = "https://cdn.example.test/scan.jpg?X-Amz-Signature=abc"
+
+
+@pytest.mark.parametrize("inline", [
+    "DATA:image/png;base64,iVBORw0KGgo=",
+    "data : image/png ; base64 , iVBORw0KGgo=",
+    "data:image/png;base64,iVBORw0K\nGgoAAAA\r\nNSUhE",
+])
+def test_an_inline_file_is_found_whatever_its_case_blanks_or_line_breaks(inline):
+    out = records.text(f"<p>Avant</p><img src=\"{inline}\"> après")
+    assert out == f"<p>Avant</p><img src=\"{records.INLINE_FILE_OMITTED}\"> après"
+    assert records.answers({"a": [{"q_id": "q", "val": inline}]}) == [
+        {"q_id": "q", "val": None, "omitted": "inline_file"}]
+
+
+def test_a_plain_text_mentioning_data_is_kept():
+    note = "Patient data: allergies, pénicilline."
+    assert records.text(note) == note
+
+
+@pytest.mark.parametrize("html", [
+    f'<img src="{LINK}">', f"<img SRC = '{LINK}'>", f"<a href={LINK}>scan</a>",
+    f'<img srcset="{LINK} 2x">', f'<img data-src="{LINK}">',
+    f'<div style="background: url({LINK})">', f'<img src="//cdn.example.test/x.jpg?sig=1">',
+])
+def test_a_web_link_in_a_note_never_leaves(html):
+    out = records.text(html)
+    assert "example.test" not in out and records.LINK_OMITTED in out
+
+
+@pytest.mark.parametrize("value", [{"x": 1}, ["x"], {"id": A}])
+def test_a_text_or_an_answer_that_is_not_a_scalar_is_refused(value):
+    with pytest.raises(ValueError, match="scalar"):
+        records.text(value)
+    with pytest.raises(ValueError, match="scalar"):
+        records.answers({"a": [{"q_id": "q", "val": value}]})
+
+
+def test_a_reference_is_kept_as_its_id_and_nothing_else(api, client):
+    api.queue.append(_Resp({"count": 1, "data": [{
+        "id": A, "consultation": {"id": B, "name": "NOUVEAU"},
+        "consent_form": {"id": B, "file": FILE}, "treatment_type": B,
+        "treatment_pricing": {"id": A, "price": "NOUVEAU"}, "quote": None,
+        "invoice": {"id": A, "url": URL}}]}))
+    row = client.list_patient_treatments(P)["data"][0]
+    assert (row["consultation"], row["consent_form"], row["treatment_type"],
+            row["treatment_pricing"], row["quote"], row["invoice"]) == (B, B, B, A, None, A)
+    assert _leaks(row) == []
+
+
+@pytest.mark.parametrize("field,value", [
+    ("consent_form", [B]), ("invoice", {"id": {"url": URL}}), ("notes", {"html": URL}),
+    ("provider", ["x"]),
+])
+def test_an_object_or_a_list_where_a_scalar_is_expected_is_refused(api, client, field, value):
+    api.queue.append(_Resp({"count": 1, "data": [{"id": A, field: value}]}))
+    with pytest.raises(ValueError):
+        client.list_patient_treatments(P)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("primary_classification", {"x": URL}), ("document_id", [B])])
+def test_a_visit_or_a_signature_refuses_an_unexpected_object(api, client, field, value):
+    api.queue.append(_Resp({"data": {**_VISIT, field: value}}))
+    if field == "document_id":
+        api.queue[-1] = _Resp({"count": 1, "data": [{"id": A, "patient": P, field: value}]})
+        with pytest.raises(ValueError):
+            client.list_consent_signatures(A)
+    else:
+        with pytest.raises(ValueError):
+            client.get_visit(A)
+
+
+def test_a_questionnaire_passes_every_label_through_the_text_rules():
+    out = records.questions({"h": {"val": f'<img src="{LINK}">'}, "q": [
+        {"id": "q1", "type": 2, "val": f"<a href='{LINK}'>?</a>", "y": INLINE, "n": "Non",
+         "boxes": [{"id": "b1", "val": f"<img src=\"{INLINE}\">"}]}]})
+    texte = json.dumps(out)
+    assert "example.test" not in texte and "data:" not in texte
+    for bad in ({"h": None, "q": [{"id": "q1", "val": {"x": 1}}]},
+                {"q": [{"id": "q1", "boxes": [{"id": "b", "val": ["x"]}]}]},
+                {"q": [{"id": "q1", "boxes": "x"}]}, {"q": "x"}):
+        with pytest.raises(ValueError):
+            records.questions(bad)
+
+
+def test_a_list_answer_names_no_upstream_page_url(api, client):
+    api.queue.append(_Resp({"count": 3, "next": f"{BASE}/v4/x?offset=1",
+                            "previous": None, "data": []}))
+    assert client.list_prescriptions(P) == {"count": 3, "data": []}

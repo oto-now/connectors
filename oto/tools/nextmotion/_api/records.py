@@ -30,8 +30,8 @@ def _many(answer: Any, reduce: Callable[[Dict[str, Any]], Dict[str, Any]]) -> Di
     rows = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise ValueError("unexpected Nextmotion answer: no `data` list of objects.")
-    return {"count": answer.get("count"), "next": answer.get("next"),
-            "previous": answer.get("previous"), "data": [reduce(r) for r in rows]}
+    # `next` and `previous` are Nextmotion URLs: the caller pages by `limit`/`offset`.
+    return {"count": answer.get("count"), "data": [reduce(r) for r in rows]}
 
 
 class _RecordsMixin:
