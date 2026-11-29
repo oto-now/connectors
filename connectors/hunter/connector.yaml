@@ -30,7 +30,9 @@
 # Errors, as the client reads them (HunterError). Hunter inverts the usual convention: a 403 is the rate limit,
 # transient, retried; a 429 is the plan's usage limit, the period's credits exhausted, final ("You have reached your
 # usage limit. Upgrade your plan if necessary."). A 429 whose details contain "usage limit" marks the account
-# quota_exhausted; any other 429 says the same without a mark (never wider than the documented message). The 401 says
+# quota_exhausted; any other 429 says the same without a mark (never wider than the documented message). The message is
+# neutral on who may act: with a platform key the user cannot change the plan, so buying advice is the host's to give,
+# knowing the mode. The 401 says
 # no valid API key: it marks the account credential_rejected. The 451 (claimed_email) says the person asked Hunter to
 # stop processing their data. A 5xx is not retried, as the client says (retryable false): a paid call may have been
 # billed.
@@ -43,7 +45,7 @@ connector:
   name: hunter
   label: Hunter.io
   namespace: hunter
-  version: 1.0.0
+  version: 1.0.1
   api_version: v2
   base_url: https://api.hunter.io/v2
   auth: { kind: bearer, token: api_key }
@@ -68,7 +70,7 @@ connector:
         message: "Hunter could not process the request: its message names the reason." }
     - { status: 429, body: { path: errors.0.details, contains: [usage limit] }, code: credits_exhausted, retryable: false,
         marks_account: quota_exhausted,
-        message: &out_of_credits "The Hunter account behind this key reached its plan's usage limit: the period's credits are exhausted. Retrying frees nothing: use another provider or upgrade the plan." }
+        message: &out_of_credits "The Hunter account behind this key reached its plan's usage limit: the period's credits are exhausted. Retrying before the period renews frees nothing." }
     - { status: 429, code: credits_exhausted, retryable: false, message: *out_of_credits }
     - { status: 451, code: claimed_email, retryable: false,
         message: "Hunter does not process this person's data: the person asked Hunter to stop. Do not look for it elsewhere through Hunter." }

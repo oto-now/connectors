@@ -3,7 +3,7 @@
 DESCRIPTION = {'connector': {'name': 'hunter',
                'label': 'Hunter.io',
                'namespace': 'hunter',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v2',
                'base_url': 'https://api.hunter.io/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -45,14 +45,14 @@ DESCRIPTION = {'connector': {'name': 'hunter',
                            'retryable': False,
                            'marks_account': 'quota_exhausted',
                            'message': "The Hunter account behind this key reached its plan's usage limit: "
-                                      "the period's credits are exhausted. Retrying frees nothing: use "
-                                      'another provider or upgrade the plan.'},
+                                      "the period's credits are exhausted. Retrying before the period renews "
+                                      'frees nothing.'},
                           {'status': 429,
                            'code': 'credits_exhausted',
                            'retryable': False,
                            'message': "The Hunter account behind this key reached its plan's usage limit: "
-                                      "the period's credits are exhausted. Retrying frees nothing: use "
-                                      'another provider or upgrade the plan.'},
+                                      "the period's credits are exhausted. Retrying before the period renews "
+                                      'frees nothing.'},
                           {'status': 451,
                            'code': 'claimed_email',
                            'retryable': False,

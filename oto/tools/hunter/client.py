@@ -9,6 +9,7 @@ from typing import Optional, Dict, Any
 import requests
 
 from ..common.credentials import require
+from ..common.errors import retry_after_seconds
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 
@@ -30,6 +31,25 @@ class HunterError(RuntimeError):
         super().__init__(message)
         self.status_code = status_code
         self.retryable = retryable
+
+
+class HunterQuotaExhausted(HunterError):
+    """Hunter 429: the plan's usage limit is reached, the period's credits are exhausted.
+
+    Final for the period (`retryable` false). The message is **neutral**: it says what happened, never what to buy.
+    Who can act depends on whose key it is (a key shared by a platform, or the caller's own), which this library
+    does not know; the consumer that resolved the key rewords it for its user. Hunter's own `details` ("Upgrade your
+    plan if necessary.") stays out of the message for that reason, kept in `detail`. `retry_after` is the
+    `Retry-After` header in seconds when Hunter sends one (undocumented for this case), otherwise `None`.
+    """
+
+    def __init__(self, detail: str, retry_after: Optional[float] = None):
+        super().__init__(
+            "Hunter: usage limit reached for the plan of this key, the period's credits are exhausted. "
+            "Retrying before the period renews frees nothing.",
+            status_code=429, retryable=False)
+        self.detail = detail
+        self.retry_after = retry_after
 
 
 class HunterClient:
@@ -69,7 +89,8 @@ class HunterClient:
     def _request(self, endpoint: str, params: Dict = None) -> Dict[str, Any]:
         """Make API request. The key goes in a **header** (never in the query string:
         it would land in the message of any exception). An HTTP error raises
-        `HunterError` carrying the upstream message and the right retry semantics."""
+        `HunterError` carrying the upstream message and the right retry semantics; a 429 raises
+        `HunterQuotaExhausted`, neutral on who may act."""
         url = f"{self.BASE_URL}/{endpoint}"
 
         response = requests.get(
@@ -78,11 +99,7 @@ class HunterClient:
         if not response.ok:
             detail = self._upstream_message(response)
             if response.status_code == 429:
-                raise HunterError(
-                    f"Hunter — plan USAGE limit reached (credits exhausted "
-                    f"for the period): {detail}. Retrying will not free anything: "
-                    f"switch to another enrichment provider or upgrade the plan.",
-                    status_code=429, retryable=False)
+                raise HunterQuotaExhausted(detail, retry_after=retry_after_seconds(response))
             if response.status_code == 403:
                 raise HunterError(
                     f"Hunter — rate limit reached: {detail}. Space out the "
