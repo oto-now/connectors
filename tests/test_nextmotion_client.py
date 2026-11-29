@@ -2,8 +2,9 @@
 
 Mocke `requests.Session.request` : verbe + URL + params + corps, sans réseau ni
 clé réelle. Cible ce qui pourrait dériver en silence : l'en-tête d'auth, la
-surface (aucune méthode vers un endpoint médical, ni suppression d'un patient,
-d'une facture ou d'un paiement), les chemins et filtres, le verbe et le corps de
+surface (le dossier du patient en lecture seule et par la seule liste
+`_RECORDS`, aucune écriture médicale, ni suppression d'un patient, d'une facture ou
+d'un paiement), les chemins et filtres, le verbe et le corps de
 chaque écriture, les bornes de pagination, le refus d'un identifiant qui n'est
 pas un UUID ou d'un corps qui n'est pas un objet, et le décodage d'une réponse
 204 / d'une erreur.
@@ -57,10 +58,19 @@ def client():
     return NextmotionClient(api_key="nm-test")
 
 
-#: La surface entière : l'administratif en lecture et en écriture, plus l'identité du
-#: patient. Aucune méthode ne vise un antécédent, une photo, une ordonnance, un
-#: consentement signé, un soin, une consultation, une visite ou le chat.
-METHODS = {
+#: Le dossier du patient, en LECTURE seule et réduit par `records.py` (ouvert par le
+#: mainteneur le 29/11/2026) : visites, consultations, soins, ordonnances,
+#: antécédents, signatures de consentement, photos et documents en métadonnées.
+_RECORDS = {"list_visits", "get_visit", "list_consultations", "get_consultation",
+            "list_patient_treatments", "list_prescriptions", "get_prescription",
+            "get_medical_history", "list_consent_signatures", "list_media_records",
+            "list_patient_documents"}
+
+#: La surface entière : l'administratif en lecture et en écriture, l'identité du
+#: patient, et son dossier en lecture seule (`_RECORDS`). Hors de `_RECORDS`, aucune
+#: méthode ne vise un antécédent, une photo, une ordonnance, un consentement, un soin,
+#: une consultation, une visite ou le chat.
+METHODS = _RECORDS | {
     "get_me", "list_clinics", "list_clinic_features", "list_doctors", "get_doctor",
     "create_doctor", "update_doctor", "delete_doctor",
     "list_appointments", "get_appointment", "list_appointment_billed_counts",
@@ -148,8 +158,13 @@ def test_surface_is_exactly_the_administrative_scope():
 
 
 def test_no_method_targets_a_medical_resource():
-    for name in METHODS - _PER_PATIENT_ADMIN - _PATIENT_IDENTITY - _SURVEY_TEMPLATES:
+    for name in METHODS - _PER_PATIENT_ADMIN - _PATIENT_IDENTITY - _SURVEY_TEMPLATES - _RECORDS:
         assert not any(m in name for m in _MEDICAL_MARKERS), name
+
+
+def test_the_patient_file_is_read_only():
+    """Rien du dossier ne s'écrit : chaque méthode de `_RECORDS` lit."""
+    assert all(n.startswith(("list_", "get_")) for n in _RECORDS)
 
 
 def test_excluded_deletions_and_consultation_writes_have_no_method():

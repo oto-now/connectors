@@ -3,7 +3,7 @@
 DESCRIPTION = {'connector': {'name': 'nextmotion',
                'label': 'Nextmotion',
                'namespace': 'nextmotion',
-               'version': '1.2.0',
+               'version': '1.3.0',
                'api_version': 'v4',
                'base_url': 'https://api.nextmotion.net/open_api',
                'auth': {'kind': 'bearer', 'token': 'api_key'},

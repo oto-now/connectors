@@ -8,6 +8,7 @@ from .catalog import _CatalogMixin
 from .clinics import _ClinicsMixin
 from .crm import _CrmMixin
 from .patients import _PatientsMixin
+from .records import _RecordsMixin
 from .sales import _SalesMixin
 
 __all__ = [
@@ -16,5 +17,6 @@ __all__ = [
     "_ClinicsMixin",
     "_CrmMixin",
     "_PatientsMixin",
+    "_RecordsMixin",
     "_SalesMixin",
 ]

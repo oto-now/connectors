@@ -11,36 +11,46 @@ and never expires until rerolled or deleted.
 
 This module carries construction and transport; the calls live in the
 `_api/` mixins, one per family: clinics & staff, calendar, service catalogue,
-sales (quotes, invoices, payments, statistics, stock), CRM & settings, and
-the patient's identity.
+sales (quotes, invoices, payments, statistics, stock), CRM & settings, the
+patient's identity, and the patient's file (read only).
 
 ## Scope of this client
 
-Two axes, read AND write, and only those:
+Three axes:
 
-- **the administrative side of a clinic**: staff, calendar organisation
-  (rooms, devices, opening hours, absences, appointments and online requests),
-  the service catalogue (visit types, treatment types and pricings, packages,
-  accounting distributions, post-treatment email configuration), sales
-  (quotes, invoices, payments, credit notes, payment means, product stock),
-  CRM (leads, call log, messages sent from a template) and settings
-  (communication, document and survey-form TEMPLATES, webhooks);
-- **the patient's identity**: list (with its look-up filters), record,
-  creation and update (`get_patient`, `create_patient`, `update_patient`).
+- **the administrative side of a clinic**, read AND write: staff, calendar
+  organisation (rooms, devices, opening hours, absences, appointments and
+  online requests), the service catalogue (visit types, treatment types and
+  pricings, packages, accounting distributions, post-treatment email
+  configuration), sales (quotes, invoices, payments, credit notes, payment
+  means, product stock), CRM (leads, call log, messages sent from a template)
+  and settings (communication, document and survey-form TEMPLATES, webhooks);
+- **the patient's identity**, read AND write: list (with its look-up filters),
+  record, creation and update (`get_patient`, `create_patient`,
+  `update_patient`);
+- **the patient's file, READ ONLY and cut down at the source** (opened by the
+  maintainer on 2026-11-29): visits (notes, BoltNote answers, transcription),
+  consultations, treatments, prescriptions, medical history and consent
+  signatures, plus photos, recordings and documents as metadata only — never
+  a URL nor the bytes. Each answer goes through the allow-lists of
+  `records.py`, and names its patients by id (`patients_served`). These reads
+  are NOT described in `connectors/nextmotion/connector.yaml`: a described
+  function is served as is by every host, and medical content needs host rules
+  this library cannot enforce (who may call, a log of each patient read,
+  nothing of the answer kept) — `records.py` says which.
 
-The API also serves medical content — medical history, photos and media,
-prescriptions and their signature, consent-form uploads, clinical
-treatments, consultations, visits (clinical notes), and the quotes or
-invoices created under a consultation — and a chat whose contacts are
-patients. **None of those endpoints has a method here** — two exceptions, cut
-down at the source: `list_appointment_billed_counts` reads an appointment's
-care rows and keeps only what was counted against which quote or invoice (ids,
-quantity, date), to count the sessions consumed from a sold package; and
-`get_treatment_provider` reads an invoiced treatment and keeps only its id, its
-invoice and its practitioner's id and name, to split the takings by
-practitioner (a payment does not name the practitioner). Neither do the
-technical endpoints (VPS, shell runs, AI-assistant skills, the schema), nor
-the deletion of a patient, an invoice or a payment.
+Two administrative reads touch a care row and are cut down the same way:
+`list_appointment_billed_counts` keeps only what an appointment counted
+against which quote or invoice (ids, quantity, date), to count the sessions
+consumed from a sold package; `get_treatment_provider` keeps only an invoiced
+treatment's id, its invoice and its practitioner's id and name, to split the
+takings by practitioner.
+
+Out of scope: any write to a patient's file (prescriptions, consent uploads,
+media, medical history), the chat whose contacts are patients, the quotes or
+invoices created under a consultation, the technical endpoints (VPS, shell
+runs, AI-assistant skills, the schema), and the deletion of a patient, an
+invoice or a payment.
 
 ### Writing convention
 
@@ -97,7 +107,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ._api import (_CalendarMixin, _CatalogMixin, _ClinicsMixin, _CrmMixin,
-                   _PatientsMixin, _SalesMixin)
+                   _PatientsMixin, _RecordsMixin, _SalesMixin)
 from ._http import _page, _query
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -105,7 +115,7 @@ _BASE_URL = "https://api.nextmotion.net/open_api"
 
 
 class NextmotionClient(_ClinicsMixin, _CalendarMixin, _CatalogMixin, _SalesMixin,
-                       _CrmMixin, _PatientsMixin):
+                       _CrmMixin, _PatientsMixin, _RecordsMixin):
     """Nextmotion External API client, Bearer API key."""
 
     BASE_URL = _BASE_URL

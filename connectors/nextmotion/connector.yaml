@@ -4,6 +4,10 @@
 # administrative fields; medical content (history, media, prescriptions, consents,
 # treatments, consultations, visits) has no function here — one exception, reduced to
 # its counters: list_appointment_billed_counts (sessions counted against a quote or invoice).
+# The patient's file is read by the client only (NextmotionClient, oto/tools/nextmotion/
+# records.py, opened by the maintainer on 2026-11-29): a function of this file is served as
+# is by every host, while medical content needs host rules (who may call, a log of each
+# patient read, nothing of the answer kept) that a description cannot carry.
 # Payments (schema read 2026-11-13): list_payments filters by payment day on the API side
 # (payment_time__gte / payment_time__lte, days in the clinic's time zone, both inclusive),
 # and each payment carries its payment_time (date-time) and its amount per means of payment.
@@ -22,7 +26,7 @@ connector:
   name: nextmotion
   label: Nextmotion
   namespace: nextmotion
-  version: 1.2.0
+  version: 1.3.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
