@@ -88,10 +88,15 @@ _MARKUP_END = re.compile(r"<\s*/\s*(?:svg|xml|html)\s*>", re.IGNORECASE)
 #: The start of an answer that IS an inline file.
 _DATA_ANSWER = re.compile(r"\s*data\s*:", re.IGNORECASE)
 #: An absolute URL, wherever it stands (attribute, CSS, markdown, bare text): a scheme
-#: then two slashes or backslashes, or a protocol-relative `//host.tld`.
+#: then two slashes or backslashes; a web scheme followed by one slash or none (a
+#: browser still follows it); a protocol-relative `//host.tld`; a bare `host.tld`
+#: followed by a path, a query or a fragment. A bare host alone is left as written.
 _URL = re.compile(
     r"(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,15}\s*:\s*[/\\]{2}[^\s\"'<>]*"
-    r"|(?<![\w:/\\])[/\\]{2}[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+[^\s\"'<>]*",
+    r"|(?<![a-z0-9+.-])(?:https?|ftps?|wss?)\s*:\s*[/\\]?[^\s\"'<>/\\][^\s\"'<>]*"
+    r"|(?<![\w:/\\])[/\\]{2}[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+[^\s\"'<>]*"
+    r"|(?<![\w@.:/\\-])(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}(?::[0-9]{1,5})?[/\\?#]"
+    r"[^\s\"'<>]*",
     re.IGNORECASE)
 _DECODE_PASSES = 5
 
