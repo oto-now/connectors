@@ -8843,7 +8843,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "1.3.2",
+  version: "1.3.3",
   apiVersion: "v4",
   baseUrl: "https://api.nextmotion.net/open_api",
   auth: {"kind": "bearer", "token": "api_key"},

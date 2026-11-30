@@ -88,11 +88,28 @@ _MARKUP_END = re.compile(r"<\s*/\s*(?:svg|xml|html)\s*>", re.IGNORECASE)
 #: The start of an answer that IS an inline file.
 _DATA_ANSWER = re.compile(r"\s*data\s*:", re.IGNORECASE)
 #: An absolute URL, wherever it stands (attribute, CSS, markdown, bare text): a scheme
-#: then two slashes or backslashes, or a protocol-relative `//host.tld`.
+#: then two slashes or backslashes; a web scheme followed, with no blank, by one slash
+#: or none (a browser still follows it); a protocol-relative `//host.tld`.
 _URL = re.compile(
     r"(?<![a-z0-9+.-])[a-z][a-z0-9+.-]{0,15}\s*:\s*[/\\]{2}[^\s\"'<>]*"
+    r"|(?<![a-z0-9+.-])(?:https?|ftps?|wss?)\s*:[/\\]?[^\s\"'<>/\\][^\s\"'<>]*"
     r"|(?<![\w:/\\])[/\\]{2}[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+[^\s\"'<>]*",
     re.IGNORECASE)
+#: A bare `host.tld` followed by a path, a query or a fragment: a CANDIDATE only. A note
+#: typed fast glues words with a dot and a slash; `_is_bare_url` says which is a link.
+_BARE_HOST = re.compile(
+    r"(?<![\w@.:/\\-])((?:[a-z0-9-]{1,63}\.)+[a-z0-9-]{1,63})"
+    r"((?::[0-9]{1,5})?[/\\?#][^\s\"'<>]*)",
+    re.IGNORECASE)
+#: Top-level domains common enough that `word.tld/...` is a link.
+_COMMON_TLDS = frozenset({
+    "com", "net", "org", "io", "fr", "eu", "co", "app", "dev", "info", "biz", "me", "ai",
+    "cloud", "de", "uk", "us", "be", "ch", "es", "it", "nl", "ly", "gl", "gle"})
+#: A label that names a storage or delivery host, whatever its top-level domain.
+_STORAGE_LABELS = frozenset({
+    "amazonaws", "cloudfront", "googleapis", "googleusercontent", "azureedge",
+    "windows", "digitaloceanspaces", "backblazeb2", "wasabisys", "scw", "ovh",
+    "cloudflarestorage", "akamaihd", "fastly", "imgix", "cloudinary"})
 _DECODE_PASSES = 5
 
 
@@ -173,7 +190,23 @@ def text(value: Any) -> Any:
     or a list is refused."""
     if not isinstance(value, str):
         return _scalar(value, "text")
-    return _URL.sub(LINK_OMITTED, _without_inline_files(_decoded(value)))
+    return _BARE_HOST.sub(_bare_url, _URL.sub(LINK_OMITTED,
+                                              _without_inline_files(_decoded(value))))
+
+
+def _is_bare_url(host: str, rest: str) -> bool:
+    """A bare host is a link when the rest carries a query (`?`, `=`, `&`), or the host
+    is an IPv4 address, a sub-domain (two dots or more, ending with letters), starts
+    with `www.`, ends with a common top-level domain, or names a storage host."""
+    labels = host.lower().split(".")
+    ipv4 = len(labels) == 4 and all(p.isdigit() and int(p) < 256 for p in labels)
+    sub_domain = len(labels) > 2 and labels[-1].isalpha()
+    return (any(c in rest for c in "?=&") or ipv4 or sub_domain or labels[0] == "www"
+            or labels[-1] in _COMMON_TLDS or not _STORAGE_LABELS.isdisjoint(labels))
+
+
+def _bare_url(m: "re.Match[str]") -> str:
+    return LINK_OMITTED if _is_bare_url(m.group(1), m.group(2)) else m.group(0)
 
 
 def file_meta(value: Any) -> Optional[Dict[str, Any]]:
