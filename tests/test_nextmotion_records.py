@@ -382,14 +382,17 @@ def test_entities_are_decoded_in_what_is_returned():
     assert records.text("Cr&egrave;me &amp; s&eacute;rum") == "Crème & sérum"
 
 
-# --- 1.3.3 : un slash ou aucun après un schéma web, l'hôte nu suivi d'un chemin -------
+# --- 1.3.3 : un slash ou aucun après un schéma web, l'hôte nu qui est une URL -----
 
 @pytest.mark.parametrize("texte", [
     "Voir https:/cdn.example.test/x.jpg", "Voir https:\\cdn.example.test\\x.jpg",
     "<img src=\"http:cdn.example.test/x.jpg\">", "HTTPS:/CDN.EXAMPLE.TEST/X",
     "Voir cdn.example.test/x.jpg?sig=1", "(media.example.test/secret.jpg)",
-    "photo : media.example.test?sig=1", "www.example.test/x", "example.test:8443/x",
+    "photo : media.example.test?sig=1", "www.example.test/x", "media.example.test:8443/x",
     "media.example.test#frag", "<a href=\"cdn.example.test/x\">ici</a>",
+    "10.0.0.1/x", "scan.example.test/x", "bucket.s3.amazonaws.com/a.jpg",
+    "dxyz.cloudfront.net/a.jpg", "example.com/photo.jpg", "example.fr/x",
+    "example.test/x.jpg?X-Amz-Signature=1", "example.test/x&k=1", "example.test/x=1",
 ])
 def test_a_link_without_two_slashes_is_dropped_too(texte):
     out = records.text(texte)
@@ -400,6 +403,9 @@ def test_a_link_without_two_slashes_is_dropped_too(texte):
     "Bilan 1/2, 0.5 ml/kg, J+7/14, ratio 3:1, Dr. Martin/Dupont, T.A. 12/8",
     "Contact : clinique.example.test", "Écrire à jean@example.test", "Note : /zone 2",
     "Version 1.3.3/stable", "Dose 2.5mg/j", "e.g. voir plus bas",
+    "5 mg.kg/j", "ac.hyaluronique/ml", "zone front.glabelle/pattes", "Botox 20U.glabelle/front",
+    "cf.dossier/ordonnance", "phy.NaCl/0,9", "eau.thermale/spray", "http: voir",
+    "https: voir le dossier", "example.test/x", "J1.J2.J3/suivi",
 ])
 def test_ordinary_clinical_text_is_left_as_written(texte):
     assert records.text(texte) == texte
