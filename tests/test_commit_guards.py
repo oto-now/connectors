@@ -184,6 +184,34 @@ def test_merge_commit_is_judged_on_its_own_changes(repo):
     assert verdict.ok and verdict.notes == ["merge commit: judged on its own changes only"]
 
 
+def test_neighbouring_changes_from_each_parent_are_not_the_merge_commit_own(repo):
+    # Une branche ajoute une ligne dispensée juste à côté de la version que main monte : la fusion, automatique, ne
+    # change rien elle-même, même si le diff combiné la montrerait.
+    repo.git("checkout", "-q", "-b", "feature", repo.base)
+    repo.commit("feat(sellsy): logo" + TRAILERS + "\nVersion-dispense: sellsy — logo only",
+                {"connectors/sellsy/connector.yaml": _description("sellsy", "1.0.0") + "logo_domain: sellsy.com\n"})
+    repo.git("checkout", "-q", "main")
+    repo.commit("fix(sellsy): retry" + TRAILERS, {
+        "connectors/sellsy/connector.yaml": _description("sellsy", "1.0.1"), "oto/tools/sellsy/client.py": "x = 2\n"})
+    repo.git("merge", "-q", "--no-ff", "-m", "Merge feature" + TRAILERS, "feature")
+    assert "logo_domain" in (repo.root / "connectors/sellsy/connector.yaml").read_text()
+    combined = repo.git("diff-tree", "-r", "--cc", "--no-commit-id", "--name-only", "HEAD").splitlines()
+    assert "connectors/sellsy/connector.yaml" in combined
+    verdict = _judge(repo)
+    assert verdict.ok, verdict.failures
+
+
+def test_conflict_resolution_is_the_merge_commit_own_change(repo):
+    repo.git("checkout", "-q", "-b", "feature", repo.base)
+    repo.commit("fix(sellsy): a" + TRAILERS + "\nVersion-dispense: sellsy — test", {"oto/tools/sellsy/client.py": "x = 3\n"})
+    repo.git("checkout", "-q", "main")
+    repo.commit("fix(sellsy): b" + TRAILERS + "\nVersion-dispense: sellsy — test", {"oto/tools/sellsy/client.py": "x = 4\n"})
+    subprocess.run(["git", "-C", str(repo.root), "merge", "-q", "feature"], capture_output=True)
+    repo.commit("Merge feature" + TRAILERS, {"oto/tools/sellsy/client.py": "x = 5\n"})
+    verdict = _judge(repo)
+    assert not verdict.ok and any("sellsy" in f for f in verdict.failures)
+
+
 # --- La dispense, un vrai trailer -------------------------------------------------------
 
 

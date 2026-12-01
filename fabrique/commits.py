@@ -140,12 +140,26 @@ def _connectors(commit: str, root: pathlib.Path) -> set[str]:
     return {match.group(1) for match in map(DESCRIPTION.match, names) if match}
 
 
+def _merge_own_paths(sha: str, parents: list[str], root: pathlib.Path) -> list[str]:
+    """Les fichiers qu'un commit de fusion change lui-même : ceux où il s'écarte de la fusion automatique de ses deux
+    parents (un conflit garde ses marqueurs dans celle-ci, sa résolution s'en écarte donc toujours). Deux changements
+    voisins venus chacun d'un parent ne sont pas les siens. Plus de deux parents : le diff combiné."""
+    if len(parents) != 2:
+        return git("diff-tree", "-r", "--cc", "--no-commit-id", "--name-only", sha, root=root).splitlines()
+    result = subprocess.run(["git", "-C", str(root), "merge-tree", "--write-tree", "--no-messages", *parents],
+                            capture_output=True, text=True)
+    if result.returncode not in (0, 1) or not result.stdout.strip():
+        raise GuardError(f"git merge-tree {' '.join(p[:12] for p in parents)}: {result.stderr.strip()}")
+    automatic = result.stdout.split()[0]
+    return git("diff-tree", "-r", "--no-renames", "--name-only", automatic, sha, root=root).splitlines()
+
+
 def judge_commit(ref: str, root: pathlib.Path = REPO, clients: Clients | None = None,
                  tip: str | None = None) -> CommitVerdict:
     """Un commit contre son premier parent. `clients` : celui du commit par défaut ; un commit antérieur à
     `connectors/clients.yaml` (une PR ouverte avant la garde) prend celui de `tip`, la tête jugée, et le dit. Un commit
-    de fusion n'est jugé que sur ce qu'il change lui-même (la résolution d'un conflit) : les commits fusionnés le sont un
-    par un."""
+    de fusion n'est jugé que sur ce qu'il change lui-même, l'écart à la fusion automatique de ses parents (la résolution
+    d'un conflit) : les commits fusionnés le sont un par un."""
     sha = _commit(ref, root)
     if sha is None:
         raise GuardError(f"commit {ref!r} not found: the guard needs the whole history (fetch-depth: 0)")
@@ -159,7 +173,7 @@ def judge_commit(ref: str, root: pathlib.Path = REPO, clients: Clients | None = 
     if len(parents) == 1:
         paths = git("diff-tree", "-r", "--no-renames", "--no-commit-id", "--name-only", parent, sha, root=root).splitlines()
     else:
-        paths = git("diff-tree", "-r", "--cc", "--no-commit-id", "--name-only", sha, root=root).splitlines()
+        paths = _merge_own_paths(sha, parents, root)
         verdict.notes.append("merge commit: judged on its own changes only")
     own = _clients_at(sha, root) if clients is None else clients
     if own is None and tip is not None:

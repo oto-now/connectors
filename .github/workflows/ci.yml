@@ -42,8 +42,10 @@ jobs:
   # premier parent, monte la `version` d'un `connectors/<nom>/connector.yaml` dont il change la description ou le
   # client, sauf trailer `Version-dispense: <connecteur> — <raison>` ; il n'ajoute aucune exception en attente à
   # `connectors/clients.yaml`. Jamais la version de la lib (pyproject, uv.lock, paquet npm). Commits jugés : ceux de la
-  # PR (de sa base à sa tête, sans le commit de fusion que GitHub fabrique), ou ceux du push de `main` (d'avant à
-  # après) ; d'où l'historique entier (`fetch-depth: 0`). Avant inconnu (premier push) : le commit de tête seul, et la
+  # PR seuls (de son point de départ sur la branche cible du moment, `git merge-base`, à sa tête, sans le commit de
+  # fusion que GitHub fabrique ; jamais le `base.sha` de l'événement, qui reste celui de son ouverture et ferait rejuger
+  # des commits déjà sur `main`), ou ceux du push de `main` (d'avant à après) ; d'où l'historique entier
+  # (`fetch-depth: 0`). Avant inconnu (premier push) : le commit de tête seul, et la
   # sortie le dit. Ni sur un tag (appel par `publish.yml`), ni sur un dispatch : rien de nouveau à juger.
   commits:
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -58,9 +60,15 @@ jobs:
       - run: pip install "pyyaml==6.0.2"
       - name: Chaque commit, contre son parent
         env:
-          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: python -m fabrique.commits "$BEFORE" "$AFTER"
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            BEFORE=$(git merge-base "origin/$BASE_REF" "$AFTER")
+          fi
+          python -m fabrique.commits "$BEFORE" "$AFTER"
 
   # Sortie TypeScript de la fabrique (`ts/`) : elle compile et ses définitions tiennent leurs exemples et la requête
   # du témoin Notion. Que la sortie commitée soit à jour se vérifie dans `test` (`tests/test_fabrique.py`).
