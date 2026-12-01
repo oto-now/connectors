@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                'logo_domain': 'typeform.com',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFDklEQVR42u2aTWyURRjHfzPvO9MP2nVjgSK0NeGrQdGWgtHEYPTEAcFA5AAeDPFAYmL8CsYaE+jFcNObnjAxERNJNDFGvElIDdCzUKCUtoQaaind2N3t7vsx42HZlSItu+22HjqTzGWz874zv+eZZ+b5P68I8qFlGTfJMm8OgAPgADgADoAD4AA4AA6AA+AAOAAOwHJs/nwHGmOwtiAlCCGQsjyW1tpSX0gTCIQUCCGWFoC1FoGgplbP+D3MR1jsrBOy1mKMwfd9fOVVzYJhPiI2MZ43v2eKShQhay2+7yGE4MLvF7nafxWA9i3tvPDi81gLURT9B4IxBqUU0hNMZ3OMDI0wemuUO+N3yGSymDiGcixpLUopGhKNNDevpu3JNlraWpCeIAyignEq9Ai/ksVLKZn6e4pj3T2cO3sOExsAPM9j5ys7Of7ZMRoaVmDMvxMxxlBTq5kYn+Dbb76j92wvo7dGyU3niI3BGlOp7yOFxPM9GhsbWb9xPa++tpu9+/cCEMdxRRDK9gBrLbpGcay7h9OnTtO8pnlGDBi7PcaBg6/Tc+I4+VyAlLKw+BrN5Uv9fPx+N8M3hqmvr0dphZRyQfvXWkscx+TzeXLTOXbt3kXPieNorbGmfE8oC0DRilf7Bzh88DBKKYw1cN9IKSVhGPL1qZO0P7WZfC7A9z3SU2kOH3qL4aFhkskkURQtOADOOMakxPM8xm6P8cabh/ikp7tkgKodg8UJ952/SDaTLdB9YA1CCLKZLH0X+oBCLPB8jzM//8r1gUGSySRhGFZ18UXjRFFE08omfvnpDIMDQ+gaXfZ7ygJQdKehwaE5XUtIwY3rQyXLWAvne8+jlE8cx4t2lhfjUzqdpu9CH0IUwFT9IpSaTCGkfChday1SSFKTk4Xo6vtMZ6YZvfUnSqmqW34WSzFyY3jxboJRFPGo0FK0tJSSbDZLeipd9n5ckBdgkVIweXdyhtf+b1dhIQRBPv/Qe8EiEUAgyOVyyzsXqHSruWzQAXAAHAAHwAFwABwAB8ABWITkxPM8hBRLsxJReKfWevEAlJPVFRMfayy1dXXU1daVnZsvVCa31pJ4LLF4ABoaGzGzKK9CFCbQmEiU0uIVDStoWtlEHMVLkhFaY1nX2lJRUlSRJNba1jKnimuMobWtpaQd+Mpj67NPEwTBkmgCukbT2dVRfT2g+LCu57ajtJr1f77y2bZj232SmGXPvj3U1dcRhuG8ixePcn2lFalUiq4dXXR0dRAGUXVFUSklYRDRub2Dzq4OUpMptNZIKZFSorUmlUrRua2Tzu2dhEGE7/sE+ZDNWzbx3tF3yaQzZDIZhBB4nlfqxWdU0u8fb6xhYnyCltYWPvr0aEmOr3pdwBiD0orBgUE+ePtDRoZHSt4QBiGtT7byxZefs2HTBsIgLFnAGoOu1Zz7rZeTX53k2pVrZKezYJlXbcByr7ZoCkJo8vEkL728kyPvHOGJtWsqksQrL40Zi65VjP91hx++/5Grl68AsHlLO/sP7GP1mlUPnUCxrhBHhv5L/Vz+o5+bIzeZvHuXTCZbqOaUp3qhlCKRSLC6eRXrN27gmY6trGtdi7UQ5CuPNaLSr8WNMWitEfJBOMwZ7IwxSClR2q+6FpjPBwgxv0qxmM/n8sVKb+nMv6fLlzOBB8vqC9X+Flpi8+er+M43oi/FcehyAQfAAXAAHAAHwAFwABwAB8ABcAAcAAfAAZiz/QOeIkVY6lOsSgAAAABJRU5ErkJggg==',
                'namespace': 'typeform',
-               'version': '1.2.0',
+               'version': '1.2.1',
                'api_version': 'Create API, Responses API and Webhooks API (unversioned)',
                'base_urls': {'setting': 'region',
                              'values': {'us': 'https://api.typeform.com',
@@ -54,7 +54,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'description': 'List the Typeform workspaces the token can access, across organizations: '
                                '{total_items, page_count, items: [{id, name, account_id, shared, forms: '
                                '{count, href}}]}. The id filters list_forms. Needs the workspaces:read '
-                               'scope.',
+                               'scope. In French: espaces de travail typeform, lister les workspaces '
+                               'typeform.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'search': {'type': 'string',
@@ -76,7 +77,9 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'class': 'read',
                 'description': 'List the forms of the Typeform account, public and private: {total_items, '
                                'page_count, items: [{id, title, created_at, last_updated_at, settings: '
-                               '{is_public}, _links: {display, responses}}]}. Needs the forms:read scope.',
+                               '{is_public}, _links: {display, responses}}]}. Needs the forms:read scope. In '
+                               'French: lister les formulaires, formulaires typeform, questionnaires '
+                               'typeform.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'search': {'type': 'string',
@@ -119,7 +122,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                "_links.responses, the host that stores its responses. A response's "
                                'answers[].field.id points to these fields. If _links.responses is not on '
                                'api.typeform.com, the account lives in an EU data center and list_responses '
-                               'here would come back empty. Needs the forms:read scope.',
+                               'here would come back empty. Needs the forms:read scope. In French: questions '
+                               "d'un formulaire, structure d'un questionnaire typeform.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -146,7 +150,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                'item as before. Responses from the last ~30 minutes may not be listed yet. '
                                "Queried outside the account's data center, the list comes back empty without "
                                "error: check get_form's _links.responses first. Needs the responses:read "
-                               'scope.',
+                               "scope. In French: réponses à un formulaire, résultats d'un questionnaire, "
+                               'réponses typeform.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -253,7 +258,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                'properties.choices [{label}], a required answer in validations: {required: '
                                'true}. Images must already exist in the account. To put the form in a '
                                'workspace, pass workspace: {href: '
-                               '"https://api.typeform.com/workspaces/<id>"}. Needs the forms:write scope.',
+                               '"https://api.typeform.com/workspaces/<id>"}. Needs the forms:write scope. In '
+                               'French: créer un formulaire, créer un questionnaire typeform.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['title'],
@@ -380,7 +386,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                'response, so start from get_form, change what is needed, and send every '
                                'field back with its id. Without theme, Typeform applies a new copy of the '
                                'default theme. settings.is_public publishes or unpublishes the form. Needs '
-                               'the forms:write scope.',
+                               'the forms:write scope. In French: modifier un formulaire, remplacer les '
+                               "questions d'un formulaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'title'],
@@ -510,7 +517,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'class': 'sensitive',
                 'description': 'Delete one Typeform form and all its responses, irreversibly. Returns '
                                'nothing. To stop collecting answers but keep them, unpublish the form '
-                               'instead (settings.is_public false). Needs the forms:write scope.',
+                               'instead (settings.is_public false). Needs the forms:write scope. In French: '
+                               'supprimer un formulaire, effacer un questionnaire typeform.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -533,7 +541,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                'not done, and ids that match no response are ignored without error; check '
                                'with list_responses and included_response_ids. Like list_responses, it must '
                                "reach the account's data center (see get_form's _links.responses). Needs the "
-                               'responses:write scope.',
+                               'responses:write scope. In French: supprimer des réponses, effacer les '
+                               "réponses d'un formulaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'included_response_ids'],
@@ -567,7 +576,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'description': 'List the webhooks of one Typeform form: each {id, tag, url, enabled, '
                                'event_types: {form_response, form_response_partial}, verify_ssl, form_id, '
                                'created_at, updated_at}. The tag names a webhook within its form. The '
-                               'signing secret is never returned. Needs the webhooks:read scope.',
+                               'signing secret is never returned. Needs the webhooks:read scope. In French: '
+                               "webhooks d'un formulaire, lister les webhooks typeform.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -587,7 +597,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'class': 'read',
                 'description': 'Get one webhook of a Typeform form by its tag: {id, tag, url, enabled, '
                                'event_types, verify_ssl, form_id, created_at, updated_at}. The signing '
-                               'secret is never returned. Needs the webhooks:read scope.',
+                               'secret is never returned. Needs the webhooks:read scope. In French: détail '
+                               "d'un webhook typeform, configuration d'un webhook de formulaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'tag'],
@@ -614,7 +625,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                'exists, and return it without its secret. Once enabled, every new response '
                                'of the form, with all its answers, is posted to url: form_response on '
                                'submission, form_response_partial on a partial submission. Set secret to '
-                               'have the payloads signed with HMAC SHA256. Needs the webhooks:write scope.',
+                               'have the payloads signed with HMAC SHA256. Needs the webhooks:write scope. '
+                               'In French: créer un webhook typeform, envoyer les réponses vers une url.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'tag', 'url', 'enabled'],
@@ -674,7 +686,8 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                 'description': 'Delete one webhook of a Typeform form: its endpoint stops receiving '
                                'responses, and the integration behind it with it. To pause it instead, '
                                'upsert it with enabled false. Returns nothing. Needs the webhooks:write '
-                               'scope.',
+                               "scope. In French: supprimer un webhook typeform, arrêter l'envoi des "
+                               'réponses.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'tag'],

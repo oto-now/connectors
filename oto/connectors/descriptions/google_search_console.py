@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                'logo_domain': 'search.google.com',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADxElEQVR42u2aQUjbUBjH/4ZuSONYO0HIlIHKDq2Ngh2IslNx7DAFL/M+hHna3UJ7C/Sup+1eKAju4mHgLDgc0o4q05buMIwMRTzMlmGi2NLuMNvZmqRJmqaJvu8UHq+v/f/e977vfV/aUS6XcZeNwh03AoAAIAAIAALgLpujVQuHQiE3gDWe5/3NrNPf3/+B47h5W3lARTwAvwHLvQ2FQu9bBaDD6JtgvXie59GkB1QelwHMcxyXs7oHGLXz9fb6am3Lx4Aa8dFotKNJjyrLrU2yAAFAAJibBbLZrP8qELmb+dJCsdhwjs7klAPwYmSYTRnuAUaJb7G5Aax9393zGwrAJuJ1QaDMFq/G/c2EQN2inZeEkEql/LoA2Fy8agjULRavCoJD4T4vKf7TTxe+HdE4Pdd3iy6VWqPSdb+AZ4//4OXTvCwEAI/UApAU//HHI3w5eKD7R7ZKPADkL+/h80E3zgsUZrynqjVpugleFz/aV8QMe4nRvqLimNn29ei/zmLhsnXV4LvnQvX5Teyh7JgZu19vvwUK3XTJOrWAmeIBqBbflAcsbdJ44i7hV45SHDNbvGkNke1DB7YP5cesLrylR8AK4tUEQNlyOJfPSxajbpfLFrt6fHwsOc4wTAdpiBAABgXBbDarqwQeZlnZefF4HGNjY6BpWnFOIBCw/qsxLbW/IAiIRCLIZDIAAI/HA4ZhpNPv0hLi8TiCwaAiqLYfAS3iw+FwVXzFu+QCGQBkMhmEw2EIgmA9AIViUVPXZ3FxUfL1WSMIPM8jEolYA0BFtNZ21+7eHpLJpGKcaeQJKysr7QGgV3RNdbmxoSrYKkHY3NxEIpGwZxrc2tpSnXHkIJycnEAQBN0Q2gpAFEVNaVcKwtnZGfL5vG4IlNWuqxcXF7Kf2dnZqas5/hUduVyumlG0QnC0C4Bcno9Go/D5fBgZGUFnZ2d1PJFIIJ1O3xAPoOY+oDU1Otp5BJxO541jIIoikskk0uk0xsfHq7Hi+rxSXbnZ09NjzZtgI/P5fLJpUBRFrK+vS5TateIHBwftWwy9mprS2Ge42WgYGBiwL4BhlsXQ0JBu8b29vfB6vfYuh4PBIJxOp2bxXV1dmJyctH8/gKZpcBwnG8jkxE9PT8NlQIfKMi0xQRAQi8WwurqqKJ5lWUxMTNSkyHrzeDz2a4nRNI25uTlF8QAQCAQUxdsqDap1ebShJbYPYKBRKWtUJjDJ9rUEwQXcPltQDcDtci0DmJWjZjPbBzDLMMyyKf8WB3kvQAAQAAQAAUAAEAB2sb+CkscmconLQwAAAABJRU5ErkJggg==',
                'namespace': 'google_search_console',
-               'version': '2.0.0',
+               'version': '2.0.1',
                'api_version': 'v1',
                'base_url': 'https://searchconsole.googleapis.com',
                'accesses': [{'name': 'service_account',
@@ -134,7 +134,9 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                'SITE_UNVERIFIED_USER): {siteEntry: [{siteUrl, permissionLevel}]}. siteUrl is '
                                'the name every other function takes: sc-domain:example.com for a Domain '
                                'property, a full URL with a trailing slash for a URL-prefix property. An '
-                               'empty answer means the account was added to no property yet. Free.',
+                               'empty answer means the account was added to no property yet. Free. In '
+                               'French: propriétés search console, sites suivis, mes sites dans search '
+                               'console.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Every property shared with the account', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/webmasters/v3/sites'},
@@ -149,7 +151,8 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                'incomplete days (metadata says from when). Returns at most row_limit rows '
                                '(default 1,000, up to 25,000) and may hold back the long tail. For more '
                                'rows, call again with start_row = previous start_row + row_limit, until '
-                               'fewer rows come back. Free, bounded by quotas.',
+                               'fewer rows come back. Free, bounded by quotas. In French: clics et '
+                               'impressions, performances seo, requêtes google du site, position moyenne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_url', 'start_date', 'end_date'],
@@ -312,7 +315,8 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                'richResultsResult, ampResult, plus inspectionResultLink to the Search '
                                'Console screen. The URL must belong to the property. Free, but bounded to '
                                '2,000 inspections a day and 600 a minute per property: inspect the pages '
-                               'that matter, not a whole sitemap.',
+                               "that matter, not a whole sitemap. In French: statut d'indexation d'une page, "
+                               'page indexée par google, inspecter une url.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_url', 'inspection_url'],
@@ -351,7 +355,8 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                '[{path, lastSubmitted, lastDownloaded, isPending, isSitemapsIndex, type, '
                                'warnings, errors, contents: [{type, submitted}]}]; warnings, errors and '
                                'submitted are counts written as strings. Read one sitemap with get_sitemap, '
-                               'submit one with add_sitemap. Free.',
+                               'submit one with add_sitemap. Free. In French: lister les sitemaps, sitemaps '
+                               'soumis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_url'],
@@ -382,7 +387,7 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                'lastDownloaded, isPending, isSitemapsIndex, type, warnings, errors, '
                                'contents: [{type, submitted}]}; warnings, errors and submitted are counts '
                                'written as strings. A sitemap never submitted for this property is not '
-                               'found. Free.',
+                               "found. Free. In French: détail d'un sitemap, erreurs du sitemap.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_url', 'feedpath'],
@@ -413,7 +418,8 @@ DESCRIPTION = {'connector': {'name': 'google_search_console',
                                'again. The sitemap must be reachable by Google and under the property; its '
                                'processing (isPending, errors, warnings) is read afterwards with '
                                'get_sitemap. The account must be an Owner or Full user of the property: '
-                               'Restricted only reads. Free.',
+                               'Restricted only reads. Free. In French: soumettre un sitemap, ajouter un '
+                               'sitemap.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_url', 'feedpath'],

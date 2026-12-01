@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                'logo_domain': 'affinity.co',
                'logo': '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',
                'namespace': 'affinity',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1 and v2 (2026-09-17)',
                'base_url': 'https://api.affinity.co',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -48,14 +48,16 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'description': 'Get the tenant, the user and the grant (type, scopes) of the API key, '
                                'through API v2. The key acts as this user: what it writes is attributed to '
                                'them and their sharing rules decide what it sees. Free of the monthly '
-                               'account quota.',
+                               'account quota. In French: utilisateur de la clé affinity, compte affinity '
+                               'connecté, droits de la clé api.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Who the key acts as', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/auth/whoami'}},
                {'name': 'get_current_user_v1',
                 'class': 'read',
                 'description': 'Get the same identity through API v1, which most writes use: proves the key '
-                               'is accepted by v1 too. Free of the monthly account quota.',
+                               'is accepted by v1 too. Free of the monthly account quota. In French: tester '
+                               'la clé api v1, identité de la clé affinity.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Who the key acts as, through v1', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/auth/whoami'}},
@@ -63,7 +65,9 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'Search persons whose name or email contains term (API v1). Paged by '
                                'page_size and page_token; the answer carries next_page_token. With '
-                               'with_interaction_dates, persons without any interaction are left out.',
+                               'with_interaction_dates, persons without any interaction are left out. In '
+                               'French: chercher une personne, trouver un contact par email, rechercher un '
+                               'contact par nom.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'term': {'type': 'string',
@@ -88,7 +92,9 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'search_organizations',
                 'class': 'read',
                 'description': 'Search organizations (companies) whose name or domain contains term (API '
-                               'v1). Paged by page_size and page_token; the answer carries next_page_token.',
+                               'v1). Paged by page_size and page_token; the answer carries next_page_token. '
+                               'In French: chercher une entreprise, trouver une société par domaine, '
+                               'rechercher une organisation.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'term': {'type': 'string',
@@ -113,7 +119,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'Get one person by id (API v2). No field data comes back unless field_ids or '
                                'field_types is given; list-specific fields are readable only through list '
-                               'entries.',
+                               "entries. In French: fiche d'une personne, détail d'un contact, champs d'un "
+                               'contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id'],
@@ -140,7 +147,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'get_company',
                 'class': 'read',
                 'description': 'Get one company by id (API v2). No field data comes back unless field_ids or '
-                               'field_types is given.',
+                               "field_types is given. In French: fiche d'une entreprise, détail d'une "
+                               "société, champs d'une organisation.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['company_id'],
@@ -167,7 +175,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'get_opportunity',
                 'class': 'read',
                 'description': 'Get one opportunity by id (API v2): name and list. Opportunities have no '
-                               'global fields: their field values live on their list entry.',
+                               'global fields: their field values live on their list entry. In French: fiche '
+                               "d'une opportunité, détail d'un deal.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['opportunity_id'],
@@ -181,7 +190,9 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'Get a person, organization or opportunity through API v1: the record with '
                                'its association ids (organization_ids, person_ids), which v2 does not '
-                               'return. Read it before a v1 update, since v1 updates REPLACE those arrays.',
+                               'return. Read it before a v1 update, since v1 updates REPLACE those arrays. '
+                               "In French: associations d'un contact, sociétés liées à une personne, "
+                               'contacts liés à une opportunité.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id'],
@@ -197,7 +208,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'description': 'List every list a person or company is on, with ALL its field values (list '
                                'fields included), through API v2. Paged by limit and cursor; the next cursor '
                                'is in the query string of pagination.nextUrl. An opportunity has a single '
-                               'list entry: read it from its list.',
+                               "list entry: read it from its list. In French: listes d'un contact, listes où "
+                               "figure une entreprise, champs de liste d'un contact.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id'],
@@ -214,7 +226,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'List the connections of a person or company with their interactionScore (0 '
                                'to 1, 0.7 and above is regular contact), strongest first, through API v2. '
-                               'Persons and companies only. Paged by limit and cursor.',
+                               'Persons and companies only. Paged by limit and cursor. In French: relations '
+                               "d'un contact, force des relations, qui connaît cette personne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id'],
@@ -231,7 +244,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'List the global and enriched fields of persons or companies with their '
                                'valueType, through API v2. Opportunities have no global fields: read the '
-                               'fields of their list. Paged by limit and cursor.',
+                               'fields of their list. Paged by limit and cursor. In French: champs globaux '
+                               'affinity, champs des contacts, champs des entreprises.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type'],
@@ -246,7 +260,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_global_field_dropdown_options',
                 'class': 'read',
                 'description': 'List the options of a dropdown global field of persons or companies, through '
-                               'API v2. A dropdown is written with an option id, never the option text.',
+                               'API v2. A dropdown is written with an option id, never the option text. In '
+                               "French: options d'un menu déroulant, valeurs possibles d'un champ global.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'field_id'],
@@ -264,7 +279,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'create_person',
                 'class': 'write',
                 'description': 'Create a person (API v1). Fails if one of the emails already belongs to '
-                               'another person: search first.',
+                               'another person: search first. In French: créer un contact, ajouter une '
+                               'personne, nouveau contact affinity.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['first_name', 'last_name'],
@@ -290,7 +306,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'write',
                 'description': "Change a person's name, emails or organizations (API v1). emails and "
                                'organization_ids REPLACE the current sets: send the existing values too to '
-                               'add one (get_entity_v1 returns them).',
+                               'add one (get_entity_v1 returns them). In French: modifier un contact, '
+                               "changer l'email d'un contact, rattacher un contact à une société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id'],
@@ -320,7 +337,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'create_organization',
                 'class': 'write',
                 'description': 'Create an organization (company) through API v1. Affinity does NOT refuse a '
-                               'duplicate domain: search first.',
+                               'duplicate domain: search first. In French: créer une entreprise, ajouter une '
+                               'société, nouvelle organisation affinity.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name'],
@@ -336,7 +354,9 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'update_organization',
                 'class': 'write',
                 'description': "Change an organization's name, domain or persons (API v1). person_ids "
-                               'REPLACES the current set. Global organizations cannot be changed.',
+                               'REPLACES the current set. Global organizations cannot be changed. In French: '
+                               'modifier une entreprise, renommer une société, rattacher des contacts à une '
+                               'société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['organization_id'],
@@ -359,7 +379,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'create_opportunity',
                 'class': 'write',
                 'description': 'Create an opportunity in an opportunity-type list (API v1): the only way an '
-                               'opportunity joins its list.',
+                               'opportunity joins its list. In French: créer une opportunité, nouveau deal, '
+                               'ajouter une affaire au pipeline.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name', 'list_id'],
@@ -384,7 +405,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'update_opportunity',
                 'class': 'write',
                 'description': "Change an opportunity's name, persons or organizations (API v1). The "
-                               'association arrays REPLACE the current sets.',
+                               'association arrays REPLACE the current sets. In French: modifier une '
+                               'opportunité, renommer un deal, rattacher un contact à une affaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['opportunity_id'],
@@ -412,7 +434,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_lists',
                 'class': 'read',
                 'description': "List the lists the key's user can see (API v2), optionally by name. Paged by "
-                               'limit and cursor.',
+                               'limit and cursor. In French: lister les listes affinity, voir mes listes, '
+                               'listes de deals.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'term': {'type': 'string', 'description': 'Part of a list name.'},
@@ -424,7 +447,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                          'query': {'term': 'term', 'cursor': 'cursor', 'limit': 'limit'}}},
                {'name': 'get_list',
                 'class': 'read',
-                'description': 'Get one list (API v2): name, type (person, company or opportunity), owner.',
+                'description': 'Get one list (API v2): name, type (person, company or opportunity), owner. '
+                               "In French: détail d'une liste, type d'une liste affinity.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -437,7 +461,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_list_fields',
                 'class': 'read',
                 'description': 'List every field shown on a list (list, global, enriched…) with its '
-                               'valueType and isRequired (API v2). Paged by limit and cursor.',
+                               'valueType and isRequired (API v2). Paged by limit and cursor. In French: '
+                               "colonnes d'une liste, champs d'une liste affinity.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -451,7 +476,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_list_field_dropdown_options',
                 'class': 'read',
                 'description': 'List the options of a dropdown field of a list (API v2). A dropdown is '
-                               'written with an option id, never the option text.',
+                               "written with an option id, never the option text. In French: options d'une "
+                               "colonne de liste, valeurs possibles d'un statut de liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'field_id'],
@@ -468,7 +494,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                          'query': {'cursor': 'cursor', 'limit': 'limit'}}},
                {'name': 'list_saved_views',
                 'class': 'read',
-                'description': 'List the saved views of a list (API v2). Paged by limit and cursor.',
+                'description': 'List the saved views of a list (API v2). Paged by limit and cursor. In '
+                               "French: vues enregistrées d'une liste, vues sauvegardées affinity.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -484,7 +511,9 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'description': 'List the rows (entries) of a list with their entity (API v2). Needs the '
                                'Export data from Lists permission. No field data comes back unless field_ids '
                                'or field_types is given. Paged by limit and cursor; the next cursor is in '
-                               'the query string of pagination.nextUrl. A list entry id is not an entity id.',
+                               'the query string of pagination.nextUrl. A list entry id is not an entity id. '
+                               "In French: lignes d'une liste, contenu d'une liste, deals du pipeline, "
+                               'exporter une liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -512,7 +541,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_saved_view_entries',
                 'class': 'read',
                 'description': 'List the rows of a saved view, with the filters and columns saved in the app '
-                               '(API v2). Paged by limit and cursor.',
+                               "(API v2). Paged by limit and cursor. In French: lignes d'une vue "
+                               "enregistrée, contenu d'une vue sauvegardée.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'view_id'],
@@ -527,7 +557,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'get_list_entry',
                 'class': 'read',
                 'description': 'Get one row of a list with its entity (API v2). No field data comes back '
-                               'unless field_ids or field_types is given.',
+                               "unless field_ids or field_types is given. In French: ligne d'une liste, "
+                               "détail d'une entrée de liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'entry_id'],
@@ -554,7 +585,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'write',
                 'description': 'Add a person or organization to a list (API v1). Opportunities cannot be '
                                'added: create them with create_opportunity. The same entity can be added '
-                               'twice: check its list entries first.',
+                               'twice: check its list entries first. In French: ajouter un contact à une '
+                               'liste, ajouter une société à une liste, inscrire dans une liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'entity_id'],
@@ -575,7 +607,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'sensitive',
                 'description': "Remove a row from a list (API v1). Also deletes the entry's list-field "
                                'values; on an OPPORTUNITY list, deletes the opportunity itself. '
-                               'Irreversible.',
+                               "Irreversible. In French: retirer d'une liste, supprimer une ligne de liste, "
+                               "enlever un contact d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'entry_id'],
@@ -594,7 +627,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                {'name': 'list_notes',
                 'class': 'read',
                 'description': "List the notes visible to the key's user (API v2). filter supports "
-                               'creator.id=, createdAt>… and updatedAt<…. Paged by limit and cursor.',
+                               'creator.id=, createdAt>… and updatedAt<…. Paged by limit and cursor. In '
+                               "French: lister les notes, notes récentes affinity, notes d'un collègue.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -610,7 +644,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'class': 'read',
                 'description': 'List the notes of one person, company or opportunity (API v2): direct notes, '
                                'notes on its meetings, mentions. Same filter as list_notes. Paged by limit '
-                               'and cursor.',
+                               "and cursor. In French: notes d'un contact, notes d'une entreprise, notes "
+                               "d'une opportunité.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id'],
@@ -626,7 +661,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                          'query': {'filter': 'filter', 'cursor': 'cursor', 'limit': 'limit'}}},
                {'name': 'get_note',
                 'class': 'read',
-                'description': 'Get one note by id (API v2).',
+                'description': "Get one note by id (API v2). In French: lire une note, détail d'une note "
+                               'affinity.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -640,7 +676,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'call': {'method': 'GET', 'path': '/v2/notes/{note_id}'}},
                {'name': 'delete_note',
                 'class': 'sensitive',
-                'description': 'Delete one note by id (API v2). Irreversible.',
+                'description': 'Delete one note by id (API v2). Irreversible. In French: supprimer une note, '
+                               'effacer une note affinity.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -658,7 +695,8 @@ DESCRIPTION = {'connector': {'name': 'affinity',
                 'description': 'List the emails, meetings, calls or chat messages with ONE external person, '
                                'organization or opportunity (API v1), within a window of at most one year. '
                                'The answer is keyed by type (emails, events…) and paged by page_size and '
-                               'page_token.',
+                               'page_token. In French: échanges avec un contact, historique des emails, '
+                               'réunions avec une entreprise, derniers appels.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['type', 'start_time', 'end_time'],

@@ -8,7 +8,7 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                'logo_domain': 'insee.fr',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADxklEQVR42u2az4scRRTHP6+q5seuLJiDB4+egusfIHiJBw/iSQxZ/4CIIAiKkugK0gxIwIuSg5fgKYLIztUccnPBi4iCHkbRZGAvESMqEjYz011Vz0PPxrjpmczE3XF+1PcyQ3fPVNe33vvWe68eJCQkJKwwZHFeVQVEy8+xU9K0rMsGReX+K18+pxM8tzAuoJkaaUn86hX9YK3Gs/sFATBVj5rS9qMUnH7yY/np4Lf3G8PNMwHtznCBhMfWazyeR3AVSxYBC3gFNTSmGcMthAtEBr2CmAdCodgKO1ZRRIVgFV06AhBEBCOgIve6gJbXpfw6HcyqC6ybdi8+lVWYYAV2n0DZkrBkBIjutvAraAFlFHbyfd3w8Jw4LCPWVgyqDUT73Lh+Tr74J4JbZAIyhBaaBx51a3wmjTFyE8GtQ95nF3iaMxjahKVwAesI0XOLwBrldiMV4VhQsKL8tXQiqB4Rh0NwQxuoiiRFwEYmE8sFE8GjyOgmE9slJWD+xHBmBGSZmk4H2dwcH611Oki7TZwVWcdOwMvPYC61CcWPvLRZ443iBwY6Qh8EwmaNxjtbvHZhh6vDHCcsNAF/3rgjlI8065wMCmaEEkSFZh1yzwmAX24df7o+MxcQoSg8MUR80BHjCr7wOGtmF23OjABVhDKTM1UZ3TCrMwhGdXaFmpXPBhMBiYBEQCIgEZAISAQkAhIBiYBEQCIgEZAIIB2OcowFcQWClDW+yoLHwT2RQ4VTQVEiEKkolkh5XxDifBBQnhrpoYJ4o+6wPmDH1ARt3cGgT+3QrVrdYVzAWKmsJGEArxgppqsmuWOZvkEQmoeu7uUFX/uA1xHjCvi8wEXDTYA/NoYkKr/2PXs+EkKF2x60yERQwnT1RHfk7VwWqzl9iVwEaFO+0IUduQxcnubvWm3JAWKTN38fcP7E+vgzBddDfrtGH2CSBqmjJUBRDBGDDQPOdt+Wz8nUcOdFVLJsMvNstdC7D0ae+lB68y6CihBNHRv2ebW7LZ+eytTttsTfrQLlxB60T5BJ24lm3iSlCME0cP4273a35SPumTz/tUdK59kCgmngQo+L3bfkPXbUssXc9wYdVSDkzRou9vjk+nl5nTNq2Zrdweb/agGqeLtOLdzmysPXOEumptySF6tb2zyg10fbpBZ7fPmQ8OI3l6Qo5VsiLHkuoOBNExMHfBfh9PfnZP/f290S5wLiUKmxEQv2xPNCd1tulqInAVYgGzRCVM+34nn+523pLvrkp0emZih2oCqsLA5IWE2s8sonJCQkLBn+Bq4cct0VOyVXAAAAAElFTkSuQmCC',
                'namespace': 'sirene',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': '3.11',
                'base_url': 'https://api.insee.fr/api-sirene/3.11',
                'auth': {'kind': 'api_key',
@@ -70,7 +70,8 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                                'closed), activitePrincipaleEtablissement, enseigne1..., ...}]}}; the current '
                                'period has dateFin null. Free; 30 calls per minute per key. A unit under '
                                'partial diffusion (statut P) comes back with fields masked: its data must '
-                               'not be redistributed whole nor used for prospecting.',
+                               "not be redistributed whole nor used for prospecting. In French: fiche d'un "
+                               "établissement, chercher un siret, adresse d'un établissement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['siret'],
@@ -93,7 +94,8 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                                'nicSiegeUniteLegale of the current period: fetch it by SIRET for its '
                                'address. Free; 30 calls per minute per key. A unit under partial diffusion '
                                '(statut P) comes back with fields masked: its data must not be redistributed '
-                               'whole nor used for prospecting.',
+                               "whole nor used for prospecting. In French: fiche d'une entreprise par son "
+                               "siren, chercher un siren, forme juridique d'une société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['siren'],
@@ -106,7 +108,8 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                 'class': 'read',
                 'description': 'Read the state of the INSEE Sirene API and the dates of the last updates of '
                                'its data (GET /informations): whether the service is up, and how fresh the '
-                               'register it answers from is. Free. Not needed before a lookup.',
+                               'register it answers from is. Free. Not needed before a lookup. In French: '
+                               "état de l'api sirene, fraîcheur du répertoire sirene.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'State of the service', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/informations'}}]}

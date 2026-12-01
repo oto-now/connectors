@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                'logo_domain': 'demodesk.ai',
                'logo': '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',
                'namespace': 'demodesk',
-               'version': '1.0.1',
+               'version': '1.0.2',
                'api_version': 'v2',
                'base_url': 'https://demodesk.com/api/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -51,7 +51,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                 'description': 'Who the API key belongs to: id, firstName, lastName, email, role, locale, '
                                'timeZone and groups. Every list answers what this user sees in Demodesk, so '
                                'this says whose meetings "my meetings" are, and whether the key can see the '
-                               'whole company (an admin in every restricted group) or only part of it.',
+                               'whole company (an admin in every restricted group) or only part of it. In '
+                               'French: utilisateur de la clé demodesk, mon compte demodesk.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Whose key is this', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/me'}},
@@ -62,7 +63,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'part of a name or an email, case-insensitive. Use it to resolve a teammate '
                                'before filtering meetings or recordings by host; those filters also take an '
                                'email directly. Next page: pass next_cursor back as cursor (null on the last '
-                               'page).',
+                               'page). In French: lister les utilisateurs demodesk, trouver un collègue, '
+                               'équipe commerciale demodesk.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'search': {'type': 'string',
@@ -107,7 +109,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'get_recording, get_transcript and list_summaries ([] = not recorded, or not '
                                'visible). Zoom, Teams and Meet calls stay scheduled while they run; ended '
                                'does not mean the attendees came. Next page: pass next_cursor back as '
-                               'cursor.',
+                               'cursor. In French: lister les rendez-vous, réunions demodesk, démos '
+                               'planifiées, rendez-vous de la semaine.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'starts_from': {'type': 'string',
@@ -186,7 +189,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'and summaries are ready. To find the calls with a company, filter by its '
                                "attendees' email domains (all of them), not by title. hosts and attendees "
                                'take emails or me. The video link is never given. Next page: pass '
-                               'next_cursor back as cursor.',
+                               "next_cursor back as cursor. In French: enregistrements d'appels, appels "
+                               'enregistrés, démos enregistrées.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'meeting_from': {'type': 'string',
@@ -319,7 +323,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'external meeting), participants [{displayName, email, permission, attended, '
                                'crmLinks}] and statistics {engagementScore, feedbackScore}. The transcript, '
                                'the AI summaries and the scorecards are read with get_transcript, '
-                               'list_summaries and list_scorecards. The video link is never given.',
+                               'list_summaries and list_scorecards. The video link is never given. In '
+                               "French: détail d'un enregistrement, infos d'un appel enregistré.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['token'],
@@ -339,7 +344,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'en-US). An answer holding error instead of data means the transcript is '
                                'still being processed: retry later. An empty answer means it exists but is '
                                'empty or too short. Heavy for a long call: list_summaries is shorter, and '
-                               'get_transcripts gives plain text.',
+                               "get_transcripts gives plain text. In French: transcription d'un appel, "
+                               "verbatim d'une démo, ce qui a été dit en rendez-vous.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['token'],
@@ -367,7 +373,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                'transcript {language, text} with speaker-prefixed lines; json gives '
                                'paragraphs and sentences as get_transcript. lang translates them. A token '
                                "that is not visible to the key's user comes back not_found, the others still "
-                               'answer.',
+                               'answer. In French: transcriptions de plusieurs appels, transcriptions en '
+                               'lot.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['tokens'],
@@ -402,7 +409,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                                '(the summary template), languageCode, content, createdAt, updatedAt}], one '
                                'per template the company runs (recap, next steps, CRM notes...). Shorter '
                                'than the transcript: read it first for what was decided. [] while '
-                               'post-processing is not done.',
+                               "post-processing is not done. In French: compte rendu d'un appel, résumé "
+                               "d'une démo, prochaines étapes d'un rendez-vous.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['token'],
@@ -419,7 +427,8 @@ DESCRIPTION = {'connector': {'name': 'demodesk',
                 'description': 'The coaching scorecards of one recorded call (deleted ones left out): data '
                                '[{scorecardId, templateName, score, comment, giverUserId, receiverUserId, '
                                'questions [{name, text, criteria, weight, score, comment}], createdAt}]. [] '
-                               'when nobody scored the call.',
+                               "when nobody scored the call. In French: grilles d'évaluation d'un appel, "
+                               "notes de coaching, scorecard d'un commercial.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['token'],

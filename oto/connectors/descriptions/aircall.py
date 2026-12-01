@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                'logo_domain': 'aircall.io',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAM9UlEQVR42t2ba4xd1XXHf2vtc+5j7h2Px/OyPRgbYxvHYAhtRMxDxEnGlEAlRKuZKgmkUb/QVv1CgFYtDTODaElbI/VL1SK1Qo2gacdRVKlSm2BTShtov4XSQN3yhhBsDwZj5nEfZ+/VD+fcOx5j7DszZyjOlo7O3DP37r3XOuvxX2uvJSxl2Lhy4AVh7IBf9Oxx+imWhvHNDUjYhOmFYBsRHcSsF7M1IFWgAlZCiEGKp81ex6wB1EDmwGZQeR+T9zA7hsoRVF7Dh59geoSKvMWexjQyGdozTI06gEX7O8eQjr41Pq5MTBgiBsDT44M03PV4uwaVKwh2MUgfTqpEDkRABQwIAczSK5DeOeXe3oks3IX096LZHQjZHImHYDNg72LyEsKziD2DhKf5/OSRbG5hYkKYPIU5y2bA1JRjbCzl6OPje4iiO7DwCxQKG4gd+JBdvrVJAzEEa69hJqcQefY1DaP105Thlj0XMEFEUAHnIFJQhWYCjeZRkO8T7GH2jf/7h/a+DAYINi7IZODg+A7i6B4Cv0pXMabehMSnr9ZEkGyD0qFErXQYKYMNEDMQIVKlVIC5ehPjMZL6H3LDAy9i44pMLjCyIwZY9lwwDt7/NSLZT7k4wGwNzDygiHw8xHbMFDMQjxDRVYR68xhJuIuR+x5dRM85GZC+ScNMOPTAn1CK7iIEaPoEwXVsN/4fWYHhiV2EU6g19zPyzd8GsTZtZ2GAMDWqjI7CPx/+M6qlO5iptQyJcn6NgGBUSo6Z2sOo/y32Ek5XB13EiqlRZeyA59Dhb1Et3cEHtSQzYOcb8SltwZSZWkK1dAeJfguZDKldO5MEpMYi8MTElykV/4ZakmDmPjbDtpoKoeIpuIh5fxv7vvlYm1bAtf383gljL9vAfQ+TMhYEOS/f/OlKLafIxF5uu/7v2TpxHFCeespSAlsgx+vvUy72kSThPBX7j1aHxAdKxT5EfwcRY2LC0n9MjTpEjMcf2EMUfZn5RkDEre5LaV3SBg+rrmciynw9ELmvcuiBqxAxpkadwmj6BRd+nXJcIFhYrT04EVRSP2RmmIXsSjGNiuBWD14IwQLlQhHxvwHA6FQGUQ/97hCUniOKBvF+VcRfAPON9C8XU3WFNrGJGbO+AaEJBuLiM8O2PFxj5JRmcoRGdDk33TsdpbsrX0shGqTeNERWh3gL3DK0m1sGdrCzq5/euIRjgQEnkhr/M3ec700f5h+mDyOiq8EEpZkYxcJ6aH4O+G6U/eNaYmc0mqHtGfJaUYSQ1LnrouvZv23fWb97dc8FfH3DFdzz0iH2v/qvaFQgmOWuCMROqSfXAN9VpqYcgSsJJli+CqgimG/ymbWbuX/rXgxoWsCbEcwIZJcZ3oymBQy4f+terly7CfNNNG+bYCKEIJh9mqkpp6x7sR9hK4lfBVMsWPB848Kr6dKYYIFYtG0MlezKjF8smtopjRjfcj22GvZYgCSAcBE9z/cpsQ0j9ONtIQrMyeKHpM7PrdvCrQOXELCO3qaKYhg39W/j6nVbCUk9X89gCD6AMEDRDStJWI9KhRAsT9ibRqdw96Y9lDQi/SgdvaBgEIvjN4c/AyLkagYEIQRDtUKDDYqFTUSOPFdRhBA82ytD3NS3PfPxS7Ed6f2WgR1srw4RQoLmqZ9m4BQ0bFJUNqepKrH8QJdASLh9w256oiLBliZcghDM6HZFbh+6HIInX1sohhMQvVAJrM8Sj5aXhPmQsLa0hq+tvyLNWsnyjJUBt2/YzZpSFR98fhoqGCJgNqygQ3m7PnyDX+zfweZSD2ZhWeKrCGbGltJavtS3DXwjX5dogDKgENbiA3nFI8ECuJixwV18ZCZyCaG8AV8ZugxcnGeYIlgAk14FerK8veQCfELC5d0b+ULvRVl6X1cwXyo7I71b2d29EQtJPlJgJlkKf40i0k3ID2NggV8a2EnFxXhbGbAQwJvR5WJ+eWAnWMjPF6Q0dytYOXWBK5/amxFHJW4duIS8dKo1x60DlxBHJXwuaiCpKxTpUqDUMUo5B/LDN9jTcwGXVQezVJzkE08Al1UGuapnGHxz5chQSNGVUVKgQC4eMOXq2OAuFMHnCKy8BVSEXxncBRZyki0DIVaQ4krpb/n+NcU13Ny3fcEd5ulagZv7trOmuAYfkpVjgpTmouazQSAkfLZnmC3ltSn4yRG6aobStpZ7+WzPBZCXN8gr9dUSoBvXXZwFM5Z7ZN1KjHypb1sG5eyTwQABQgh0F6rc1L8tN+v/Ud7gxnUXUy10EUI+LlHB6iuZSUUgNNnTcwE7u/pzs/5n9gbGzko/1/RsgrDCbFH607piNFkpXLHAvt6tbSywWqMFrG5YtzUHbyAADUWklkZGy1OqYIE4KvOFdZs/dBKVf0o3nftzvZuJohLB/AoKLASwmoLNZR+Wif2bXNo9xO7KUO7u74x5BmB3ZZBPVQex4Je5XlpUgsmcInywXFMopEVQe9dupqBuVaz/h9NlRlEjPt+7JU2UrMj824xichJV2hVgSxJ/wMXpZgCDj+G0Ox0jvRchLk73sHRRylRA3lfE3stSNrZ0OJ0wWOzm57s3LMrlreZorXFldT39xSpmy8oUGU4BOaEY08uRoxT9BT7V1c/GQjV39HdWxgPDpW52dQ2sMF8YjipB3soiI1mO+7tqzUZEZDUPlc/oeQThqjUbsxyBLP1sIBgoRyIkvIE3wGQpftXMQB1X92xahg5nPnehlLJdx7YUUvb0XACq6V6Wtos0HA76eoTom+lJiSzNGhMoREWuqA4tclFnxfLS8uUZoXKmRE1aKHo299Za64rqEIWoRCOLDq1zI5iW3Iq9GeF4G+9nUa1kUEs6msAnDJd6GS5Wz/nu7BR8MB8STjRrzIYGSZbiisRR1pjeuERZo3ZKXM5R9rOx2M2GQpXX546Dxp3ZccNwKgQ/i7kjEXX/Fs5N41yFkHSUG9MsSbG53ENBIwIfzbdWdeLBd1/lkZ/+iB/PHmO6Oc9JX6eZ5fpjVbpdkf64zGWVAW7bcDk3921v//bMKT2jrBEXldfy+uw0KqSa3MmZgBPByzsgb0W8f+lx+g6/SqRbaHQGrw1AlGONuVMFmmCtRLa0iY9EueelQzz02g8xS0BcWgW+oPg0EphN6hypneDH7/+Evz3yX9y15Tr2bxvJpEQWlbGqSFvkj9ZnYSnFFAZEDur+Fd7b/o4yNuYxexZVSwuPO4vNxUW88MHb3Pni47w8/x5N89kxd3r87USIRPn2kefY/+q/gDqiqIy6GBGHyEKJlIgg4lAXE8VlRB0PvfIUf3f0eaJT5nOiqAgN87xWO8Gd//sD/nvmKKJR54UUYoaKofyIsTGfVYjIMyT+TqzzQxwzQCP+9PUf8sjbz3JpZYBdlQF2dPWxudTD5lIPM77JvS8/iUiEiJCc1VVa1lKQhdPq+L1XnmSwUKHsIt6oneS1+RO8NP8uz89O88LsO5yofwBLrScylKYX4OkFO/yPfzBAnDxHIVqflsF3Hh2opCfBBJ+GqNJqdMh4ayEV+yUDZQHzmbqkKbf0NMey+R2axR9LOg1wTkn8MZi/nJEHjypmyk33TgPfpxSDLe2YJJil4hsVcHEZjYqoxqc4DLfMKMEWlSuqxriomK1RQMQtvX7ICJRjwP6JkQePpiUyB8YyDOL+nLlGYzlnWdau8wnt2p9W8eNKcnd2yjyBtI6otcay5lVV5psNQviL9MGBlrk2QcQ4NPlXVMq/xuy8X+1qUT7+hgpPpeSYrf01I+Nfb9HcqhVO+3os/BG12nEip+3Ts5+NEYgiZb5+HBceaDdVnbFc/uDEVykXHqXhE8LPSLm8iKcURdTqX+GLE985tVx+Qd91MmDjyr6Jx5hvPkSlGCH4ZUQan7A+IjzVYsRccz9fnPgOU6MOXWinW6znk0+lkvCGPUHdD1EtX5W5ReC8k4SACHSXHCdrDzOy8xtcijJ2IHTWNAXCofv/mFJ8Nz5AM/FZHfH50zSlCrXGQ4zcdw/SWdPUh9vmDt1/G5E+RDEeZK4ORgLmPpltc6S9DpUSzNenSexu9t337bO1zelHV1FlhnHkvkdp1K6jXn8EkYTuUkTsUteM+Qw4hdwO6zp9x2SlxpgHAnEkVMsOkSZz9b8kSa5LiR9vpSBs5a2zByevRuUOsBspxEPEUdobnPi0ffZcrbNpBCjnJs86a511ml5ND/XG24j+AJ88zA2T/9Fupj5HI/XymqefHF9Poteicg3Gp4FtCOvQ05qnIQ3SrcWcpTZPS9obfHrztLcZsOMgL4P8J86ewc//GyMPHm3vF8ineXqRNJyhPd3GlScKA2DDSFiPySbwW0CGEBnE6AXrAaoIXUAJpACc1j5vdaCJSQ1sFphB5CQm76HhGCY/xcIbiL6J423q5be4YeadD7XPj+6yRc/OMf4PXSTArDOleY0AAAAASUVORK5CYII=',
                'namespace': 'aircall',
-               'version': '1.1.0',
+               'version': '1.1.1',
                'api_version': 'v1 (users on v2)',
                'base_url': 'https://api.aircall.io',
                'auth': {'kind': 'basic', 'username': 'api_id', 'password': 'api_token'},
@@ -45,7 +45,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                                'desc. duration includes ringing; talk time is ended_at - answered_at. Times '
                                'are UNIX seconds, UTC. meta.next_page_link is null on the last page. The '
                                'audio of a call is never a link: get it as a file with get_call_recording or '
-                               'get_call_voicemail.',
+                               'get_call_voicemail. In French: lister les appels, historique des appels '
+                               'aircall, appels passés et reçus.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'date_from': {'type': 'integer',
@@ -92,7 +93,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                                'external phone number, bounded on their creation date. A call transferred '
                                'from line A to line B is found by B only. Same history and limits as '
                                'list_calls; the audio of a call is never a link (get_call_recording, '
-                               'get_call_voicemail).',
+                               "get_call_voicemail). In French: chercher un appel, appels d'un numéro de "
+                               "téléphone, appels d'un agent, appels entrants ou sortants.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'direction': {'type': 'string', 'enum': ['inbound', 'outbound']},
@@ -151,7 +153,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'class': 'read',
                 'description': 'Get one Aircall call by its id: who called whom, when, how long, the line, '
                                'the agent, tags and comments. The audio of the call is never a link: get it '
-                               'as a file with get_call_recording or get_call_voicemail.',
+                               'as a file with get_call_recording or get_call_voicemail. In French: détail '
+                               "d'un appel, fiche d'un appel aircall.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -179,7 +182,9 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'description': 'Get the audio recording of one Aircall call as a file of yours, kept 24 '
                                'hours: the answer gives its file id, to pass as is to a function that takes '
                                'a file (a transcription). Never a link. Only calls on a line with live '
-                               'recording enabled have one; a call without it is refused as having no file.',
+                               'recording enabled have one; a call without it is refused as having no file. '
+                               "In French: enregistrement d'un appel, écouter un appel, fichier audio d'un "
+                               'appel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -203,7 +208,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'description': 'Get the voicemail a caller left on one inbound Aircall call as a file of '
                                'yours, kept 24 hours: the answer gives its file id, to pass as is to a '
                                'function that takes a file (a transcription). Never a link. A call without a '
-                               'voicemail is refused as having no file.',
+                               "voicemail is refused as having no file. In French: message vocal d'un appel, "
+                               'messagerie vocale aircall, écouter un message vocal.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -228,7 +234,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                                'participant_type (internal = agent with user_id, external = caller with '
                                'phone_number) and start/end offsets in seconds; content.language gives the '
                                'language. Served only to companies on the Aircall AI package (AI Assist or '
-                               'AI Assist Pro); mode realtime needs AI Assist Pro.',
+                               'AI Assist Pro); mode realtime needs AI Assist Pro. In French: transcription '
+                               "d'un appel, retranscrire un appel, texte d'un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -251,7 +258,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                {'name': 'get_call_summary',
                 'class': 'read',
                 'description': 'Get the AI summary of one Aircall call. Served only to companies on the '
-                               'Aircall AI package, for calls that were analysed.',
+                               "Aircall AI package, for calls that were analysed. In French: résumé d'un "
+                               "appel, compte rendu d'un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -266,7 +274,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                {'name': 'get_call_topics',
                 'class': 'read',
                 'description': 'Get the key topics of one Aircall call, as a list of strings. Served only to '
-                               'companies on the Aircall AI package, for calls that were analysed.',
+                               'companies on the Aircall AI package, for calls that were analysed. In '
+                               "French: sujets d'un appel, thèmes abordés dans un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -282,7 +291,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'class': 'read',
                 'description': 'Get the sentiment (POSITIVE, NEUTRAL, NEGATIVE) of each participant of one '
                                'Aircall call. Served only to companies on the Aircall AI package, for calls '
-                               'that were analysed.',
+                               "that were analysed. In French: sentiment d'un appel, ton du client pendant "
+                               "l'appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -298,7 +308,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'class': 'read',
                 'description': 'Get the action items of one Aircall call; ai_generated false means written '
                                'by an agent. Served only to companies on the Aircall AI package, for calls '
-                               'that were analysed.',
+                               "that were analysed. In French: actions à suivre d'un appel, tâches issues "
+                               "d'un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['call_id'],
@@ -314,7 +325,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'class': 'read',
                 'description': 'List the users (agents) of the Aircall company, bounded on their creation '
                                'date: id, name, email, availability, time zone, extension. The id is the '
-                               'user_id of search_calls.',
+                               'user_id of search_calls. In French: lister les agents aircall, utilisateurs '
+                               'aircall, liste des standardistes.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'date_from': {'type': 'integer',
@@ -347,7 +359,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'cost': {'per': 'request'}},
                {'name': 'get_user',
                 'class': 'read',
-                'description': 'Get one Aircall user by numeric id or by email address.',
+                'description': 'Get one Aircall user by numeric id or by email address. In French: fiche '
+                               "d'un agent aircall, trouver un utilisateur aircall par email.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user'],
@@ -364,7 +377,7 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                {'name': 'list_teams',
                 'class': 'read',
                 'description': 'List the Aircall teams (groups of users that route inbound calls), each with '
-                               'its users.',
+                               "its users. In French: équipes aircall, lister les équipes d'agents.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'order': {'type': 'string',
@@ -385,7 +398,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'cost': {'per': 'request'}},
                {'name': 'get_team',
                 'class': 'read',
-                'description': 'Get one Aircall team with its users.',
+                'description': "Get one Aircall team with its users. In French: détail d'une équipe aircall, "
+                               "membres d'une équipe aircall.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['team_id'],
@@ -400,7 +414,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'class': 'read',
                 'description': 'List the phone numbers (lines) of the Aircall company, bounded on their '
                                'creation date: digits, name, country, time zone, live recording, and the '
-                               'users on the line.',
+                               'users on the line. In French: lignes téléphoniques aircall, lister les '
+                               'numéros de téléphone.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'date_from': {'type': 'integer',
@@ -433,7 +448,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'cost': {'per': 'request'}},
                {'name': 'get_number',
                 'class': 'read',
-                'description': 'Get one Aircall phone number (line) with its users.',
+                'description': "Get one Aircall phone number (line) with its users. In French: détail d'une "
+                               "ligne téléphonique, agents d'un numéro aircall.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number_id'],
@@ -449,7 +465,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'description': 'List the shared contacts of the Aircall company: name, company, phone '
                                'numbers, emails. Contacts synced from third-party integrations (CRM) are not '
                                'served by the API. At most 10,000 contacts through pagination: narrow with '
-                               'date_from beyond that.',
+                               'date_from beyond that. In French: contacts aircall, lister les contacts '
+                               'partagés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'date_from': {'type': 'integer',
@@ -488,7 +505,9 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                {'name': 'search_contacts',
                 'class': 'read',
                 'description': 'Search the shared contacts of the Aircall company by phone number and/or '
-                               'email. Contacts synced from third-party integrations are not served.',
+                               'email. Contacts synced from third-party integrations are not served. In '
+                               'French: chercher un contact aircall, contact par numéro de téléphone, '
+                               'contact aircall par email.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'anyOf': [{'required': ['phone_number']}, {'required': ['email']}],
@@ -534,7 +553,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                 'cost': {'per': 'request'}},
                {'name': 'get_contact',
                 'class': 'read',
-                'description': 'Get one shared Aircall contact by its id.',
+                'description': "Get one shared Aircall contact by its id. In French: fiche d'un contact "
+                               "aircall, détail d'un contact partagé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contact_id'],
@@ -548,7 +568,8 @@ DESCRIPTION = {'connector': {'name': 'aircall',
                {'name': 'get_company',
                 'class': 'read',
                 'description': 'Get the Aircall company behind the API key: its name, number of users and '
-                               'number of phone numbers.',
+                               'number of phone numbers. In French: compte aircall, société aircall, nombre '
+                               'de lignes aircall.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The connected company', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v1/company'},

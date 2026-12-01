@@ -6,7 +6,7 @@ export const listRecordings = defineFunction({
   connector: "claap",
   class: "read",
   act: false,
-  description: "List the Claap meeting and call recordings visible to the key, newest first, one page at a time; pass pagination.nextCursor back as cursor for the next page. The key belongs to the workspace, not to a person: without recorder_email or recorder_id it returns every recording visible in Claap's global search, colleagues' meetings included. view_id applies a saved view's filters and sort; other filters narrow within it. Signed URLs in the result (video, transcript files, thumbnail) expire after 24 hours: never store them.",
+  description: "List the Claap meeting and call recordings visible to the key, newest first, one page at a time; pass pagination.nextCursor back as cursor for the next page. The key belongs to the workspace, not to a person: without recorder_email or recorder_id it returns every recording visible in Claap's global search, colleagues' meetings included. view_id applies a saved view's filters and sort; other filters narrow within it. Signed URLs in the result (video, transcript files, thumbnail) expire after 24 hours: never store them. In French: lister les enregistrements claap, enregistrements de réunions, derniers appels enregistrés.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -80,7 +80,7 @@ export const getRecording = defineFunction({
   connector: "claap",
   class: "read",
   act: false,
-  description: "Get one Claap recording. Check state: only Ready carries the full payload (AI summary keyTakeaways and outlines, actionItems, aiFields, deal and companies, analytics, transcripts); Empty, Uploaded and Failed return a thin shape (id, title, author, upload). Signed URLs expire after 24 hours. A 404 can also mean the recording is private or hidden from global search.",
+  description: "Get one Claap recording. Check state: only Ready carries the full payload (AI summary keyTakeaways and outlines, actionItems, aiFields, deal and companies, analytics, transcripts); Empty, Uploaded and Failed return a thin shape (id, title, author, upload). Signed URLs expire after 24 hours. A 404 can also mean the recording is private or hidden from global search. In French: détail d'un enregistrement claap, résumé d'une réunion, points clés d'un appel enregistré.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -109,7 +109,7 @@ export const getRecordingTranscript = defineFunction({
   connector: "claap",
   class: "read",
   act: false,
-  description: "Get the transcript of one Claap recording. format text returns plain text lines \"mm:ss speaker: text\", the readable choice; format json (the default) returns timed segments with per-word detail and is very heavy. lang picks a translation; the available languages are in transcripts[].langIso2 of get_recording.",
+  description: "Get the transcript of one Claap recording. format text returns plain text lines \"mm:ss speaker: text\", the readable choice; format json (the default) returns timed segments with per-word detail and is very heavy. lang picks a translation; the available languages are in transcripts[].langIso2 of get_recording. In French: transcription d'une réunion, transcript d'un appel claap, verbatim d'un enregistrement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -147,7 +147,7 @@ export const deleteRecording = defineFunction({
   connector: "claap",
   class: "sensitive",
   act: true,
-  description: "Delete one Claap recording. Permanent: Claap has no trash and no undo. Read it with get_recording first to be sure of what is deleted.",
+  description: "Delete one Claap recording. Permanent: Claap has no trash and no undo. Read it with get_recording first to be sure of what is deleted. In French: supprimer un enregistrement claap, effacer une réunion enregistrée.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -177,7 +177,7 @@ export const listRecordingViews = defineFunction({
   connector: "claap",
   class: "read",
   act: false,
-  description: "List the saved Claap recording views: public views first, then the built-in defaults (isDefault true). Private views are invisible to the API. A view filtering on Me matches the whole workspace here, since the key is nobody in particular. Pass a view id as view_id to list_recordings.",
+  description: "List the saved Claap recording views: public views first, then the built-in defaults (isDefault true). Private views are invisible to the API. A view filtering on Me matches the whole workspace here, since the key is nobody in particular. Pass a view id as view_id to list_recordings. In French: vues enregistrées claap, lister les vues d'enregistrements.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "All visible views", input: {} },
@@ -199,7 +199,7 @@ export const getRecordingView = defineFunction({
   connector: "claap",
   class: "read",
   act: false,
-  description: "Get one saved Claap recording view: its columns, filters and sort.",
+  description: "Get one saved Claap recording view: its columns, filters and sort. In French: détail d'une vue claap, filtres d'une vue d'enregistrements.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -227,7 +227,7 @@ export const connector = defineConnector({
   name: "claap",
   label: "Claap",
   namespace: "claap",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v1",
   logoDomain: "claap.io",
   logo: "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",

@@ -6,7 +6,7 @@ export const listDomains = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List the workspace's domains with their type (google, outlook, shared, private), status, expiry, owner and redirect URL. Mailpool requires limit and offset on every list.",
+  description: "List the workspace's domains with their type (google, outlook, shared, private), status, expiry, owner and redirect URL. Mailpool requires limit and offset on every list. In French: lister les domaines mailpool, domaines d'envoi.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -37,7 +37,7 @@ export const getDomain = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get one domain by its id: type, status, expiry, owner, redirect URL.",
+  description: "Get one domain by its id: type, status, expiry, owner, redirect URL. In French: détail d'un domaine mailpool, expiration d'un domaine.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -65,7 +65,7 @@ export const getDomainDns = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get the DNS records Mailpool holds for a domain, as {type, key, value, priority}; key is the host label, null for the apex. This is the stored configuration, not a live lookup. The _dmarc record is published from the domain's DMARC settings (set_dmarc_email, set_dmarc_policy).",
+  description: "Get the DNS records Mailpool holds for a domain, as {type, key, value, priority}; key is the host label, null for the apex. This is the stored configuration, not a live lookup. The _dmarc record is published from the domain's DMARC settings (set_dmarc_email, set_dmarc_policy). In French: enregistrements dns d'un domaine, configuration dns.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -93,7 +93,7 @@ export const setDmarcEmail = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Set the address that receives a domain's DMARC reports. It is written as both rua and ruf, and the stored _dmarc record is published with it.",
+  description: "Set the address that receives a domain's DMARC reports. It is written as both rua and ruf, and the stored _dmarc record is published with it. In French: adresse des rapports dmarc, recevoir les rapports dmarc.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -124,7 +124,7 @@ export const setDmarcPolicy = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Set a domain's DMARC policy: none, quarantine or reject.",
+  description: "Set a domain's DMARC policy: none, quarantine or reject. In French: politique dmarc d'un domaine, régler le dmarc.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -155,7 +155,7 @@ export const setRedirectUrl = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Set where a web visit to the domain is redirected.",
+  description: "Set where a web visit to the domain is redirected. In French: redirection d'un domaine, rediriger un domaine vers un site.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -186,7 +186,7 @@ export const getDomainInfo = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Tell whether a domain can be registered through Mailpool, and its price. Nothing is bought.",
+  description: "Tell whether a domain can be registered through Mailpool, and its price. Nothing is bought. In French: disponibilité d'un nom de domaine, prix d'un domaine.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -214,7 +214,7 @@ export const getDomainSuggestions = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Suggest available domain names close to a name, with their price. Nothing is bought.",
+  description: "Suggest available domain names close to a name, with their price. Nothing is bought. In French: suggestions de noms de domaine, trouver un domaine disponible.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -246,7 +246,7 @@ export const checkGoogleWorkspaceAvailability = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Tell whether a domain is already used by a Google Workspace account. Must be enabled for the workspace, otherwise 403.",
+  description: "Tell whether a domain is already used by a Google Workspace account. Must be enabled for the workspace, otherwise 403. In French: domaine déjà sur google workspace, vérifier un domaine google workspace.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -274,7 +274,7 @@ export const checkMicrosoft365Availability = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Tell whether a domain is already used by a Microsoft 365 tenant. Must be enabled for the workspace, otherwise 403.",
+  description: "Tell whether a domain is already used by a Microsoft 365 tenant. Must be enabled for the workspace, otherwise 403. In French: domaine déjà sur microsoft 365, vérifier un domaine microsoft 365.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -302,7 +302,7 @@ export const listDomainOwners = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List the saved registrant contacts used when registering domains.",
+  description: "List the saved registrant contacts used when registering domains. In French: titulaires des domaines, contacts d'enregistrement de domaine.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "Saved owners", input: {} },
@@ -325,7 +325,7 @@ export const listMailboxes = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List the workspace's mailboxes: address, name, type (google, outlook, shared, private), status, domain and IMAP/SMTP hosts. Credentials are never returned.",
+  description: "List the workspace's mailboxes: address, name, type (google, outlook, shared, private), status, domain and IMAP/SMTP hosts. Credentials are never returned. In French: lister les boîtes mail mailpool, boîtes d'envoi.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -357,7 +357,7 @@ export const getMailbox = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get one mailbox by its id. Credentials are never returned.",
+  description: "Get one mailbox by its id. Credentials are never returned. In French: détail d'une boîte mail mailpool, lire une boîte d'envoi.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -385,7 +385,7 @@ export const updateMailbox = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Change a mailbox's sender settings in place: first and last name, signature, forwarding address, and the avatar of a Google or Outlook mailbox (null removes it). The four text fields are always sent, so a write that replaces the whole settings erases nothing: read the mailbox with get_mailbox first and pass its current first name, last name, signature and forwarding address, with your changes on top. The avatar is sent only when given. The address, type and domain cannot be changed. Credentials are never returned.",
+  description: "Change a mailbox's sender settings in place: first and last name, signature, forwarding address, and the avatar of a Google or Outlook mailbox (null removes it). The four text fields are always sent, so a write that replaces the whole settings erases nothing: read the mailbox with get_mailbox first and pass its current first name, last name, signature and forwarding address, with your changes on top. The avatar is sent only when given. The address, type and domain cannot be changed. Credentials are never returned. In French: modifier une boîte mail, changer la signature d'une boîte, nom d'expéditeur.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -434,7 +434,7 @@ export const listSpamChecks = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List past spam checks with their state and results (SPF, DKIM, DMARC, blacklists, SpamAssassin, score).",
+  description: "List past spam checks with their state and results (SPF, DKIM, DMARC, blacklists, SpamAssassin, score). In French: historique des tests de spam, tests de délivrabilité.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -465,7 +465,7 @@ export const createSpamCheck = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Run a spam check: Mailpool sends a test email from the mailbox and scores it. Free; the state goes from pending to completed within seconds. Read it with get_spam_check. Refused with 404 for mailbox types it does not support.",
+  description: "Run a spam check: Mailpool sends a test email from the mailbox and scores it. Free; the state goes from pending to completed within seconds. Read it with get_spam_check. Refused with 404 for mailbox types it does not support. In French: lancer un test de spam, tester la délivrabilité d'une boîte.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -493,7 +493,7 @@ export const getSpamCheck = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get one spam check with its state and detailed results.",
+  description: "Get one spam check with its state and detailed results. In French: résultat d'un test de spam, score de délivrabilité.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -521,7 +521,7 @@ export const deleteSpamCheck = defineFunction({
   connector: "mailpool",
   class: "write",
   act: true,
-  description: "Delete one spam check from the history.",
+  description: "Delete one spam check from the history. In French: supprimer un test de spam, effacer un test de délivrabilité.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -549,7 +549,7 @@ export const listWarmupInboxes = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List the inboxes enrolled in Mailpool warmup, with their status.",
+  description: "List the inboxes enrolled in Mailpool warmup, with their status. In French: boîtes en warmup, boîtes en préchauffe.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -580,7 +580,7 @@ export const getWarmupInbox = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get one warmup inbox: settings and daily counters.",
+  description: "Get one warmup inbox: settings and daily counters. In French: détail du warmup d'une boîte, compteurs de préchauffe.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -608,7 +608,7 @@ export const listAvailableWarmupInboxes = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "List the active mailboxes that are not enrolled in warmup yet.",
+  description: "List the active mailboxes that are not enrolled in warmup yet. In French: boîtes disponibles pour le warmup, boîtes non préchauffées.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -639,7 +639,7 @@ export const getSubscriptionSlots = defineFunction({
   connector: "mailpool",
   class: "read",
   act: false,
-  description: "Get the mailboxes used and the slots paid, per mailbox type, and the warmup slots. A mailbox can only be created while a slot is free.",
+  description: "Get the mailboxes used and the slots paid, per mailbox type, and the warmup slots. A mailbox can only be created while a slot is free. In French: places de l'abonnement mailpool, boîtes restantes dans l'abonnement.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "Slots in use", input: {} },
@@ -661,7 +661,7 @@ export const connector = defineConnector({
   name: "mailpool",
   label: "Mailpool",
   namespace: "mailpool",
-  version: "2.0.0",
+  version: "2.0.1",
   apiVersion: "v1",
   logoDomain: "mailpool.ai",
   logo: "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",

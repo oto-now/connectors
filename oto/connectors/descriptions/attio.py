@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                'logo_domain': 'attio.com',
                'logo': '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',
                'namespace': 'attio',
-               'version': '1.3.0',
+               'version': '1.3.1',
                'api_version': 'v2',
                'base_url': 'https://api.attio.com/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -58,7 +58,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'direction asc or desc} (field picks a part of a composite value: last_name '
                                'of a name). A page holds limit records (500 by default at Attio); advance '
                                'offset for the next page, until a page is shorter than limit. To filter, use '
-                               'search_records.',
+                               'search_records. In French: lister les entreprises du crm, lister les '
+                               'personnes du crm, lister les deals.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object'],
@@ -123,7 +124,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'get_record',
                 'class': 'read',
                 'description': 'One record of an object, with every attribute value and its web_url in the '
-                               'Attio app.',
+                               "Attio app. In French: fiche d'un enregistrement, lire une fiche entreprise, "
+                               'lire une fiche contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'record_id'],
@@ -146,7 +148,9 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'equality ({"email_addresses": "ada@acme.example"}, the check before creating '
                                'a person; {"domains": "acme.example"}), or with an operator ({"name": '
                                '{"$contains": "acme"}}, $eq, $starts_with, $lt, $gte…), combined with $and, '
-                               '$or, $not. A page holds limit records (500 by default at Attio).',
+                               '$or, $not. A page holds limit records (500 by default at Attio). In French: '
+                               'chercher une entreprise dans le crm, chercher un contact par email, filtrer '
+                               'les deals.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'filters'],
@@ -179,7 +183,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'list_attributes) to its value, a list for a multiselect: {"name": "Acme", '
                                '"domains": ["acme.example"]} for a company, {"email_addresses": '
                                '["ada@acme.example"]} for a person. Search before creating: a unique value '
-                               'already taken is refused.',
+                               'already taken is refused. In French: créer une entreprise dans le crm, '
+                               'ajouter un contact au crm, créer un deal.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'values'],
@@ -207,7 +212,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'list_attributes) to its value: a single value replaces the one there; for a '
                                'multiselect (domains, email_addresses), the values given are added to those '
                                'already there, and [] changes nothing. Attributes not given stay. To replace '
-                               'or empty a multiselect, replace_record_values.',
+                               'or empty a multiselect, replace_record_values. In French: modifier une '
+                               'fiche, mettre à jour un contact, ajouter un email à un contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'record_id', 'values'],
@@ -242,7 +248,9 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'empties it. A single value replaces the one there, as with update_record; '
                                'attributes not given stay. The way to free a unique value (a domain, an '
                                'email address) left on a record to be merged: replace that attribute without '
-                               'it, then another record can take it. To add to a multiselect, update_record.',
+                               'it, then another record can take it. To add to a multiselect, update_record. '
+                               "In French: remplacer les valeurs d'une fiche, écraser les emails d'un "
+                               "contact, vider un champ d'une fiche.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'record_id', 'values'],
@@ -278,7 +286,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'neither can be read again, and creates a third record whose id is '
                                "data.new_record_id; where both carry a value, the primary's wins. A 202 "
                                'answer says the merge goes on in the background (404 merge_in_progress until '
-                               'it ends); replaying it fails (404).',
+                               'it ends); replaying it fails (404). In French: fusionner deux fiches, '
+                               'fusionner des doublons.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'primary_record_id', 'secondary_record_id'],
@@ -307,7 +316,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'delete_record',
                 'class': 'sensitive',
-                'description': 'Delete a record of an object, for good, with its entries in lists.',
+                'description': 'Delete a record of an object, for good, with its entries in lists. In '
+                               'French: supprimer une fiche, supprimer un contact du crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object', 'record_id'],
@@ -331,7 +341,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'parent_object and parent_record_id together restrict to the notes of one '
                                'record, the cheaper way to the recent ones. A page holds limit notes, 10 by '
                                'default, at most 50; advance offset until a page is shorter than limit. The '
-                               'content of a note comes with get_note.',
+                               'content of a note comes with get_note. In French: lister les notes, notes '
+                               "d'une fiche.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'dependentRequired': {'parent_object': ['parent_record_id'],
@@ -367,7 +378,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'get_note',
                 'class': 'read',
                 'description': 'One note, with its title, its content in plain text and markdown, its parent '
-                               'record and its creator.',
+                               "record and its creator. In French: lire une note, contenu d'une note.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -381,7 +392,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'create_note',
                 'class': 'write',
                 'description': 'Add a note to a record: a title and a content in markdown. Attio does not '
-                               'edit a note afterwards; delete_note removes it.',
+                               'edit a note afterwards; delete_note removes it. In French: ajouter une note, '
+                               'créer une note sur une fiche.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['parent_object', 'parent_record_id', 'title', 'content'],
@@ -412,7 +424,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'delete_note',
                 'class': 'sensitive',
-                'description': "Delete a note, for good. Attio does not edit a note's content.",
+                'description': "Delete a note, for good. Attio does not edit a note's content. In French: "
+                               'supprimer une note, effacer une note.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -431,7 +444,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'oldest first), created_at:desc (newest first, the way to read recent tasks: '
                                'there is no date filter), completed_at:asc or completed_at:desc. A page '
                                'holds limit tasks, 500 by default, at most 1000; advance offset for the next '
-                               'page.',
+                               'page. In French: lister les tâches, tâches à faire, tâches non terminées.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'completed': {'type': 'boolean',
@@ -462,7 +475,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'get_task',
                 'class': 'read',
                 'description': 'One task, with its content, deadline, completion, assignees and linked '
-                               'records.',
+                               "records. In French: lire une tâche, détail d'une tâche.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -475,7 +488,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'delete_task',
                 'class': 'sensitive',
-                'description': 'Delete a task, for good.',
+                'description': 'Delete a task, for good. In French: supprimer une tâche, effacer une tâche.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -490,14 +503,16 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'list_lists',
                 'class': 'read',
                 'description': 'List the lists this token can reach (saved collections of records of one '
-                               'object, a pipeline), with their id, api_slug and parent object.',
+                               'object, a pipeline), with their id, api_slug and parent object. In French: '
+                               'lister les listes, lister les pipelines.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The lists', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/lists'},
                 'cost': {'per': 'request'}},
                {'name': 'get_list',
                 'class': 'read',
-                'description': 'One list, by id or api_slug, with its parent object and its access settings.',
+                'description': 'One list, by id or api_slug, with its parent object and its access settings. '
+                               "In French: détail d'une liste, lire un pipeline.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug'],
@@ -510,7 +525,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'list_list_views',
                 'class': 'read',
-                'description': 'The saved views of a list (a table or a kanban, and their filters).',
+                'description': 'The saved views of a list (a table or a kanban, and their filters). In '
+                               "French: vues d'une liste, vues kanban d'un pipeline.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug'],
@@ -527,7 +543,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'description': 'Create a list of records of one object (a pipeline). api_slug is its key in '
                                'the API, in snake case. workspace_access is the level of every workspace '
                                'member: full-access, read-and-write, read-only, or null for none; '
-                               'workspace_member_access gives members their own level, [] for none.',
+                               'workspace_member_access gives members their own level, [] for none. In '
+                               'French: créer une liste, créer un pipeline.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name',
@@ -576,7 +593,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'update_list',
                 'class': 'write',
                 'description': "Change a list's name, api_slug or access levels (as create_list says them); "
-                               'only what is given changes.',
+                               'only what is given changes. In French: renommer une liste, modifier les '
+                               "accès d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug'],
@@ -623,7 +641,9 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'attribute values (a stage, an owner). filter is an Attio filter on the '
                                'entry\'s attributes ({"stage": "Won"}), or on its parent record through '
                                'path. sorts is a list of {attribute, direction asc or desc}. A page holds '
-                               'limit entries (500 by default at Attio); advance offset for the next page.',
+                               'limit entries (500 by default at Attio); advance offset for the next page. '
+                               "In French: entrées d'une liste, deals d'un pipeline par étape, filtrer les "
+                               "entrées d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug'],
@@ -694,7 +714,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'get_entry',
                 'class': 'read',
-                'description': "One entry of a list, with its parent record and the list's attribute values.",
+                'description': "One entry of a list, with its parent record and the list's attribute values. "
+                               "In French: lire une entrée de liste, détail d'une entrée de pipeline.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug', 'entry_id'],
@@ -715,7 +736,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'write',
                 'description': "Add a record to a list, as a new entry. entry_values maps the list's own "
                                'attributes (api_slug from list_attributes, target lists) to their values, {} '
-                               'for none: {"stage": "Lead"}.',
+                               'for none: {"stage": "Lead"}. In French: ajouter une fiche à une liste, '
+                               'mettre un deal dans un pipeline.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug',
@@ -755,7 +777,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'value replaces the one there ({"stage": "Won"}); for a multiselect, the '
                                'values given are added to those already there, and [] changes nothing. '
                                'Attributes not given stay. To replace or empty a multiselect, '
-                               'replace_entry_values.',
+                               "replace_entry_values. In French: changer l'étape d'un deal, modifier une "
+                               'entrée de liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug', 'entry_id', 'entry_values'],
@@ -785,7 +808,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'description': 'Replace values of a list entry. For each multiselect attribute of the list '
                                'given, the values given replace those there, which are lost; [] empties it. '
                                'A single value replaces the one there, as with update_entry; attributes not '
-                               'given stay. To add to a multiselect, update_entry.',
+                               'given stay. To add to a multiselect, update_entry. In French: remplacer les '
+                               "valeurs d'une entrée, écraser les valeurs d'une entrée de liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug', 'entry_id', 'entry_values'],
@@ -815,7 +839,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'delete_entry',
                 'class': 'sensitive',
                 'description': "Remove an entry from its list, with the list's values on it; the record "
-                               'itself stays.',
+                               "itself stays. In French: retirer une fiche d'une liste, sortir un deal d'un "
+                               'pipeline.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id_or_slug', 'entry_id'],
@@ -838,7 +863,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'read',
                 'description': 'List the people with access to the workspace: id, name, email, access level. '
                                "An id is what a task's assignee and a comment's author take. The address of "
-                               'an avatar picture is never given.',
+                               "an avatar picture is never given. In French: lister les membres de l'espace, "
+                               'lister les utilisateurs attio.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The workspace members', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/workspace_members'},
@@ -847,7 +873,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'get_workspace_member',
                 'class': 'read',
                 'description': 'One workspace member, by id. The address of an avatar picture is never '
-                               'given.',
+                               "given. In French: détail d'un membre, lire un membre de l'espace.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['workspace_member_id'],
@@ -864,7 +890,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'get_comment',
                 'class': 'read',
                 'description': 'One comment, with its thread, its author, its content and the record or '
-                               'entry it is on.',
+                               "entry it is on. In French: lire un commentaire, détail d'un commentaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['comment_id'],
@@ -880,7 +906,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'write',
                 'description': 'Reply in an existing thread of comments, in plain text, as a workspace '
                                "member (author_id, from list_workspace_members). A comment's thread_id comes "
-                               'with get_comment.',
+                               'with get_comment. In French: répondre à un commentaire, ajouter un '
+                               'commentaire dans un fil.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['content', 'author_id', 'thread_id'],
@@ -906,7 +933,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'delete_comment',
                 'class': 'sensitive',
                 'description': 'Delete a comment, for good; deleting the first comment of a thread deletes '
-                               'the whole thread.',
+                               'the whole thread. In French: supprimer un commentaire, effacer un fil de '
+                               'commentaires.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['comment_id'],
@@ -922,7 +950,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'get_thread',
                 'class': 'read',
-                'description': 'One thread of comments, with its comments in order.',
+                'description': 'One thread of comments, with its comments in order. In French: lire un fil '
+                               "de commentaires, commentaires d'un fil.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['thread_id'],
@@ -941,7 +970,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'from this ISO 8601 timestamp, inclusive) and starts_before (starting before '
                                'it, exclusive). sort: start_asc (default) or start_desc. A page holds limit '
                                'meetings, 50 by default, at most 200; pagination.next_cursor, passed back as '
-                               'cursor, gives the next one.',
+                               'cursor, gives the next one. In French: lister les réunions, rendez-vous '
+                               'synchronisés, réunions de la semaine.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -989,7 +1019,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'get_meeting',
                 'class': 'read',
-                'description': 'One meeting, with its participants and linked records.',
+                'description': 'One meeting, with its participants and linked records. In French: détail '
+                               "d'une réunion, participants d'une réunion.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['meeting_id'],
@@ -1005,7 +1036,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'read',
                 'description': 'The call recordings of a meeting, first page: id, status (processing, '
                                'completed, failed), creator. The transcript comes with '
-                               'get_call_recording_transcript. A video address is never given.',
+                               'get_call_recording_transcript. A video address is never given. In French: '
+                               "enregistrements d'une réunion, lister les enregistrements d'appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['meeting_id'],
@@ -1022,7 +1054,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'read',
                 'description': 'One call recording of a meeting: status, creator, its web_url in the Attio '
                                'app. The short-lived video download address is never given: anyone holding '
-                               'it sees the video.',
+                               "it sees the video. In French: détail d'un enregistrement d'appel, statut "
+                               "d'un enregistrement d'appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['meeting_id', 'call_recording_id'],
@@ -1046,7 +1079,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'description': 'The transcript of a call recording, one page at a time: segments with '
                                "speech, start and end times in seconds and the speaker's name, and the raw "
                                'transcript as text. A long call spans several pages: pagination.next_cursor, '
-                               'passed back as cursor, gives the next one; null on the last page.',
+                               'passed back as cursor, gives the next one; null on the last page. In French: '
+                               "transcription d'un appel, transcription d'une réunion.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['meeting_id', 'call_recording_id'],
@@ -1077,14 +1111,16 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'class': 'read',
                 'description': 'List the objects of the workspace, standard (companies, people, deals) and '
                                'custom, with their id and api_slug. Read it before writing to a custom '
-                               'object, never guess its slug.',
+                               'object, never guess its slug. In French: lister les objets du crm, objets '
+                               'personnalisés attio.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The objects', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/objects'},
                 'cost': {'per': 'request'}},
                {'name': 'get_object',
                 'class': 'read',
-                'description': 'One object, by id or api_slug, with its singular and plural nouns.',
+                'description': 'One object, by id or api_slug, with its singular and plural nouns. In '
+                               "French: détail d'un objet, lire un objet du crm.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id_or_slug'],
@@ -1097,7 +1133,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'list_object_views',
                 'class': 'read',
-                'description': 'The saved views of an object (a table or a kanban, and their filters).',
+                'description': 'The saved views of an object (a table or a kanban, and their filters). In '
+                               "French: vues d'un objet, vues enregistrées d'un objet.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id_or_slug'],
@@ -1114,7 +1151,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'description': 'The attributes of an object (target objects) or of a list (target lists): '
                                'title, api_slug, type, whether required, unique, multiselect, and their '
                                'config. The api_slug is the key of a value in a record or an entry, and of a '
-                               'filter.',
+                               "filter. In French: lister les attributs, champs d'un objet, colonnes d'une "
+                               'liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier'],
@@ -1133,7 +1171,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'get_attribute',
                 'class': 'read',
-                'description': 'One attribute of an object or a list, by id or api_slug.',
+                'description': 'One attribute of an object or a list, by id or api_slug. In French: détail '
+                               "d'un attribut, lire un champ du crm.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'attribute'],
@@ -1156,7 +1195,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'cost': {'per': 'request'}},
                {'name': 'list_attribute_options',
                 'class': 'read',
-                'description': 'The options of a select attribute, with their id and title.',
+                'description': 'The options of a select attribute, with their id and title. In French: '
+                               "options d'un champ de sélection, valeurs d'une liste déroulante.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'attribute'],
@@ -1180,7 +1220,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'list_attribute_statuses',
                 'class': 'read',
                 'description': 'The statuses of a status attribute (the stages of a deal or a pipeline), '
-                               'with their id and title.',
+                               "with their id and title. In French: étapes d'un pipeline, statuts d'un deal.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'attribute'],
@@ -1207,7 +1247,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'location, domain, email-address, phone-number), is_required, is_unique, '
                                'is_multiselect and config (empty {} for most types; currency and '
                                'record-reference have theirs). Attio has no delete for an attribute: it can '
-                               'only be archived, in the app.',
+                               'only be archived, in the app. In French: créer un attribut, ajouter un champ '
+                               'personnalisé.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'definition'],
@@ -1301,7 +1342,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'create_attribute_option',
                 'class': 'write',
                 'description': 'Add an option to a select attribute of an object or a list. Attio deletes no '
-                               'option; it can only be archived.',
+                               'option; it can only be archived. In French: ajouter une option de sélection, '
+                               'nouvelle valeur de liste déroulante.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'attribute', 'title'],
@@ -1329,7 +1371,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                {'name': 'create_attribute_status',
                 'class': 'write',
                 'description': 'Add a status to a status attribute (a stage of a deal or a pipeline). Attio '
-                               'deletes no status; it can only be archived.',
+                               'deletes no status; it can only be archived. In French: ajouter une étape de '
+                               'pipeline, créer un statut de deal.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'identifier', 'attribute', 'title'],

@@ -13,7 +13,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                'logo_domain': 'brevo.com',
                'logo': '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',
                'namespace': 'brevo',
-               'version': '2.0.0',
+               'version': '2.0.1',
                'api_version': 'v3',
                'base_url': 'https://api.brevo.com/v3',
                'auth': {'kind': 'api_key', 'in': 'header', 'name': 'api-key', 'key': 'api_key'},
@@ -80,7 +80,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Get the Brevo account: company, login email, plans and their remaining email '
                                'and SMS credits (plan[].credits, per credit type: crédits, solde, forfait), '
                                'whether transactional email is on (relay.enabled). The login of the SMTP '
-                               'relay and the marketing automation key are not given.',
+                               'relay and the marketing automation key are not given. In French: crédits '
+                               "d'envoi, solde de crédits, forfait brevo, crédits emails restants.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The account', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/account'},
@@ -90,7 +91,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': "List the account's verified senders (expéditeurs: id, name, email, active). "
                                'Sending an email or creating a template or campaign takes one of them as '
-                               'sender.',
+                               "sender. In French: expéditeurs brevo, adresses d'expédition, expéditeurs "
+                               'vérifiés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'ip': {'type': 'string',
@@ -109,7 +111,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                '(50 by default, at most 1000) and offset. Restrict to lists (list_ids) or to '
                                'a segment (segment_id), never both; to some ids (20 at most); to a change or '
                                'creation date; or to attribute values with filter, equals only: '
-                               'equals(FIRSTNAME,"Alex").',
+                               'equals(FIRSTNAME,"Alex"). In French: contacts brevo, liste des contacts, '
+                               'derniers contacts ajoutés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -173,7 +176,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Get one contact: attributes, lists, blacklist flags and its campaign '
                                'statistics (opens, clicks, bounces, unsubscriptions). identifier is its '
                                'email by default; identifier_type says otherwise. start_date and end_date '
-                               '(YYYY-MM-DD, both or none) bound the statistics.',
+                               "(YYYY-MM-DD, both or none) bound the statistics. In French: fiche d'un "
+                               "contact, attributs d'un contact, contact par email.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['identifier'],
@@ -215,7 +219,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'each, a date as a text; an unknown one is refused. list_ids subscribes it to '
                                'lists, which may start the automations tied to them. email_blacklisted / '
                                'sms_blacklisted true stop every email / SMS to it. email is needed unless '
-                               'ext_id or the SMS attribute is given.',
+                               'ext_id or the SMS attribute is given. In French: ajouter un contact, créer '
+                               'un contact, inscrire un contact, nouvel abonné.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['update_enabled'],
@@ -273,7 +278,9 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                "account's attributes in UPPERCASE, a text, a number or a boolean each (EMAIL "
                                'changes its address). list_ids subscribes it to lists, which may start their '
                                'automations; unlink_list_ids unsubscribes it from lists. email_blacklisted / '
-                               'sms_blacklisted true stop every email / SMS to it, false allows them again.',
+                               'sms_blacklisted true stop every email / SMS to it, false allows them again. '
+                               'In French: modifier un contact, désabonner un contact, mettre à jour un '
+                               'contact, blacklister un contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['identifier'],
@@ -343,7 +350,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Delete a contact for good: its attributes, its list memberships and its '
                                'history go. identifier is its email by default; identifier_type says '
                                'otherwise. Answers {} on success; a 404 when unknown. To stop sending to a '
-                               'contact while keeping it, update_contact with email_blacklisted.',
+                               'contact while keeping it, update_contact with email_blacklisted. In French: '
+                               'supprimer un contact, effacer un abonné, supprimer un abonné.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['identifier'],
@@ -376,7 +384,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': "Get one contact's email campaign statistics: messages sent, opened, clicked "
                                '(links), bounces, unsubscriptions, each with its campaign. start_date and '
-                               'end_date (YYYY-MM-DD, both or none) bound them.',
+                               "end_date (YYYY-MM-DD, both or none) bound them. In French: statistiques d'un "
+                               "contact, ouvertures d'un contact, clics d'un contact.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['identifier'],
@@ -404,7 +413,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'text, ; between columns). Into list_ids, or into a list created on the way '
                                '(new_list: listName, folderId). Existing contacts are updated unless '
                                'update_existing_contacts is false; empty_contacts_attributes true erases '
-                               'their attributes left empty.',
+                               'their attributes left empty. In French: importer des contacts, import de '
+                               'contacts, import csv de contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['disable_notification'],
@@ -497,7 +507,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'contact_filter selects them: actionForContacts (allContacts, subscribed, '
                                'unsubscribed, unsubscribedPerList) with listId, segmentId, modifiedSince or '
                                'createdSince; or actionForEmailCampaigns with emailCampaignId; or '
-                               'actionForSmsCampaigns. To read contacts, list them.',
+                               'actionForSmsCampaigns. To read contacts, list them. In French: exporter des '
+                               'contacts, export de contacts, fichier de contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contact_filter', 'disable_notification'],
@@ -564,7 +575,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'List the contact attributes declared on the account: name, category (normal, '
                                'transactional, category, calculated, global), type (text, date, float, '
                                'boolean…), and the choices of a category attribute. Read it before writing '
-                               'attributes: an unknown one is refused.',
+                               'attributes: an unknown one is refused. In French: attributs des contacts, '
+                               'champs des contacts.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Every attribute', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/contacts/attributes'},
@@ -572,7 +584,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'list_segments',
                 'class': 'read',
                 'description': 'List the segments, the dynamic lists a filter defines (read-only): '
-                               "{segments, count}. A segment's id restricts list_contacts.",
+                               "{segments, count}. A segment's id restricts list_contacts. In French: "
+                               'segments de contacts, listes dynamiques.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -600,7 +613,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'page unless limit says otherwise (50 at most); the next page is offset + '
                                'limit, while below count. totalSubscribers and totalBlacklisted are no '
                                'longer computed here by Brevo and come back 0: the subscribers (abonnés) of '
-                               'one list are in get_list. The lists of one folder: list_folder_lists.',
+                               'one list are in get_list. The lists of one folder: list_folder_lists. In '
+                               'French: listes de contacts, liste de diffusion, listes newsletter.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -625,7 +639,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List the contact lists of one folder: {lists, count}, count the total; 10 '
                                'per page unless limit says otherwise, next page at offset + limit. '
-                               'Subscriber totals come back 0 here: get_list gives them.',
+                               'Subscriber totals come back 0 here: get_list gives them. In French: listes '
+                               "d'un dossier, listes de diffusion d'un dossier.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['folder_id'],
@@ -654,7 +669,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'Get one list (liste de diffusion): name, folder, number of subscribers '
                                "(abonnés) and of blacklisted contacts, creation date, its campaigns' "
-                               'statistics.',
+                               "statistics. In French: nombre d'abonnés, abonnés d'une liste, détail d'une "
+                               'liste de diffusion, abonnés newsletter.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -667,7 +683,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'list_contacts_of_list',
                 'class': 'read',
                 'description': 'List the contacts of one list: {contacts, count}. Page with limit (50 by '
-                               'default, at most 500) and offset.',
+                               "default, at most 500) and offset. In French: contacts d'une liste, membres "
+                               "d'une liste de diffusion, inscrits d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -701,7 +718,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'create_list',
                 'class': 'write',
                 'description': 'Create a contact list in a folder (list_folders gives the ids). Answers '
-                               '{id}.',
+                               '{id}. In French: créer une liste, nouvelle liste de diffusion, nouvelle '
+                               'liste de contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name', 'folder_id'],
@@ -719,7 +737,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'update_list',
                 'class': 'write',
                 'description': 'Rename a list, or move it to another folder; answers {} on success. Brevo '
-                               'changes one of the two per call.',
+                               'changes one of the two per call. In French: renommer une liste, déplacer une '
+                               'liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -742,7 +761,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'effect': 'destroy',
                 'description': 'Delete a contact list for good; its contacts stay in the account, only their '
                                'membership of this list goes. Answers {} on success; a 404 when the id is '
-                               'unknown.',
+                               'unknown. In French: supprimer une liste de contacts, effacer une liste de '
+                               'diffusion, supprimer une liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -759,7 +779,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Add existing contacts to a list, by emails, ids or ext_ids (one kind, 150 at '
                                'most); adding may start the automations tied to the list. Answers {contacts: '
                                '{success, failure}}: read failure, an unknown contact fails without failing '
-                               'the call. Past 150, or to create contacts, import them.',
+                               'the call. Past 150, or to create contacts, import them. In French: ajouter à '
+                               'une liste, inscrire à une liste, abonner à la newsletter.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -800,7 +821,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Remove contacts from a list, by emails, ids or ext_ids (one kind, 150 at '
                                'most), or every contact of the list with all_contacts true; the contacts '
                                'themselves stay. Answers {contacts: {success, failure}}, or a processId when '
-                               'the list is emptied.',
+                               "the list is emptied. In French: retirer d'une liste, désinscrire d'une "
+                               'liste, vider une liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -846,7 +868,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'list_folders',
                 'class': 'read',
                 'description': 'List the folders of contact lists: {folders, count}. A folder id is needed '
-                               'to create a list.',
+                               'to create a list. In French: dossiers de listes, dossiers de contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -874,7 +896,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'direct: subject, html_content (or text_content) and sender, a verified '
                                'sender of the account (list_senders). to holds up to 99 recipients. '
                                'scheduled_at (UTC date-time, up to 72 h ahead) sends later. A send to a list '
-                               'is a campaign, not this.',
+                               'is a campaign, not this. In French: envoyer un email, envoyer un mail, email '
+                               'transactionnel, mail transactionnel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['to'],
@@ -990,7 +1013,9 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'Dates are YYYY-MM-DD, a month at most. The emails sent over a period, '
                                'whatever the address (emails partis, envoyés sur une période): '
                                'transactional_events with event requests. What became of an email '
-                               '(delivered, opened, bounced): transactional_events.',
+                               '(delivered, opened, bounced): transactional_events. In French: emails '
+                               "envoyés à un contact, historique des emails d'un destinataire, emails d'un "
+                               'modèle.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'anyOf': [{'required': ['email']},
@@ -1036,7 +1061,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'get_transactional_email_content',
                 'class': 'read',
                 'description': 'Get the personalized content of one sent transactional email (its HTML, '
-                               'subject, events), by the uuid that list_transactional_emails gives.',
+                               'subject, events), by the uuid that list_transactional_emails gives. In '
+                               "French: contenu d'un email envoyé, contenu d'un mail envoyé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['uuid'],
@@ -1054,7 +1080,9 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'delivered, opened, clicks, hardBounces, softBounces, spam, blocked, '
                                'unsubscribed, deferred… Over days (90 at most) or between two dates '
                                '(YYYY-MM-DD); 30 days by default. No address or template needed: event '
-                               'requests over a period lists every email sent. limit at most 100.',
+                               'requests over a period lists every email sent. limit at most 100. In French: '
+                               'emails partis, envoyés sur une période, emails envoyés sur une période, '
+                               'emails délivrés, rebonds des emails.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -1131,7 +1159,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Get the transactional counters summed over a period: requests, delivered, '
                                'opens, clicks, bounces, spam reports, unsubscriptions. Over days (90 at '
                                'most, 90 by default) or between two dates (YYYY-MM-DD); for one tag. One row '
-                               'per day: transactional_report_by_day.',
+                               'per day: transactional_report_by_day. In French: bilan des emails '
+                               'transactionnels, statistiques des emails transactionnels.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'start_date': {'type': 'string',
@@ -1158,7 +1187,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'Get the transactional counters one row per day: requests, delivered, opens, '
                                'clicks, bounces, spam reports. Over days (30 at most) or between two dates '
-                               '(YYYY-MM-DD); limit 10 rows by default, at most 30.',
+                               '(YYYY-MM-DD); limit 10 rows by default, at most 30. In French: envois par '
+                               'jour, statistiques quotidiennes des emails.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -1195,7 +1225,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List the contacts blocked for transactional email (hard bounce, spam '
                                'complaint, unsubscription, admin block): a blocked contact silently receives '
-                               'nothing. limit 50 by default, at most 100.',
+                               'nothing. limit 50 by default, at most 100. In French: contacts bloqués, '
+                               'adresses bloquées, désinscrits des emails transactionnels.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'start_date': {'type': 'string',
@@ -1234,7 +1265,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'list_blocked_domains',
                 'class': 'read',
-                'description': 'List the domains blocked for transactional email on the account (no paging).',
+                'description': 'List the domains blocked for transactional email on the account (no paging). '
+                               "In French: domaines bloqués, domaines bloqués pour l'envoi.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The blocked domains', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/smtp/blockedDomains'},
@@ -1243,7 +1275,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List the transactional email templates: id, name, subject, sender, active, '
                                'with their HTML. active_only true keeps the active ones, false the inactive '
-                               'ones. One template: get_template.',
+                               "ones. One template: get_template. In French: modèles d'email, templates "
+                               "d'email, gabarits d'email.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'active_only': {'type': 'boolean',
@@ -1271,7 +1304,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'get_template',
                 'class': 'read',
                 'description': 'Get one transactional template with its HTML: name, subject, sender, '
-                               'replyTo, tag, active.',
+                               "replyTo, tag, active. In French: détail d'un modèle d'email, contenu d'un "
+                               'template.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_id'],
@@ -1286,7 +1320,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Create a transactional template; answers {id}. sender is a verified sender '
                                'of the account (list_senders). The body is html_content (more than 10 '
                                'characters) or html_url; variables {{params.NAME}} and '
-                               '{{contact.FIRSTNAME}}. is_active true makes it usable at once.',
+                               '{{contact.FIRSTNAME}}. is_active true makes it usable at once. In French: '
+                               "créer un modèle d'email, nouveau template d'email.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_name', 'subject', 'sender', 'is_active'],
@@ -1346,7 +1381,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'update_template',
                 'class': 'write',
                 'description': 'Update a transactional template, the fields given only; answers {} on '
-                               'success. An active template changes the emails sent from it next.',
+                               'success. An active template changes the emails sent from it next. In French: '
+                               "modifier un modèle d'email, modifier un template.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_id'],
@@ -1397,7 +1433,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'linksStats, statsByDomain). exclude_html_content true keeps the answer light '
                                '(the HTML stays in Brevo). Filter by type (classic, trigger), status (draft, '
                                'sent, queued, suspended, archive, inProcess…), sent dates. limit 50 by '
-                               'default, at most 100.',
+                               "default, at most 100. In French: campagnes email, campagnes d'emailing, "
+                               'campagnes envoyées, newsletters envoyées.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['exclude_html_content'],
@@ -1450,7 +1487,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'Get one email campaign (campagne, emailing), with its statistics '
                                '(globalStats, linksStats, statsByDomain, statsByDevice, statsByBrowser). '
-                               'exclude_html_content true leaves its HTML out.',
+                               "exclude_html_content true leaves its HTML out. In French: détail d'une "
+                               "campagne, résultats d'une campagne, statistiques d'une campagne emailing.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id', 'exclude_html_content'],
@@ -1480,7 +1518,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                'review; send_campaign_test sends a test first. sender is a verified sender '
                                '(list_senders). The body is html_content, html_url or template_id (a '
                                "template's content copied). recipients: {listIds, exclusionListIds, "
-                               'segmentIds, exclusionSegmentIds}.',
+                               'segmentIds, exclusionSegmentIds}. In French: créer une campagne, brouillon '
+                               'de campagne, préparer une newsletter, nouvelle campagne emailing.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name', 'sender'],
@@ -1562,7 +1601,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                                "Brevo's names (name, subject, previewText, htmlContent, htmlUrl, sender, "
                                'recipients, replyTo, tag, toField, params, header, footer, mirrorActive, '
                                'inlineImageActivation, utmCampaign); answers {} on success. Its send is not '
-                               'scheduled here.',
+                               "scheduled here. In French: modifier une campagne, changer l'objet d'une "
+                               'campagne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id', 'fields'],
@@ -1645,7 +1685,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'sensitive',
                 'description': 'Send a test of an email campaign, for real, to the given addresses only (not '
                                'to its recipients). Each address must be a contact of the account, otherwise '
-                               'Brevo refuses. Answers {} on success.',
+                               'Brevo refuses. Answers {} on success. In French: test de campagne, envoyer '
+                               "un bat, email de test d'une campagne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id', 'email_to'],
@@ -1669,7 +1710,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'campaign_ab_test_result',
                 'class': 'read',
                 'description': 'Get the result of an A/B test campaign: the winning version, its criterion, '
-                               'open and click rates, the clicks of each version.',
+                               'open and click rates, the clicks of each version. In French: test a/b, '
+                               "résultat du test ab, version gagnante d'une campagne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -1681,7 +1723,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'campaign_shared_url',
                 'class': 'read',
-                'description': 'Get the share link of a campaign (a page other Brevo users can open).',
+                'description': 'Get the share link of a campaign (a page other Brevo users can open). In '
+                               "French: lien de partage d'une campagne, partager une campagne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -1696,7 +1739,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'List CRM deals: {items}, each with its attributes (deal_name, amount, '
                                'deal_stage, pipeline, deal_owner, close_date…) and linked contacts and '
                                'companies. Filter by name, owner (an account email), stage or pipeline id '
-                               '(pipelines), a linked company or contact. limit 50 by default.',
+                               '(pipelines), a linked company or contact. limit 50 by default. In French: '
+                               'affaires du crm, opportunités brevo, deals du crm, pipeline commercial.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -1758,7 +1802,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'crm_get_deal',
                 'class': 'read',
-                'description': 'Get one CRM deal by id, its attributes and linked contacts and companies.',
+                'description': 'Get one CRM deal by id, its attributes and linked contacts and companies. In '
+                               "French: détail d'une affaire, fiche d'une opportunité.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -1773,7 +1818,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Create a CRM deal; answers {id}. attributes: deal_stage and pipeline (ids '
                                'from pipelines), amount, close_date, deal_owner (an account email or id), '
                                'and the custom attributes (crm_attributes deals), a text, a number or a '
-                               'boolean each.',
+                               'boolean each. In French: créer une affaire, nouvelle opportunité.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payload'],
@@ -1814,7 +1859,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'write',
                 'description': 'Update a CRM deal, the keys given only; answers {} on success. '
                                'linkedContactsIds and linkedCompaniesIds replace the linked lists (an id '
-                               'left out is unlinked): to add or remove one, crm_link_deal.',
+                               'left out is unlinked): to add or remove one, crm_link_deal. In French: '
+                               "modifier une affaire, changer l'étape d'une affaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id', 'payload'],
@@ -1856,7 +1902,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'crm_link_deal',
                 'class': 'write',
                 'description': 'Link or unlink contacts (ids) and companies (link_ids, unlink_ids) to a CRM '
-                               'deal, the others left as they are.',
+                               'deal, the others left as they are. In French: lier un contact à une affaire, '
+                               'rattacher une entreprise à une affaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -1892,7 +1939,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List CRM companies: {items}, each with its attributes (name, domain, owner…) '
                                'and linked contacts and deals. Pages by number: page (1 by default) and '
-                               'limit (50 by default). Filter by name or owner (an account email).',
+                               'limit (50 by default). Filter by name or owner (an account email). In '
+                               'French: entreprises du crm, sociétés brevo, comptes clients du crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -1936,7 +1984,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'crm_get_company',
                 'class': 'read',
-                'description': 'Get one CRM company by id, its attributes and linked contacts and deals.',
+                'description': 'Get one CRM company by id, its attributes and linked contacts and deals. In '
+                               "French: fiche d'une entreprise, détail d'une société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -1951,7 +2000,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'description': 'Create a CRM company; answers {id}. attributes: domain, industry, owner (an '
                                'account id), phone_number (countryCode then says its country), and the '
                                'custom attributes (crm_attributes companies), a text, a number or a boolean '
-                               'each.',
+                               'each. In French: créer une entreprise, nouvelle société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payload'],
@@ -1993,7 +2042,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'write',
                 'description': 'Update a CRM company, the keys given only. linkedContactsIds and '
                                'linkedDealsIds replace the linked lists (an id left out is unlinked): to add '
-                               'or remove one, crm_link_company.',
+                               'or remove one, crm_link_company. In French: modifier une entreprise, '
+                               'modifier une société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id', 'payload'],
@@ -2037,7 +2087,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'crm_link_company',
                 'class': 'write',
                 'description': 'Link or unlink contacts (ids) and deals (link_ids, unlink_ids) to a CRM '
-                               'company, the others left as they are.',
+                               'company, the others left as they are. In French: lier un contact à une '
+                               'entreprise, rattacher une affaire à une société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -2072,7 +2123,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List CRM tasks: {items}. Filter by type (a task type id, task_types), status '
                                '(done, undone), date (overdue, today, tomorrow, week), assignee (an account '
-                               'email or id), a linked contact, deal or company. limit 50 by default.',
+                               'email or id), a linked contact, deal or company. limit 50 by default. In '
+                               'French: tâches du crm, tâches en retard, relances à faire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -2125,7 +2177,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'crm_get_task',
                 'class': 'read',
-                'description': 'Get one CRM task by id.',
+                'description': "Get one CRM task by id. In French: détail d'une tâche, lire une tâche.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -2139,7 +2191,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'write',
                 'description': 'Create a CRM task; answers {id}. name, taskTypeId (task_types) and date (ISO '
                                '8601) are required; assignToId takes an account email or id; duration is in '
-                               'milliseconds; reminder {value, unit, types}.',
+                               'milliseconds; reminder {value, unit, types}. In French: créer une tâche, '
+                               'planifier une relance, nouvelle tâche crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payload'],
@@ -2206,7 +2259,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'crm_update_task',
                 'class': 'write',
-                'description': 'Update a CRM task, the keys given only: done true marks it done.',
+                'description': 'Update a CRM task, the keys given only: done true marks it done. In French: '
+                               'terminer une tâche, modifier une tâche.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id', 'payload'],
@@ -2275,7 +2329,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'class': 'read',
                 'description': 'List CRM notes, or those of some contacts, deals or companies (entity and '
                                'entity_ids, comma separated), between two dates (timestamps in '
-                               'milliseconds). limit 50 by default.',
+                               "milliseconds). limit 50 by default. In French: notes du crm, notes d'une "
+                               "affaire, notes d'un contact.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -2314,7 +2369,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                 'cost': {'per': 'request'}},
                {'name': 'crm_get_note',
                 'class': 'read',
-                'description': 'Get one CRM note by id.',
+                'description': "Get one CRM note by id. In French: détail d'une note, lire une note.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -2327,7 +2382,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'crm_create_note',
                 'class': 'write',
                 'description': 'Create a CRM note on contacts, deals or companies; answers {id}. text takes '
-                               'simple HTML (p, b, i, u, br, a).',
+                               'simple HTML (p, b, i, u, br, a). In French: ajouter une note, nouvelle note '
+                               'crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payload'],
@@ -2357,7 +2413,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'crm_update_note',
                 'class': 'write',
                 'description': 'Update a CRM note; text is required by Brevo, the links given replace the '
-                               "note's.",
+                               "note's. In French: modifier une note, corriger une note.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id', 'payload'],
@@ -2390,7 +2446,7 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'pipelines',
                 'class': 'read',
                 'description': "List the deal pipelines and their stages: a deal's pipeline and deal_stage "
-                               'are these ids.',
+                               'are these ids. In French: étapes du pipeline, pipelines de vente.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Every pipeline', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/crm/pipeline/details/all'},
@@ -2398,7 +2454,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'task_types',
                 'class': 'read',
                 'description': "List the task types of the account (call, email, meeting…): a task's "
-                               'taskTypeId is one of these ids.',
+                               'taskTypeId is one of these ids. In French: types de tâches, catégories de '
+                               'tâches.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Every task type', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/crm/tasktypes'},
@@ -2406,7 +2463,8 @@ DESCRIPTION = {'connector': {'name': 'brevo',
                {'name': 'crm_attributes',
                 'class': 'read',
                 'description': 'List the attributes of CRM deals or companies: internal name, label, type, '
-                               'choices. Read it before writing attributes.',
+                               'choices. Read it before writing attributes. In French: attributs des '
+                               'affaires, champs des entreprises du crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity'],

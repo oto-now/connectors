@@ -6,7 +6,7 @@ export const searchMessages = defineFunction({
   connector: "slack_user",
   class: "read",
   act: false,
-  description: "Search the messages the person can see, across channels and DMs, with Slack's search syntax: words, \"exact phrase\", in:#channel, in:@person, from:@person, before:2026-10-01, after:, has:link. Answers messages.matches (text, user, channel, ts, permalink) and messages.total; one page only, up to count matches.",
+  description: "Search the messages the person can see, across channels and DMs, with Slack's search syntax: words, \"exact phrase\", in:#channel, in:@person, from:@person, before:2026-10-01, after:, has:link. Answers messages.matches (text, user, channel, ts, permalink) and messages.total; one page only, up to count matches. In French: chercher un message slack, retrouver une conversation slack.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -42,7 +42,7 @@ export const listChannels = defineFunction({
   connector: "slack_user",
   class: "read",
   act: false,
-  description: "List the person's direct conversations: im (one-to-one DMs: id D…, user) and mpim (group DMs). One page only (Slack's default size). The workspace channels are listed on the bot side (connectors/slack).",
+  description: "List the person's direct conversations: im (one-to-one DMs: id D…, user) and mpim (group DMs). One page only (Slack's default size). The workspace channels are listed on the bot side (connectors/slack). In French: lister mes messages privés, mes conversations privées slack.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -77,7 +77,7 @@ export const history = defineFunction({
   connector: "slack_user",
   class: "read",
   act: false,
-  description: "Read one of the person's direct-message conversations (a DM id, D…, from list_channels or open_dm), newest first: TOP-LEVEL messages only; a thread's replies are read with replies. oldest and latest are exclusive bounds (a message ts), inclusive includes the messages sitting on them. When more remain, pass the cursor given back.",
+  description: "Read one of the person's direct-message conversations (a DM id, D…, from list_channels or open_dm), newest first: TOP-LEVEL messages only; a thread's replies are read with replies. oldest and latest are exclusive bounds (a message ts), inclusive includes the messages sitting on them. When more remain, pass the cursor given back. In French: lire une conversation privée, historique des messages privés.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -138,7 +138,7 @@ export const replies = defineFunction({
   connector: "slack_user",
   class: "read",
   act: false,
-  description: "Read the replies of a thread in one of the person's DMs (D…). thread_ts is the ts of the PARENT message. The parent comes first, as messages[0], on every page; limit counts the replies only. Called with the ts of a reply, Slack returns that one message alone: call again with its thread_ts. When has_more, pass response_metadata.next_cursor as cursor.",
+  description: "Read the replies of a thread in one of the person's DMs (D…). thread_ts is the ts of the PARENT message. The parent comes first, as messages[0], on every page; limit counts the replies only. Called with the ts of a reply, Slack returns that one message alone: call again with its thread_ts. When has_more, pass response_metadata.next_cursor as cursor. In French: réponses d'un fil, lire un fil de discussion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -189,7 +189,7 @@ export const openDm = defineFunction({
   connector: "slack_user",
   class: "write",
   act: false,
-  description: "Open the person's direct conversation with another user, or get it if it exists: the answer's channel.id is the DM id to read (history) or to post to (post_message). Nothing is sent and no one is told.",
+  description: "Open the person's direct conversation with another user, or get it if it exists: the answer's channel.id is the DM id to read (history) or to post to (post_message). Nothing is sent and no one is told. In French: ouvrir une conversation privée, ouvrir un message privé avec un collègue.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -216,7 +216,7 @@ export const postMessage = defineFunction({
   connector: "slack_user",
   class: "sensitive",
   act: true,
-  description: "Post a message under the PERSON's own name, to a channel they are in or a DM, or reply in a thread (thread_ts, the parent's ts). text is Slack mrkdwn, 4,000 characters at most: split a longer text yourself, the later parts as replies under the first. Slack reads a number between two colons (20:51:, 12:30:00) as an emoji code and swallows it: such a text is refused, write the time without seconds and with no colon right after it. blocks go as given. unfurl_links and unfurl_media false post it without link previews. The answer gives ts, the anchor of a reply.",
+  description: "Post a message under the PERSON's own name, to a channel they are in or a DM, or reply in a thread (thread_ts, the parent's ts). text is Slack mrkdwn, 4,000 characters at most: split a longer text yourself, the later parts as replies under the first. Slack reads a number between two colons (20:51:, 12:30:00) as an emoji code and swallows it: such a text is refused, write the time without seconds and with no colon right after it. blocks go as given. unfurl_links and unfurl_media false post it without link previews. The answer gives ts, the anchor of a reply. In French: envoyer un message slack, poster dans un canal, répondre dans un fil.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -277,7 +277,7 @@ export const updateMessage = defineFunction({
   connector: "slack_user",
   class: "sensitive",
   act: true,
-  description: "Replace the text or blocks of a message the person posted (channel and its ts); it stays under their name, marked edited. The text goes as given: a number between two colons (20:51:) is read by Slack as an emoji code.",
+  description: "Replace the text or blocks of a message the person posted (channel and its ts); it stays under their name, marked edited. The text goes as given: a number between two colons (20:51:) is read by Slack as an emoji code. In French: modifier un message slack, corriger un message slack.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -317,7 +317,7 @@ export const deleteMessage = defineFunction({
   connector: "slack_user",
   class: "sensitive",
   act: true,
-  description: "Delete a message the person posted (channel and its ts). It cannot be restored.",
+  description: "Delete a message the person posted (channel and its ts). It cannot be restored. In French: supprimer un message slack, effacer un message slack.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -348,7 +348,7 @@ export const addReaction = defineFunction({
   connector: "slack_user",
   class: "write",
   act: true,
-  description: "Add an emoji reaction to a message (channel and its ts), under the person's own name. name is the emoji's name without colons (white_check_mark).",
+  description: "Add an emoji reaction to a message (channel and its ts), under the person's own name. name is the emoji's name without colons (white_check_mark). In French: ajouter une réaction, réagir à un message avec un emoji.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -379,7 +379,7 @@ export const fileInfo = defineFunction({
   connector: "slack_user",
   class: "read",
   act: false,
-  description: "Get the metadata of a file the person can see, DMs included, by its id (F…, from a message's files[].id): name, title, mimetype, size, the conversations it was shared in. Its content is not returned.",
+  description: "Get the metadata of a file the person can see, DMs included, by its id (F…, from a message's files[].id): name, title, mimetype, size, the conversations it was shared in. Its content is not returned. In French: détail d'un fichier slack, informations sur un fichier partagé.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -405,7 +405,7 @@ export const connector = defineConnector({
   name: "slack_user",
   label: "Slack (personal token)",
   namespace: "slack_user",
-  version: "1.1.0",
+  version: "1.1.1",
   apiVersion: "Web API",
   logoDomain: "slack.com",
   logo: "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",

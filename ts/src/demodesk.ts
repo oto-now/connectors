@@ -6,7 +6,7 @@ export const getCurrentUser = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "Who the API key belongs to: id, firstName, lastName, email, role, locale, timeZone and groups. Every list answers what this user sees in Demodesk, so this says whose meetings \"my meetings\" are, and whether the key can see the whole company (an admin in every restricted group) or only part of it.",
+  description: "Who the API key belongs to: id, firstName, lastName, email, role, locale, timeZone and groups. Every list answers what this user sees in Demodesk, so this says whose meetings \"my meetings\" are, and whether the key can see the whole company (an admin in every restricted group) or only part of it. In French: utilisateur de la clé demodesk, mon compte demodesk.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "Whose key is this", input: {} },
@@ -27,7 +27,7 @@ export const listUsers = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "The active users of the company visible to the key's user, one page of items {id, firstName, lastName, email, role, locale, timeZone}. search matches part of a name or an email, case-insensitive. Use it to resolve a teammate before filtering meetings or recordings by host; those filters also take an email directly. Next page: pass next_cursor back as cursor (null on the last page).",
+  description: "The active users of the company visible to the key's user, one page of items {id, firstName, lastName, email, role, locale, timeZone}. search matches part of a name or an email, case-insensitive. Use it to resolve a teammate before filtering meetings or recordings by host; those filters also take an email directly. Next page: pass next_cursor back as cursor (null on the last page). In French: lister les utilisateurs demodesk, trouver un collègue, équipe commerciale demodesk.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -77,7 +77,7 @@ export const listMeetings = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "Meetings visible to the key's user, recorded or not, ordered by start date OLDEST FIRST: bound them with starts_from (and starts_before) to get recent ones. Items {demoId, name, status (scheduled, in_progress, ended, canceled), host {userId, displayName, email}, startDate, endDate (both scheduled), access, recordingTokens}: recordingTokens are the tokens to read with get_recording, get_transcript and list_summaries ([] = not recorded, or not visible). Zoom, Teams and Meet calls stay scheduled while they run; ended does not mean the attendees came. Next page: pass next_cursor back as cursor.",
+  description: "Meetings visible to the key's user, recorded or not, ordered by start date OLDEST FIRST: bound them with starts_from (and starts_before) to get recent ones. Items {demoId, name, status (scheduled, in_progress, ended, canceled), host {userId, displayName, email}, startDate, endDate (both scheduled), access, recordingTokens}: recordingTokens are the tokens to read with get_recording, get_transcript and list_summaries ([] = not recorded, or not visible). Zoom, Teams and Meet calls stay scheduled while they run; ended does not mean the attendees came. Next page: pass next_cursor back as cursor. In French: lister les rendez-vous, réunions demodesk, démos planifiées, rendez-vous de la semaine.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -144,7 +144,7 @@ export const listRecordings = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "Recorded calls visible to the key's user, one page of items {recordingToken, demoId, userId (the host), name, recordingWebUrl (the call in Demodesk), status, postprocessingStatus, demoStartDate, durationMs, access, crmLinks, groupIds}. postprocessing_statuses [done] keeps the calls whose transcript and summaries are ready. To find the calls with a company, filter by its attendees' email domains (all of them), not by title. hosts and attendees take emails or me. The video link is never given. Next page: pass next_cursor back as cursor.",
+  description: "Recorded calls visible to the key's user, one page of items {recordingToken, demoId, userId (the host), name, recordingWebUrl (the call in Demodesk), status, postprocessingStatus, demoStartDate, durationMs, access, crmLinks, groupIds}. postprocessing_statuses [done] keeps the calls whose transcript and summaries are ready. To find the calls with a company, filter by its attendees' email domains (all of them), not by title. hosts and attendees take emails or me. The video link is never given. Next page: pass next_cursor back as cursor. In French: enregistrements d'appels, appels enregistrés, démos enregistrées.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -258,7 +258,7 @@ export const getRecording = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "One recorded call by its token: name, recordingWebUrl, status, postprocessingStatus, demoStartDate, durationMs, access, host, groups, crmLinks, meetingLocation, audioOnly, attendeeClassification (internal or external meeting), participants [{displayName, email, permission, attended, crmLinks}] and statistics {engagementScore, feedbackScore}. The transcript, the AI summaries and the scorecards are read with get_transcript, list_summaries and list_scorecards. The video link is never given.",
+  description: "One recorded call by its token: name, recordingWebUrl, status, postprocessingStatus, demoStartDate, durationMs, access, host, groups, crmLinks, meetingLocation, audioOnly, attendeeClassification (internal or external meeting), participants [{displayName, email, permission, attended, crmLinks}] and statistics {engagementScore, feedbackScore}. The transcript, the AI summaries and the scorecards are read with get_transcript, list_summaries and list_scorecards. The video link is never given. In French: détail d'un enregistrement, infos d'un appel enregistré.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -291,7 +291,7 @@ export const getTranscript = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "The transcript of one recorded call, structured: data {language, paragraphs [{speaker {displayName}, startInSeconds, endInSeconds, sentences [{text, startInSeconds, endInSeconds}]}]}. lang translates it on the fly (de, fr, en-US). An answer holding error instead of data means the transcript is still being processed: retry later. An empty answer means it exists but is empty or too short. Heavy for a long call: list_summaries is shorter, and get_transcripts gives plain text.",
+  description: "The transcript of one recorded call, structured: data {language, paragraphs [{speaker {displayName}, startInSeconds, endInSeconds, sentences [{text, startInSeconds, endInSeconds}]}]}. lang translates it on the fly (de, fr, en-US). An answer holding error instead of data means the transcript is still being processed: retry later. An empty answer means it exists but is empty or too short. Heavy for a long call: list_summaries is shorter, and get_transcripts gives plain text. In French: transcription d'un appel, verbatim d'une démo, ce qui a été dit en rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -329,7 +329,7 @@ export const getTranscripts = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "The transcripts of up to 25 recorded calls in one request, each with its own status: data [{recordingToken, status (ready, processing, not_requested, empty, not_found), transcript}]. format plaintext (the compact one) gives transcript {language, text} with speaker-prefixed lines; json gives paragraphs and sentences as get_transcript. lang translates them. A token that is not visible to the key's user comes back not_found, the others still answer.",
+  description: "The transcripts of up to 25 recorded calls in one request, each with its own status: data [{recordingToken, status (ready, processing, not_requested, empty, not_found), transcript}]. format plaintext (the compact one) gives transcript {language, text} with speaker-prefixed lines; json gives paragraphs and sentences as get_transcript. lang translates them. A token that is not visible to the key's user comes back not_found, the others still answer. In French: transcriptions de plusieurs appels, transcriptions en lot.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -374,7 +374,7 @@ export const listSummaries = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "The AI-generated notes of one recorded call: data [{summaryId, promptName (the summary template), languageCode, content, createdAt, updatedAt}], one per template the company runs (recap, next steps, CRM notes...). Shorter than the transcript: read it first for what was decided. [] while post-processing is not done.",
+  description: "The AI-generated notes of one recorded call: data [{summaryId, promptName (the summary template), languageCode, content, createdAt, updatedAt}], one per template the company runs (recap, next steps, CRM notes...). Shorter than the transcript: read it first for what was decided. [] while post-processing is not done. In French: compte rendu d'un appel, résumé d'une démo, prochaines étapes d'un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -407,7 +407,7 @@ export const listScorecards = defineFunction({
   connector: "demodesk",
   class: "read",
   act: false,
-  description: "The coaching scorecards of one recorded call (deleted ones left out): data [{scorecardId, templateName, score, comment, giverUserId, receiverUserId, questions [{name, text, criteria, weight, score, comment}], createdAt}]. [] when nobody scored the call.",
+  description: "The coaching scorecards of one recorded call (deleted ones left out): data [{scorecardId, templateName, score, comment, giverUserId, receiverUserId, questions [{name, text, criteria, weight, score, comment}], createdAt}]. [] when nobody scored the call. In French: grilles d'évaluation d'un appel, notes de coaching, scorecard d'un commercial.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -438,7 +438,7 @@ export const connector = defineConnector({
   name: "demodesk",
   label: "Demodesk",
   namespace: "demodesk",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v2",
   logoDomain: "demodesk.ai",
   logo: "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",

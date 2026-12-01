@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                'logo_domain': 'amplitude.com',
                'logo': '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',
                'namespace': 'amplitude',
-               'version': '1.2.0',
+               'version': '1.2.1',
                'api_version': 'Dashboard REST and Taxonomy api/2; charts and cohort list api/3; cohort '
                               'download api/5',
                'base_urls': {'setting': 'region',
@@ -51,7 +51,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'class': 'read',
                 'description': 'List the event types declared in this Amplitude project, with category, '
                                'description and visibility. Read it before writing a query: a misspelt event '
-                               'name returns zeros, not an error.',
+                               "name returns zeros, not an error. In French: types d'événements, événements "
+                               'suivis amplitude, liste des événements déclarés.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'All declared event types', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/api/2/taxonomy/event'},
@@ -59,7 +60,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'list_event_properties',
                 'class': 'read',
                 'description': 'List the event properties of this Amplitude project, or only those of one '
-                               'event type.',
+                               "event type. In French: propriétés d'un événement, propriétés des événements "
+                               'amplitude.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'event_type': {'type': 'string',
@@ -75,7 +77,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'list_user_properties',
                 'class': 'read',
                 'description': 'List the user properties of this Amplitude project. Custom ones come back '
-                               'prefixed gp: — use that exact name in segments and group-bys.',
+                               'prefixed gp: — use that exact name in segments and group-bys. In French: '
+                               'propriétés utilisateur, attributs des utilisateurs amplitude.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'All user properties', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/api/2/taxonomy/user-property'},
@@ -83,7 +86,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'list_group_properties',
                 'class': 'read',
                 'description': 'List the group (account) properties of this Amplitude project, prefixed '
-                               'grp:. Empty when the project has no Accounts add-on.',
+                               'grp:. Empty when the project has no Accounts add-on. In French: propriétés '
+                               'de groupe, propriétés des comptes amplitude.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'All group properties', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/api/2/taxonomy/group-property'},
@@ -91,7 +95,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'list_events',
                 'class': 'read',
                 'description': 'List the event types with their weekly totals and uniques: what actually '
-                               'fires, not only what is declared.',
+                               'fires, not only what is declared. In French: volume des événements, '
+                               'événements les plus déclenchés, totaux hebdomadaires des événements.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'Event volumes this week', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/api/2/events/list'},
@@ -101,7 +106,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'description': "Compute one event's metric over time (event segmentation). Each query spends "
                                "the project's hourly cost budget (days x conditions x query type): keep "
                                'windows short or use a weekly or monthly interval. Prefer a saved chart '
-                               '(get_chart) when the team already has one.',
+                               "(get_chart) when the team already has one. In French: évolution d'un "
+                               "événement, nombre d'occurrences d'un événement, segmentation d'événement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['event', 'start', 'end'],
@@ -183,7 +189,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'description': "Compute the conversion through ordered steps (funnel). Spends the project's "
                                'hourly cost budget. Prefer a saved chart (get_chart) when the team already '
                                'has the funnel: conversion window, step order and exclusions rarely survive '
-                               'being re-specified.',
+                               'being re-specified. In French: taux de conversion, entonnoir de conversion, '
+                               'analyse de funnel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['events', 'start', 'end'],
@@ -248,7 +255,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'class': 'read',
                 'description': 'Of the users who did start_event, how many came back to do return_event (use '
                                '{"event_type": "_active"} for any event). Spends the project\'s hourly cost '
-                               'budget.',
+                               'budget. In French: taux de rétention, rétention des utilisateurs, '
+                               'utilisateurs qui reviennent.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['start_event', 'return_event', 'start', 'end'],
@@ -306,7 +314,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'get_active_users',
                 'class': 'read',
                 'description': "Count active (default) or new users over time. Spends the project's hourly "
-                               'cost budget.',
+                               'cost budget. In French: utilisateurs actifs, nouveaux utilisateurs, nombre '
+                               "d'utilisateurs par jour.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['start', 'end'],
@@ -347,7 +356,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'get_sessions',
                 'class': 'read',
                 'description': 'Session metrics over a window: length (distribution of session lengths), '
-                               'average (average session length) or peruser (sessions per user).',
+                               'average (average session length) or peruser (sessions per user). In French: '
+                               'durée des sessions, sessions par utilisateur, durée moyenne de session.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['kind', 'start', 'end'],
@@ -367,7 +377,9 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'class': 'read',
                 'description': 'Run a saved Amplitude chart and return its results as JSON, computed by '
                                "Amplitude with the chart's own definition: the number the team reads in "
-                               'Amplitude. The chart id is the last segment of the chart URL.',
+                               'Amplitude. The chart id is the last segment of the chart URL. In French: '
+                               "résultat d'un graphique amplitude, lancer un graphique enregistré, chiffres "
+                               "d'un dashboard amplitude.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['chart_id'],
@@ -382,7 +394,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'class': 'read',
                 'description': 'Find a user by user id, device id or Amplitude id. Returns the matches with '
                                "their amplitude_id, needed to read the user's activity. Shares a budget of "
-                               '360 calls per hour with get_user_activity.',
+                               '360 calls per hour with get_user_activity. In French: chercher un '
+                               'utilisateur, trouver un utilisateur par identifiant.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user'],
@@ -395,7 +408,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'get_user_activity',
                 'class': 'read',
                 'description': "Read one user's summary and event stream. Takes the amplitude_id returned by "
-                               'search_users, not the user id.',
+                               "search_users, not the user id. In French: activité d'un utilisateur, "
+                               "parcours d'un utilisateur, événements d'un utilisateur.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['amplitude_id'],
@@ -420,7 +434,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                                    'direction': 'direction'}}},
                {'name': 'list_cohorts',
                 'class': 'read',
-                'description': "List the project's behavioral cohorts: id, name, size, last computed.",
+                'description': "List the project's behavioral cohorts: id, name, size, last computed. In "
+                               "French: lister les cohortes, cohortes amplitude, segments d'utilisateurs.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'All cohorts', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/api/3/cohorts'},
@@ -429,7 +444,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                 'class': 'read',
                 'description': 'Start a download job for one cohort and return its request_id. Each request '
                                "counts against the project's 500 cohort downloads per month. Poll "
-                               'get_cohort_download_status with the request_id until JOB COMPLETED.',
+                               'get_cohort_download_status with the request_id until JOB COMPLETED. In '
+                               'French: télécharger une cohorte, exporter une cohorte.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['cohort_id'],
@@ -451,7 +467,8 @@ DESCRIPTION = {'connector': {'name': 'amplitude',
                {'name': 'get_cohort_download_status',
                 'class': 'read',
                 'description': 'Read the status of a cohort download job: async_status is JOB INPROGRESS '
-                               'while running, JOB COMPLETED when the file is ready.',
+                               'while running, JOB COMPLETED when the file is ready. In French: statut de '
+                               "l'export de cohorte, téléchargement de cohorte prêt.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['request_id'],

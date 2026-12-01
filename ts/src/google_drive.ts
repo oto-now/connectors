@@ -7,7 +7,7 @@ export const getAbout = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "Get the signed-in person (displayName, emailAddress, permissionId) and the storage quota of their Drive. Every other function acts on their behalf.",
+  description: "Get the signed-in person (displayName, emailAddress, permissionId) and the storage quota of their Drive. Every other function acts on their behalf. In French: mon compte google drive, espace de stockage drive, quota du drive.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "Who the token acts as", input: {} },
@@ -31,7 +31,7 @@ export const listFiles = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "List or search files and folders with a Drive query. Trashed items are included unless the query says trashed = false. Children of a folder: '<folder id>' in parents and trashed = false. By name: name contains 'report'. Folders only: mimeType = 'application/vnd.google-apps.folder'. corpora user (default) covers My Drive and what is shared with the person; drive with drive_id, one shared drive; allDrives, everything.",
+  description: "List or search files and folders with a Drive query. Trashed items are included unless the query says trashed = false. Children of a folder: '<folder id>' in parents and trashed = false. By name: name contains 'report'. Folders only: mimeType = 'application/vnd.google-apps.folder'. corpora user (default) covers My Drive and what is shared with the person; drive with drive_id, one shared drive; allDrives, everything. In French: chercher un fichier, lister les fichiers d'un dossier, retrouver un document drive.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -100,7 +100,7 @@ export const getFile = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "Get the metadata of one file or folder by id: name, type, size, dates, owners, parent folder, shared drive, link, and whether it is trashed.",
+  description: "Get the metadata of one file or folder by id: name, type, size, dates, owners, parent folder, shared drive, link, and whether it is trashed. In French: détail d'un fichier, infos d'un document drive, lien d'un fichier.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -137,7 +137,7 @@ export const listSharedDrives = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "List the shared drives the signed-in person belongs to. A shared drive id is the drive_id of list_files.",
+  description: "List the shared drives the signed-in person belongs to. A shared drive id is the drive_id of list_files. In French: lister les drives partagés, disques partagés.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -184,7 +184,7 @@ export const listPermissions = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "List who has access to a file or folder: permission id, type (user, group, domain, anyone), role and email address. A permission id is what delete_permission takes.",
+  description: "List who has access to a file or folder: permission id, type (user, group, domain, anyone), role and email address. A permission id is what delete_permission takes. In French: qui a accès au fichier, partages d'un document, droits d'accès d'un dossier.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -232,7 +232,7 @@ export const createFolder = defineFunction({
   class: "write",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Create a folder, at the root of My Drive or inside a parent folder. Returns its id, name, parent and link.",
+  description: "Create a folder, at the root of My Drive or inside a parent folder. Returns its id, name, parent and link. In French: créer un dossier, nouveau dossier drive.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -276,7 +276,7 @@ export const renameFile = defineFunction({
   class: "write",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Rename a file or folder. Returns its id, new name and link.",
+  description: "Rename a file or folder. Returns its id, new name and link. In French: renommer un fichier, renommer un dossier.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -314,7 +314,7 @@ export const moveFile = defineFunction({
   class: "write",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Move a file or folder from its parent folder to another: remove_parent_id is its current parent, from get_file. Returns its id, name and parents.",
+  description: "Move a file or folder from its parent folder to another: remove_parent_id is its current parent, from get_file. Returns its id, name and parents. In French: déplacer un fichier, changer de dossier, ranger un document.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -357,7 +357,7 @@ export const trashFile = defineFunction({
   class: "sensitive",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Move a file or folder to the trash, for every person who has access. Google deletes it for good after 30 days; until then untrash_file brings it back. Only its owner, or a manager of its shared drive, can trash it.",
+  description: "Move a file or folder to the trash, for every person who has access. Google deletes it for good after 30 days; until then untrash_file brings it back. Only its owner, or a manager of its shared drive, can trash it. In French: mettre à la corbeille, supprimer un fichier drive.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -395,7 +395,7 @@ export const untrashFile = defineFunction({
   class: "write",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Take a file or folder out of the trash, back to its folder.",
+  description: "Take a file or folder out of the trash, back to its folder. In French: restaurer un fichier, sortir de la corbeille.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -432,7 +432,7 @@ export const shareFile = defineFunction({
   class: "sensitive",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Give one person access to a file or folder, by email address, as reader, commenter or writer. With notify true, Google emails them the link. Returns the permission id.",
+  description: "Give one person access to a file or folder, by email address, as reader, commenter or writer. With notify true, Google emails them the link. Returns the permission id. In French: partager un fichier, donner accès à un document, partager un dossier.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -473,7 +473,7 @@ export const deletePermission = defineFunction({
   class: "sensitive",
   act: true,
   scopes: ["https://www.googleapis.com/auth/drive"],
-  description: "Remove one access to a file or folder, by permission id from list_permissions. The owner's permission cannot be removed.",
+  description: "Remove one access to a file or folder, by permission id from list_permissions. The owner's permission cannot be removed. In French: retirer un accès, arrêter de partager un fichier.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -514,7 +514,7 @@ export const connector = defineConnector({
   name: "google_drive",
   label: "Google Drive",
   namespace: "google_drive",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v3",
   logoDomain: "drive.google.com",
   logo: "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",

@@ -6,7 +6,7 @@ export const domainSearch = defineFunction({
   connector: "hunter",
   class: "write",
   act: true,
-  description: "List the public emails Hunter found on a company domain: for each, the address, its type (personal or generic), a confidence score, the person's name, position, seniority, department, LinkedIn and Twitter when known, the pages where it was seen and its verification; with the domain's email pattern (such as first.last) and organization. Spends Hunter credits: 1 per 1 to 10 emails returned, none when nothing is found. limit caps the emails returned, at most 10.",
+  description: "List the public emails Hunter found on a company domain: for each, the address, its type (personal or generic), a confidence score, the person's name, position, seniority, department, LinkedIn and Twitter when known, the pages where it was seen and its verification; with the domain's email pattern (such as first.last) and organization. Spends Hunter credits: 1 per 1 to 10 emails returned, none when nothing is found. limit caps the emails returned, at most 10. In French: emails d'une entreprise, adresses email d'un domaine, contacts d'une société.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -42,7 +42,7 @@ export const emailFinder = defineFunction({
   connector: "hunter",
   class: "write",
   act: true,
-  description: "Find the professional email of one person at a company, from the company domain and the person's name (first_name and last_name, or full_name). Answers the email, a confidence score, the person's position, LinkedIn and Twitter when known, the pages where it was seen and its verification. Spends 1 Hunter credit when an email is found, none otherwise. 451 claimed_email: the person asked Hunter to stop processing their data.",
+  description: "Find the professional email of one person at a company, from the company domain and the person's name (first_name and last_name, or full_name). Answers the email, a confidence score, the person's position, LinkedIn and Twitter when known, the pages where it was seen and its verification. Spends 1 Hunter credit when an email is found, none otherwise. 451 claimed_email: the person asked Hunter to stop processing their data. In French: trouver l'email d'une personne, deviner une adresse email, email professionnel d'un contact.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -91,7 +91,7 @@ export const emailVerifier = defineFunction({
   connector: "hunter",
   class: "write",
   act: true,
-  description: "Verify that an email address is deliverable: status (valid, invalid, accept_all, webmail, disposable, unknown), a score, and the checks behind it (format, gibberish, disposable, webmail, MX records, SMTP server and check, accept-all, blocked), with the pages where the address was seen. Spends a Hunter verification (0.5 credit on a single credits pool). A 202 answer means the verification is still running: call again later, a repeated call is billed once. 451 claimed_email: the person asked Hunter to stop processing their data.",
+  description: "Verify that an email address is deliverable: status (valid, invalid, accept_all, webmail, disposable, unknown), a score, and the checks behind it (format, gibberish, disposable, webmail, MX records, SMTP server and check, accept-all, blocked), with the pages where the address was seen. Spends a Hunter verification (0.5 credit on a single credits pool). A 202 answer means the verification is still running: call again later, a repeated call is billed once. 451 claimed_email: the person asked Hunter to stop processing their data. In French: vérifier un email, adresse email valide, tester une adresse email.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -120,7 +120,7 @@ export const accountInfo = defineFunction({
   connector: "hunter",
   class: "read",
   act: false,
-  description: "The Hunter account behind this key: plan, reset date of its quotas, and the period's requests: searches and verifications (used, available, remaining), and credits on a single credits pool. Free.",
+  description: "The Hunter account behind this key: plan, reset date of its quotas, and the period's requests: searches and verifications (used, available, remaining), and credits on a single credits pool. Free. In French: crédits hunter restants, quota hunter, compte hunter.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "The account and its remaining credits", input: {} },
@@ -140,7 +140,7 @@ export const connector = defineConnector({
   name: "hunter",
   label: "Hunter.io",
   namespace: "hunter",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v2",
   logoDomain: "hunter.io",
   logo: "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",

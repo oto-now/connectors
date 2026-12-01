@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'granola',
                'logo_domain': 'granola.ai',
                'logo': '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',
                'namespace': 'granola',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1',
                'base_url': 'https://public-api.granola.ai',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -56,7 +56,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                                'note). Filters: created_before, created_after, updated_after (a date or a '
                                'date-time), folder_id (the folder and its subfolders). The content of a note '
                                '(summary, attendees, transcript) comes with get_note. A page holds page_size '
-                               'notes; hasMore and cursor give the next one.',
+                               'notes; hasMore and cursor give the next one. In French: lister les notes de '
+                               'réunion, comptes rendus de réunion, mes notes granola.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'created_before': {'type': 'string',
@@ -121,7 +122,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                                'its link in the Granola web app. include=transcript adds the transcript '
                                'inline; a transcript too large to come inline is refused, then read it page '
                                'by page with get_transcript. The download address of a photo attached to the '
-                               'note is never given: anyone holding it sees the photo.',
+                               'note is never given: anyone holding it sees the photo. In French: lire une '
+                               "note de réunion, résumé d'une réunion, compte rendu d'un rendez-vous.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -147,7 +149,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                 'description': 'The transcript of a meeting note, page by page: each item has its speaker '
                                "(source microphone or speaker; attribution me, the note's owner, or them; a "
                                'name when Granola identified the speaker), its text and its start and end '
-                               'times. A page holds page_size items; hasMore and cursor give the next one.',
+                               'times. A page holds page_size items; hasMore and cursor give the next one. '
+                               "In French: transcription d'une réunion, verbatim d'une réunion.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -191,7 +194,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                 'description': 'List the folders this key can reach, in alphabetical order: id, name, '
                                'parent_folder_id (null at the top level) and space_id. A folder id filters '
                                'list_notes and restricts a webhook endpoint. A page holds page_size folders; '
-                               'hasMore and cursor give the next one.',
+                               'hasMore and cursor give the next one. In French: dossiers granola, lister '
+                               'les dossiers de notes.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'cursor': {'type': 'string',
@@ -225,7 +229,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                 'class': 'read',
                 'description': "List this key's webhook endpoints: url, events, scopes, folder_ids, enabled, "
                                "creator. The url is cut to its origin when the key's user did not create the "
-                               'endpoint. A signing secret is never given.',
+                               'endpoint. A signing secret is never given. In French: lister les webhooks '
+                               'granola, webhooks configurés.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The webhook endpoints', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v1/webhook-endpoints'},
@@ -240,7 +245,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                                'API key takes exactly [workspace]. folder_ids restricts the deliveries to '
                                'these folders and their subfolders. The signing secret, which Granola gives '
                                'only in this answer, is never given: the deliveries to this endpoint cannot '
-                               'be verified by their signature from here.',
+                               'be verified by their signature from here. In French: créer un webhook, '
+                               'recevoir les notes par webhook.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['url', 'scopes'],
@@ -291,7 +297,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                                'filter); enabled=false pauses the deliveries (events while paused are never '
                                "delivered), true resumes them. Only the endpoint's creator changes more than "
                                'enabled; a workspace-managed endpoint keeps scopes [workspace]. A signing '
-                               'secret is never given.',
+                               'secret is never given. In French: modifier un webhook, mettre en pause un '
+                               'webhook.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_endpoint_id'],
@@ -342,7 +349,8 @@ DESCRIPTION = {'connector': {'name': 'granola',
                 'cost': {'per': 'request'}},
                {'name': 'delete_webhook_endpoint',
                 'class': 'sensitive',
-                'description': 'Delete a webhook endpoint; Granola stops delivering to it, for good.',
+                'description': 'Delete a webhook endpoint; Granola stops delivering to it, for good. In '
+                               'French: supprimer un webhook, arrêter un webhook.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_endpoint_id'],

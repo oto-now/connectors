@@ -6,7 +6,7 @@ export const listSignatureRequests = defineFunction({
   connector: "yousign",
   class: "read",
   act: false,
-  description: "List the signature requests of the organization, newest first: {meta: {next_cursor}, data: [{id, name, status, created_at, activated_at, completed_at, expiration_date, source, external_id, workspace_id, signers: [{id, status}], documents: [{id, nature}]}]}. status: draft (not sent), ongoing (waiting for signers), done (every signer signed), approval, paused, expired, canceled, declined, rejected, deleted. By default only the requests created through the API are listed: pass source [public_api, app] to include those created in the Yousign app. Dates are YYYY-MM-DD. To get the next page, pass meta.next_cursor as after.",
+  description: "List the signature requests of the organization, newest first: {meta: {next_cursor}, data: [{id, name, status, created_at, activated_at, completed_at, expiration_date, source, external_id, workspace_id, signers: [{id, status}], documents: [{id, nature}]}]}. status: draft (not sent), ongoing (waiting for signers), done (every signer signed), approval, paused, expired, canceled, declined, rejected, deleted. By default only the requests created through the API are listed: pass source [public_api, app] to include those created in the Yousign app. Dates are YYYY-MM-DD. To get the next page, pass meta.next_cursor as after. In French: demandes de signature, lister les signatures électroniques, documents en attente de signature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -91,7 +91,7 @@ export const getSignatureRequest = defineFunction({
   connector: "yousign",
   class: "read",
   act: false,
-  description: "Get one signature request by id: name, status, dates (created_at, activated_at, completed_at, expiration_date), signers [{id, status}] (initiated, notified, verified, processing, consent_given, signed, declined, aborted, error), approvers, documents [{id, nature}], sender, workspace_id, external_id. Only status done means every signer signed.",
+  description: "Get one signature request by id: name, status, dates (created_at, activated_at, completed_at, expiration_date), signers [{id, status}] (initiated, notified, verified, processing, consent_given, signed, declined, aborted, error), approvers, documents [{id, nature}], sender, workspace_id, external_id. Only status done means every signer signed. In French: détail d'une demande de signature, statut d'une signature, qui a signé.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -119,7 +119,7 @@ export const listTemplates = defineFunction({
   connector: "yousign",
   class: "read",
   act: false,
-  description: "List the signature templates of the organization: {meta: {next_cursor}, data: [{id, name, description, status, created_at, workspace_id}]}. Only an active template can start a signature request. Its id is the template_id of get_template and create_signature_request_from_template.",
+  description: "List the signature templates of the organization: {meta: {next_cursor}, data: [{id, name, description, status, created_at, workspace_id}]}. Only an active template can start a signature request. Its id is the template_id of get_template and create_signature_request_from_template. In French: modèles de signature, lister les modèles yousign.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -157,7 +157,7 @@ export const getTemplate = defineFunction({
   connector: "yousign",
   class: "read",
   act: false,
-  description: "Get one signature template: name, status, workspace_id, expiration_delay, and placeholders: {signers: [{label}], read_only_text_fields: [{label}], documents}, the slots a signature request created from it must fill, matched by label.",
+  description: "Get one signature template: name, status, workspace_id, expiration_delay, and placeholders: {signers: [{label}], read_only_text_fields: [{label}], documents}, the slots a signature request created from it must fill, matched by label. In French: détail d'un modèle de signature, emplacements d'un modèle yousign.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -185,7 +185,7 @@ export const createSignatureRequestFromTemplate = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Create a draft signature request from an active template, with its documents and fields; nothing is sent until activation. Fill each signer placeholder of the template (get_template) by its label, with the signer's identity; every signer is notified by email at activation. Returns the request, with its id and status draft.",
+  description: "Create a draft signature request from an active template, with its documents and fields; nothing is sent until activation. Fill each signer placeholder of the template (get_template) by its label, with the signer's identity; every signer is notified by email at activation. Returns the request, with its id and status draft. In French: préparer une signature depuis un modèle, demande de signature à partir d'un modèle.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -303,7 +303,7 @@ export const createSignatureRequest = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Create an empty draft signature request, without a template; nothing is sent until activation. Then add its documents (add_document), its signers (add_signer) and their fields (add_field or the signers' fields). With ordered_signers, each signer is invited after the previous one signed, in the order they were added. Every signer is notified by email at activation. Returns the request, with its id and status draft.",
+  description: "Create an empty draft signature request, without a template; nothing is sent until activation. Then add its documents (add_document), its signers (add_signer) and their fields (add_field or the signers' fields). With ordered_signers, each signer is invited after the previous one signed, in the order they were added. Every signer is notified by email at activation. Returns the request, with its id and status draft. In French: créer une demande de signature, préparer un document à signer.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -353,7 +353,7 @@ export const addDocument = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Upload a document into a draft signature request: PDF or DOCX (converted to PDF) to be signed, or a PDF, DOCX, JPEG or PNG attachment shown but never signed, 50 MB and 50 documents per request at most. With parse_anchors, each smart anchor written in the text, {{s1|signature|85|37}} (signer rank, width, height in points), becomes a signature field of that signer; anchors only make signature fields. Returns the document: id (the document_id of the fields), total_pages, total_anchors.",
+  description: "Upload a document into a draft signature request: PDF or DOCX (converted to PDF) to be signed, or a PDF, DOCX, JPEG or PNG attachment shown but never signed, 50 MB and 50 documents per request at most. With parse_anchors, each smart anchor written in the text, {{s1|signature|85|37}} (signer rank, width, height in points), becomes a signature field of that signer; anchors only make signature fields. Returns the document: id (the document_id of the fields), total_pages, total_anchors. In French: ajouter un document à signer, joindre un pdf à une demande de signature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -407,7 +407,7 @@ export const addSigner = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Add a signer to a draft signature request; they are emailed at activation. A signer needs at least one signature field on a document, placed here (fields), by add_field, or by a smart anchor of the document; for a request built from a template, fill the signer placeholders at creation instead. Fields placed here are signature, mention, text, checkbox or radio_group, by page and coordinates in points from the top left of the page. Returns the signer, with its id and status.",
+  description: "Add a signer to a draft signature request; they are emailed at activation. A signer needs at least one signature field on a document, placed here (fields), by add_field, or by a smart anchor of the document; for a request built from a template, fill the signer placeholders at creation instead. Fields placed here are signature, mention, text, checkbox or radio_group, by page and coordinates in points from the top left of the page. Returns the signer, with its id and status. In French: ajouter un signataire, désigner un signataire.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -679,7 +679,7 @@ export const addField = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Place one field on a document of a draft signature request, by page and coordinates in points from the top left of the page (an A4 page is 595 by 842). type: signature (min 85 by 37), mention (text the signer sees written, %date% for the signing date), signature_date, text (the signer types an answer to question), checkbox, radio_group (radios, each its own x and y), read_only_text (fixed text, no signer), signer_name, signer_email. Every type but read_only_text belongs to a signer (signer_id, from add_signer). On mention, text and read_only_text, font requires width and height; height is lines x font size x 1.5. 500 fields per request at most. Returns the field, with its id.",
+  description: "Place one field on a document of a draft signature request, by page and coordinates in points from the top left of the page (an A4 page is 595 by 842). type: signature (min 85 by 37), mention (text the signer sees written, %date% for the signing date), signature_date, text (the signer types an answer to question), checkbox, radio_group (radios, each its own x and y), read_only_text (fixed text, no signer), signer_name, signer_email. Every type but read_only_text belongs to a signer (signer_id, from add_signer). On mention, text and read_only_text, font requires width and height; height is lines x font size x 1.5. 500 fields per request at most. Returns the field, with its id. In French: placer un champ de signature, ajouter une zone de signature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1036,7 +1036,7 @@ export const listFields = defineFunction({
   connector: "yousign",
   class: "read",
   act: false,
-  description: "List the fields placed on one document of a signature request: {meta: {next_cursor}, data: [{id, type, signer_id, document_id, page, x, y, width, height, and the values of its type}]}, those from smart anchors included once resolved. Filter by type or by signer. To get the next page, pass meta.next_cursor as after.",
+  description: "List the fields placed on one document of a signature request: {meta: {next_cursor}, data: [{id, type, signer_id, document_id, page, x, y, width, height, and the values of its type}]}, those from smart anchors included once resolved. Filter by type or by signer. To get the next page, pass meta.next_cursor as after. In French: champs d'un document à signer, zones de signature d'un document.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1103,7 +1103,7 @@ export const updateField = defineFunction({
   connector: "yousign",
   class: "write",
   act: false,
-  description: "Change a field of a draft signature request: move or resize it, give it to another signer, or change its values; only the values passed change, and each must fit the field's type (as in add_field). The type itself cannot change, nor can a signer_name or signer_email field: delete it and add another. Returns the field.",
+  description: "Change a field of a draft signature request: move or resize it, give it to another signer, or change its values; only the values passed change, and each must fit the field's type (as in add_field). The type itself cannot change, nor can a signer_name or signer_email field: delete it and add another. Returns the field. In French: déplacer un champ de signature, modifier une zone de signature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1309,7 +1309,7 @@ export const deleteField = defineFunction({
   connector: "yousign",
   class: "write",
   act: true,
-  description: "Delete a field from a document of a draft signature request. A signer left without any signature field cannot be activated: add another one first. Returns nothing.",
+  description: "Delete a field from a document of a draft signature request. A signer left without any signature field cannot be activated: add another one first. Returns nothing. In French: supprimer un champ de signature, retirer une zone de signature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1346,7 +1346,7 @@ export const activateSignatureRequest = defineFunction({
   connector: "yousign",
   class: "sensitive",
   act: true,
-  description: "Activate a draft signature request: Yousign emails every signer (and approver) an invitation to sign, and the request becomes ongoing (or approval). It cannot be undone here. The request needs at least one document and, for each signer, a signature field. Returns the request; signature links are not returned.",
+  description: "Activate a draft signature request: Yousign emails every signer (and approver) an invitation to sign, and the request becomes ongoing (or approval). It cannot be undone here. The request needs at least one document and, for each signer, a signature field. Returns the request; signature links are not returned. In French: envoyer en signature, lancer une demande de signature, envoyer un document à signer.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1376,7 +1376,7 @@ export const connector = defineConnector({
   name: "yousign",
   label: "Yousign",
   namespace: "yousign",
-  version: "1.1.1",
+  version: "1.1.2",
   apiVersion: "v3",
   logoDomain: "youtrust.com",
   logo: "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",

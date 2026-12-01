@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                'logo_domain': 'klaviyo.com',
                'logo': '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',
                'namespace': 'klaviyo',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': '2026-07-15',
                'base_url': 'https://a.klaviyo.com/api',
                'auth': {'kind': 'api_key',
@@ -65,7 +65,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'default_sender_name, default_sender_email, website_url, street_address}, '
                                'industry, timezone, preferred_currency, public_api_key, locale}}]}, always '
                                'one account. Checks that the key works and which account it reaches. Scope '
-                               'accounts:read; at most 1 call per second and 15 per minute.',
+                               'accounts:read; at most 1 call per second and 15 per minute. In French: '
+                               'compte klaviyo, informations du compte klaviyo.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The account of the key', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/accounts'},
@@ -80,7 +81,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'To find one person, filter equals(email,"jane@example.com") rather than '
                                'paging. links.next is a full URL: for the next page, pass the value of its '
                                'page[cursor] parameter as page_cursor; no links.next means the last page. '
-                               'Scope profiles:read.',
+                               'Scope profiles:read. In French: lister les profils klaviyo, chercher un '
+                               'abonné, chercher un profil par email.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -157,7 +159,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'first_name, last_name, organization, title, locale, location, properties, '
                                'created, updated, last_event_date}}, included}. include: [lists, segments] '
                                'adds the lists and segments it belongs to in included. Scopes profiles:read, '
-                               'plus lists:read or segments:read for include.',
+                               "plus lists:read or segments:read for include. In French: fiche d'un profil "
+                               "klaviyo, détail d'un abonné.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['profile_id'],
@@ -203,7 +206,7 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'field left out stays unchanged, a field set to null is cleared; properties '
                                'merges custom properties. meta.patch_properties appends to, removes from or '
                                'unsets custom properties. This does not change marketing consent. Scope '
-                               'profiles:write.',
+                               'profiles:write. In French: créer un profil klaviyo, mettre à jour un abonné.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -350,7 +353,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'attributes: {name, created, updated, opt_in_process}}], links: {next}}. The '
                                'id (6 characters, e.g. Y6nRLr) is what get_list, list_profiles_in_list and '
                                'the membership and consent functions take. For the next page, pass the '
-                               'page[cursor] value of links.next as page_cursor. Scope lists:read.',
+                               'page[cursor] value of links.next as page_cursor. Scope lists:read. In '
+                               "French: listes klaviyo, listes d'abonnés.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -389,7 +393,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'updated, opt_in_process}}}. opt_in_process is double_opt_in when subscribing '
                                'to it sends a confirmation message. additional_fields: [profile_count] adds '
                                'the member count, paced by Klaviyo at 1 call per second and 15 per minute. '
-                               'Scope lists:read.',
+                               "Scope lists:read. In French: détail d'une liste klaviyo, double opt-in d'une "
+                               'liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -416,7 +421,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                 'description': 'List the profiles that belong to one list: {data: [{type: profile, id, '
                                'attributes: {email, phone_number, external_id, first_name, last_name, '
                                'properties, ...}}], links: {next}}. For the next page, pass the page[cursor] '
-                               'value of links.next as page_cursor. Scopes lists:read and profiles:read.',
+                               'value of links.next as page_cursor. Scopes lists:read and profiles:read. In '
+                               "French: abonnés d'une liste, profils d'une liste klaviyo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -461,7 +467,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                '(create_or_update_profile returns it). Answers 204 without a body. This does '
                                'not give marketing consent: subscribe_profiles does. Flows triggered by this '
                                'list (Added to List) start for the added profiles and may send them '
-                               'messages. Scopes lists:write and profiles:write.',
+                               'messages. Scopes lists:write and profiles:write. In French: ajouter des '
+                               'abonnés à une liste, inscrire des profils dans une liste.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'data'],
@@ -497,7 +504,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                 'description': 'Remove profiles from a list, up to 1000 per call, by profile id. Answers 204 '
                                'without a body. Their consent is unchanged: they only stop receiving what '
                                'targets this list (unsubscribe_profiles changes consent). Scopes lists:write '
-                               'and profiles:write.',
+                               "and profiles:write. In French: retirer des abonnés d'une liste, enlever des "
+                               "profils d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'data'],
@@ -532,7 +540,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'segment, id, attributes: {name, created, updated, is_active, is_processing, '
                                'is_starred}}], links: {next}}. A segment is computed from its definition: '
                                'its members cannot be added or removed directly. For the next page, pass the '
-                               'page[cursor] value of links.next as page_cursor. Scope segments:read.',
+                               'page[cursor] value of links.next as page_cursor. Scope segments:read. In '
+                               "French: segments klaviyo, lister les segments d'audience.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -570,7 +579,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                 'description': 'Get one segment by its id: {data: {type: segment, id, attributes: {name, '
                                'definition, created, updated, is_active, is_processing, is_starred}}}. '
                                'additional_fields: [profile_count] adds the member count, paced by Klaviyo '
-                               'at 1 call per second and 15 per minute. Scope segments:read.',
+                               'at 1 call per second and 15 per minute. Scope segments:read. In French: '
+                               "détail d'un segment klaviyo, critères d'un segment.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['segment_id'],
@@ -597,7 +607,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                 'description': 'List the profiles that belong to one segment: {data: [{type: profile, id, '
                                'attributes: {email, phone_number, external_id, first_name, last_name, '
                                'properties, ...}}], links: {next}}. For the next page, pass the page[cursor] '
-                               'value of links.next as page_cursor. Scopes segments:read and profiles:read.',
+                               'value of links.next as page_cursor. Scopes segments:read and profiles:read. '
+                               "In French: profils d'un segment, abonnés d'un segment.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['segment_id'],
@@ -644,7 +655,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                "equals(messages.channel,'email'), 'sms' or 'mobile_push'. The id goes to "
                                'get_campaign and to the campaign_id grouping of query_campaign_values. For '
                                'the next page, pass the page[cursor] value of links.next as page_cursor. '
-                               'Scope campaigns:read.',
+                               'Scope campaigns:read. In French: campagnes klaviyo, campagnes emailing, '
+                               'campagnes sms.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['filter'],
@@ -701,7 +713,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'status, archived, audiences, send_options, tracking_options, send_strategy, '
                                'created_at, scheduled_at, updated_at, send_time}, relationships: '
                                '{campaign-messages, tags}}, included}. Read only: this connector neither '
-                               'sends nor edits a campaign. Scope campaigns:read.',
+                               "sends nor edits a campaign. Scope campaigns:read. In French: détail d'une "
+                               "campagne klaviyo, audience d'une campagne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -733,7 +746,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                '[{type: flow, id, attributes: {name, status (draft, manual, live), archived, '
                                'trigger_type, created, updated}}], links: {next}}. For the next page, pass '
                                'the page[cursor] value of links.next as page_cursor. Scope flows:read; '
-                               'Klaviyo allows 3 calls per second and 60 per minute.',
+                               'Klaviyo allows 3 calls per second and 60 per minute. In French: flux '
+                               'klaviyo, automatisations klaviyo, scénarios automatiques.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -782,7 +796,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                 'description': 'Get one flow by its id: {data: {type: flow, id, attributes: {name, status, '
                                'archived, trigger_type, created, updated}}}. additional_fields: [definition] '
                                'adds its full definition (triggers, actions, branches). Read only: this '
-                               'connector neither creates nor edits a flow. Scope flows:read.',
+                               'connector neither creates nor edits a flow. Scope flows:read. In French: '
+                               "détail d'un flux klaviyo, détail d'une automatisation.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['flow_id'],
@@ -811,7 +826,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'get_metric, to the metric_id filter of list_events, to '
                                'query_metric_aggregates, and to conversion_metric_id of the values reports '
                                '(usually the Placed Order metric). For the next page, pass the page[cursor] '
-                               'value of links.next as page_cursor. Scope metrics:read.',
+                               'value of links.next as page_cursor. Scope metrics:read. In French: métriques '
+                               "klaviyo, types d'événements suivis.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -831,7 +847,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                {'name': 'get_metric',
                 'class': 'read',
                 'description': 'Get one metric by its id: {data: {type: metric, id, attributes: {name, '
-                               'created, updated, integration}}}. Scope metrics:read.',
+                               'created, updated, integration}}}. Scope metrics:read. In French: détail '
+                               "d'une métrique klaviyo, lire une métrique.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['metric_id'],
@@ -854,7 +871,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'returns the metric name and the profile in included. Filter by metric_id or '
                                'profile_id and a datetime range rather than paging the whole account. For '
                                'the next page, pass the page[cursor] value of links.next as page_cursor. '
-                               'Scope events:read.',
+                               "Scope events:read. In French: événements d'un profil, activité d'un abonné, "
+                               'commandes passées par un client.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filter': {'type': 'string',
@@ -900,7 +918,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'the attributes given). Answers 202 without a body: the event is queued, not '
                                'yet visible. A unique_id makes a retry idempotent. Flows triggered by this '
                                'metric start for the profile and may send messages, unless backfill is true. '
-                               'Scope events:write.',
+                               'Scope events:write. In French: enregistrer un événement klaviyo, suivre une '
+                               'action client.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -1101,7 +1120,9 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                '[...]}}]}}}, one value per date bucket and per grouping of by. filter must '
                                'bound datetime with greater-or-equal and less-than. For the figures shown in '
                                "Klaviyo's campaign and flow reports, prefer query_campaign_values and "
-                               'query_flow_values. Scope metrics:read; 3 calls per second and 60 per minute.',
+                               'query_flow_values. Scope metrics:read; 3 calls per second and 60 per minute. '
+                               "In French: total d'une métrique sur une période, nombre de commandes par "
+                               "jour, chiffre d'affaires par période.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -1281,7 +1302,9 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'of the Placed Order metric, from list_metrics. The time frame spans at most '
                                'one year. For the next page, pass the page_cursor value of links.next as '
                                'page_cursor. Scope campaigns:read; Klaviyo allows 1 call per second, 2 per '
-                               'minute and 225 per day: ask for every statistic needed in one call.',
+                               'minute and 225 per day: ask for every statistic needed in one call. In '
+                               "French: performance des campagnes, taux d'ouverture des campagnes, revenus "
+                               'des campagnes.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -1443,7 +1466,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                '{next}}. Same statistics, time frame and conversion_metric_id as '
                                'query_campaign_values. For the next page, pass the page_cursor value of '
                                'links.next as page_cursor. Scope flows:read; Klaviyo allows 1 call per '
-                               'second, 2 per minute and 225 per day.',
+                               'second, 2 per minute and 225 per day. In French: performance des flux, '
+                               'résultats des automatisations.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -1602,7 +1626,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'manual suppressions. historical_import: true records consent gathered '
                                'earlier (consented_at required on each channel), without confirmation '
                                "message and without starting the list's flows. Only for people who did "
-                               'consent. Scopes subscriptions:write, profiles:write, lists:write.',
+                               'consent. Scopes subscriptions:write, profiles:write, lists:write. In French: '
+                               'abonner des profils, inscrire à la newsletter, consentement marketing.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],
@@ -1737,7 +1762,8 @@ DESCRIPTION = {'connector': {'name': 'klaviyo',
                                'given, is unsubscribed globally, from all marketing. Check membership with '
                                'list_profiles_in_list first. To only leave a list, use '
                                'remove_profiles_from_list. Scopes subscriptions:write, profiles:write, '
-                               'lists:write.',
+                               'lists:write. In French: désabonner des profils, désinscrire de la '
+                               'newsletter, retirer le consentement marketing.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['data'],

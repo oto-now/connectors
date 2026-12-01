@@ -6,7 +6,7 @@ export const getCurrentUser = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "Get the user the API token acts as, and on request the organizations, jobs and pipeline stages it can reach. Start here: every other call needs an organization reference or a job reference, and this is where they are listed. Needs the me_r scope; organizations need organizations_r, jobs need jobs_r.",
+  description: "Get the user the API token acts as, and on request the organizations, jobs and pipeline stages it can reach. Start here: every other call needs an organization reference or a job reference, and this is where they are listed. Needs the me_r scope; organizations need organizations_r, jobs need jobs_r. In French: compte recruteur welcome to the jungle, organisations accessibles, utilisateur de l'ats.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -38,7 +38,7 @@ export const getOrganization = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "Get one organization by its reference: name, slug, description, subsidiaries, logo, sectors, size. Offices and websites on request. Needs the organizations_r scope (offices also need offices_r).",
+  description: "Get one organization by its reference: name, slug, description, subsidiaries, logo, sectors, size. Offices and websites on request. Needs the organizations_r scope (offices also need offices_r). In French: fiche de l'entreprise recruteuse, organisation welcome to the jungle.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -70,7 +70,7 @@ export const listJobs = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "List the jobs (offers) of one organization, one page at a time: reference, name, status, description, profile, contract type, salary, remote policy, office, creation and publication dates. The answer is a bare array with no total: an empty or short page means the end. Needs the jobs_r scope.",
+  description: "List the jobs (offers) of one organization, one page at a time: reference, name, status, description, profile, contract type, salary, remote policy, office, creation and publication dates. The answer is a bare array with no total: an empty or short page means the end. Needs the jobs_r scope. In French: offres d'emploi, lister les annonces, postes à pourvoir.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -111,7 +111,7 @@ export const getJob = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "Get one job by its reference. With stages, embeds its pipeline as [{id, name, reference, visible, candidates_count}]: a stage is addressed by its integer id (its reference may be null), the id that create_candidate and update_candidate take as job_stage_id. Needs the jobs_r scope; candidates_count also needs candidates_r.",
+  description: "Get one job by its reference. With stages, embeds its pipeline as [{id, name, reference, visible, candidates_count}]: a stage is addressed by its integer id (its reference may be null), the id that create_candidate and update_candidate take as job_stage_id. Needs the jobs_r scope; candidates_count also needs candidates_r. In French: détail d'une offre d'emploi, étapes du processus de recrutement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -147,7 +147,7 @@ export const listCandidates = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "List the candidates of one job, one page at a time: reference, stage id, profile (first name, last name, email, phone), cover letter, resume URL, origin, archived flag, dates. There is no cross-job listing: a job reference is required. The answer is a bare array with no total. Returns personal data. Needs the candidates_r scope (my_candidates_r only reaches the candidates this token created).",
+  description: "List the candidates of one job, one page at a time: reference, stage id, profile (first name, last name, email, phone), cover letter, resume URL, origin, archived flag, dates. There is no cross-job listing: a job reference is required. The answer is a bare array with no total. Returns personal data. Needs the candidates_r scope (my_candidates_r only reaches the candidates this token created). In French: candidats d'une offre, lister les candidatures, candidats en cours.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -187,7 +187,7 @@ export const getCandidate = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "Get one candidate by its reference, same fields as a list item. Returns personal data. Needs the candidates_r scope.",
+  description: "Get one candidate by its reference, same fields as a list item. Returns personal data. Needs the candidates_r scope. In French: fiche d'un candidat, profil d'un candidat.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -219,7 +219,7 @@ export const createCandidate = defineFunction({
   connector: "wttj_ats",
   class: "write",
   act: true,
-  description: "Add a candidate to a job, at a given pipeline stage. job_stage_id is the integer id of a stage of this job (get_job with stages). Needs the candidates_rw or my_candidates_rw scope.",
+  description: "Add a candidate to a job, at a given pipeline stage. job_stage_id is the integer id of a stage of this job (get_job with stages). Needs the candidates_rw or my_candidates_rw scope. In French: ajouter un candidat, créer une candidature.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -274,7 +274,7 @@ export const updateCandidate = defineFunction({
   connector: "wttj_ats",
   class: "write",
   act: true,
-  description: "Change a candidate: only the fields passed change. job_stage_id MOVES the candidate to that stage of its job (there is no dedicated move endpoint); archived true archives it. Needs the candidates_rw scope.",
+  description: "Change a candidate: only the fields passed change. job_stage_id MOVES the candidate to that stage of its job (there is no dedicated move endpoint); archived true archives it. Needs the candidates_rw scope. In French: déplacer un candidat, changer l'étape d'un candidat, archiver un candidat.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -333,7 +333,7 @@ export const createComment = defineFunction({
   connector: "wttj_ats",
   class: "write",
   act: true,
-  description: "Add a comment on a candidate, as plain text, HTML or markdown. Comments are write-only in this API: none can be listed back. Needs the comments_w scope and candidates_rw or my_candidates_rw.",
+  description: "Add a comment on a candidate, as plain text, HTML or markdown. Comments are write-only in this API: none can be listed back. Needs the comments_w scope and candidates_rw or my_candidates_rw. In French: commenter un candidat, ajouter une note sur un candidat.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -362,7 +362,7 @@ export const listMoves = defineFunction({
   connector: "wttj_ats",
   class: "read",
   act: false,
-  description: "List the pipeline history of an organization, optionally of one job: each move is {candidate: {reference}, from: {stage, organization, job}, to: {stage, organization, job}, created_at}. A move can change stage, job or organization; a stage deleted after the move is not included. Needs the moves_r scope.",
+  description: "List the pipeline history of an organization, optionally of one job: each move is {candidate: {reference}, from: {stage, organization, job}, to: {stage, organization, job}, created_at}. A move can change stage, job or organization; a stage deleted after the move is not included. Needs the moves_r scope. In French: historique des étapes, mouvements des candidats, suivi du pipeline de recrutement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -392,7 +392,7 @@ export const connector = defineConnector({
   name: "wttj_ats",
   label: "Welcome to the Jungle ATS",
   namespace: "wttj_ats",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1 external",
   logoDomain: "welcometothejungle.com",
   logo: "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",

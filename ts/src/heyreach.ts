@@ -6,7 +6,7 @@ export const checkApiKey = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "Whether the API key works: an empty answer when it does, a 401 when it is unknown, deleted or deactivated. Nothing else is returned.",
+  description: "Whether the API key works: an empty answer when it does, a 401 when it is unknown, deleted or deactivated. Nothing else is returned. In French: vérifier la clé heyreach, tester la connexion heyreach.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "Test the key", input: {} },
@@ -27,7 +27,7 @@ export const listCampaigns = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The workspace's campaigns, one page: totalCount and items {id, name, status (DRAFT, IN_PROGRESS, PAUSED, FINISHED, CANCELED, FAILED, STARTING, SCHEDULED), creationTime, linkedInUserListId and linkedInUserListName (the lead list it draws from), campaignAccountIds (its sender accounts), progressStats {totalUsers, totalUsersInProgress, totalUsersPending, totalUsersFinished, totalUsersFailed}}; get_campaign has its exclusion settings. Next page: offset + limit, while a page returns limit items.",
+  description: "The workspace's campaigns, one page: totalCount and items {id, name, status (DRAFT, IN_PROGRESS, PAUSED, FINISHED, CANCELED, FAILED, STARTING, SCHEDULED), creationTime, linkedInUserListId and linkedInUserListName (the lead list it draws from), campaignAccountIds (its sender accounts), progressStats {totalUsers, totalUsersInProgress, totalUsersPending, totalUsersFinished, totalUsersFailed}}; get_campaign has its exclusion settings. Next page: offset + limit, while a page returns limit items. In French: campagnes heyreach, lister les campagnes linkedin, campagnes de prospection linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -73,7 +73,7 @@ export const getCampaign = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One campaign: id, name, status, creationTime, linkedInUserListId and linkedInUserListName, campaignAccountIds, progressStats (totals of leads in progress, pending, finished, failed, manually stopped, excluded) and its exclusion settings.",
+  description: "One campaign: id, name, status, creationTime, linkedInUserListId and linkedInUserListName, campaignAccountIds, progressStats (totals of leads in progress, pending, finished, failed, manually stopped, excluded) and its exclusion settings. In French: détail d'une campagne linkedin, avancement d'une campagne heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -99,7 +99,7 @@ export const listCampaignLeads = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The leads a campaign is working on (its Lead Analytics), one page: totalCount and items {linkedInUserProfile {linkedin_id, profileUrl, firstName, lastName, headline, location, companyName, position, emailAddress}, leadCampaignStatus (Pending, InSequence, Finished, Paused, Failed), leadConnectionStatus (None, ConnectionSent, ConnectionAccepted), leadMessageStatus (None, MessageSent, MessageReply), leadCampaignStatusMessage (why it failed), lastActionTime, creationTime, linkedInSenderId, linkedInSenderFullName}. Only the pending leads already scheduled appear, not those the campaign will draw later from its list. time_filter picks which date time_from and time_to bound. Next page: offset + limit.",
+  description: "The leads a campaign is working on (its Lead Analytics), one page: totalCount and items {linkedInUserProfile {linkedin_id, profileUrl, firstName, lastName, headline, location, companyName, position, emailAddress}, leadCampaignStatus (Pending, InSequence, Finished, Paused, Failed), leadConnectionStatus (None, ConnectionSent, ConnectionAccepted), leadMessageStatus (None, MessageSent, MessageReply), leadCampaignStatusMessage (why it failed), lastActionTime, creationTime, linkedInSenderId, linkedInSenderFullName}. Only the pending leads already scheduled appear, not those the campaign will draw later from its list. time_filter picks which date time_from and time_to bound. Next page: offset + limit. In French: leads d'une campagne, prospects d'une campagne linkedin, statut des leads d'une campagne.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -147,7 +147,7 @@ export const listLeadCampaigns = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The campaigns a lead is in, found by its profile URL, its LinkedIn id (linkedin_id in other answers) or its email: items {campaignId, campaignName, campaignStatus, creationTime, leadStatus (Pending, InSequence, Finished, Paused, Failed, Excluded)}. Next page: offset + limit, while a page returns limit items.",
+  description: "The campaigns a lead is in, found by its profile URL, its LinkedIn id (linkedin_id in other answers) or its email: items {campaignId, campaignName, campaignStatus, creationTime, leadStatus (Pending, InSequence, Finished, Paused, Failed, Excluded)}. Next page: offset + limit, while a page returns limit items. In French: campagnes d'un lead, dans quelles campagnes est un prospect.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -191,7 +191,7 @@ export const listLists = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The workspace's lead and company lists, one page: items {id, name, totalItemsCount, listType (USER_LIST for leads, COMPANY_LIST), creationTime, campaignIds (campaigns that use it)}. Next page: offset + limit, while a page returns limit items.",
+  description: "The workspace's lead and company lists, one page: items {id, name, totalItemsCount, listType (USER_LIST for leads, COMPANY_LIST), creationTime, campaignIds (campaigns that use it)}. Next page: offset + limit, while a page returns limit items. In French: listes de leads heyreach, listes d'entreprises heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -229,7 +229,7 @@ export const getList = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One lead or company list: id, name, totalItemsCount, listType, creationTime, campaignIds.",
+  description: "One lead or company list: id, name, totalItemsCount, listType, creationTime, campaignIds. In French: détail d'une liste heyreach, taille d'une liste de leads.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -255,7 +255,7 @@ export const listListLeads = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The leads of a lead list, one page of up to 1000: totalCount and items {linkedin_id, profileUrl, firstName, lastName, headline, location, companyName, companyUrl, position, about, tags, emailAddress, customFields [{name, value}]}. Narrow by keyword (name), one lead (lead_profile_url or lead_linkedin_id) or creation date. Next page: offset + limit.",
+  description: "The leads of a lead list, one page of up to 1000: totalCount and items {linkedin_id, profileUrl, firstName, lastName, headline, location, companyName, companyUrl, position, about, tags, emailAddress, customFields [{name, value}]}. Narrow by keyword (name), one lead (lead_profile_url or lead_linkedin_id) or creation date. Next page: offset + limit. In French: leads d'une liste, prospects d'une liste heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -317,7 +317,7 @@ export const listLeadLists = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The lists a lead is in, found by its profile URL, its LinkedIn id or its email: items {listId, listName}. Next page: offset + limit, while a page returns limit items.",
+  description: "The lists a lead is in, found by its profile URL, its LinkedIn id or its email: items {listId, listName}. Next page: offset + limit, while a page returns limit items. In French: listes d'un lead, dans quelles listes est un prospect.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -361,7 +361,7 @@ export const getLead = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One lead by its LinkedIn profile URL: linkedin_id, firstName, lastName, fullName, headline, location, summary, about, companyName, companyUrl, position, industry, username, connections, followers, experiences and education (JSON in a string), emailAddress, enrichedEmailAddress, emailEnrichments. Personal data: read only what the task needs.",
+  description: "One lead by its LinkedIn profile URL: linkedin_id, firstName, lastName, fullName, headline, location, summary, about, companyName, companyUrl, position, industry, username, connections, followers, experiences and education (JSON in a string), emailAddress, enrichedEmailAddress, emailEnrichments. Personal data: read only what the task needs. In French: profil linkedin d'un lead, fiche d'un prospect heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -395,7 +395,7 @@ export const getLeadTags = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The tags of a lead, by its LinkedIn profile URL: {tags}, sorted alphabetically.",
+  description: "The tags of a lead, by its LinkedIn profile URL: {tags}, sorted alphabetically. In French: tags d'un lead, étiquettes d'un prospect.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -428,7 +428,7 @@ export const getOverallStats = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "Outreach statistics over a period, for some senders and campaigns (all of them when a list is empty): overallStats and byDayStats (one entry per day) with profileViews, postLikes, follows, connectionsSent, connectionsAccepted, connectionAcceptanceRate, messagesSent, totalMessageStarted, totalMessageReplies, messageReplyRate, inmailMessagesSent, totalInmailStarted, totalInmailReplies, inMailReplyRate. Rates are fractions (0.22 = 22 %).",
+  description: "Outreach statistics over a period, for some senders and campaigns (all of them when a list is empty): overallStats and byDayStats (one entry per day) with profileViews, postLikes, follows, connectionsSent, connectionsAccepted, connectionAcceptanceRate, messagesSent, totalMessageStarted, totalMessageReplies, messageReplyRate, inmailMessagesSent, totalInmailStarted, totalInmailReplies, inMailReplyRate. Rates are fractions (0.22 = 22 %). In French: statistiques de prospection linkedin, taux d'acceptation des invitations, taux de réponse linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -477,7 +477,7 @@ export const getStatsByCampaign = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The same statistics as get_overall_stats, broken down per campaign: overallStats is a list and byDayStats gives a list per day, each entry carrying campaignId, campaignName and isCampaignDeleted with the counters.",
+  description: "The same statistics as get_overall_stats, broken down per campaign: overallStats is a list and byDayStats gives a list per day, each entry carrying campaignId, campaignName and isCampaignDeleted with the counters. In French: statistiques par campagne, performance des campagnes linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -526,7 +526,7 @@ export const listConversations = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "LinkedIn conversations of the workspace's senders, newest message first: totalCount, nextCursor, hasNextPage and items {id (the conversation id), linkedInAccountId (the sender), read, lastMessageAt, lastMessageText, lastMessageSender (ME or CORRESPONDENT), totalMessages, campaignId (absent outside a campaign), correspondentProfile {linkedin_id, profileUrl, firstName, lastName, headline, companyName, position, tags, autoTags}, linkedInAccount, messages [{createdAt, body, subject, isInMail, sender}]}. seen false gives the unread ones. One lead by lead_profile_url or lead_linkedin_id, never both; every tag must exist. Next page: cursor = nextCursor while hasNextPage.",
+  description: "LinkedIn conversations of the workspace's senders, newest message first: totalCount, nextCursor, hasNextPage and items {id (the conversation id), linkedInAccountId (the sender), read, lastMessageAt, lastMessageText, lastMessageSender (ME or CORRESPONDENT), totalMessages, campaignId (absent outside a campaign), correspondentProfile {linkedin_id, profileUrl, firstName, lastName, headline, companyName, position, tags, autoTags}, linkedInAccount, messages [{createdAt, body, subject, isInMail, sender}]}. seen false gives the unread ones. One lead by lead_profile_url or lead_linkedin_id, never both; every tag must exist. Next page: cursor = nextCursor while hasNextPage. In French: conversations linkedin, messages linkedin reçus, boîte de réception heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -627,7 +627,7 @@ export const getConversation = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One LinkedIn conversation with all its messages, by its sender (linkedInAccountId) and its id (id in list_conversations): read, lastMessageAt, totalMessages, correspondentProfile (profileUrl, names, headline, companyName, position, tags, emailAddress, customFields), linkedInAccount, messages [{createdAt, body, subject, postLink, isInMail, sender}].",
+  description: "One LinkedIn conversation with all its messages, by its sender (linkedInAccountId) and its id (id in list_conversations): read, lastMessageAt, totalMessages, correspondentProfile (profileUrl, names, headline, companyName, position, tags, emailAddress, customFields), linkedInAccount, messages [{createdAt, body, subject, postLink, isInMail, sender}]. In French: lire une conversation linkedin, messages d'une conversation linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -666,7 +666,7 @@ export const listLinkedinAccounts = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The workspace's LinkedIn sender accounts, one page: items {id, firstName, lastName, emailAddress, profileUrl, isActive, authIsValid (false: the session must be reconnected in HeyReach), isValidNavigator, isValidRecruiter, activeCampaigns}; get_linkedin_account has its cooldown flags and daily limits. Next page: offset + limit, while a page returns limit items.",
+  description: "The workspace's LinkedIn sender accounts, one page: items {id, firstName, lastName, emailAddress, profileUrl, isActive, authIsValid (false: the session must be reconnected in HeyReach), isValidNavigator, isValidRecruiter, activeCampaigns}; get_linkedin_account has its cooldown flags and daily limits. Next page: offset + limit, while a page returns limit items. In French: comptes linkedin expéditeurs, lister les comptes linkedin connectés.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -697,7 +697,7 @@ export const getLinkedinAccount = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One LinkedIn sender account: the fields of list_linkedin_accounts, its session state (authIsValid), its cooldown flags and its daily limits (accountLimits).",
+  description: "One LinkedIn sender account: the fields of list_linkedin_accounts, its session state (authIsValid), its cooldown flags and its daily limits (accountLimits). In French: détail d'un compte linkedin expéditeur, limites quotidiennes d'un compte linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -725,7 +725,7 @@ export const checkConnection = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "Whether a lead is a first-degree connection of a sender: {isConnection}. The lead by lead_profile_url or lead_linkedin_id, exactly one.",
+  description: "Whether a lead is a first-degree connection of a sender: {isConnection}. The lead by lead_profile_url or lead_linkedin_id, exactly one. In French: vérifier une relation linkedin, connexion de premier niveau.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -766,7 +766,7 @@ export const listWebhooks = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "The workspace's webhooks, one page: totalCount and items {id, webhookName, webhookUrl, eventType, campaignIds (empty: every campaign), isActive}. Their custom headers are never returned. Next page: offset + limit.",
+  description: "The workspace's webhooks, one page: totalCount and items {id, webhookName, webhookUrl, eventType, campaignIds (empty: every campaign), isActive}. Their custom headers are never returned. Next page: offset + limit. In French: webhooks heyreach, lister les webhooks heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -797,7 +797,7 @@ export const getWebhook = defineFunction({
   connector: "heyreach",
   class: "read",
   act: false,
-  description: "One webhook: id, webhookName, webhookUrl, eventType, campaignIds, isActive. Its custom headers are never returned.",
+  description: "One webhook: id, webhookName, webhookUrl, eventType, campaignIds, isActive. Its custom headers are never returned. In French: détail d'un webhook heyreach, configuration d'un webhook heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -825,7 +825,7 @@ export const addLeadsToCampaign = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Add up to 100 leads to a campaign, each {lead, linkedInAccountId?}: the lead with HeyReach's own keys (profileUrl required, firstName, lastName, location, summary, companyName, position, about, emailAddress, customUserFields [{name, value}] for the sequence's variables), and the sender that will contact it (otherwise the campaign distributes leads among its senders). An IN_PROGRESS campaign starts LinkedIn actions on them. resume_paused_campaign / resume_finished_campaign restart a paused or finished campaign. Answers addedLeadsCount, updatedLeadsCount, failedLeadsCount.",
+  description: "Add up to 100 leads to a campaign, each {lead, linkedInAccountId?}: the lead with HeyReach's own keys (profileUrl required, firstName, lastName, location, summary, companyName, position, about, emailAddress, customUserFields [{name, value}] for the sequence's variables), and the sender that will contact it (otherwise the campaign distributes leads among its senders). An IN_PROGRESS campaign starts LinkedIn actions on them. resume_paused_campaign / resume_finished_campaign restart a paused or finished campaign. Answers addedLeadsCount, updatedLeadsCount, failedLeadsCount. In French: ajouter des leads à une campagne, inscrire des prospects dans une campagne linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -906,7 +906,7 @@ export const stopLeadInCampaign = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Stop a lead's progression in a campaign: no further step runs for it. The lead by its LinkedIn member id (linkedin_id in list_campaign_leads) or its profile URL. Nothing here starts it again.",
+  description: "Stop a lead's progression in a campaign: no further step runs for it. The lead by its LinkedIn member id (linkedin_id in list_campaign_leads) or its profile URL. Nothing here starts it again. In French: arrêter un lead dans une campagne, sortir un prospect d'une campagne.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -948,7 +948,7 @@ export const pauseCampaign = defineFunction({
   connector: "heyreach",
   class: "write",
   act: true,
-  description: "Pause a campaign: its senders stop acting on its leads until it is resumed.",
+  description: "Pause a campaign: its senders stop acting on its leads until it is resumed. In French: mettre en pause une campagne, suspendre une campagne linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -974,7 +974,7 @@ export const resumeCampaign = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Resume a paused campaign: its senders start connecting with and messaging its leads again.",
+  description: "Resume a paused campaign: its senders start connecting with and messaging its leads again. In French: relancer une campagne en pause, reprendre une campagne linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1001,7 +1001,7 @@ export const addLeadsToList = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Add up to 100 leads to a lead list, each with HeyReach's own keys (profileUrl required, firstName, lastName, location, summary, companyName, position, about, emailAddress, customUserFields [{name, value}]). A running campaign that uses the list may pick them up; a finished one does not (add_leads_to_campaign targets a campaign). Answers addedLeadsCount, updatedLeadsCount, failedLeadsCount.",
+  description: "Add up to 100 leads to a lead list, each with HeyReach's own keys (profileUrl required, firstName, lastName, location, summary, companyName, position, about, emailAddress, customUserFields [{name, value}]). A running campaign that uses the list may pick them up; a finished one does not (add_leads_to_campaign targets a campaign). Answers addedLeadsCount, updatedLeadsCount, failedLeadsCount. In French: ajouter des leads à une liste, importer des prospects dans une liste heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1067,7 +1067,7 @@ export const createEmptyList = defineFunction({
   connector: "heyreach",
   class: "write",
   act: true,
-  description: "Create an empty list: a lead list (USER_LIST, the default) or a company list. Answers the list, with its id.",
+  description: "Create an empty list: a lead list (USER_LIST, the default) or a company list. Answers the list, with its id. In French: créer une liste de leads, nouvelle liste heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1096,7 +1096,7 @@ export const sendMessage = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Send a message in an existing LinkedIn conversation, from the sender that holds it (linkedInAccountId and id from list_conversations). It reaches the person at once and cannot be unsent. subject applies to an InMail thread.",
+  description: "Send a message in an existing LinkedIn conversation, from the sender that holds it (linkedInAccountId and id from list_conversations). It reaches the person at once and cannot be unsent. subject applies to an InMail thread. In French: envoyer un message linkedin, répondre sur linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1137,7 +1137,7 @@ export const setSeenStatus = defineFunction({
   connector: "heyreach",
   class: "write",
   act: true,
-  description: "Mark a LinkedIn conversation read (seen true) or unread (seen false).",
+  description: "Mark a LinkedIn conversation read (seen true) or unread (seen false). In French: marquer une conversation comme lue, marquer un message linkedin non lu.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1176,7 +1176,7 @@ export const addLeadTags = defineFunction({
   connector: "heyreach",
   class: "write",
   act: true,
-  description: "Add tags to a lead, its other tags kept; the lead by lead_profile_url or lead_linkedin_id. A tag that does not exist is refused (400) unless create_tag_if_not_existing is true. Answers newAssignedTags.",
+  description: "Add tags to a lead, its other tags kept; the lead by lead_profile_url or lead_linkedin_id. A tag that does not exist is refused (400) unless create_tag_if_not_existing is true. Answers newAssignedTags. In French: ajouter un tag à un lead, étiqueter un prospect.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1218,7 +1218,7 @@ export const replaceLeadTags = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Replace every tag of a lead with these: the tags it had are removed. The lead by lead_profile_url or lead_linkedin_id; a tag that does not exist is refused (400) unless create_tag_if_not_existing is true. Answers newAssignedTags.",
+  description: "Replace every tag of a lead with these: the tags it had are removed. The lead by lead_profile_url or lead_linkedin_id; a tag that does not exist is refused (400) unless create_tag_if_not_existing is true. Answers newAssignedTags. In French: remplacer les tags d'un lead, changer les étiquettes d'un prospect.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1261,7 +1261,7 @@ export const createWebhook = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Have HeyReach POST an event to an https address: CONNECTION_REQUEST_SENT, CONNECTION_REQUEST_ACCEPTED, MESSAGE_SENT, MESSAGE_REPLY_RECEIVED and INMAIL_REPLY_RECEIVED (the first reply only), EVERY_MESSAGE_REPLY_RECEIVED (every reply, messages and InMails), INMAIL_SENT, FOLLOW_SENT, LIKED_POST, VIEWED_PROFILE, CAMPAIGN_COMPLETED, LEAD_TAG_UPDATED. One event type per webhook; campaign_ids narrows it to these campaigns (empty: every campaign). The event carries the lead's data.",
+  description: "Have HeyReach POST an event to an https address: CONNECTION_REQUEST_SENT, CONNECTION_REQUEST_ACCEPTED, MESSAGE_SENT, MESSAGE_REPLY_RECEIVED and INMAIL_REPLY_RECEIVED (the first reply only), EVERY_MESSAGE_REPLY_RECEIVED (every reply, messages and InMails), INMAIL_SENT, FOLLOW_SENT, LIKED_POST, VIEWED_PROFILE, CAMPAIGN_COMPLETED, LEAD_TAG_UPDATED. One event type per webhook; campaign_ids narrows it to these campaigns (empty: every campaign). The event carries the lead's data. In French: créer un webhook heyreach, être notifié des réponses linkedin.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1312,7 +1312,7 @@ export const deleteWebhook = defineFunction({
   connector: "heyreach",
   class: "sensitive",
   act: true,
-  description: "Delete a webhook: its events stop being sent.",
+  description: "Delete a webhook: its events stop being sent. In French: supprimer un webhook heyreach, arrêter les notifications heyreach.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1338,7 +1338,7 @@ export const connector = defineConnector({
   name: "heyreach",
   label: "HeyReach",
   namespace: "heyreach",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "public API (Postman collection, 2026-11)",
   logoDomain: "heyreach.io",
   logo: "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",

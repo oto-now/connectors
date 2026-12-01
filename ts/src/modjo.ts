@@ -6,7 +6,7 @@ export const listCalls = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the calls recorded in Modjo, page by page (pagination.total gives the count; another page exists while page * size < total). The key belongs to the workspace: without user_id it returns every user's calls. date_from and date_to bound the call date, created_from and created_to the creation date. Without expand, related objects are ids only (userIds, contactIds, dealId, accountId); expand replaces them by the objects and can inline sub-resources (transcript, summaries, next-steps...), which makes pages heavy: expand transcript on one call at a time. status processing means the analysis is not finished (5 to 30 minutes after upload).",
+  description: "List the calls recorded in Modjo, page by page (pagination.total gives the count; another page exists while page * size < total). The key belongs to the workspace: without user_id it returns every user's calls. date_from and date_to bound the call date, created_from and created_to the creation date. Without expand, related objects are ids only (userIds, contactIds, dealId, accountId); expand replaces them by the objects and can inline sub-resources (transcript, summaries, next-steps...), which makes pages heavy: expand transcript on one call at a time. status processing means the analysis is not finished (5 to 30 minutes after upload). In French: lister les appels modjo, appels enregistrés, derniers appels commerciaux.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -96,7 +96,7 @@ export const getCall = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one Modjo call by its numeric id or its UUID (the one an upload returns): date, duration, direction, language, status, retention status, CRM activity. expand inlines participants, deal, account, transcript, AI summaries, notes, next steps, topics, tags, CRM filling answers and AI scoring in a single request.",
+  description: "Get one Modjo call by its numeric id or its UUID (the one an upload returns): date, duration, direction, language, status, retention status, CRM activity. expand inlines participants, deal, account, transcript, AI summaries, notes, next steps, topics, tags, CRM filling answers and AI scoring in a single request. In French: détail d'un appel modjo, durée d'un appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -154,7 +154,7 @@ export const getCallTranscript = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the transcript of one Modjo call: timed blocks with their speaker (type user for a workspace member, contact for an external participant). Empty while the call is still processing.",
+  description: "Get the transcript of one Modjo call: timed blocks with their speaker (type user for a workspace member, contact for an external participant). Empty while the call is still processing. In French: transcription d'un appel modjo, verbatim d'un appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -189,7 +189,7 @@ export const listCallSummaries = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the AI summaries of one Modjo call, one per summary template of the workspace; the text is in answer.",
+  description: "Get the AI summaries of one Modjo call, one per summary template of the workspace; the text is in answer. In French: résumé d'un appel modjo, compte rendu d'un appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -224,7 +224,7 @@ export const listCallNotes = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the published notes of one Modjo call, written by a user or by the AI; drafts are not returned. rawContent is rich text in JSON.",
+  description: "Get the published notes of one Modjo call, written by a user or by the AI; drafts are not returned. rawContent is rich text in JSON. In French: notes d'un appel modjo, notes publiées sur un appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -259,7 +259,7 @@ export const listCallNextSteps = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the next steps Modjo's AI drew from one call (title, description). Empty while the call is processing or when there is none.",
+  description: "Get the next steps Modjo's AI drew from one call (title, description). Empty while the call is processing or when there is none. In French: prochaines étapes d'un appel, actions à suivre après un appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -294,7 +294,7 @@ export const getCallRecording = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get a signed URL to download the audio or video recording of one Modjo call. The URL expires after one hour (expiresAt): fetch it right before use and never store it.",
+  description: "Get a signed URL to download the audio or video recording of one Modjo call. The URL expires after one hour (expiresAt): fetch it right before use and never store it. In French: enregistrement d'un appel modjo, télécharger l'audio d'un appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -330,7 +330,7 @@ export const listCallCrmFillingAnswers = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the CRM field values Modjo's AI filled from one call and pushed to the CRM; answers never pushed are not returned. crmFillingFieldUuid refers to a field of list_crm_filling_template_fields.",
+  description: "List the CRM field values Modjo's AI filled from one call and pushed to the CRM; answers never pushed are not returned. crmFillingFieldUuid refers to a field of list_crm_filling_template_fields. In French: champs crm remplis par l'ia, remplissage du crm après un appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -367,7 +367,7 @@ export const listCallTags = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the tags set on one Modjo call.",
+  description: "Get the tags set on one Modjo call. In French: tags d'un appel modjo, étiquettes d'un appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -402,7 +402,7 @@ export const addCallTag = defineFunction({
   connector: "modjo",
   class: "write",
   act: true,
-  description: "Set an existing tag on one Modjo call (tag ids from list_tags). Idempotent: a tag already set stays set once.",
+  description: "Set an existing tag on one Modjo call (tag ids from list_tags). Idempotent: a tag already set stays set once. In French: ajouter un tag à un appel modjo, étiqueter un appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -438,7 +438,7 @@ export const removeCallTag = defineFunction({
   connector: "modjo",
   class: "write",
   act: true,
-  description: "Remove a tag from one Modjo call; the tag itself is kept.",
+  description: "Remove a tag from one Modjo call; the tag itself is kept. In French: retirer un tag d'un appel modjo, enlever une étiquette d'un appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -474,7 +474,7 @@ export const uploadCall = defineFunction({
   connector: "modjo",
   class: "sensitive",
   act: true,
-  description: "Import into Modjo a call recorded elsewhere: Modjo downloads the media from media_url, which must be publicly reachable. At least one participant of type user must be a licensed Modjo user. Processing is asynchronous (5 to 30 minutes): the answer gives the call UUID and status processing; read it with get_call until completed or failed. Modjo also logs the call in the connected CRM, updating the activity crm_activity_id when given, creating one otherwise. The API cannot delete a call.",
+  description: "Import into Modjo a call recorded elsewhere: Modjo downloads the media from media_url, which must be publicly reachable. At least one participant of type user must be a licensed Modjo user. Processing is asynchronous (5 to 30 minutes): the answer gives the call UUID and status processing; read it with get_call until completed or failed. Modjo also logs the call in the connected CRM, updating the activity crm_activity_id when given, creating one otherwise. The API cannot delete a call. In French: importer un appel dans modjo, envoyer un enregistrement à modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -572,7 +572,7 @@ export const listCallReviews = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the reviews of calls (coaching scorecards), with their answers per question; ratings go from 0 to 4, -1 meaning not applicable. Newest first unless order is asc, the choice for incremental syncs. The API returns private reviews too (isPrivate is informative only).",
+  description: "List the reviews of calls (coaching scorecards), with their answers per question; ratings go from 0 to 4, -1 meaning not applicable. Newest first unless order is asc, the choice for incremental syncs. The API returns private reviews too (isPrivate is informative only). In French: évaluations d'appels, grilles de coaching, notes de coaching des commerciaux.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -612,7 +612,7 @@ export const listAccounts = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the accounts (companies) Modjo mirrors from the connected CRM, with their CRM id and link.",
+  description: "List the accounts (companies) Modjo mirrors from the connected CRM, with their CRM id and link. In French: entreprises du crm dans modjo, comptes clients modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -642,7 +642,7 @@ export const getAccount = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one account Modjo mirrors from the connected CRM.",
+  description: "Get one account Modjo mirrors from the connected CRM. In French: fiche d'un compte modjo, détail d'une entreprise modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -671,7 +671,7 @@ export const listContacts = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the contacts (external people) Modjo mirrors from the connected CRM: email, phone, job title, account.",
+  description: "List the contacts (external people) Modjo mirrors from the connected CRM: email, phone, job title, account. In French: contacts modjo, contacts du crm dans modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -701,7 +701,7 @@ export const getContact = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one contact Modjo mirrors from the connected CRM.",
+  description: "Get one contact Modjo mirrors from the connected CRM. In French: fiche d'un contact modjo, détail d'un contact modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -730,7 +730,7 @@ export const listDeals = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the deals Modjo mirrors from the connected CRM: status, stage, amount, close date, probability, owner (a Modjo user id).",
+  description: "List the deals Modjo mirrors from the connected CRM: status, stage, amount, close date, probability, owner (a Modjo user id). In French: affaires modjo, opportunités du crm dans modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -762,7 +762,7 @@ export const getDealSummary = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get the AI summary Modjo built for one deal across its calls, as typed sections.",
+  description: "Get the AI summary Modjo built for one deal across its calls, as typed sections. In French: résumé d'une affaire, synthèse ia d'une opportunité.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -791,7 +791,7 @@ export const listTags = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the call tags of the Modjo workspace.",
+  description: "List the call tags of the Modjo workspace. In French: tags modjo, lister les tags d'appel modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -820,7 +820,7 @@ export const listTopics = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the topics Modjo detects in calls (saidBy: by a user, by a contact, or by anyone).",
+  description: "List the topics Modjo detects in calls (saidBy: by a user, by a contact, or by anyone). In French: sujets détectés dans les appels, thèmes abordés en appel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -849,7 +849,7 @@ export const listUsers = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the members of the Modjo workspace (role user, manager or admin). email finds one person, whose id filters list_calls.",
+  description: "List the members of the Modjo workspace (role user, manager or admin). email finds one person, whose id filters list_calls. In French: utilisateurs modjo, commerciaux de l'espace modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -879,7 +879,7 @@ export const getUser = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one member of the Modjo workspace.",
+  description: "Get one member of the Modjo workspace. In French: détail d'un utilisateur modjo, fiche d'un commercial modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -908,7 +908,7 @@ export const listTeams = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the teams of the Modjo workspace.",
+  description: "List the teams of the Modjo workspace. In French: équipes modjo, lister les équipes commerciales.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -938,7 +938,7 @@ export const getTeam = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one team of the Modjo workspace.",
+  description: "Get one team of the Modjo workspace. In French: détail d'une équipe modjo, lire une équipe modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -967,7 +967,7 @@ export const listTeamMembers = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the members of one Modjo team.",
+  description: "List the members of one Modjo team. In French: membres d'une équipe modjo, commerciaux d'une équipe.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1000,7 +1000,7 @@ export const listCrmFillingTemplates = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the CRM filling templates: which calls (duration, providers, teams, tags) get CRM fields filled by Modjo's AI.",
+  description: "List the CRM filling templates: which calls (duration, providers, teams, tags) get CRM fields filled by Modjo's AI. In French: modèles de remplissage du crm, modèles de remplissage modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1030,7 +1030,7 @@ export const getCrmFillingTemplate = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "Get one CRM filling template.",
+  description: "Get one CRM filling template. In French: détail d'un modèle de remplissage du crm, lire un modèle de remplissage modjo.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1064,7 +1064,7 @@ export const listCrmFillingTemplateFields = defineFunction({
   connector: "modjo",
   class: "read",
   act: false,
-  description: "List the fields of one CRM filling template: the prompt, the CRM field it fills (entity, key, type) and whether it is pushed automatically.",
+  description: "List the fields of one CRM filling template: the prompt, the CRM field it fills (entity, key, type) and whether it is pushed automatically. In French: champs d'un modèle de remplissage du crm, questions d'un modèle de remplissage.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1099,7 +1099,7 @@ export const connector = defineConnector({
   name: "modjo",
   label: "Modjo",
   namespace: "modjo",
-  version: "2.0.0",
+  version: "2.0.1",
   apiVersion: "v2",
   logoDomain: "modjo.ai",
   logo: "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",

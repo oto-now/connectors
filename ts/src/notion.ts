@@ -6,7 +6,7 @@ export const searchWorkspace = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "Search the pages and databases shared with the integration, one page of results at a time (at most 100). The integration sees only what was shared with it in Notion: an empty result with an empty query and no filter means nothing is shared, not that the workspace is empty. Databases come back as data_source objects. Pass next_cursor as start_cursor to read the next page.",
+  description: "Search the pages and databases shared with the integration, one page of results at a time (at most 100). The integration sees only what was shared with it in Notion: an empty result with an empty query and no filter means nothing is shared, not that the workspace is empty. Databases come back as data_source objects. Pass next_cursor as start_cursor to read the next page. In French: chercher une page notion, rechercher dans notion, trouver une base de données notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -60,7 +60,7 @@ export const getPage = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "Get a page's metadata and property values, not its content (see get_page_markdown or list_block_children for the content).",
+  description: "Get a page's metadata and property values, not its content (see get_page_markdown or list_block_children for the content). In French: propriétés d'une page notion, informations d'une page notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -95,7 +95,7 @@ export const listBlockChildren = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "List the blocks directly inside a page or a block, one level only, one page of results at a time. A block with has_children true is read the same way with its own id.",
+  description: "List the blocks directly inside a page or a block, one level only, one page of results at a time. A block with has_children true is read the same way with its own id. In French: blocs d'une page notion, contenu d'un bloc notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -140,7 +140,7 @@ export const queryDataSource = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "Query the rows of a database through its data source, one page at a time. Pass the data source id that search_workspace returns for a database, not the database id.",
+  description: "Query the rows of a database through its data source, one page at a time. Pass the data source id that search_workspace returns for a database, not the database id. In French: lignes d'une base notion, filtrer une base de données notion, interroger une table notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -194,7 +194,7 @@ export const createPage = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Create a page under a page, or a row in a database through its data source. For a row, properties are keyed by column name and must set the title column (whatever its name). children holds at most 100 blocks; add more with append_block_children.",
+  description: "Create a page under a page, or a row in a database through its data source. For a row, properties are keyed by column name and must set the title column (whatever its name). children holds at most 100 blocks; add more with append_block_children. In French: créer une page notion, ajouter une ligne dans une base notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -264,7 +264,7 @@ export const updatePage = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Update a page's property values, icon or cover, or move it to the trash (in_trash true) and back (in_trash false). The trash can be emptied from Notion.",
+  description: "Update a page's property values, icon or cover, or move it to the trash (in_trash true) and back (in_trash false). The trash can be emptied from Notion. In French: modifier les propriétés d'une page notion, mettre une page notion à la corbeille.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -306,7 +306,7 @@ export const movePage = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Move a page under another page, or into a database through its data source.",
+  description: "Move a page under another page, or into a database through its data source. In French: déplacer une page notion, ranger une page dans une base notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -369,7 +369,7 @@ export const appendBlockChildren = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Add at most 100 blocks inside a page or a block: at the end (default), at the start, or right after an existing child block.",
+  description: "Add at most 100 blocks inside a page or a block: at the end (default), at the start, or right after an existing child block. In French: ajouter du contenu à une page notion, ajouter des blocs notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -440,7 +440,7 @@ export const deleteBlock = defineFunction({
   connector: "notion",
   class: "sensitive",
   act: true,
-  description: "Move one block to the trash, with its children. It can be restored from Notion until the trash is emptied.",
+  description: "Move one block to the trash, with its children. It can be restored from Notion until the trash is emptied. In French: supprimer un bloc notion, effacer un paragraphe notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -476,7 +476,7 @@ export const getPageMarkdown = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "Get a page's whole content as Notion-flavoured Markdown, lighter than reading blocks. truncated true with unknown_block_ids: some parts were not loaded (very large page, or child pages not shared); each id can be read the same way.",
+  description: "Get a page's whole content as Notion-flavoured Markdown, lighter than reading blocks. truncated true with unknown_block_ids: some parts were not loaded (very large page, or child pages not shared); each id can be read the same way. In French: lire une page notion, contenu d'une page notion en markdown.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -511,7 +511,7 @@ export const editPageMarkdown = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Edit a page's content as Markdown, in exactly one mode named by type: update_content (search and replace, at most 100 replacements, each old_str matching once unless replace_all_matches), replace_content (the whole page) or insert_content (at the start or the end). An edit that would remove child pages or databases is refused unless allow_deleting_content is true.",
+  description: "Edit a page's content as Markdown, in exactly one mode named by type: update_content (search and replace, at most 100 replacements, each old_str matching once unless replace_all_matches), replace_content (the whole page) or insert_content (at the start or the end). An edit that would remove child pages or databases is refused unless allow_deleting_content is true. In French: modifier le contenu d'une page notion, réécrire une page notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -606,7 +606,7 @@ export const listComments = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "List the open (unresolved) comments on a page or a block, one page at a time. Each comment carries its discussion_id, to reply in the thread with add_comment. The integration needs the read comments capability, off by default in Notion.",
+  description: "List the open (unresolved) comments on a page or a block, one page at a time. Each comment carries its discussion_id, to reply in the thread with add_comment. The integration needs the read comments capability, off by default in Notion. In French: commentaires d'une page notion, lister les commentaires notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -653,7 +653,7 @@ export const addComment = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Comment on a page or a block, or reply in an existing discussion: give parent or discussion_id, not both. text is Markdown, inline formatting only. The integration needs the insert comments capability, off by default in Notion.",
+  description: "Comment on a page or a block, or reply in an existing discussion: give parent or discussion_id, not both. text is Markdown, inline formatting only. The integration needs the insert comments capability, off by default in Notion. In French: commenter une page notion, répondre à un commentaire notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -716,7 +716,7 @@ export const updateComment = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Rewrite a comment the integration wrote. text is Markdown, inline formatting only.",
+  description: "Rewrite a comment the integration wrote. text is Markdown, inline formatting only. In French: modifier un commentaire notion, corriger un commentaire notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -752,7 +752,7 @@ export const deleteComment = defineFunction({
   connector: "notion",
   class: "sensitive",
   act: true,
-  description: "Delete a comment the integration wrote.",
+  description: "Delete a comment the integration wrote. In French: supprimer un commentaire notion, effacer un commentaire notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -788,7 +788,7 @@ export const createDatabase = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Create a database inside a page, with its column schema (initial_data_source.properties, which must contain one title column) or with one of Notion's own schemas (database_type), not both.",
+  description: "Create a database inside a page, with its column schema (initial_data_source.properties, which must contain one title column) or with one of Notion's own schemas (database_type), not both. In French: créer une base de données notion, nouvelle table notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -852,7 +852,7 @@ export const listViews = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "List the views (tabs) of a database, by database id or by data source id, not both.",
+  description: "List the views (tabs) of a database, by database id or by data source id, not both. In French: vues d'une base notion, onglets d'une base de données notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -902,7 +902,7 @@ export const getView = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "Get one database view: its type, filter, sorts and configuration.",
+  description: "Get one database view: its type, filter, sorts and configuration. In French: détail d'une vue notion, filtres d'une vue notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -937,7 +937,7 @@ export const createView = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Add a view (tab) to a database, on one of its data sources. filter and sorts take the same format as query_data_source; configuration holds type-specific settings (shown columns, group by) as get_view returns them.",
+  description: "Add a view (tab) to a database, on one of its data sources. filter and sorts take the same format as query_data_source; configuration holds type-specific settings (shown columns, group by) as get_view returns them. In French: créer une vue notion, ajouter un onglet à une base notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -982,7 +982,7 @@ export const updateView = defineFunction({
   connector: "notion",
   class: "write",
   act: true,
-  description: "Change a view's name, filter, sorts or configuration. filter or sorts set to null resets them.",
+  description: "Change a view's name, filter, sorts or configuration. filter or sorts set to null resets them. In French: modifier une vue notion, changer les filtres d'une vue notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1020,7 +1020,7 @@ export const deleteView = defineFunction({
   connector: "notion",
   class: "sensitive",
   act: true,
-  description: "Delete a database view. The data is untouched; the last view of a database cannot be deleted.",
+  description: "Delete a database view. The data is untouched; the last view of a database cannot be deleted. In French: supprimer une vue notion, retirer un onglet d'une base notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1054,7 +1054,7 @@ export const listUsers = defineFunction({
   connector: "notion",
   class: "read",
   act: false,
-  description: "List the workspace members, guests and bots, one page at a time: their ids fill people properties and mentions.",
+  description: "List the workspace members, guests and bots, one page at a time: their ids fill people properties and mentions. In French: membres de l'espace notion, utilisateurs notion.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1092,7 +1092,7 @@ export const connector = defineConnector({
   name: "notion",
   label: "Notion",
   namespace: "notion",
-  version: "1.1.0",
+  version: "1.1.1",
   apiVersion: "2025-09-03",
   logoDomain: "notion.com",
   logo: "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",

@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                'logo_domain': 'meta.com',
                'logo': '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',
                'namespace': 'meta_ads',
-               'version': '1.1.0',
+               'version': '1.1.1',
                'api_version': 'v25.0',
                'base_url': 'https://graph.facebook.com/v25.0',
                'auth': {'kind': 'bearer', 'token': 'access_token'},
@@ -38,7 +38,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                 'description': 'List the campaigns of one ad account, one page at a time. Default fields: '
                                'id, name, status, effective_status, objective, budgets and dates. To get the '
                                'next page, pass paging.cursors.after as after, only when paging.next is '
-                               'present.',
+                               'present. In French: lister les campagnes publicitaires, campagnes facebook '
+                               'ads, campagnes meta.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['ad_account_id'],
@@ -85,7 +86,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                 'description': 'List the ad sets of one ad account, one page at a time. Default fields: id, '
                                'name, status, effective_status, campaign_id, budgets, optimization goal, '
                                'billing event and dates. To get the next page, pass paging.cursors.after as '
-                               'after, only when paging.next is present.',
+                               'after, only when paging.next is present. In French: lister les ensembles de '
+                               "publicités, ensembles de pubs d'un compte.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['ad_account_id'],
@@ -132,7 +134,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                 'description': 'List the ads of one ad account, one page at a time. Default fields: id, '
                                'name, status, effective_status, campaign_id, adset_id, creative and '
                                'created_time. To get the next page, pass paging.cursors.after as after, only '
-                               'when paging.next is present.',
+                               "when paging.next is present. In French: lister les publicités, annonces d'un "
+                               'compte publicitaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['ad_account_id'],
@@ -178,7 +181,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                {'name': 'get_object',
                 'class': 'read',
                 'description': 'Read one object of the ad tree by its id: a campaign, an ad set, an ad, or '
-                               'an ad account (act_ followed by digits).',
+                               "an ad account (act_ followed by digits). In French: détail d'une campagne "
+                               "publicitaire, lire un compte publicitaire, détail d'une publicité.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -204,7 +208,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                'ranges, many breakdowns or ad level over a whole account, start an '
                                'asynchronous report instead. Pass date_preset or time_range, not both. To '
                                'get the next page, pass paging.cursors.after as after, only when paging.next '
-                               'is present.',
+                               'is present. In French: performances des publicités, dépenses publicitaires, '
+                               "statistiques d'une campagne meta.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -298,7 +303,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                'async_status is Job Completed, and read the rows with get_report_insights. '
                                'Same parameters as get_insights; the attribution windows default to those of '
                                'the synchronous call (7d_click, 1d_view), so both modes give the same '
-                               'figures.',
+                               'figures. In French: lancer un rapport de performances, rapport publicitaire '
+                               'sur une longue période.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_id'],
@@ -379,7 +385,9 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                {'name': 'get_report_status',
                 'class': 'read',
                 'description': 'Read the status of an asynchronous insights report: async_status (Job '
-                               'Completed, Job Failed, or still running) and async_percent_completion.',
+                               'Completed, Job Failed, or still running) and async_percent_completion. In '
+                               "French: état d'un rapport de performances, avancement d'un rapport "
+                               'publicitaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['report_run_id'],
@@ -398,7 +406,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                 'class': 'read',
                 'description': 'Read the rows of a completed asynchronous insights report, one page at a '
                                'time. To get the next page, pass paging.cursors.after as after, only when '
-                               'paging.next is present.',
+                               "paging.next is present. In French: résultats d'un rapport de performances, "
+                               "lignes d'un rapport publicitaire.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['report_run_id'],

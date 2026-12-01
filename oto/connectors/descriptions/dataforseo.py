@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                'logo_domain': 'dataforseo.com',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAXbElEQVR42p2bf5BcV3XnP+fe93p+aGYsxbKIhVa2FCEHSZZ/jIgIkIyGdewQE8wuzCQudiuwtkcVL4RNbfBurZe02lC1JFSgMAWbkY0NFQeSnmK9wOaHwclILijHiUYaLEvIspBlIf/AA5Y8P7v7vXvP/vFed7/X0z1S3FVd09P93n33nHt+fM/33CuAAJr+rb9W+l/Jv9LvRwxD24SDpbj+w4ZtD/xCaOygitkN/kZV3SLCBmA1iORGUVXgNZCzKnpKMIfU889hNTh86tR/nG1cN1QMOIiHkm+ZY6eXtrmuLoPIJQ6ywmvEwAgw6gA27/zyOu96blHR9wn6q4h9szFhKqND1QO+vUrFIGIRMQB4X0NVX0D0++LlO7G67507ftdrycXFAI4rTPg3qITG6kk7zawwSPq3KAxh6it+1c6v3SCqY+A/aGzPWhDU11CNSaVWRARVQTKrr5o+TZJ/VDT5EkHEiASIFACP95WXUf7ae33g7PE7jgMwOBYydaWDUnbueqmKeIMWULSQCr7t4eux8t8F+ffGdIWqVdTHLh3dNMeX9nNY5mya8Q4FRUE9CGICK6YL7ypLwNch/uyZo3c+m1xbtjB6MWtYphwBzAoa6yj8+l/+4uWFsO9/iNi7RQrd3i+CepfasVyC9V18jZbZoyqKR4w1tgfvqnPq/ecq9mef/enTn1hIrGF/3MEK2o2qconBT6GYOCYlv3HHg7casfcb07O5IbiIQUVWdJ7WL1UuXTfaqgj1iLXG9uJd5WmIPnbm6J1PwIiFsk8v1ou48yW5gCaDTjhArt7x1U+JMfcmQSqKRbD5iK4dEkvrqFnfb5nrirdmr1MFnNiuQNXFaHzvmaN3/GkanO1FAqS2ywKtpqOpb7ktW74w4Hou+5oxPe93bqEexk3blV3Rx9s8STQznVbj1WUZM6fj5AuPiBjTK85VvrbKPz92/Hipll24lYJCJxOpa9Ft3vnldc73ftsG3bt9tBAjBM0RZCVTbTHzFutovTZrDSpt8lGLleQMKLEGY/sC9YvftUuzI6dOfXx2BUtIV7CjYhLht1z/lSu89j5mbdduH83HGAmWrfAys84M0/q/qqLik8iurgEOFJ9E/Jb7cuNL56UTBCTwbj4S23uz6+7/zpYtXxhIhC9KJzO17VFS0cCX9PJrevtD6XvM2O5BHy/GiAkQzWOo1ruljb0rXhGXuLwxYgIRE4oxoRETGMSKSH1A9SiuJUAst4YUKixXuFj11dgEfZtia25889oPlWdmDmoC1g4uG6mdBRiGku/7wrWPGNvzNu+WIkSCRuKQDshSWuw1FURMl7FBbyC2YMBX1Edn1FWPeF990vvKk+qr017dWVUfiek2JugLxBRMIqU6BF3mCtLGtaSBKAMfz8eB7b1lUeb/HCZcKpNcPAYMFS0HS/HVOx78tLH99/p4IcJouDx7avsYkIAXB8Ya2433VVB3BNHHvMgPwB1bimszM8c/upAxcLNlyxf6KoXeddYEO0T4NdTfIibcLhLi/VKCo0VsR2TfPpJFxvaG3s19/Mwzd92f1BEl1xkHDA1ZDh6MN+144Dcw3d9VHzlQQz271wNaxzSliqIm6DXeVSuo/yuv8uDZY2eeTIuXVlBVxxbaGvsHB8fDmVowJMqdgvmAsV2Bd0s+9XXJI8YO6UFRxHjExF71nWePfniKoaGAgwddGwtIAsXmwfX9vhIeFhtuVl/zzUCp7QFWI3WpEwksYvEa/3Vg+NSPf/jhY02JxpKKaOpKlxE6qwyB48LQNmH+ZWFqf1T/ZfOOB3d5CfYZU7g1qS+cT4DXCpiv8Zs6Y7qt95UjQWX+V0/dcGXMxDGtP7+pgKbpf84E/X/o4/kYJCBTp+QHlyZuV++M7bHexz8V/MeeP/qRiWbpul1hVDtrcAW8PlS0APWCa+P2h+8wxvyZGHOZulriEheDjqooxDboC7ybu+fM0Ts/m4HMdQWMGJjw/+atX91mAw6DBqjPV20d8bp3xq6y3tf+2bNw+9mjd59OBO9YqmqHWqRdJarNknubQCm+evv/vk5MzzfEFN7q3aJDjF0Zx2oyjgSKutlA4mtPHb3rRdgnUNJsFlBr43uN6S6gTvMla6eyoi780qRZqNx89ujdpxkcC5NAM+HaCjI4FjJUDFL/14QcGBEGxwIGxwIYkRaFkCiy5NlWLJw59vs/RKNh72tTxvZaVN3K9iQkZXjsTdC7OvLmEyBazwpSh7obdj64IyCYQjUAL+3xfVYk743tNd7V/qkrim9+9tk75xKSohFlNccWZUiTfBA8Li3KooMFJYoZHAuY2h9t3vnldV57D4gEb1Vf9Q0WZUVTMIDOWc+OHx/7Tz+BERswdEw4CIE3d5ugu+DjeYcYk6azDMDQrBd7MaF4VzsXV5c+eOa535+rK3K5ndS5gwk2XvuVzQZ7k6q+Q8RvRRmAjcB7zmPkhCo/iIkef/Hg2LmmIhrZI5nN1P4YxsLTT9/96lXbv/QBzKonRYJ+JfZ5ZNu6aCKoj02wasDpwkeA+xhcY6TO3VljnjUmWKve+ZTIoKGEHEEhCokCXLR4y9kf7X08G1TyaHKfguimHQ/sVCncg+htRrr6UnDYDKwJ+ZMaVvW8RyZMVP2z50+MnWRkxDIxsSxN1i3hqm37bzfBqq+rrzSDYmbcTK0AiBcTGu9rp5g7e+0LL5SqBsAGcrMNeteqxq4pfANatlqhN0GvVV8dbyO8Nk275EH06h0PfxLpesqYrg+h2ufdovNu0amrOPU1n7wrzruF5HtYY233mIZd/3L1zoc/xsSEg2I9TTcnM7XfMTgWvnB87BveV76ZiwftYHqCHI36yBvTtUUHNr4LSIKgeHMbKikf1ylgp6YvgfHx4s+Mqe2DomHqvF+ez2HbtnJh07UPl02w6j4l7vZu3oHXdJVswn5ikrdYxCTf4dTF87HgB4zpvf+qax8aTyzp+HLUM/WsAhKq/W/eV+cT100nLR2zrRcTqsD7AMxV1z28WlXfpVpLU9JKaVq92C5R1S+dfvruVxl8uV5qNiAtI9sF7vOLZvYvxa4a8fF8BKqIsQmiryM47chUCwSqXhM83zd21favpHi+aPI3HHQMFe2pYx/+MT56xNgeQb1vuoAupzdQo74mKMODg+OhIXY3iDFvVo0VUZOvt1vKLzGBjxcWrMYPAZJZ/USioaJhYtRdveOBogkGPujj+QjREG2HJyQ/R836biMwBC6ej2zYP3bVtQ/ezcFS3ABH9dfB7Sl5YP7cx5WoYQXaptTR1A00BuQtr1XNW40Y8ytiCpJS1y3z01xJa2w3wGOnj+89m5j6hGteNBRwsBRftW3/9Uj4P3284ECDZgapo8Z6MNUmfyBZcirznSrgA++WvBB8ZuPO/ZsSjDFimhcnTPCZY3f8UImfEtMlgM+h16yBqSQp3BS6PLLLKNwoFwVrORbt24Ak5t+cPiPrEp1b88fGFAJwzZvbsfE5IdO3aG7I5I9JQIzp7jfO3pNggTX5nD+4N0jd/tuCpaHF1kWU+jNQSRbjBiPwFlWfup60CJ0puMVY5xdrIvGTSQDKBr8Rw8SE27Rz/1bF3Or9kiJiGhkkSz2K5OswyQhcL7O1Rfki1mtFMfzOph0PvCkplDIsTxIMwcsT3ldIgmkbZTafmajByDUGZUOSPVTyJpMzfxUJQDljF5deSEaZaF48tC3RtQbvsaangHqfy5+X0nVQ8mAr/5vgnTemd40X+2+TVX/ZNu/c4wFi8c+pulcRKwntlqsHMnNRQR2ibDCIXi7iUr2AiKbvpmuKqBpjEdGzp059vJr6YHPUBtOkv9a4VzQlcrT5WTLvdt83n9e8l/p4qAgqqu8EoO/KjKpKCsi54+cuiPATIxYRr/n7889OXFTXBs4b0yQbtWOv2GBRZ19KLH6EFJ2ldlVyoOLih3/JK6i3kqP0NMseaQs5nGuDtaUC09/EgDhvtiZKP9DiJ2UDo875h2aUEO+i/Nh5MCcgKHYg6O+ptmdUJJMKFQ0CS+SWkjb1q8ekpYuhQ0P7umcW3tRvjMf7KB/x23WmGr9nGQDt3MlSxFjFu8rq1OxaCqikpunvrr5uA4OLK23wxjLFFuSlA7+gKxb8yRhxV58E0UJ8/y8Ovf7xyUmC4eEkzI+MYCYmcOXyhp53rls4WijIL9Vq6qVOuLZyiK2TkQzD22qFGW5EFd/VI6a2pFPrh8/vapVosogdLhG/fHD11wur7O2VOe+kEQzbdKBS/jm48vLXLq031w8+oLf164mJZMSRkXMVnmGWHmAxE4B1pd7sv+qlrAIWuABQLmNHR1lGuPzimgur6Ae6LtIbTj5Xg2okzgi2QbO3NHNSgCaFCGJlHSgcyE+sWMSKEFcPy+mgmxuiOMV+2tLtyrDXrZxmK83fZt008GgccxKUK67IR6sDJMqoxXJ5WIValGfOczamaBAgccxsIOjPAsubYpfIXQfD9Yxk6iHDgxE2qGIQXFafv70eKSXZ8klj+IBJefxsnFsWWyXLp9ajfxtvbYYlMYrgeRKg/2QzyauiIvjpx1glouvTuYpkHiqZ8KYCJgAT86oxwk8kbGTbJnrOV5NGa6CezfP/xBUCOjLS/Pn0mlT7nr+J56kZwTbQuLQQyLK8nSB07rXUV8xaTLzA65HyOMCfPN4wf50YTeLNL69hgxg2uIjOXaU6Nk162ueMwnNpg0w71SuAxDE+7GF1EHK9gty0pskbjI7itYwd2MUJ7/k724doA4/nMVVHxK0rxgdnViEK5b5dvDxZJJiYaPr/5pswqoiEvC3oJfSei3WEFcApJwzCVDpJyfmqLvNLTxeYgFsEdOvt+ekeOJZcFjnuiys4Y1NGWpandm2HuNs16tPtVCbAuAXmXY3PqCIzx/PPnnspAUkK70kbYCrSIZtqmmeSIn7KxDFPuQrOSuommoHl+ehhqIA43v/iIXr37MEVi80pD5dwk0WCvl0c9hX+VzCABeJc9NUOHe8VDEQMse3D+Jh7e36F0/v2YUczq69FZM8+3OwTXGHgFr+UGngnJlvQwGKiKovVGlNmbo5p7zlrCyRlZAe/FDBRFR/2s2mt5b0i6J49+ebqAfCTRYLCIMXoPN8K1xCqEtUtgXxm6dj4BfCKosThasLoPA8VbuT+yUmCUoks68yBPRgRtLuf3wkHuNxFOBFEO+16UNR0gSgnpv6e58ybhpkHnqCLZANSq0/mc7em33+iXMbOzOT1XCqhaTrSFy/wu+51Hg1XE4og3uPqe75EW2v0TK7zqCqxNUh4GUF8gYfCU4yVy9gDB/J5XxVmZlB9nm6EP6DaAUxnZRE8IaD8w3CJ2AB4x7dwSJriciRNS+Vq40VcoZ9dt23hQ6OjuPFxguylpRI6OorZNEzlU/+HD8az3GcK1AoDWGMQrzgPDsF58ApeBecVp+BsgIQDBAQsRPP81/A67mAEf+wYWirl4IEwgRkdxVV/zkfDft4SVfEIJjd/zRNOAsZXIPJ8p6Gok3/LwKb1HA9C1kcRKorptIFLFR8WwDleWVrgxr638+pEOpGs4uvxoVTCL0wx2NvDJ5zjt20vvY1izGd2KaRqjJeYNfBoFPGn3TdyvDyCHSnjRXIFvpbLqfBHuc7AAYEBHyMd9qnV3coXupGowo9Cx/UMEgc6SSDDzFaP8A16+CNqOAQjHfrwIpiohgv7WV9wjIvw/slJpAim1BRJ6qs1WSRYNcgU8LuVabaywC2i7PbKW1QZSDHBBYSTAt+PPd/ruYEz9XuHSzhk2e5B3XweAzhx/EZwOaujnxMJhBcB00oXhiUell1Eh8YJg4nEj8UvMR5b/rMYutUnO/6WdSub8NbW5nCFAW6LpvlUeD2fPDROyEuJC2SfOVzClcvYY8eQ7us5CZwEvghwaJxwbis6PEycm2cZOwEMj+I6JYdde4nLI9jwJJ+PtrA1XMNd0QViIOiwJdHbEBPP8vNqlb9QEF5Kx58sJru+atPs1x+j1cPE0TSaex9pfq5No7UjaG2aWE+ilcP8EcDkJEF5BNsmswsg5TJWJwkmiwQjyXUNvlnT31a6v+WzKRYTAJTO/RE9jdaOENUy86z/rR4m1tNo9TCfBhgfJ2wEzHIZq4osTbMpfprZ+CiudgSfFTr3uT7wEXxtGqcn0do0f1wX6FBz8HZQp50AQmdCcqUxKBYxmoxja9M8qqfR2uGmEqIjaO0ILn4GH03zih5irSpSX4DGQPV6unaYT4ZruC86jxOTrlKn0wLp/gMRfNCHjef5RhDwUdnBa1rEHAAzXMK3JKKL7UrPpbkDB5J021L65mZRHsEc24bu203oNvB/7Sp+M5ollvp+RiUOBgiiWfYWbmC/KlYkS1uDFIvI9u3IyAYKcQ9PBT1cGy2mSujAKWiGz1BwhX6sX+KUV+4Jd/JoPcZPTmJmZtCJiQZ/0BH11+dx/jxm716iDOIzUup8X3kEMzqB12l6neVvbA9D0RwxIGEftjbHE4VTvPvAMSSzKDnT02KRoFQirh1it+nlCWKscxgDy5KLtuxw1WTDqit0YbHgazzmPZ//9KN8r1Rqrt5kkeDkemQwS+tvRQ+QgJrRTODTSYJ4Le9bWuDEwNs53sgKHSiDlCRxeoTVseXvg252uwoxwpK17JJtnExldNmyJLeuDVeY4g/D1XwuniNSTdLLinuymkSHBwj7MNTAxfyL93xThe/+dJETG9/B0kpm/9NJ+tasZhvKe4zh39l+rnOLnIkWeHfP23k+S8e145mKRWypRKzTrHPC9+zl7Ky9wn/o2sVfpvfG2SMCbfcKHxon2LWXqHaEr4ar+b3oQupPeumndBScKqbQixBCPAfAc6o8K8opp7xiDAtpdh5Q4UqBLUa4RgybzSoggmiROFxF4GqcqM5x06p38KKWsdKGDmtVQuUptpoCtxZu4POpdWhrPGqrgEY82IZ1jm/Zfn6zdoHYmEZQWUbxtMVNSUntRfAiBEFXivhMB3PyidBxDVSTlRIwCnHYR+ArTC+c5+aBX2embu6dlqRYROquVyxiUnwirVWOdKAv0SIiJXTm+/Rd1s+3w372RLNNtJUtnVc6miVNi6jDcRXpEMwUQRBJa5IWZcZhP4Fb4smf/Izf2jTMhRZ/XuYSIyOYm9Zg9u7PA61LPjNUx9sz36f/sn7+Khzgt2oXcIAxcpEU1qKgjomv3c75Dhr1SlwYIHALTNoa75VdLNWj/xulmlfcWTU6ii+XsVe8i7nwNW6L53iwMIC1BlHNa74t/yCdm8wX4wPa1fMGgmiW2PYx7ELKWiYcKeOzxMwlEG+5z8HFDqiMjuKKRQx7cKFwV22ao7bAZ0JLT7RIDFiRlDvRlhOJ7U6HaJtGkC7n7IX2p0wEguh14vAybo228khBGE2VWS/AtA2C1A7Wrpd8bK5YRPYkyC5eOMTurm6+aHt5my5AHDcVkT0KpJ0Oy9V7Dx3MPwfzWnfrNdmiWmEdXdEM3wwdt0+cxo+OXrIrNIKhdHCFTohLJicxw8PEJ79A1+Z38wci3GN6WevnIY4TOkpSUqLjccA30hZKdwCoooUCll7wC5xzNT7/tPLFwUHiSxxf2nA9/7rjpmmedYDqM2z0yn9R+IhdxWoqkDIzHk23o8obO56rdQIuGcuG3QgF8AvMGMP++Zj7+6/n1Ywcvo3Zr3gW+g2fHS4WkfXrsXW8rs+w0Xl+D+FDNuQauoAq+Co4j0dQ1RzXKtkGMZoee0r3AaBIYDFSAApABZznaZS/qCzySN9uXqmX4C3IsNOm67bKkEupylYyoWIR2bMncQuA5yfp3rCaXzeG9wJDXtkadNPdeEIMPtkxmByITVtiRkBsGpbTtYxrLAg8K8o/OuH//eDn/KD+nPFxwpdewmXrjJUT7bLP0q5F8YZOYNeBE3swkmF3Do0TDr6DbTXHoIFBhWtEebMKa1EGRCikmaOKMCswo3BO4EcCUzZgat8EJ7JCHhon/JPH8ZnOkLbt+7bvTS+b9v8Htj5ZRkWw6VcAAAAASUVORK5CYII=',
                'namespace': 'dataforseo',
-               'version': '1.0.4',
+               'version': '1.0.5',
                'api_version': 'v3',
                'base_url': 'https://api.dataforseo.com/v3',
                'auth': {'kind': 'basic', 'username': 'login', 'password': 'password'},
@@ -249,7 +249,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
  'functions': [{'name': 'user_data',
                 'class': 'read',
                 'description': 'The DataForSEO account: login, timezone, balance (money.balance, in USD), '
-                               'total deposited (money.total) and subscription expiry dates. Free.',
+                               'total deposited (money.total) and subscription expiry dates. Free. In '
+                               'French: solde dataforseo, crédit dataforseo restant.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The account and its balance', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/appendix/user_data'},
@@ -265,7 +266,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Every location (location_code, location_name, country) with its languages '
                                '(language_code, language_name) that the Labs functions accept. The whole '
-                               'list, long: read the code once and reuse it. Free.',
+                               'list, long: read the code once and reuse it. Free. In French: pays et '
+                               'langues disponibles, codes de localisation dataforseo.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The locations and languages of Labs', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/dataforseo_labs/locations_and_languages'},
@@ -275,7 +277,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Search volume, CPC, competition, search intent, keyword difficulty and the '
                                'monthly trend of up to 700 keywords, in one location and language (Google, '
-                               'DataForSEO Labs). Billed 0.012 USD plus 0.00012 a keyword.',
+                               'DataForSEO Labs). Billed 0.012 USD plus 0.00012 a keyword. In French: volume '
+                               "de recherche d'un mot-clé, difficulté d'un mot-clé, cpc d'un mot-clé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -339,7 +342,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                                'CPC and difficulty (Google, DataForSEO Labs). Billed per keyword returned: '
                                'limit bounds the cost. filters and order_by use the DataForSEO syntax: '
                                '[["keyword_info.search_volume", ">", 100]], '
-                               '["keyword_info.search_volume,desc"].',
+                               '["keyword_info.search_volume,desc"]. In French: idées de mots-clés, trouver '
+                               'des mots-clés proches.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords', 'limit'],
@@ -422,7 +426,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Long-tail queries that contain the seed keyword, with their volume, CPC and '
                                'difficulty (Google, DataForSEO Labs). Billed per keyword returned: limit '
-                               'bounds the cost.',
+                               'bounds the cost. In French: suggestions de mots-clés, mots-clés longue '
+                               'traîne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword', 'limit'],
@@ -502,7 +507,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Google\'s "searches related to" a keyword, expanded depth levels (0 to 4), '
                                'with their volume, CPC and difficulty (DataForSEO Labs). Billed per keyword '
-                               'returned: limit bounds the cost.',
+                               'returned: limit bounds the cost. In French: recherches associées, mots-clés '
+                               'associés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword', 'limit'],
@@ -592,7 +598,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'bulk_keyword_difficulty',
                 'class': 'read',
                 'description': 'Ranking difficulty, 0 to 100, of up to 1000 keywords in one location and '
-                               'language (Google, DataForSEO Labs). Billed per keyword.',
+                               'language (Google, DataForSEO Labs). Billed per keyword. In French: '
+                               'difficulté des mots-clés, difficulté de positionnement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -645,7 +652,7 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Search intent of up to 1000 keywords (informational, navigational, '
                                'commercial, transactional) with its probability (DataForSEO Labs). Billed '
-                               'per keyword.',
+                               "per keyword. In French: intention de recherche, intention d'un mot-clé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -681,7 +688,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Google Ads (Keyword Planner) search volume, CPC, competition and monthly '
                                'searches of up to 1000 keywords. No location: worldwide. Dates as '
-                               'yyyy-mm-dd. Billed 0.09 USD a call.',
+                               'yyyy-mm-dd. Billed 0.09 USD a call. In French: volume google ads, '
+                               'planificateur de mots-clés, volume de recherche mensuel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -737,7 +745,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Google Trends interest over time, 0 to 100, of up to 5 keywords compared. No '
                                'location: worldwide. time_range or date_from and date_to bound the period; '
-                               'type picks the Google property.',
+                               'type picks the Google property. In French: tendances google, google trends '
+                               "d'un mot-clé, évolution de l'intérêt.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -809,7 +818,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': "A domain's organic and paid footprint: ranking keywords per position bucket, "
                                'estimated traffic (etv) and its value (Google, DataForSEO Labs). No '
-                               'location: every location, one row each.',
+                               "location: every location, one row each. In French: visibilité d'un domaine, "
+                               "trafic seo d'un site, positionnement d'un domaine.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -857,7 +867,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The keywords a domain or a page ranks for, with position, URL, volume and '
                                'traffic (Google, DataForSEO Labs). Billed per keyword returned: limit bounds '
-                               'the cost.',
+                               "the cost. In French: mots-clés positionnés d'un site, sur quels mots-clés se "
+                               'positionne un site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -944,7 +955,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The domains that rank for the same keywords as a domain, with the overlap '
                                'and their metrics (Google, DataForSEO Labs). Billed per domain returned: '
-                               'limit bounds the cost.',
+                               "limit bounds the cost. In French: concurrents seo d'un site, sites "
+                               'concurrents sur google.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1020,7 +1032,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': "Keywords both domains rank for (intersections true, DataForSEO's default), "
                                'or that target1 ranks for and target2 does not (false) (Google, DataForSEO '
-                               'Labs). Billed per keyword returned: limit bounds the cost.',
+                               'Labs). Billed per keyword returned: limit bounds the cost. In French: '
+                               'mots-clés communs à deux sites, mots-clés du concurrent absents de mon site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target1', 'target2', 'limit'],
@@ -1115,7 +1128,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'relevant_pages',
                 'class': 'read',
                 'description': "A domain's pages with their ranking keywords and estimated traffic (Google, "
-                               'DataForSEO Labs). Billed per page returned: limit bounds the cost.',
+                               'DataForSEO Labs). Billed per page returned: limit bounds the cost. In '
+                               "French: meilleures pages d'un site, pages qui génèrent du trafic.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1187,7 +1201,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': "Keywords relevant to a site's content, whether it ranks for them or not, "
                                'with their volume and difficulty (Google, DataForSEO Labs). Billed per '
-                               'keyword returned: limit bounds the cost.',
+                               'keyword returned: limit bounds the cost. In French: mots-clés pertinents '
+                               "pour un site, opportunités de mots-clés d'un site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1268,7 +1283,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'bulk_traffic_estimation',
                 'class': 'read',
                 'description': 'Estimated monthly organic and paid traffic of up to 1000 domains, subdomains '
-                               'or pages in one call (Google, DataForSEO Labs). Billed per target.',
+                               'or pages in one call (Google, DataForSEO Labs). Billed per target. In '
+                               'French: estimation de trafic, trafic de plusieurs sites.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets'],
@@ -1322,7 +1338,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': "A domain's ranking keyword counts and estimated traffic, month by month "
                                '(Google, DataForSEO Labs). Dates as yyyy-mm-dd. Billed 0.12 USD plus 0.0012 '
-                               'a month.',
+                               "a month. In French: historique du trafic seo, évolution des positions d'un "
+                               'site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -1382,7 +1399,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The domains that rank for a set of up to 200 keywords, with their average '
                                'position and visibility (Google, DataForSEO Labs). Billed per domain '
-                               'returned: limit bounds the cost.',
+                               'returned: limit bounds the cost. In French: concurrents sur des mots-clés, '
+                               'sites qui se positionnent sur mes mots-clés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords', 'limit'],
@@ -1459,7 +1477,7 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': "A domain's subdomains with their ranking keywords and estimated traffic "
                                '(Google, DataForSEO Labs). Billed per subdomain returned: limit bounds the '
-                               'cost.',
+                               "cost. In French: sous-domaines d'un site, trafic des sous-domaines.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1527,7 +1545,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'backlinks_summary',
                 'class': 'read',
                 'description': "A link profile's totals: backlinks, referring domains, IPs and subnets, "
-                               'rank, spam score, top TLDs and link types.',
+                               'rank, spam score, top TLDs and link types. In French: profil de liens, '
+                               "nombre de backlinks, domaines référents d'un site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -1559,7 +1578,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The backlinks of a target: source URL, anchor, dofollow, rank, first and '
                                "last seen. mode: as_is (DataForSEO's default), one_per_domain or "
-                               'one_per_anchor. Billed per backlink returned: limit bounds the cost.',
+                               'one_per_anchor. Billed per backlink returned: limit bounds the cost. In '
+                               "French: liste des backlinks, liens entrants d'un site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1611,7 +1631,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'referring_domains',
                 'class': 'read',
                 'description': 'The domains linking to a target, with their backlink count and rank. Billed '
-                               'per domain returned: limit bounds the cost.',
+                               'per domain returned: limit bounds the cost. In French: domaines référents, '
+                               'sites qui font un lien.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1667,7 +1688,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'anchors',
                 'class': 'read',
                 'description': 'The anchor texts pointing to a target, with backlink and referring-domain '
-                               'counts. Billed per anchor returned: limit bounds the cost.',
+                               'counts. Billed per anchor returned: limit bounds the cost. In French: ancres '
+                               "des backlinks, textes d'ancre.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1722,7 +1744,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                          'settle': {'path': 'cost', 'scale': 1000000}}},
                {'name': 'bulk_ranks',
                 'class': 'read',
-                'description': 'The backlink rank of up to 1000 domains, subdomains or pages in one call.',
+                'description': 'The backlink rank of up to 1000 domains, subdomains or pages in one call. In '
+                               'French: autorité de plusieurs domaines, rang backlinks en masse.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets'],
@@ -1751,7 +1774,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'backlinks_competitors',
                 'class': 'read',
                 'description': 'The domains sharing the most backlinks with a target. Billed per domain '
-                               'returned: limit bounds the cost.',
+                               'returned: limit bounds the cost. In French: concurrents en backlinks, sites '
+                               'aux backlinks communs.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1802,7 +1826,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                                "exclude_targets (up to 10): competitors as targets and one's own site "
                                'excluded give link prospects. targets is keyed by rank, from "1": {"1": '
                                '"example.org", "2": "example.net"}. Billed per domain returned: limit bounds '
-                               'the cost.',
+                               'the cost. In French: opportunités de netlinking, liens des concurrents '
+                               'absents chez moi.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets', 'limit'],
@@ -1873,7 +1898,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'backlinks_history',
                 'class': 'read',
                 'description': "A domain's link profile month by month, from 2019-01-01: backlinks, "
-                               'referring domains, rank, new and lost. Dates as yyyy-mm-dd.',
+                               'referring domains, rank, new and lost. Dates as yyyy-mm-dd. In French: '
+                               'historique des backlinks, évolution du profil de liens.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -1902,7 +1928,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'backlinks_new_lost',
                 'class': 'read',
                 'description': 'New and lost backlinks and referring domains of a target, per day, week, '
-                               'month or year (group_range). Dates as yyyy-mm-dd.',
+                               'month or year (group_range). Dates as yyyy-mm-dd. In French: backlinks '
+                               'gagnés et perdus, nouveaux backlinks, liens perdus.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -1941,7 +1968,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'backlinks_domain_pages',
                 'class': 'read',
                 'description': "A domain's pages with their own backlink and referring-domain counts: its "
-                               'most linked pages. Billed per page returned: limit bounds the cost.',
+                               'most linked pages. Billed per page returned: limit bounds the cost. In '
+                               'French: pages les plus liées, backlinks par page.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'limit'],
@@ -1993,7 +2021,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'description': 'The AI answers (question, answer, sources) that mention the targets: a '
                                'domain or a keyword each. platform: google (AI Overviews) or chat_gpt '
                                '(United States, English only); none, both. Billed 0.1 USD plus 0.001 an '
-                               'answer returned: limit bounds the cost.',
+                               'answer returned: limit bounds the cost. In French: mentions dans les '
+                               "réponses ia, présence dans chatgpt, marque citée par l'ia.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets', 'limit'],
@@ -2125,7 +2154,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'llm_mentions_metrics',
                 'class': 'read',
                 'description': 'Mention count, AI search volume and impressions of the targets, by platform '
-                               'and by source. Billed 0.1 USD plus 0.001 a row.',
+                               'and by source. Billed 0.1 USD plus 0.001 a row. In French: visibilité dans '
+                               'les ia, nombre de mentions ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets'],
@@ -2232,7 +2262,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'llm_mentions_top_domains',
                 'class': 'read',
                 'description': 'The domains AI answers cite most for the targets. Billed 0.1 USD plus 0.001 '
-                               'a domain returned: limit bounds the cost.',
+                               'a domain returned: limit bounds the cost. In French: domaines cités par '
+                               "l'ia, sources citées par chatgpt.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets', 'limit'],
@@ -2345,7 +2376,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'llm_mentions_top_pages',
                 'class': 'read',
                 'description': 'The pages AI answers cite most for the targets. Billed 0.1 USD plus 0.001 a '
-                               'page returned: limit bounds the cost.',
+                               "page returned: limit bounds the cost. In French: pages citées par l'ia, "
+                               'pages sources des réponses ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets', 'limit'],
@@ -2458,7 +2490,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'llm_mentions_history',
                 'class': 'read',
                 'description': "The targets' mention metrics month by month, from 2025-08-01. Dates as "
-                               'yyyy-mm-dd. Billed 0.1 USD plus 0.001 a month.',
+                               'yyyy-mm-dd. Billed 0.1 USD plus 0.001 a month. In French: historique des '
+                               'mentions ia, évolution de la visibilité ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['targets'],
@@ -2571,7 +2604,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'Ask an AI model a question and get its answer, with the sources it cites. '
                                'engine: chat_gpt, claude, gemini or perplexity; model_name from llm_models. '
-                               "Billed 0.0006 USD plus the model's tokens.",
+                               "Billed 0.0006 USD plus the model's tokens. In French: poser une question à "
+                               "chatgpt, réponse d'un modèle d'ia, sources citées par une ia.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['engine', 'user_prompt', 'model_name'],
@@ -2621,7 +2655,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                          'settle': {'path': 'cost', 'scale': 1000000}}},
                {'name': 'llm_models',
                 'class': 'read',
-                'description': 'The model names llm_response accepts for an engine. Free.',
+                'description': 'The model names llm_response accepts for an engine. Free. In French: modèles '
+                               "d'ia disponibles, liste des modèles llm.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['engine'],
@@ -2635,7 +2670,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'google_ai_mode',
                 'class': 'read',
                 'description': "Google's AI Mode answer to a query, with the sources it cites, in one "
-                               'location and language.',
+                               'location and language. In French: réponse du mode ia de google, google ai '
+                               'mode.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -2690,7 +2726,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'ai_keyword_search_volume',
                 'class': 'read',
                 'description': 'How often up to 1000 keywords are asked to AI assistants, with a monthly '
-                               'trend. Billed 0.01 USD plus 0.0001 a keyword.',
+                               'trend. Billed 0.01 USD plus 0.0001 a keyword. In French: volume de recherche '
+                               'ia, mots-clés demandés aux assistants ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keywords'],
@@ -2742,7 +2779,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'content_search',
                 'class': 'read',
                 'description': 'Web pages that mention a keyword or a brand: URL, domain, snippet, date and '
-                               'sentiment. page_type narrows the sources. At most 100 per call.',
+                               'sentiment. page_type narrows the sources. At most 100 per call. In French: '
+                               "pages qui mentionnent une marque, citations d'une marque sur le web.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword', 'limit'],
@@ -2799,7 +2837,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'content_summary',
                 'class': 'read',
                 'description': "Totals of a keyword's citations on the web: count, sentiment and "
-                               'connotations, top domains, countries and page types.',
+                               'connotations, top domains, countries and page types. In French: synthèse des '
+                               "mentions d'une marque, sentiment des citations.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -2831,7 +2870,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'onpage_instant',
                 'class': 'read',
                 'description': 'Audit one page now: meta tags, headings, content, links, load time and the '
-                               'failed checks. Billed 0.00015 USD.',
+                               "failed checks. Billed 0.00015 USD. In French: audit seo d'une page, analyser "
+                               'une page.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['url'],
@@ -2853,7 +2893,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'onpage_content',
                 'class': 'read',
                 'description': "A page's content, structured: title, headings, text blocks and tables. "
-                               'Billed 0.00015 USD.',
+                               "Billed 0.00015 USD. In French: contenu d'une page, titres et textes d'une "
+                               'page.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['url'],
@@ -2876,7 +2917,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'lighthouse',
                 'class': 'read',
                 'description': 'A Lighthouse run of a page: performance, accessibility, best practices and '
-                               'SEO scores, with the audits. Billed 0.005 USD.',
+                               'SEO scores, with the audits. Billed 0.005 USD. In French: score lighthouse, '
+                               "performance d'une page, vitesse de chargement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['url'],
@@ -2927,7 +2969,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'act': False,
                 'description': 'Start crawling a site, up to max_crawl_pages pages. Returns the task id '
                                '(tasks.0.id), read with onpage_summary until crawl_progress is finished, '
-                               'then with the onpage reports. Billed 0.00015 USD a page at posting.',
+                               'then with the onpage reports. Billed 0.00015 USD a page at posting. In '
+                               'French: lancer un audit de site, crawler un site, audit seo complet.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target', 'max_crawl_pages'],
@@ -2955,7 +2998,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'onpage_summary',
                 'class': 'read',
                 'description': "A crawl's progress (crawl_progress: in_progress or finished) and its "
-                               'site-wide findings. Free.',
+                               'site-wide findings. Free. In French: avancement du crawl, résultats de '
+                               "l'audit du site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -2970,7 +3014,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                            'strip': ['tasks.path', 'tasks.data', 'tasks.time']}},
                {'name': 'onpage_pages',
                 'class': 'read',
-                'description': 'The crawled pages with their checks. Free.',
+                'description': 'The crawled pages with their checks. Free. In French: pages crawlées, pages '
+                               "de l'audit.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -3012,7 +3057,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                            'strip': ['tasks.path', 'tasks.data', 'tasks.time']}},
                {'name': 'onpage_non_indexable',
                 'class': 'read',
-                'description': 'The crawled pages search engines cannot index, and why. Free.',
+                'description': 'The crawled pages search engines cannot index, and why. Free. In French: '
+                               "pages non indexables, pages bloquées à l'indexation.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -3048,7 +3094,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'onpage_duplicate_tags',
                 'class': 'read',
                 'description': 'The crawled pages sharing a title (duplicate_title) or a description '
-                               '(duplicate_description). Free.',
+                               '(duplicate_description). Free. In French: titres en double, meta '
+                               'descriptions dupliquées.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id', 'type'],
@@ -3079,7 +3126,7 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'onpage_links',
                 'class': 'read',
                 'description': 'The links found on the crawled pages; filters ["is_broken", "=", true] keeps '
-                               'the broken ones. Free.',
+                               'the broken ones. Free. In French: liens cassés, liens du site crawlé.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -3115,7 +3162,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                            'strip': ['tasks.path', 'tasks.data', 'tasks.time']}},
                {'name': 'onpage_redirect_chains',
                 'class': 'read',
-                'description': 'The redirect chains found by the crawl, loops flagged. Free.',
+                'description': 'The redirect chains found by the crawl, loops flagged. Free. In French: '
+                               'chaînes de redirection, boucles de redirection.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -3143,7 +3191,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'What a site is built with (CMS, analytics, e-commerce, payment…), by group '
                                'and category, with its country, language and the contact details found on '
-                               'it. Billed 0.012 USD.',
+                               "it. Billed 0.012 USD. In French: technologies d'un site, cms d'un site, "
+                               'outils utilisés par un site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -3167,7 +3216,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'description': 'The domains using technologies (Shopify, HubSpot) or matching keywords in '
                                'their title and meta, filterable: ["country_iso_code", "=", "FR"], '
                                '["domain_rank", ">", 300]. Billed 0.012 USD plus 0.0012 a domain returned: '
-                               'limit bounds the cost.',
+                               'limit bounds the cost. In French: sites qui utilisent une technologie, sites '
+                               'sous shopify.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['limit'],
@@ -3224,7 +3274,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'technologies_summary',
                 'class': 'read',
                 'description': 'How many domains use technologies, or match keywords, by country, language '
-                               'and co-used technology.',
+                               "and co-used technology. In French: part de marché d'une technologie, nombre "
+                               'de sites par technologie.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'anyOf': [{'required': ['technologies']}, {'required': ['keywords']}],
@@ -3267,7 +3318,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                                '"latitude,longitude,radius". When Google serves a URL as a google.com/goto '
                                'redirect (domain google.com), breadcrumb and website_name name the site, '
                                'goto_url_resolve resolves it, and serp_organic_post queues the search with '
-                               'every URL resolved.',
+                               "every URL resolved. In French: résultats google d'un mot-clé, positions sur "
+                               'google, page de résultats google.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -3380,7 +3432,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                                'results with serp_organic_get once ready (under a minute, at times longer). '
                                'depth bounds the results, ten a page, each page billed 0.0006 USD. '
                                'location_coordinate places the search at a point: '
-                               '"latitude,longitude,radius".',
+                               '"latitude,longitude,radius". In French: lancer une collecte des résultats '
+                               'google, tâche serp en file.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -3457,7 +3510,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The Google organic results a serp_organic_post task collected, as '
                                'serp_organic returns them. While the task runs, refused as task_not_ready: '
-                               'read again later. Free.',
+                               'read again later. Free. In French: lire les résultats de la tâche serp, '
+                               'résultats google collectés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],
@@ -3504,7 +3558,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                {'name': 'goto_url_resolve',
                 'class': 'read',
                 'description': 'The site URL behind Google redirects (https://google.com/goto?url=...) that '
-                               'serp_organic could not resolve: each goto URL with its url. Free.',
+                               'serp_organic could not resolve: each goto URL with its url. Free. In French: '
+                               'résoudre une redirection google, url réelle derrière google goto.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['goto_urls'],
@@ -3532,7 +3587,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                                'location_coordinate places the search at a point with a zoom: '
                                '"latitude,longitude,zoom", such as "45.764,4.835,15z"; a grid of points '
                                'around a business gives its local visibility. depth bounds the results, a '
-                               'hundred a page, each page billed 0.002 USD.',
+                               'hundred a page, each page billed 0.002 USD. In French: résultats google '
+                               'maps, classement local sur maps.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -3632,7 +3688,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'description': 'A Google Business Profile: name, category, address, phone, URL, rating and '
                                'its distribution, hours, attributes, place_id and cid. keyword names the '
                                'business, or gives its id: "cid:1234567890" or "place_id:ChIJ...". Billed '
-                               '0.0054 USD.',
+                               "0.0054 USD. In French: fiche google business, fiche google d'un "
+                               "établissement, note google d'un commerce.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['keyword'],
@@ -3712,7 +3769,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'description': 'Ask DataForSEO for the Google reviews of a business, given by name '
                                '(keyword), cid or place_id. Returns the task id (tasks.0.id): read the '
                                'reviews with google_reviews_get, once ready (a few seconds to minutes). '
-                               'depth bounds the reviews, billed 0.00075 USD a ten.',
+                               'depth bounds the reviews, billed 0.00075 USD a ten. In French: collecter les '
+                               "avis google, demander les avis d'un établissement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'anyOf': [{'required': ['keyword']},
@@ -3799,7 +3857,8 @@ DESCRIPTION = {'connector': {'name': 'dataforseo',
                 'class': 'read',
                 'description': 'The Google reviews a google_reviews_post task collected: rating, text, date, '
                                "author, owner's answer. While the task runs, refused as task_not_ready: read "
-                               'again later. Free.',
+                               "again later. Free. In French: lire les avis google, avis clients d'un "
+                               'établissement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['task_id'],

@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'mux',
                'logo_domain': 'mux.com',
                'logo': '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',
                'namespace': 'mux',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'video v1',
                'base_url': 'https://api.mux.com',
                'auth': {'kind': 'basic', 'username': 'token_id', 'password': 'token_secret'},
@@ -49,7 +49,8 @@ DESCRIPTION = {'connector': {'name': 'mux',
                                '(preparing, ready, errored), duration in seconds, resolution, playback ids, '
                                'passthrough and title. next_cursor pages on. upload_id finds the asset a '
                                'direct upload made. A public playback id plays at '
-                               'https://stream.mux.com/<playback_id>.m3u8.',
+                               'https://stream.mux.com/<playback_id>.m3u8. In French: lister les vidéos, '
+                               'vidéos mux.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -69,7 +70,8 @@ DESCRIPTION = {'connector': {'name': 'mux',
                 'class': 'read',
                 'description': 'One video: status (preparing until Mux has processed it, then ready or '
                                'errored, with errors), duration, resolution and max stored resolution, '
-                               'aspect ratio, playback ids with their policy, tracks, passthrough and title.',
+                               'aspect ratio, playback ids with their policy, tracks, passthrough and title. '
+                               "In French: détail d'une vidéo, statut d'une vidéo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['asset_id'],
@@ -81,7 +83,8 @@ DESCRIPTION = {'connector': {'name': 'mux',
                 'class': 'read',
                 'description': 'One direct upload: status (waiting until the file is sent, then '
                                'asset_created, or errored, cancelled, timed_out) and, once the file has '
-                               'arrived, the asset_id of the video it made.',
+                               "arrived, the asset_id of the video it made. In French: statut d'un envoi de "
+                               "vidéo, suivi d'un téléversement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['upload_id'],
@@ -96,7 +99,8 @@ DESCRIPTION = {'connector': {'name': 'mux',
                                'authorisation). Mux then makes the video: read get_upload for its asset_id, '
                                'then get_asset until it is ready. The address expires after timeout seconds '
                                '(3600 by default). Playback is public unless new_asset_settings says signed. '
-                               'test makes a free 10-second watermarked video deleted after a day.',
+                               'test makes a free 10-second watermarked video deleted after a day. In '
+                               "French: téléverser une vidéo, envoyer une vidéo, adresse d'envoi de vidéo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'new_asset_settings': {'type': 'object',
@@ -143,7 +147,8 @@ DESCRIPTION = {'connector': {'name': 'mux',
                 'description': 'A video from a file Mux fetches itself at an https address (public or '
                                "pre-signed), instead of an upload. The answer's data.id is the asset: read "
                                'get_asset until it is ready. Playback is public unless playback_policy says '
-                               'signed.',
+                               'signed. In French: importer une vidéo depuis une adresse, créer une vidéo '
+                               'depuis un lien.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['inputs'],

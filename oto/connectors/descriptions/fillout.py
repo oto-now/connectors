@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                'logo_domain': 'fillout.com',
                'logo': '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',
                'namespace': 'fillout',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1',
                'base_urls': {'setting': 'region',
                              'values': {'us': 'https://api.fillout.com/v1/api',
@@ -54,7 +54,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                 'class': 'read',
                 'description': 'List every form of the Fillout organization: [{name, formId}]. The formId is '
                                "the last segment of the form's public URL and is what every other function "
-                               'takes. No filter and no pagination.',
+                               'takes. No filter and no pagination. In French: lister les formulaires '
+                               'fillout, mes formulaires fillout.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'All forms', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/forms'},
@@ -64,7 +65,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                 'description': "Get one Fillout form's structure: {id, name, questions: [{id, name, type}], "
                                "calculations, urlParameters, scheduling, payments, quiz}. A submission's "
                                'questions[].id points to these questions; create_submissions needs these '
-                               'ids. The question options and logic are not returned.',
+                               'ids. The question options and logic are not returned. In French: structure '
+                               "d'un formulaire, questions d'un formulaire fillout.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -86,7 +88,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                                'name, type, value}], calculations, urlParameters, scheduling, payments, '
                                'quiz, login: {email}}], totalResponses, pageCount}. Only finished '
                                'submissions unless status is in_progress. Page with limit and offset; '
-                               'totalResponses says how many match.',
+                               "totalResponses says how many match. In French: réponses d'un formulaire, "
+                               'lister les soumissions, réponses reçues au formulaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id'],
@@ -148,7 +151,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                 'class': 'read',
                 'description': 'Get one submission of a Fillout form: {submission: {submissionId, '
                                'submissionTime, lastUpdatedAt, questions: [{id, name, type, value}], '
-                               'calculations, urlParameters, scheduling, payments, quiz, login}}.',
+                               'calculations, urlParameters, scheduling, payments, quiz, login}}. In French: '
+                               "détail d'une réponse au formulaire, lire une soumission.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'submission_id'],
@@ -176,7 +180,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                                'value}]} with the question ids from get_form, plus optional urlParameters '
                                '[{id, name, value}], submissionTime, scheduling, payments and login {email}. '
                                "The form's integrations and notifications may run as for a real submission. "
-                               'Limited to 10 calls per minute.',
+                               'Limited to 10 calls per minute. In French: enregistrer des réponses au '
+                               'formulaire, créer une soumission.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'submissions'],
@@ -239,7 +244,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                {'name': 'delete_submission',
                 'class': 'sensitive',
                 'description': 'Delete one submission of a Fillout form and its answers, irreversibly. '
-                               'Limited to 10 calls per minute.',
+                               'Limited to 10 calls per minute. In French: supprimer une réponse au '
+                               'formulaire, supprimer une soumission.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'submission_id'],
@@ -264,7 +270,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                 'class': 'sensitive',
                 'description': 'Have Fillout post every new submission of one form, with all its answers, to '
                                'url, and return {id}, the webhook id that delete_webhook takes: keep it, the '
-                               'API cannot list webhooks.',
+                               'API cannot list webhooks. In French: créer un webhook fillout, recevoir les '
+                               'nouvelles réponses au formulaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['form_id', 'url'],
@@ -293,7 +300,8 @@ DESCRIPTION = {'connector': {'name': 'fillout',
                {'name': 'delete_webhook',
                 'class': 'sensitive',
                 'description': 'Remove one Fillout webhook by the id create_webhook returned: its endpoint '
-                               'stops receiving submissions.',
+                               'stops receiving submissions. In French: supprimer un webhook fillout, '
+                               'arrêter un webhook de formulaire.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_id'],

@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'origami',
                'logo_domain': 'origami.chat',
                'logo': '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',
                'namespace': 'origami',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v2',
                'base_url': 'https://origami.chat/api/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -70,7 +70,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
  'functions': [{'name': 'list_workspaces',
                 'class': 'read',
                 'description': "List the organization's workspaces, the containers of tables, documents and "
-                               'campaigns: id, name, url, createdAt. search keeps the names that contain it.',
+                               'campaigns: id, name, url, createdAt. search keeps the names that contain it. '
+                               'In French: lister les espaces de travail, espaces origami.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'cursor': {'type': 'string',
@@ -105,7 +106,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                {'name': 'create_workspace',
                 'class': 'write',
                 'description': 'Create a workspace (a session container) to put tables and documents in. '
-                               'Answers the workspace, with its id.',
+                               'Answers the workspace, with its id. In French: créer un espace de travail, '
+                               'nouvel espace origami.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name'],
@@ -120,7 +122,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                {'name': 'list_tables',
                 'class': 'read',
                 'description': "List the organization's lead tables, or a workspace's: id, workspaceId, "
-                               'name, leadCount, columns, credits used, url.',
+                               'name, leadCount, columns, credits used, url. In French: lister les tables de '
+                               'leads, tables de prospects.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'workspace_id': {'type': 'string',
@@ -157,7 +160,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'class': 'read',
                 'description': 'Get one table: name, leadCount, columns, credits used (credits.lifetimeUsed, '
                                'final once its runs are over). include stats adds the economics: '
-                               'creditsPerLead, qualification, funnel, lead sources.',
+                               "creditsPerLead, qualification, funnel, lead sources. In French: détail d'une "
+                               "table de leads, crédits consommés d'une table.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id'],
@@ -176,7 +180,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'class': 'read',
                 'description': "List a table's columns: id, name, slug, kind, autoTrigger. Read it before "
                                'any upsert_rows: row keys and match columns are the slugs (with dashes, '
-                               'first-name) of the columns whose kind is input, never the displayed names.',
+                               'first-name) of the columns whose kind is input, never the displayed names. '
+                               "In French: colonnes d'une table, lister les colonnes.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id'],
@@ -194,7 +199,7 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'without it, Origami returns typed cells. limit goes up to 200. filters '
                                "({column, operator, value}, column a slug) replace the table's saved "
                                'filters; sort is {column, direction}. The total row count is in get_table '
-                               '(leadCount).',
+                               "(leadCount). In French: lignes d'une table, lister les leads d'une table.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id'],
@@ -296,7 +301,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'non-empty value for every match column. enrich true enriches the inserted '
                                'rows and spends Origami credits; reenrich_updated also re-enriches the '
                                'updated ones. batch_id makes a retry idempotent. Answers an enrichment run '
-                               '{id, counts: inserted, updated, skipped}.',
+                               '{id, counts: inserted, updated, skipped}. In French: ajouter des leads à une '
+                               'table, mettre à jour des lignes, importer des prospects.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id', 'rows', 'match_columns', 'enrich'],
@@ -358,7 +364,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'class': 'read',
                 'description': 'List the campaigns that send from a table: id, slug, name, status, '
                                'peopleCount. There is no list of all campaigns: list_sequences on a '
-                               'workspace sees every campaign through its sequences.',
+                               'workspace sees every campaign through its sequences. In French: campagnes '
+                               "d'une table, lister les campagnes.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id'],
@@ -375,7 +382,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'description': 'Get one campaign: name, status (draft, active, paused), workspaceId, '
                                'tableId, channels (email, linkedin), settings (blockPriorContacts, '
                                'blockActiveDuplicates…), brief. After a delete, a 404 here is the only proof '
-                               'that the campaign is gone.',
+                               "that the campaign is gone. In French: détail d'une campagne, statut d'une "
+                               'campagne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -390,7 +398,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'class': 'read',
                 'description': "Get a campaign's figures: found, contacted, connectSent, connectAccepted, "
                                'connectionRate, replied, replyRate, hasEmail, hasLinkedin. found rising '
-                               'while contacted does not means sequences without a recipient.',
+                               'while contacted does not means sequences without a recipient. In French: '
+                               "statistiques d'une campagne, taux de réponse d'une campagne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -406,7 +415,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'description': 'List the people enrolled in a campaign, one sequence each: sequenceId, '
                                'rowId, recipient, sendStatus, stopReason, fitScore, fitExplanation, profile, '
                                'addedAt. status keeps some send statuses (comma-separated); search matches '
-                               'the recipient or identity.',
+                               "the recipient or identity. In French: personnes d'une campagne, prospects "
+                               'inscrits dans une campagne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -463,7 +473,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'Answers 202 {agent: {id}, run: {id}, table}: poll get_run until status is '
                                'not running, then list_campaigns. If the brief enrols people into an '
                                "existing campaign, that campaign's settings apply. settings are requested, "
-                               'not guaranteed: read them back with get_campaign.',
+                               'not guaranteed: read them back with get_campaign. In French: créer une '
+                               'campagne, rédiger une campagne de prospection.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['table_id', 'instructions'],
@@ -515,7 +526,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'steps, actions, response (tables touched). include adds stats or transcript '
                                '(stats,transcript). Poll until status is not running. A finished run whose '
                                'actions list is empty created nothing, whatever its text says: check '
-                               'list_campaigns before reporting anything.',
+                               "list_campaigns before reporting anything. In French: suivi de l'agent "
+                               "origami, état d'une exécution d'agent.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['agent_id', 'run_id'],
@@ -546,7 +558,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'and LinkedIn messages to every enrolled person. Idempotent on an active '
                                'campaign. dry_run true previews ({wouldLaunch}) and writes nothing. A result '
                                'with launch.blocked.missingChannels sent nothing: no sending account for '
-                               'those channels.',
+                               "those channels. In French: lancer une campagne, démarrer les envois d'une "
+                               'campagne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -572,7 +585,7 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'class': 'write',
                 'description': 'Pause a campaign: no further sends (idempotent). Messages already handed to '
                                'a provider still go out (pause.inFlightSending). dry_run true previews and '
-                               'writes nothing.',
+                               'writes nothing. In French: mettre en pause une campagne, arrêter les envois.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -593,7 +606,7 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'description': 'Resume a paused campaign where its sequences stopped: it sends again '
                                '(idempotent). resume.missingChannels lists the channels without a sending '
                                'account, whose sequences did not resume. dry_run true previews and writes '
-                               'nothing.',
+                               'nothing. In French: reprendre une campagne, relancer une campagne en pause.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -617,7 +630,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                                'impact preview {id, name, confirmationRequired, status}, nothing removed. '
                                'With confirm: soft-delete and cancellation of its pending sequences, '
                                '{deleted: true}. Origami may answer that without deleting: only a 404 from '
-                               'get_campaign afterwards proves it is gone.',
+                               'get_campaign afterwards proves it is gone. In French: supprimer une '
+                               'campagne, effacer une campagne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['campaign_id'],
@@ -647,7 +661,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                 'description': 'List every sequence of a workspace, one per enrolled person, each with its '
                                'campaignId, status, sendStatus, stopReason, tableId and rowId: the only view '
                                'of all the campaigns of a workspace. Filters: status, channel (email or '
-                               'linkedin), recipient.',
+                               "linkedin), recipient. In French: séquences d'un espace, lister les séquences "
+                               'des prospects.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['workspace_id'],
@@ -702,7 +717,8 @@ DESCRIPTION = {'connector': {'name': 'origami',
                {'name': 'get_sequence',
                 'class': 'read',
                 'description': 'Get one sequence with its steps inline (the message of each step); provider '
-                               'internals are redacted.',
+                               "internals are redacted. In French: détail d'une séquence, messages d'une "
+                               'séquence.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['sequence_id'],

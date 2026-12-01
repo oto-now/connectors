@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'allo',
                'logo_domain': 'withallo.com',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAQn0lEQVR42rWbe5AsdXXHP+f3+/U8dvfevbwhFIFLfFDyCGqJPBQMFXwhCCpBEaOUIUZFIWjASmJhQqQSE0NMSkvRGMCEChbGKFpFKCgoUVREqyKkhKQIT7nhvrh39+7uzHT/zskf3bPT09O9j8t1q7q2Z6a75/c97/P9nRFLnzYsBQZABjY8FDBAi6N0bmt5Xb1/pesq51jldemapver52bj/zFAAA+SgHRBZghYBqRgg9FBNvlQqflyWwlILIDEyXstNjwrlt6ruyZWnl+5zlZalwEOJABtcDPgIiEHOwDrA/3iPB19gTUs0KqLXOW8fP8QiBTny9fFcbDLQCNo5f7ae6rfV35tIA5o5dq3CCSE/ILCCnQoiLSygBoAEwupW2ANEKvcv2whdefl68vPjhXwVQFVhVFYIy7Xvo+gCcgSYfmBlhWaH7pDHbiyucV6jdQJYwJI5ZlaAq+x8r5WAFfOTWsE0SAUfPEdAdwASAljpiQRtAiCTWBqBbLCtY1AdBJUGfwYgCbwsd61ai3N8uBHUuDLwGIhACstpu6LJsx+neflZ5YtpfbQfHG14LPKWkvgtcEdlt+XQgjDLGNgEEZpySo+X+PHtb5dd94Avsmcq8LWBgtZE/g616VIgcV/G52G8bwbm/17RW03LHYt4KvWodnICqz4X3Ybawq4lYygJfAlwLkVsPx+WDVdrabh2nOd1HCtkCqf6UpxQtepeR0Hv/wnY6/CRLW2YqpbDXyDMOrAV4XTmOd1BfDle7Ui/BrwBoiNfTYSQLVSazT1lSxib8w+joOxqgvUZBiN9RXkcsxpAk/lMxtmAZvU0jqivVpEY0SIeFdd2EpmXwVTygKrmL1ZxDTipOo+NX/WLAhX30jo2sFrxAUjbPL4DQ5bSdu1mteaVLc6eEFxHUVVJ33eVgA/di64xhiwqgtEYsxw08LTWxb42LU/5/obHwNRojWB14rmS1Vo6bqoimqsiUkxB59EFnvK7feBm4qYDjPZKpqnyQXG/LepMRlfSJZlhI2e+x/cyjuu+hlbnlmCzBikKVe/73CyhYzgtSHVxcZob6b4GYNUsZ4iMu4mhjK3pNx4p/GZ24zD9zOOPRJaXpAyykbwUkoEQwuYaFUbNFcGP+u570fP8abLfsKWHQM6B7UJ+7f49M1P88Tj87igqDWZfVZrIbl2lb++aZE7fzhA2kqMo2s0RqQV+db34M9uMeYXU97/D4EnngPzoLZWzQ9fGy4PgKukwtJis1iA/+FznH3Fg8z1I6Hr6Q8USWB+Z8rf/9v/4ZLh4rUm1VXBZ7nJt5RH/zflqs/v4ZqvLZH1slGKKwKeLim/e9aAmy+PHHVIwl2fGrD5oJzTcbI2sx/FCcFNEg5NbWckxkiY8dz/wFbecsWDzPcV3/LEqIgYpoafFm66cztPPbmA97lWJ81eK/6vZDGCj9xyTx/fjfzi6YwfP5xBiGTZSDGeiPaN04+L3PTRlA1dw2yt4CetwNVSTQ3R3nfgkUef55wrf8pcLxLaDlVFBETypyctYee2ATd8dweupWQxK8rbes0PA15rgyGLkW/8YMB0F/b0lK9/P8NPR4IvAmPM1yfATEd4+YsMcY5Wskb/r/lz401QbMgCea+epSmXXPcQO3f0SbqeqIoTEDEEG1nBlPDVO3ay5Zc9vBtawSR4JA94zisPPjTg0r9b4vHnUlrB2NhVbrs/5W9vVJ58TvGdiGsrZvn3iECMQvCsHXyNMMQW7zR0DnQ36DzYQs4KlVJTjBE/7bjz3md5w0d+StiQ5JonB48UixBDgCTAwu6MT//+QfzxJZtIlzISN+7/RqQfI7fc3eOWu/v8+JEBS6myadpy7kYMNWVuUfi1/YTfOh7ef5Zx2rEGMf98fQHPFWToFLgNEA6AcGjJAhpdIC88cJHvP7wLiYYTK4CPwIsYrhCIqhK6wpfv2M32rX280zErUItIULZsy7j0+gXu/uESzkcOms2jkys61MTDIZsiuxZSbvp25NpbBWe5z68PfM0LG2aB2lK40sAUx2Ivy9Nooemy6Rf2tGyO3TY88Uyff75rHteKRM2WBeskYoPIEQcaD1zf5YoLOxwyG3h+D8vm7cVIM2N+0fGbRwU++2HHDR+IDNIijRecxqqCWDEeCGEEvqZzGyMpjIM3+WUzpyIEKoIBI7SNm+6a59I3t+i2x7s6IS9nX/lieOVveK5+m/G1e4RP3zag24oMMuPQTZ7PvMc4+SWR/WYgU0GQIuCC+Er5v1LAs4lOuJQFJnj28YAlRdA6+rAEQp5vhm4w1JgrWYNgmBndNjz6TMrPH+vnhZGO9xmePMX1BsoBs8aV5yknHCX0U2NpIFx4Kpx9khKC0I+C83nQMzOiCguLQjTJC6C1at5k7LVr5tRHPisSIcvYfFhC6DjUtKT9kcZFCssohCKFVbSDYrG+www+0knyEtd3lHecAot9OGADnP0KYzAQpjpCpyUEl9u9mxV+8TS8+3rwHXBeRu6wWic4FgPKaVBqUl/hEiIKWWTzIYFDDwikmeJc2f9HmnfFk5NgzM0pF53R5oSjhEF/2LrqiAYvfV/iFcuU80+OhOB4xWbhhM2GMkp1BqQqPPwIXH975N6H+3zpW8aWHYYhWEW7q9cDtc3QJHsrlqfC/fdzHHdkh2e2LOE6HlVbLoCkFBsSDzt3K296dZu/el+HVCOtYPX9f2FtgqKZcviBxm1/JBw2m6snFFnGLKf1d8/D5V80Hnws4+DZjI/fLDz7fMKn3lUw+7KewFhuhqyBHi+1obSM1xzfBR3GAEp+n5t7cMbze5TXv7LNjX84RadteGc4V0NdVzh85wxT4Y2vMk7YnC/Qu2Kpkm9b7DcFd1wDHzsnYdtc4DufCPzJ+ZAOSjFuHZXgOCm6Ao3lJEKmnHniFEnXoVYy/wK8d8Zi3zj1mISbr5xipmt4byQhj/rN21gjGss7yFJBYLzKsxGlGTxceKqw0Es47aXCIEI7FNpfrR6oWIib3JquIS2t6MQGGS9/ccLxR7fp9SO+HPmLwwyuensnL2pEaSUFeGsgVk0nSQpny8+uAvHO0Ew4+lDhuouETKHdErwrFwYrm335AzdGg1kNp1+yAtVIZwOcf9o0MTW8H0X6oSDUjF0LEReU4K0AX7NFtny+TibHwDnLXUOEVkvW3gnWfFahxKqbnONW4InYIOPC07vsv8nn2WC5EMqf3ArK5769xO49EeeGdJWOb1paeX5gvTRWYbqFy7mypawJvFU5QW3e1Ky4gYgS04wXH+U5/9Qp9iwVWl4ufpQNXfjPxwdce0uP0I6ksUpsrsLb8wLK2724x43VAA2VYJnMcJI3Nped22XjlCPqeOET1ThwI3zhuz3+/Z6UVjeSplV6bS0FyxrL2xd4jxvtlGrDjs14iewkEgcZJx7juPjMLrsWlKRkBcPM0G0rl32pz0OPRpKukqU67vOrLN5sH2h+DYJx9bM75Y3KupSYFy1XX9DmiAM9/bSI2kNXwGgnMN/LePdnU55+NhLaShZX14jqqNFRg6i/IlcZS4N1G5gTOzbZmBVoFvn1w4Vr3tVhTy/P9+VmSFXZ2IUntmZc8JeRX26F0IYskxXBu66ACbvmBJcIfkoAyQWxr12FsgvQzNjm4MdTY3BKuhS55A2BC05rsWNeSUKpLxDIorFp2njklxlv/Qvl0SchTEGaTdbsmYKbFu79mXHWn/c581NLvOezA77zfSVTckFYLgh7QWYvFUps7stG3AG6DeJOiLvBFktbVM1jKap5QNy6M+P1n1zkqe0pGzqMAmOxgiQYe3rG/jOez3/Ac9ZJgi7lba0jN/OwQbjtbuWjX+khEukkxlIKZsLLNwcueV2Lc17l6cwAPYjRcG602bu6SxSUmOuC25hTYsmhiM19yYjbIRYC0EIAY5rPahqm/DzLlBAiD/xXxluv6xE10koMVcsLlIIsSZzRz4wsOq48N/Cx8xxJO5/JYhpu/Q/lin/sMd2NJB5U8zwvAgs9o585jj0i4b1ntDj/JM/MbD7VFzNb7hdWdo8aAYRDEZv7ohG3QbYNdEdBji4VK1thIKm0pT0YKK1Wxu33R977uZR2K5I4lvuFYZfoC77g+T1w2jGBT7wt8NIjhK9/L3LdN3pMdyLeSX7fkF+AgnmGxb6xNHC85LDAe05v8TunBGY3gfYo2vCVBFEiRf0G8EML2P2FXABxayGAOdDF0qxgzcSWVmsGpZ8q7VbGrfcYH7oh0k4yWkGIRec4JExEjOBhftFIvDA7LeyYi8x0tbAYRuRKxbSd5MfiwFjsC0cfnPDhN7a56DUe04IpbvR/l0+IuS74jYUADqnZHrcan9e6gcnx2r7tI/2eceEZxlc+5BA8vVQLHqDUOpP778Ypo9OKLPYzZqdH7jIMoHV/WgTLdiIcuBG2zg34yFcX+JtvpUjI9wnWlxKlSovXbVdXzN60cSytnUC/L5x/KvzrlZ6DNnp2LRitwIg/KOqFYb4PPneVWq03RHIzyCJ0WsLstHLXwxna3+tKUJunrprmdrRpGisvgPoD4bXHwbevDrzu2ITtc2BY0R2O1wsw7u+rga8KYqHveOfJCc7ZOsnRCVa4MhtUHTa0uvncODmKVlSBg1Q48mD4l8s911zQwolj96LiXR4DhjtKbi/Bewfb5+H3zuhw0Sme3qAgrFfVfCMr3DD4rLHGBWL9HF5JNa2Q61YcXHGu45sf7/CmE9vs6QnzvTwwJt7yAe66xa4Gfg9cfGqXP31rQmaQBBnnA22VnSHqLGClaaymCczGQiTP460g9FPhuCPhK3+Q8E8fnOL0Y9r0UsfzC0YW8zzupXbfYqKGG2r+4lO6XPv2BAVayZA7tNU3RG2CEyxNiGjDfGAVvMU119z5voCQqRDNeP2Jwhkva/Hj/w588yeR+x5J2bIrFq5jtDz4UT5cZrmcy0vr7fOOS17b4ZPnJajkdNgyd7iWqrDCCYban51o3axQedNknV0ZRnDgEyGNeTH02pc5XnOM46ntgR/9j/KDRyMPPRV5dpcyv6h5JelGVV6aCVPtwFVvbvPB3/YoFfCsH/xoWHpsfzBOFDnjxc/e01hS7PiaE2LMe4bDDxTeeZDngld7dszDk9uMx55THt9mPLNT2T6fB8kXHex4y4mBV2wWBkUtsC7NNwTVUDshOga48iOove3NK4IIHoIXVCGN+fzXphk4YKPwqhf5PNdnkGb5Pe0kb5oyg25L8kZoPesZvnZNs8JWqgS17kcI+wb8+Gd5BehCvmlplld76TAcYflnQGqC99B1LHeZ616PqwuC1Rmh9cze7it6ykb1vy8OfGErpQ2RRt5/PeuR8WeEsTG52nnBXzF4VrYQ2ZfkqJUKofosUJ3h5QUFmH1rIfvgHlexIsayQHEsF9QyOVKxLxfFXlrI3t4jQzxuDFvAhm/6fN5UArhWERcquVNWHjfZJ9fZxPZd82dS/TlMOdpX87/kfIAUBwEIBCQUbxS/qJS0+FCbF+gavszqI+0+iRMv+BlSUGIdcNMFNdYm5OCLN0kLQn5QHwPWMoay1+NrJUHvCyHVdYESQDrgpnJWyE0ToFuAzwoTmQGXrq2xWCuofXHPC1aG5MqVVqH9GfCzBNxUoe0ATAGD0S8t6xxxrYutTmgj6wxelk90sRcCbPz+4qfzrpVbgZvm/wGrcW2A/JOSpwAAAABJRU5ErkJggg==',
                'namespace': 'allo',
-               'version': '1.2.0',
+               'version': '1.2.1',
                'api_version': 'v2 (SMS on v1)',
                'base_url': 'https://api.withallo.com',
                'auth': {'kind': 'api_key',
@@ -55,13 +55,15 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'read',
                 'description': 'The API key itself: its scopes, the endpoints it may call, the team (id, '
                                'name) and the rate limits. Needs no scope: read it first to know what the '
-                               'key can do.',
+                               "key can do. In French: clé api allo, droits de la clé api, limites d'appels "
+                               "de l'api allo.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'What can this key do', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/me'}},
                {'name': 'list_users',
                 'class': 'read',
-                'description': "The team's members (id, name, email, role, status).",
+                'description': "The team's members (id, name, email, role, status). In French: lister les "
+                               "membres de l'équipe allo, utilisateurs allo, collaborateurs de l'équipe.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'role': {'type': 'string', 'enum': ['ADMIN', 'MANAGER', 'MEMBER']},
@@ -72,7 +74,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'query': {'role': 'role', 'status': 'status'}}},
                {'name': 'get_user',
                 'class': 'read',
-                'description': 'One member of the team (id, name, email, role, status).',
+                'description': 'One member of the team (id, name, email, role, status). In French: fiche '
+                               "d'un membre de l'équipe, détails d'un utilisateur allo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user_id'],
@@ -84,7 +87,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'list_numbers',
                 'class': 'read',
                 'description': "The team's phone numbers and sender ids: number (E.164), name, country, "
-                               'type, capabilities and the members on each line.',
+                               'type, capabilities and the members on each line. In French: numéros de '
+                               "téléphone de l'équipe, lister les lignes allo, numéros d'appel disponibles.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': "The team's lines", 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/numbers'}},
@@ -94,7 +98,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'activity first, each with its last call or text (last_item). '
                                'last_activity_since (ISO 8601) reads only what changed. extend=transcript '
                                'adds the call transcripts (large). The audio of a call is never a link: get '
-                               'it as a file with get_call_recording.',
+                               "it as a file with get_call_recording. In French: conversations d'une ligne, "
+                               'lister les conversations téléphoniques, derniers échanges avec les contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['allo_number'],
@@ -129,7 +134,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                '({from, to}, both dates); search is a keyword over transcripts, summaries '
                                'and message content. Each item: id (cll-* call, msg-* text), date, duration, '
                                'result, member, contact, summary, tags. The audio of a call is never a link: '
-                               'get it as a file with get_call_recording.',
+                               'get it as a file with get_call_recording. In French: chercher un appel, '
+                               'rechercher des sms, historique des appels, appels manqués.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'allo_number': {'type': 'string',
@@ -191,7 +197,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': 'One call (cll-*) or text (msg-*): date, duration, result, member, contact, '
                                'AI summary, tags, extracted data, content of a text. extend=transcript adds '
                                'the transcript. The audio of a call is never a link: get it as a file with '
-                               'get_call_recording.',
+                               "get_call_recording. In French: détail d'un appel, résumé d'un appel, détail "
+                               "d'un sms.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['item_id'],
@@ -210,7 +217,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'get_conversation_items',
                 'class': 'read',
                 'description': 'Several calls or texts by id in one request, full details. The audio of a '
-                               'call is never a link: get it as a file with get_call_recording.',
+                               'call is never a link: get it as a file with get_call_recording. In French: '
+                               'détails de plusieurs appels, récupérer plusieurs appels par id.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['ids'],
@@ -230,7 +238,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'hours: the answer gives its file id, to pass as is to a function that takes '
                                'a file (a transcription). Never a link. A text (msg-*) or an unrecorded call '
                                'has none; only a user who may play the call in Allo gets it, and never on a '
-                               'HIPAA-enabled team.',
+                               "HIPAA-enabled team. In French: enregistrement d'un appel, télécharger "
+                               "l'audio d'un appel, écouter un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['item_id'],
@@ -265,7 +274,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_call_summary',
                 'class': 'write',
                 'description': "Replace the markdown of a call's AI summary (calls only). template_key picks "
-                               'the summary when the call has several.',
+                               "the summary when the call has several. In French: modifier le résumé d'un "
+                               "appel, corriger le compte rendu d'un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['item_id', 'content'],
@@ -284,7 +294,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'content': 'content', 'template_key': 'template_key'}}},
                {'name': 'update_conversation',
                 'class': 'write',
-                'description': 'Mark a conversation read or unread, archive or unarchive it.',
+                'description': 'Mark a conversation read or unread, archive or unarchive it. In French: '
+                               'marquer une conversation comme lue, archiver une conversation, désarchiver '
+                               'une conversation.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contact_number', 'action'],
@@ -304,13 +316,15 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'action': 'action', 'allo_number': 'allo_number'}}},
                {'name': 'list_tags',
                 'class': 'read',
-                'description': "The team's tags (key, name, color).",
+                'description': "The team's tags (key, name, color). In French: lister les étiquettes "
+                               "d'appel, tags de l'équipe allo.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The tags', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/tags'}},
                {'name': 'create_tag',
                 'class': 'write',
-                'description': 'A new team tag; its key is the slug of its name.',
+                'description': 'A new team tag; its key is the slug of its name. In French: créer une '
+                               "étiquette d'appel, nouveau tag d'appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name'],
@@ -323,7 +337,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'delete_tag',
                 'class': 'sensitive',
                 'description': 'Delete a team tag by its key; it disappears from the tag list. A tag synced '
-                               'from a CRM integration cannot be deleted.',
+                               'from a CRM integration cannot be deleted. In French: supprimer une étiquette '
+                               "d'appel, supprimer un tag allo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['tag_id'],
@@ -335,7 +350,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'confirm': {'summary': 'Delete Allo tag {tag_id} for the whole team.'}},
                {'name': 'add_item_tags',
                 'class': 'write',
-                'description': 'Tag a call with one or more tag keys.',
+                'description': 'Tag a call with one or more tag keys. In French: étiqueter un appel, ajouter '
+                               'un tag à un appel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['item_id', 'tags'],
@@ -352,7 +368,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'tags': 'tags'}}},
                {'name': 'remove_item_tag',
                 'class': 'write',
-                'description': 'Remove one tag from a call.',
+                'description': "Remove one tag from a call. In French: retirer un tag d'un appel, enlever "
+                               "une étiquette d'un appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['item_id', 'tag'],
@@ -367,7 +384,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'call': {'method': 'DELETE', 'path': '/v2/api/conversations/items/{item_id}/tags/{tag}'}},
                {'name': 'list_conversation_notes',
                 'class': 'read',
-                'description': 'The internal team notes on a conversation, never shown to the contact.',
+                'description': 'The internal team notes on a conversation, never shown to the contact. In '
+                               "French: notes internes d'une conversation, lister les notes d'une "
+                               'conversation.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contact_number', 'allo_number'],
@@ -390,7 +409,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'query': {'allo_number': 'allo_number', 'page': 'page', 'size': 'size'}}},
                {'name': 'create_conversation_note',
                 'class': 'write',
-                'description': 'Add an internal team note to a conversation; the contact never sees it.',
+                'description': 'Add an internal team note to a conversation; the contact never sees it. In '
+                               'French: ajouter une note interne à une conversation, noter un appel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contact_number', 'content'],
@@ -415,7 +435,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'sender_id': 'sender_id'}}},
                {'name': 'get_conversation_note',
                 'class': 'read',
-                'description': 'One internal note on a conversation, by id.',
+                'description': 'One internal note on a conversation, by id. In French: lire une note de '
+                               "conversation, détail d'une note interne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -427,7 +448,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_conversation_note',
                 'class': 'write',
                 'description': 'Replace the content of a note on a conversation; only its author may. '
-                               'Mention a teammate inline with @[Name](usr-...).',
+                               'Mention a teammate inline with @[Name](usr-...). In French: modifier une '
+                               'note de conversation, corriger une note interne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id', 'content'],
@@ -442,7 +464,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'content': 'content'}}},
                {'name': 'delete_conversation_note',
                 'class': 'sensitive',
-                'description': 'Delete a note on a conversation; only its author may.',
+                'description': 'Delete a note on a conversation; only its author may. In French: supprimer '
+                               'une note de conversation, effacer une note interne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['note_id'],
@@ -454,7 +477,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'confirm': {'summary': 'Delete Allo note {note_id}.'}},
                {'name': 'list_person_notes',
                 'class': 'read',
-                'description': "The notes on a person's CRM profile.",
+                'description': "The notes on a person's CRM profile. In French: notes d'un contact, lister "
+                               "les notes d'une fiche contact.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id'],
@@ -472,7 +496,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'query': {'page': 'page', 'size': 'size'}}},
                {'name': 'create_person_note',
                 'class': 'write',
-                'description': "Add a note to a person's CRM profile.",
+                'description': "Add a note to a person's CRM profile. In French: ajouter une note à un "
+                               'contact, noter sur la fiche contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id', 'content'],
@@ -489,7 +514,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_person_note',
                 'class': 'write',
                 'description': "Replace the content of a note on a person's CRM profile; only its author "
-                               'may.',
+                               'may. In French: modifier une note de contact, corriger une note de fiche '
+                               'contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id', 'note_id', 'content'],
@@ -509,7 +535,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'content': 'content'}}},
                {'name': 'delete_person_note',
                 'class': 'sensitive',
-                'description': "Delete a note on a person's CRM profile; only its author may.",
+                'description': "Delete a note on a person's CRM profile; only its author may. In French: "
+                               'supprimer une note de contact, effacer une note de fiche contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id', 'note_id'],
@@ -526,7 +553,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'find_thread',
                 'class': 'read',
                 'description': 'The discussion thread of one call, text or conversation note, if it has one '
-                               "(an item has one thread at most): the team's comments on it.",
+                               "(an item has one thread at most): the team's comments on it. In French: fil "
+                               "de discussion d'un appel, trouver le fil de commentaires.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id'],
@@ -545,7 +573,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'query': {'entity_type': 'entity_type', 'entity_id': 'entity_id'}}},
                {'name': 'get_thread',
                 'class': 'read',
-                'description': 'A thread with all its comments, its item and whether it is resolved.',
+                'description': 'A thread with all its comments, its item and whether it is resolved. In '
+                               "French: lire un fil de discussion, commentaires d'un fil.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['thread_id'],
@@ -558,7 +587,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Start the discussion thread of a call, text or conversation note with a '
                                'first comment; an item has one thread at most. Mention a teammate inline '
-                               'with @[Name](usr-...).',
+                               'with @[Name](usr-...). In French: ouvrir un fil de discussion, commenter un '
+                               'appel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['entity_type', 'entity_id', 'content'],
@@ -582,7 +612,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'content': 'content'}}},
                {'name': 'add_thread_comment',
                 'class': 'write',
-                'description': 'Add a comment to a thread.',
+                'description': 'Add a comment to a thread. In French: ajouter un commentaire au fil, '
+                               'répondre dans un fil de discussion.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['thread_id', 'content'],
@@ -597,7 +628,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'content': 'content'}}},
                {'name': 'update_thread_comment',
                 'class': 'write',
-                'description': 'Replace the content of a comment; only its author may.',
+                'description': 'Replace the content of a comment; only its author may. In French: modifier '
+                               'un commentaire, corriger un commentaire du fil.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['comment_id', 'content'],
@@ -613,7 +645,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'content': 'content'}}},
                {'name': 'resolve_thread',
                 'class': 'write',
-                'description': 'Mark a thread resolved.',
+                'description': 'Mark a thread resolved. In French: résoudre un fil de discussion, clore une '
+                               'discussion.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['thread_id'],
@@ -624,7 +657,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'call': {'method': 'POST', 'path': '/v2/api/threads/{thread_id}/resolve'}},
                {'name': 'unresolve_thread',
                 'class': 'write',
-                'description': 'Reopen a resolved thread.',
+                'description': 'Reopen a resolved thread. In French: rouvrir un fil de discussion, rouvrir '
+                               'une discussion résolue.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['thread_id'],
@@ -636,7 +670,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'search_people',
                 'class': 'read',
                 'description': 'People of the contacts CRM, filtered (name, last_name, job_title, website, '
-                               'company, phone_number, email, deal_status) or by a free search.',
+                               'company, phone_number, email, deal_status) or by a free search. In French: '
+                               'chercher un contact, rechercher une personne dans le crm, contact par numéro '
+                               'de téléphone.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filters': {'type': 'object',
@@ -676,7 +712,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'size': 'size'}}},
                {'name': 'get_person',
                 'class': 'read',
-                'description': 'One person of the CRM, with company, numbers, emails and custom attributes.',
+                'description': 'One person of the CRM, with company, numbers, emails and custom attributes. '
+                               "In French: fiche d'un contact, détails d'une personne du crm.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id'],
@@ -688,7 +725,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'create_person',
                 'class': 'write',
                 'description': 'A person in the CRM, with at least one phone number. custom_attributes takes '
-                               'the keys list_person_attributes returns.',
+                               'the keys list_person_attributes returns. In French: créer un contact, '
+                               'ajouter une personne au crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['numbers'],
@@ -726,7 +764,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'custom_attributes': 'custom_attributes'}}},
                {'name': 'update_person',
                 'class': 'write',
-                'description': 'Update a person of the CRM; only the fields given change.',
+                'description': 'Update a person of the CRM; only the fields given change. In French: '
+                               'modifier un contact, mettre à jour une fiche contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['person_id'],
@@ -762,7 +801,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'custom_attributes': 'custom_attributes'}}},
                {'name': 'search_companies',
                 'class': 'read',
-                'description': 'Companies of the CRM, filtered by name, website or industry.',
+                'description': 'Companies of the CRM, filtered by name, website or industry. In French: '
+                               'chercher une entreprise, rechercher une société dans le crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filters': {'type': 'object',
@@ -788,7 +828,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'filters': 'filters', 'sort': 'sort', 'page': 'page', 'size': 'size'}}},
                {'name': 'get_company',
                 'class': 'read',
-                'description': 'One company of the CRM, with its people count and custom attributes.',
+                'description': 'One company of the CRM, with its people count and custom attributes. In '
+                               "French: fiche d'une entreprise, détails d'une société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['company_id'],
@@ -799,7 +840,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'call': {'method': 'GET', 'path': '/v2/api/crm/companies/{company_id}'}},
                {'name': 'create_company',
                 'class': 'write',
-                'description': 'A company in the CRM.',
+                'description': 'A company in the CRM. In French: créer une entreprise, ajouter une société '
+                               'au crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name'],
@@ -817,7 +859,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'custom_attributes': 'custom_attributes'}}},
                {'name': 'update_company',
                 'class': 'write',
-                'description': 'Update a company of the CRM; only the fields given change.',
+                'description': 'Update a company of the CRM; only the fields given change. In French: '
+                               'modifier une entreprise, mettre à jour une société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['company_id'],
@@ -838,7 +881,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'custom_attributes': 'custom_attributes'}}},
                {'name': 'search_deals',
                 'class': 'read',
-                'description': 'Deals of the CRM, filtered by stage or by a free search.',
+                'description': 'Deals of the CRM, filtered by stage or by a free search. In French: chercher '
+                               'une affaire, lister les opportunités, affaires par étape.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'filters': {'type': 'object',
@@ -867,7 +911,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'size': 'size'}}},
                {'name': 'get_deal',
                 'class': 'read',
-                'description': 'One deal (name, status, amount, currency, company, closing date).',
+                'description': 'One deal (name, status, amount, currency, company, closing date). In French: '
+                               "détail d'une affaire, fiche d'une opportunité.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['deal_id'],
@@ -878,7 +923,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'call': {'method': 'GET', 'path': '/v2/api/crm/deals/{deal_id}'}},
                {'name': 'list_person_attributes',
                 'class': 'read',
-                'description': 'The custom fields of people, created or synced from a CRM integration.',
+                'description': 'The custom fields of people, created or synced from a CRM integration. In '
+                               'French: champs personnalisés des contacts, attributs des personnes.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'page': {'type': 'integer',
@@ -892,7 +938,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'query': {'page': 'page', 'size': 'size'}}},
                {'name': 'list_company_attributes',
                 'class': 'read',
-                'description': 'The custom attributes of companies.',
+                'description': 'The custom attributes of companies. In French: champs personnalisés des '
+                               'entreprises, attributs des sociétés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'page': {'type': 'integer',
@@ -910,7 +957,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'accents, _ between words, 64 characters). A DROPDOWN field needs options, '
                                'any other type takes none. Idempotent: the same label and type again return '
                                'the existing field with already_existed=true, and the label of a deleted '
-                               'field restores it with its stored values.',
+                               'field restores it with its stored values. In French: créer un champ '
+                               'personnalisé de contact, nouvel attribut de personne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['label', 'type'],
@@ -944,7 +992,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Change a custom field of people: only the fields given change; its key and '
                                'type never do. options replaces the whole list (DROPDOWN only). A field '
-                               'synced from a CRM integration cannot be edited.',
+                               'synced from a CRM integration cannot be edited. In French: modifier un champ '
+                               "personnalisé de contact, changer les options d'un attribut de personne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['key'],
@@ -976,7 +1025,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': 'Remove a custom field of people: it leaves the list and the people, and '
                                'writing it is refused. Its stored values are kept: creating a field with the '
                                'same label and type restores it with them. Built-in fields and fields synced '
-                               'from a CRM integration cannot be deleted.',
+                               'from a CRM integration cannot be deleted. In French: supprimer un champ '
+                               'personnalisé de contact, retirer un attribut de personne.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['key'],
@@ -993,7 +1043,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'DROPDOWN attribute needs options, any other type takes none. prompt tells '
                                "Allo's AI how to fill it from calls, should_prompt_override whether it may "
                                'overwrite a value already set. Idempotent: the same key and type again '
-                               'return the existing attribute with already_existed=true.',
+                               'return the existing attribute with already_existed=true. In French: créer un '
+                               "champ personnalisé d'entreprise, nouvel attribut de société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['label', 'type'],
@@ -1036,7 +1087,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': 'Change a custom attribute of companies: only the fields given change; its '
                                'key and type never do. options replaces the whole list (DROPDOWN only). An '
                                'attribute synced from a CRM integration only takes prompt, '
-                               'should_prompt_override and is_visible.',
+                               'should_prompt_override and is_visible. In French: modifier un champ '
+                               "personnalisé d'entreprise, changer les options d'un attribut de société.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['key'],
@@ -1075,7 +1127,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'sensitive',
                 'description': 'Delete a custom attribute of companies and clear its value on every company. '
                                'Irreversible: unlike a field of people, nothing restores the values. An '
-                               'attribute synced from a CRM integration cannot be deleted.',
+                               'attribute synced from a CRM integration cannot be deleted. In French: '
+                               "supprimer un champ personnalisé d'entreprise, retirer un attribut de "
+                               'société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['key'],
@@ -1089,7 +1143,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'get_dialing_queue',
                 'class': 'read',
                 'description': "The numbers of a Power Dialer queue by position, with the queue's name and "
-                               "settings: the key owner's queue, or a teammate's by user_id or email.",
+                               "settings: the key owner's queue, or a teammate's by user_id or email. In "
+                               "French: file d'appels en cours, numéros à appeler du power dialer, ma file "
+                               "d'appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'user_id': {'type': 'string',
@@ -1111,7 +1167,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'reset_dialing_queue',
                 'class': 'write',
                 'description': 'A fresh, empty Power Dialer queue for the key owner or a teammate; the '
-                               'previous queue is no longer the current one.',
+                               'previous queue is no longer the current one. In French: vider la file '
+                               "d'appels, nouvelle file d'appels vide, réinitialiser le power dialer.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'name': {'type': 'string', 'minLength': 1},
@@ -1130,7 +1187,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_dialing_queue',
                 'class': 'write',
                 'description': 'The settings of the current queue, made if none: name, voicemail handling '
-                               '(SKIP or NO_SKIP), do not disturb while dialing.',
+                               '(SKIP or NO_SKIP), do not disturb while dialing. In French: réglages de la '
+                               "file d'appels, paramétrer le power dialer.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'name': {'type': 'string', 'minLength': 1},
@@ -1157,7 +1215,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Append numbers to the current Power Dialer queue, made if none exists; each '
                                "entry a number (E.164) and optionally the contact's details. The answer "
-                               'lists the entries added and skipped.',
+                               'lists the entries added and skipped. In French: ajouter des numéros à la '
+                               "file d'appels, charger des numéros dans le power dialer.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['numbers'],
@@ -1201,7 +1260,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Remove entries from the current queue: by number (every occurrence), by '
                                'position (0-based), both (one occurrence), or unassigned=true (every entry '
-                               'not yet called).',
+                               "not yet called). In French: retirer des numéros de la file d'appels, enlever "
+                               'un numéro du power dialer.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'number': {'type': 'string', 'minLength': 1, 'personal': True},
@@ -1225,7 +1285,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'delete_current_dialing_queue',
                 'class': 'sensitive',
                 'description': 'Delete the current Power Dialer queue of the key owner, or of a teammate by '
-                               'user_id or email, with its numbers.',
+                               "user_id or email, with its numbers. In French: supprimer ma file d'appels, "
+                               "supprimer la file d'appels courante.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'user_id': {'type': 'string',
@@ -1243,7 +1304,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'list_dialing_queues',
                 'class': 'read',
                 'description': "The team's Power Dialer queues (pdl-*) the key may see, with their name, "
-                               'creator, assignee and settings.',
+                               "creator, assignee and settings. In French: lister les files d'appels, files "
+                               'du power dialer.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'page': {'type': 'integer',
@@ -1258,7 +1320,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'create_dialing_queue',
                 'class': 'write',
                 'description': 'A new, empty Power Dialer queue, assigned to the key owner or to a teammate '
-                               '(user_id or email); the key owner is its creator.',
+                               '(user_id or email); the key owner is its creator. In French: créer une file '
+                               "d'appels, nouvelle file du power dialer.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'name': {'type': 'string', 'minLength': 1, 'maxLength': 255},
@@ -1276,7 +1339,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'get_dialing_queue_by_id',
                 'class': 'read',
                 'description': 'The numbers of one Power Dialer queue by position, with its name and '
-                               'settings.',
+                               "settings. In French: détail d'une file d'appels, numéros d'une file "
+                               "d'appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id'],
@@ -1295,7 +1359,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_dialing_queue_by_id',
                 'class': 'write',
                 'description': 'The settings of one Power Dialer queue: name, voicemail handling (SKIP or '
-                               'NO_SKIP), do not disturb while dialing. Only the fields given change.',
+                               'NO_SKIP), do not disturb while dialing. Only the fields given change. In '
+                               "French: modifier une file d'appels, renommer une file d'appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id'],
@@ -1316,7 +1381,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'do_not_disturb': 'do_not_disturb'}}},
                {'name': 'delete_dialing_queue',
                 'class': 'sensitive',
-                'description': 'Delete one Power Dialer queue and its numbers.',
+                'description': 'Delete one Power Dialer queue and its numbers. In French: supprimer une file '
+                               "d'appels, effacer une file du power dialer.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id'],
@@ -1330,7 +1396,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Append numbers to one Power Dialer queue; each entry a number (E.164) and '
                                "optionally the contact's details. The answer lists the entries added and "
-                               'skipped.',
+                               "skipped. In French: ajouter des numéros à une file d'appels, remplir une "
+                               'file du power dialer.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id', 'numbers'],
@@ -1369,7 +1436,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Remove entries from one Power Dialer queue: by number (every occurrence), by '
                                'position (0-based), both (one occurrence), or unassigned=true (every entry '
-                               'not yet called).',
+                               "not yet called). In French: retirer des numéros d'une file d'appels, enlever "
+                               "un numéro d'une file.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id'],
@@ -1388,7 +1456,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Hand a Power Dialer queue, numbers and creator kept, to another member of '
                                'the team, by user_id or email (user_id wins). Only the key of an admin or a '
-                               'manager who created the queue or runs it may.',
+                               'manager who created the queue or runs it may. In French: attribuer une file '
+                               "d'appels, confier une file d'appels à un collègue.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['queue_id'],
@@ -1411,7 +1480,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                          'body': {'user_id': 'user_id', 'email': 'email'}}},
                {'name': 'get_dialer_session',
                 'class': 'read',
-                'description': 'One Power Dialer session, by id.',
+                'description': 'One Power Dialer session, by id. In French: session de power dialer, détail '
+                               "d'une session d'appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['session_id'],
@@ -1422,7 +1492,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'read',
                 'description': 'Team KPIs over a date range (total calls, talk time, calls over a minute, '
                                'answer rate), against compare_date, with a per-member breakdown; inbound and '
-                               'outbound.',
+                               "outbound. In French: statistiques d'appels de l'équipe, taux de décroché, "
+                               'temps de conversation.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['date'],
@@ -1454,7 +1525,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': 'The outbound funnel over a date range (dials, connected, conversations, '
                                'conversions: a conversion is a call carrying one of tags), its time series '
                                'by granularity, heatmap, leaderboard and time spent. extend=items with a '
-                               'stage lists the calls behind that stage, paged.',
+                               'stage lists the calls behind that stage, paged. In French: statistiques '
+                               "d'appels sortants, entonnoir de prospection téléphonique, taux de conversion "
+                               'des appels.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['date'],
@@ -1507,7 +1580,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'recipient in the same country), or from a Sender ID verified by Allo '
                                '(sender_id, France). Give exactly one of the two. Billed per segment: 160 '
                                'characters (153 once split), or 70 (67) as soon as one character is outside '
-                               'the standard SMS alphabet (ç, ê, â, a curly quote, an emoji).',
+                               'the standard SMS alphabet (ç, ê, â, a curly quote, an emoji). In French: '
+                               'envoyer un sms, envoyer un texto.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['to', 'message'],
@@ -1541,13 +1615,15 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'confirm': {'summary': 'Send a text to {to} now: it cannot be recalled.'}},
                {'name': 'list_summary_templates',
                 'class': 'read',
-                'description': "The team's call summary templates (tst-*), each with its sections.",
+                'description': "The team's call summary templates (tst-*), each with its sections. In "
+                               "French: modèles de résumé d'appel, lister les modèles de compte rendu.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The summary templates', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/summary_templates'}},
                {'name': 'get_summary_template',
                 'class': 'read',
-                'description': 'One call summary template, with its context, icon and sections.',
+                'description': 'One call summary template, with its context, icon and sections. In French: '
+                               "détail d'un modèle de résumé d'appel, sections d'un modèle de compte rendu.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_id'],
@@ -1560,7 +1636,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'A call summary template for the team: its name, the context that helps the '
                                'AI summarize (4000 characters at most), an icon, and up to 10 ordered '
-                               'sections, each a title and instructions.',
+                               'sections, each a title and instructions. In French: créer un modèle de '
+                               "résumé d'appel, nouveau modèle de compte rendu.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name'],
@@ -1599,7 +1676,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_summary_template',
                 'class': 'write',
                 'description': 'Replace a call summary template whole: name, context, icon and sections; '
-                               'what is left out is cleared, so read it first and send it all back.',
+                               'what is left out is cleared, so read it first and send it all back. In '
+                               "French: modifier un modèle de résumé d'appel, changer un modèle de compte "
+                               'rendu.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_id', 'name'],
@@ -1636,7 +1715,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                   'sections': 'sections'}}},
                {'name': 'delete_summary_template',
                 'class': 'sensitive',
-                'description': 'Deactivate a call summary template; it is no longer offered for summaries.',
+                'description': 'Deactivate a call summary template; it is no longer offered for summaries. '
+                               "In French: supprimer un modèle de résumé d'appel, désactiver un modèle de "
+                               'compte rendu.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['template_id'],
@@ -1649,7 +1730,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'set_default_summary_template',
                 'class': 'write',
                 'description': "The summary template a line's call summaries use by default. Without "
-                               "summary_template_id, the line's default is cleared.",
+                               "summary_template_id, the line's default is cleared. In French: modèle de "
+                               "résumé par défaut, choisir le modèle de résumé d'une ligne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number'],
@@ -1667,7 +1749,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'list_webhooks',
                 'class': 'read',
                 'description': 'The webhook endpoints of the account (url, topics, label, enabled). The '
-                               'signing secret of an endpoint is never given: it is read in Allo.',
+                               'signing secret of an endpoint is never given: it is read in Allo. In French: '
+                               'lister les webhooks allo, webhooks du compte allo.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The webhooks', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/webhooks'},
@@ -1675,7 +1758,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'get_webhook',
                 'class': 'read',
                 'description': 'One webhook endpoint (url, topics, label, enabled). Its signing secret, '
-                               'which verifies the deliveries, is never given: it is read in Allo.',
+                               'which verifies the deliveries, is never given: it is read in Allo. In '
+                               "French: détail d'un webhook allo, adresse d'un webhook allo.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_id'],
@@ -1687,7 +1771,7 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'A webhook endpoint: Allo posts the events of topics to url (https). The '
                                'signing secret that verifies the deliveries is never given: it is read in '
-                               'Allo.',
+                               "Allo. In French: créer un webhook allo, recevoir les événements d'appel.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['url', 'topics'],
@@ -1723,7 +1807,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'write',
                 'description': 'Change a webhook endpoint: only the fields given change; topics replaces the '
                                'whole set; enabled=false stops the deliveries. Its signing secret is never '
-                               'given: it is read in Allo.',
+                               'given: it is read in Allo. In French: modifier un webhook allo, désactiver '
+                               'un webhook allo.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_id'],
@@ -1761,7 +1846,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'output': {'strip': ['data.signing_secret']}},
                {'name': 'delete_webhook',
                 'class': 'sensitive',
-                'description': 'Delete a webhook endpoint and its delivery history, for good.',
+                'description': 'Delete a webhook endpoint and its delivery history, for good. In French: '
+                               'supprimer un webhook allo, effacer un webhook allo.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['webhook_id'],
@@ -1771,7 +1857,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'confirm': {'summary': 'Delete Allo webhook {webhook_id} and its delivery history.'}},
                {'name': 'list_webhook_event_types',
                 'class': 'read',
-                'description': 'The event topics a webhook may subscribe to, with what each sends.',
+                'description': 'The event topics a webhook may subscribe to, with what each sends. In '
+                               "French: événements de webhook allo, types d'événements allo.",
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The event topics', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/webhooks/event_types'}},
@@ -1779,7 +1866,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'read',
                 'description': 'The call flow of a line (the tree that routes its inbound calls): the '
                                'published one by default, or status=draft for the working draft (the '
-                               'published one when there is no draft), with its lock_version.',
+                               'published one when there is no draft), with its lock_version. In French: '
+                               "scénario d'appel d'une ligne, routage des appels entrants, standard "
+                               'téléphonique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number'],
@@ -1794,7 +1883,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'get_call_flow_draft',
                 'class': 'read',
                 'description': "The working draft of a line's call flow only, with its lock_version to pass "
-                               'when saving or publishing; never the published flow.',
+                               'when saving or publishing; never the published flow. In French: brouillon du '
+                               "scénario d'appel, brouillon du routage des appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number'],
@@ -1815,7 +1905,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                "schema_version the server's current one. lock_version (from the last read) "
                                'and base_published_version detect a concurrent edit or publish (409). '
                                'engine_subset FULL_FLOW runs the whole tree: send it for a flow built '
-                               'through the API.',
+                               "through the API. In French: modifier le scénario d'appel, enregistrer le "
+                               'brouillon du routage des appels.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'definition', 'schema_version'],
@@ -1849,7 +1940,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'sensitive',
                 'description': "Publish the working draft of a line's call flow: it routes the line's live "
                                'inbound calls at once. Validation is stricter than on save, and a failure '
-                               'publishes nothing; the draft is consumed.',
+                               'publishes nothing; the draft is consumed. In French: publier le scénario '
+                               "d'appel, mettre en ligne le routage des appels.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'lock_version'],
@@ -1875,7 +1967,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': "The whole configuration of a line's AI receptionist: business details, voice "
                                'and language, prompt, capabilities, business hours, transfer rules, '
                                'calendars and knowledge sources, status. Read it before any write: '
-                               'collections are replaced whole.',
+                               'collections are replaced whole. In French: configuration du standardiste ia, '
+                               'réglages de la réceptionniste virtuelle.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number'],
@@ -1891,7 +1984,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'given changes, one left out stays; capabilities, business_hours, '
                                'transfer_rules and scheduling.calendars given replace the configured set '
                                'whole (a capability left out is turned off), so read get_receptionist first. '
-                               'Does not put the receptionist on the line.',
+                               'Does not put the receptionist on the line. In French: modifier le '
+                               'standardiste ia, changer la voix de la réceptionniste virtuelle.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number'],
@@ -2088,7 +2182,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'sensitive',
                 'description': "Put a line's AI receptionist on the line (ACTIVE) or take it off "
                                '(FORWARDING: calls go to the business phone). Changes how the live line '
-                               'routes real calls at once.',
+                               'routes real calls at once. In French: activer le standardiste ia, désactiver '
+                               'la réceptionniste virtuelle, renvoyer les appels vers le téléphone.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'status'],
@@ -2109,7 +2204,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                                'the unchanged ones too (read get_receptionist first). objective, personality '
                                'and behaviors are required, each section once; a content holds 3000 '
                                'characters at most; required_fields takes fields instead. Facts about the '
-                               'business belong in its knowledge, not here.',
+                               'business belong in its knowledge, not here. In French: modifier le prompt du '
+                               'standardiste ia, consignes de la réceptionniste virtuelle.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'sections'],
@@ -2155,7 +2251,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'description': "Add a public website to the knowledge of a line's AI receptionist. Allo "
                                'crawls it in the background and answers at once; the receptionist uses it '
                                'once indexed, and a failed crawl is not reported. A site another line '
-                               'already has is linked, not crawled again.',
+                               'already has is linked, not crawled again. In French: ajouter un site web à '
+                               'la base de connaissances, apprendre un site au standardiste ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'url'],
@@ -2173,7 +2270,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'update_receptionist_website',
                 'class': 'write',
                 'description': 'Turn a website on (ACTIVE) or off (DISABLED) for this line, its crawled '
-                               "content kept; ACTIVE on a website of the team's library adds it to the line.",
+                               "content kept; ACTIVE on a website of the team's library adds it to the line. "
+                               'In French: activer un site web du standardiste ia, désactiver un site de la '
+                               'base de connaissances.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'website_id', 'status'],
@@ -2195,7 +2294,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'delete_receptionist_website',
                 'class': 'sensitive',
                 'description': "Delete a website from the team's knowledge library, for every line of the "
-                               'team; to stop one line using it, turn it off instead.',
+                               'team; to stop one line using it, turn it off instead. In French: supprimer '
+                               'un site de la base de connaissances, retirer un site du standardiste ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'website_id'],
@@ -2215,7 +2315,9 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'delete_receptionist_file',
                 'class': 'sensitive',
                 'description': "Delete an uploaded document from the team's knowledge library, for every "
-                               'line of the team. Documents are uploaded in the Allo app only.',
+                               'line of the team. Documents are uploaded in the Allo app only. In French: '
+                               'supprimer un document de la base de connaissances, retirer un fichier du '
+                               'standardiste ia.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['number', 'file_id'],
@@ -2236,14 +2338,16 @@ DESCRIPTION = {'connector': {'name': 'allo',
                 'class': 'read',
                 'description': "The calendars connected to the workspace that the key's user can see (all of "
                                'them for an admin), booked on by a receptionist or not. Connecting one is '
-                               'done in the Allo app.',
+                               'done in the Allo app. In French: calendriers connectés, agendas pour la '
+                               'prise de rendez-vous.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The calendars', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/calendars'}},
                {'name': 'get_calendar',
                 'class': 'read',
                 'description': 'One connected calendar with the event types its provider offers now, read '
-                               'live.',
+                               "live. In French: détail d'un calendrier connecté, types de rendez-vous d'un "
+                               'agenda.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['calendar_id'],
@@ -2253,7 +2357,8 @@ DESCRIPTION = {'connector': {'name': 'allo',
                {'name': 'list_voices',
                 'class': 'read',
                 'description': 'The voices an AI receptionist may speak with, by language; each id is a '
-                               'voice_id.',
+                               'voice_id. In French: voix du standardiste ia, lister les voix de la '
+                               'réceptionniste virtuelle.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The voices', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/v2/api/voices'},

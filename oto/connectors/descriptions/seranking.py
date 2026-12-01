@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                'logo_domain': 'seranking.com',
                'logo': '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',
                'namespace': 'seranking',
-               'version': '1.1.0',
+               'version': '1.1.1',
                'api_version': 'v1',
                'base_url': 'https://api.seranking.com/v1',
                'auth': {'kind': 'api_key',
@@ -69,7 +69,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': 'The SE Ranking subscription behind this key: status (active, inactive, '
                                'expired, disabled), start and expiration dates, and the Data API credits: '
-                               'units_limit and units_left. Free.',
+                               'units_limit and units_left. Free. In French: abonnement se ranking, crédits '
+                               'restants se ranking.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The subscription and its credits left', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/account/subscription'}},
@@ -79,7 +80,9 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'current month: organic and paid (adv) keyword count, estimated traffic and '
                                'its value, new, improved, declined and lost keywords, and keywords by '
                                'position band (top 1-5 to 51-100). Spends 100 SE Ranking credits. A 244 '
-                               'answer means the site is too large to be served by the API.',
+                               'answer means the site is too large to be served by the API. In French: '
+                               "aperçu seo d'un domaine, trafic organique d'un site, analyse seo d'un "
+                               'domaine.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'domain'],
@@ -112,7 +115,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'Monthly history of a domain in one regional database: for each month, '
                                'keyword count, estimated traffic and its value, and keywords by position '
                                'band. type picks organic (default) or paid (adv) search. Spends 100 SE '
-                               'Ranking credits.',
+                               'Ranking credits. In French: historique du trafic organique, évolution seo '
+                               "d'un domaine.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'domain'],
@@ -152,7 +156,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'SERP features, estimated traffic and its share, and the ranking URL. Sorted '
                                'by traffic by default. year and month together read a past month. One page '
                                'per call: page reads further, limit sets its size (100 by default, up to '
-                               '1000). Spends 100 SE Ranking credits per call, whatever the page size.',
+                               '1000). Spends 100 SE Ranking credits per call, whatever the page size. In '
+                               "French: mots-clés d'un domaine, positionnement d'un site sur les mots-clés.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'domain'],
@@ -237,7 +242,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'for each, the domain, common keywords, relevance, total and missing '
                                'keywords, estimated traffic and its value. Up to 500 competitors, in one '
                                'answer. type picks organic (default) or paid (adv) search. Spends 100 SE '
-                               'Ranking credits.',
+                               "Ranking credits. In French: concurrents d'un domaine, concurrents seo d'un "
+                               'site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'domain'],
@@ -266,7 +272,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'IPs, dofollow and nofollow counts, InLink Rank, and the top anchors, pages, '
                                'TLDs and countries. mode reads the target as a host (default), a whole '
                                'domain or one URL. A negative value means unknown. Spends 100 SE Ranking '
-                               'credits.',
+                               "credits. In French: profil de liens d'un site, résumé des backlinks, nombre "
+                               'de domaines référents.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -289,7 +296,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'target URL, anchor, alt text, nofollow and image flags, InLink Rank of the '
                                'page and of its domain, first seen and last visited dates. limit sets how '
                                'many (100 by default and at most here); per_domain caps the links kept per '
-                               'linking domain. Spends 1 SE Ranking credit per backlink returned.',
+                               'linking domain. Spends 1 SE Ranking credit per backlink returned. In French: '
+                               "lister les backlinks, liens entrants d'un site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -343,7 +351,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'The domains linking to one target: for each, the referring domain, its '
                                'backlinks and dofollow backlinks to the target, its InLink Rank and when it '
                                'was first seen. limit sets how many (100 by default and at most here). '
-                               'Spends 1 SE Ranking credit per domain returned.',
+                               'Spends 1 SE Ranking credit per domain returned. In French: domaines '
+                               'référents, sites qui font un lien.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['target'],
@@ -386,7 +395,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'found, monthly search volume, CPC, competition (0-1), difficulty (0-100), '
                                'intents and the volume trend. history_from and history_to (within the last '
                                '12 months) add the monthly history. Spends 10 SE Ranking credits per keyword '
-                               'returned; up to 100 keywords per call here.',
+                               'returned; up to 100 keywords per call here. In French: volume de recherche '
+                               "d'un mot-clé, difficulté d'un mot-clé, cpc d'un mot-clé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'keywords'],
@@ -434,7 +444,7 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'found: for each, volume, CPC, difficulty, competition, intents and SERP '
                                'features. limit sets how many (100 by default and at most here), offset '
                                'skips the first ones to read further. Spends 10 SE Ranking credits per '
-                               'keyword returned.',
+                               'keyword returned. In French: mots-clés similaires, idées de mots-clés.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'keyword'],
@@ -479,7 +489,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'other words), with the total found: for each, relevance, volume, CPC, '
                                'difficulty, competition, intents and SERP features. limit sets how many (100 '
                                'by default and at most here), offset skips the first ones. Spends 10 SE '
-                               'Ranking credits per keyword returned.',
+                               'Ranking credits per keyword returned. In French: mots-clés associés, '
+                               'mots-clés du même thème.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'keyword'],
@@ -523,7 +534,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'Questions people search around a seed keyword in one regional database, with '
                                'the total found: for each, volume, CPC, difficulty, competition, intents and '
                                'SERP features. limit sets how many (100 by default and at most here), offset '
-                               'skips the first ones. Spends 10 SE Ranking credits per question returned.',
+                               'skips the first ones. Spends 10 SE Ranking credits per question returned. In '
+                               "French: questions des internautes, questions autour d'un mot-clé.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['source', 'keyword'],
@@ -567,7 +579,7 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': "The projects (sites) tracked in the SE Ranking account: id, name (the site's "
                                'address), title, group, active flag, check frequency and day, search depth '
                                'and keyword count. The id is the site_id of the other project functions. '
-                               'Free.',
+                               'Free. In French: lister les projets se ranking, sites suivis.',
                 'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
                 'examples': [{'title': 'The tracked projects', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/project-management/sites'},
@@ -576,7 +588,7 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': 'The search engines a project tracks: for each, site_engine_id (used by the '
                                'positions functions), search engine id, region, language and keyword count. '
-                               'Free.',
+                               "Free. In French: moteurs de recherche suivis, moteurs d'un projet.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -591,7 +603,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': 'The keywords a project tracks: id, keyword, group, target URL, tags and the '
                                'search engines that track it; site_engine_id narrows to one engine and adds '
-                               'the first check date. Free.',
+                               "the first check date. Free. In French: mots-clés suivis, mots-clés d'un "
+                               'projet.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -611,7 +624,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': "Summary of a project's rankings: average position today and yesterday, "
                                'keywords up and down, keywords in the top 5, 10 and 30, visibility and its '
-                               'percentage, domain authority and pages indexed by Google. Free.',
+                               'percentage, domain authority and pages indexed by Google. Free. In French: '
+                               "résumé des positions d'un projet, visibilité d'un site, position moyenne.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -629,7 +643,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                                'with volume and competition. The last 7 days by default. in_top keeps the '
                                'keywords in the top N at the last check; flags add the landing pages, SERP '
                                'features or content score. Free; long periods on large projects answer '
-                               'large.',
+                               'large. In French: positions des mots-clés, suivi de positionnement, '
+                               "classement google d'un site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -683,7 +698,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'Schedule a fresh position check of a project: of every keyword of one search '
                                'engine (site_engine_id), or of the listed keyword and engine pairs. Uses the '
                                "plan's checks; answers the number of keywords scheduled. Results appear "
-                               'later in get_site_positions.',
+                               'later in get_site_positions. In French: relancer le suivi des positions, '
+                               'revérifier les positions.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -733,7 +749,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                {'name': 'list_competitors',
                 'class': 'read',
                 'description': 'The competitors a project tracks: id, name, URL and domain trust. The id is '
-                               'the competitor_id of get_competitor_positions. Free.',
+                               'the competitor_id of get_competitor_positions. Free. In French: concurrents '
+                               "suivis, concurrents d'un projet.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['site_id'],
@@ -747,7 +764,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                {'name': 'get_competitor_positions',
                 'class': 'read',
                 'description': "The positions of a tracked competitor on the project's keywords over a "
-                               'period, by search engine. The last 7 days by default. Free.',
+                               'period, by search engine. The last 7 days by default. Free. In French: '
+                               "positions d'un concurrent, classement d'un concurrent.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['competitor_id'],
@@ -785,7 +803,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'The site audits of the account: id, URL, title, status, stats and last '
                                'update. search filters by URL or title, date_start and date_end by date. '
                                'limit sets how many (100 by default), offset skips the first ones to read '
-                               'further: fewer than limit means the last page. Free.',
+                               'further: fewer than limit means the last page. Free. In French: lister les '
+                               'audits de site, audits seo.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'properties': {'limit': {'type': 'integer',
@@ -821,7 +840,7 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'description': 'Start a technical SEO audit of a domain (crawl of its pages, issues by '
                                "severity). Uses the plan's audit limits; answers the audit id. The crawl "
                                'takes minutes to hours: follow it with get_audit_status, then read '
-                               'get_audit_report.',
+                               'get_audit_report. In French: lancer un audit seo, auditer un site.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['domain'],
@@ -842,7 +861,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': 'The progress of a site audit: status (queued, processing, finished, '
                                'cancelled, expired), pages crawled, errors, warnings and passed checks, '
-                               'start time and duration. Free.',
+                               "start time and duration. Free. In French: avancement d'un audit, état d'un "
+                               'audit seo.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['audit_id'],
@@ -858,7 +878,8 @@ DESCRIPTION = {'connector': {'name': 'seranking',
                 'class': 'read',
                 'description': 'The report of a site audit: whether it is finished, the score, the totals of '
                                "errors, warnings and notices, the domain's properties, and the issues by "
-                               'section with their counts. Free.',
+                               "section with their counts. Free. In French: rapport d'audit seo, erreurs "
+                               "d'un audit de site.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['audit_id'],
