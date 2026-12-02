@@ -14,25 +14,44 @@
 # - Commits: a scheduled post with autoPublish goes out on the brand's social
 #   networks at its date, to the public; deleting a scheduled post that heads
 #   a thread deletes the whole thread.
-# - Hidden from the agent: the e-mail of a post's creator, stripped.
+# - Hidden from the agent: the e-mail of a post's creator, its approval data
+#   (reviewers' e-mails, a public review page) and its notes (authors' names
+#   and public profile pictures), stripped, thread posts included; photo
+#   addresses of published posts, stripped; the account's own tokens and
+#   login, which the account status carries, never kept (projection).
 # - Limits: none published; the only documented bound is the number of posts
 #   per day and per network.
+# - Address: one host for every account.
 # - Owner: a product sold to many companies.
 #
 # Choices
-# - userId is a required argument of every function, not a setting: the
-#   format cites a setting only in an address, and userId travels in the
-#   query. Hence no probe either: a probe takes no required argument.
+# - userId is a required argument of every function but get_account, not a
+#   setting: the format cites a setting only in an address, and userId
+#   travels in the query (issue #325: a setting cited in the query; moving
+#   to a setting will be a major version). get_account reads it from the
+#   token alone and is the probe.
 # - Only the /v2 endpoints, plus /actions/normalize/image/url, which the
 #   guide uses to prepare media; the /stats endpoints are older, and many are
 #   deprecated in the OpenAPI.
-# - Pagination is not declared: page.next is a full address.
+# - Pagination is not declared; the list functions say that a page.next in
+#   the answer means more items.
+# - The per-network options of a scheduled post are closed lists. Paid
+#   promotion (boost, boostPayer, boostBeneficiary), paid partnership labels,
+#   product and people tags, collaborators, polls, music and audio are left
+#   out: a paid boost would not show in the confirmation.
+# - Rescheduling is sensitive: moving an auto-published post earlier
+#   publishes it earlier.
 #
-# Not verified by a real call (no token at hand): whether list_brands needs
-# blogId; the shape of list_scheduled_posts' answer (the OpenAPI declares
-# none); the network names of providers[] beyond facebook (the guide's
-# example; the others follow the analytics names); whether media takes the
-# normalized URLs as strings (the OpenAPI) or an object (the guide).
+# Not verified by a real call (no token at hand): whether get_account answers
+# without userId in the query, as it reads the token's own account (if not,
+# it goes, and the account has no probe); whether list_brands needs blogId;
+# the answer of list_scheduled_posts (the OpenAPI has a list envelope
+# JsonOkListResponseScheduledPost {metadata, page, data}, but does not tie it
+# to this route); whether page.next is a full address; whether the analytics
+# accept a local time without offset (the timelines example carries one); the
+# network names of providers[] beyond facebook (the guide's example; the
+# others follow the analytics names); whether media takes the normalized URLs
+# as strings (the OpenAPI) or an object (the guide).
 #
 # Not described here:
 # - posts of Facebook, TikTok and X: the v2 endpoints answer a CSV file;
@@ -41,6 +60,14 @@
 connector:
   name: metricool
   label: Metricool
+  description: >-
+    Metricool, a social media management tool: the brands of an account and
+    their connected networks, the planner (list, schedule, reschedule and
+    delete posts on Instagram, Facebook, LinkedIn, X, TikTok, YouTube,
+    Pinterest, Threads, Bluesky and Google Business Profile), the best hours
+    to publish, and statistics per network (metric series and totals,
+    Instagram and LinkedIn posts with their figures). Every function but
+    get_account takes the account's user_id, which get_account gives.
   logo_domain: metricool.com
   namespace: metricool
   version: 1.0.0
@@ -51,6 +78,7 @@ connector:
     - { name: user_token, label: User token (Account settings > API), secret: true }
   modes: [byo_user, byo_org]
   timeout_s: 60
+  probe: { function: get_account, non_empty: [userId] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
         message: "Metricool rejected the request: check the arguments, the date format (2026-12-10T09:30:00) and the timezone." }
@@ -66,6 +94,24 @@ connector:
         message: "Metricool is temporarily unavailable: retry later." }
 
 functions:
+  - name: get_account
+    class: read
+    description: >-
+      Get the Metricool account the token belongs to: {userId, isFree,
+      state}. userId is the user_id every other function takes: call this
+      first. In French: mon compte metricool, identifiant du compte metricool.
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+      - title: The token's account
+        input: {}
+    call: { method: GET, path: /admin/userstatus }
+    output:
+      projection: [userId, isFree, state]
+    cost: { per: request }
+
   - name: list_brands
     class: read
     description: >-
@@ -82,7 +128,7 @@ functions:
         user_id: &user_id
           type: integer
           minimum: 1
-          description: "The Metricool account id: userId in the app's URL, or in Account settings > API."
+          description: "The Metricool account id: userId from get_account, also in the app's URL."
     examples:
       - title: All brands
         input: { user_id: 1234567 }
@@ -98,7 +144,8 @@ functions:
       List the posts of one brand's Metricool planner between two local
       times: scheduled, drafts and already published, each with {id,
       publicationDate {dateTime, timezone}, text, providers [{network, status,
-      publicUrl}], media, draft, autoPublish}. In French: posts planifiés,
+      publicUrl}], media, draft, autoPublish}. A page.next in the answer means
+      more posts: narrow the period. In French: posts planifiés,
       calendrier de publication, publications prévues.
     input:
       type: object
@@ -127,7 +174,13 @@ functions:
       path: /v2/scheduler/posts
       query: { userId: user_id, blogId: blog_id, start: start, end: end, timezone: timezone }
     output:
-      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      strip: &post_strip
+        - data.creatorUserMail
+        - data.creatorAgencyUserMail
+        - data.descendants.creatorUserMail
+        - data.descendants.creatorAgencyUserMail
+        - data.postApprovalData
+        - data.notes
       sample:
         data:
           - &sample_post
@@ -139,6 +192,11 @@ functions:
             autoPublish: true
             creatorUserMail: someone@example.com
             creatorAgencyUserMail: agency@example.com
+            descendants:
+              - { id: 98766, text: Second post of the thread, creatorUserMail: someone@example.com,
+                  creatorAgencyUserMail: agency@example.com }
+            postApprovalData: { approvalStatus: PENDING, approvalEvents: [{ reviewerMail: reviewer@example.com }] }
+            notes: [{ id: 1, userName: Someone, content: To check, profilePicture: "https://cdn.example.com/p.jpg" }]
     cost: { per: request }
 
   - name: get_scheduled_post
@@ -170,7 +228,7 @@ functions:
       path: "/v2/scheduler/posts/{post_id}"
       query: { userId: user_id, blogId: blog_id }
     output:
-      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      strip: *post_strip
       sample: { data: *sample_post }
     cost: { per: request }
 
@@ -228,6 +286,7 @@ functions:
           minItems: 1
           items:
             type: object
+            additionalProperties: false
             required: [network]
             properties:
               network: { type: string, pattern: "^[a-z]+$", description: "facebook, instagram, linkedin, twitter, tiktok, youtube, pinterest, threads, bluesky or gmb." }
@@ -238,14 +297,80 @@ functions:
         auto_publish: { type: boolean, description: "true: Metricool publishes at the date; false: it sends a reminder to publish by hand." }
         draft: { type: boolean, description: "true: kept as a draft, not published." }
         shortener: { type: boolean, description: "Shorten the links of the text." }
-        instagram_data: { type: object, description: "Instagram options: {type: POST, REEL or STORY, showReelOnFeed, collaborators}." }
-        facebook_data: { type: object, description: "Facebook options: {type: POST, REEL or STORY, title}." }
-        linkedin_data: { type: object, description: "LinkedIn options: {type, documentTitle, poll}." }
-        tiktok_data: { type: object, description: "TikTok options: {privacyOption, disableComment, disableDuet, disableStitch, title}." }
-        youtube_data: { type: object, description: "YouTube options: {title, type, privacy, tags, category, playlistId, madeForKids}." }
-        pinterest_data: { type: object, description: "Pinterest options: {boardId, pinTitle, pinLink}." }
-        twitter_data: { type: object, description: "X options." }
-        gmb_data: { type: object, description: "Google Business Profile options: {type}." }
+        instagram_data:
+          type: object
+          additionalProperties: false
+          properties:
+            type: { type: string, description: "The kind of post, as Metricool names it." }
+            showReelOnFeed: { type: boolean, description: "Also show a reel in the feed." }
+            isAiGenerated: { type: boolean, description: "Flag the post as AI-generated content." }
+          description: "Instagram options."
+        facebook_data:
+          type: object
+          additionalProperties: false
+          properties:
+            type: { type: string, description: "The kind of post, as Metricool names it." }
+            title: { type: string, description: "Title of a video or reel." }
+          description: "Facebook options."
+        linkedin_data:
+          type: object
+          additionalProperties: false
+          properties:
+            type: { type: string, description: "The kind of LinkedIn post." }
+            documentTitle: { type: string, description: "Title of a document post." }
+            publishImagesAsPDF: { type: boolean, description: "Publish the images as one PDF document." }
+            previewIncluded: { type: boolean, description: "Show the link preview." }
+          description: "LinkedIn options."
+        tiktok_data:
+          type: object
+          additionalProperties: false
+          properties:
+            privacyOption: { type: string, description: "Who can see the video, among the account's privacy options." }
+            disableComment: { type: boolean }
+            disableDuet: { type: boolean }
+            disableStitch: { type: boolean }
+            title: { type: string }
+            autoAddMusic: { type: boolean }
+            photoCoverIndex: { type: integer, minimum: 0, description: "Which photo of a carousel is the cover." }
+            isAigc: { type: boolean, description: "Flag the video as AI-generated content." }
+          description: "TikTok options."
+        youtube_data:
+          type: object
+          additionalProperties: false
+          properties:
+            title: { type: string }
+            type: { type: string, description: "The kind of video, as Metricool names it." }
+            privacy: { type: string, description: "The video privacy, as Metricool names it." }
+            tags: { type: array, items: { type: string } }
+            category: { type: string }
+            playlistId: { type: string }
+            madeForKids: { type: boolean }
+            isAiGeneratedContent: { type: boolean }
+            notifySubscribers: { type: boolean }
+          description: "YouTube options."
+        pinterest_data:
+          type: object
+          additionalProperties: false
+          properties:
+            boardId: { type: string, description: "Id of the board the Pin goes on." }
+            pinTitle: { type: string }
+            pinLink: { type: string, format: uri, description: "Destination link of the Pin." }
+            pinNewFormat: { type: boolean }
+            isAiGenerated: { type: boolean }
+          description: "Pinterest options."
+        twitter_data:
+          type: object
+          additionalProperties: false
+          properties:
+            type: { type: string }
+            replySettings: { type: string, description: "Who can reply." }
+          description: "X options."
+        gmb_data:
+          type: object
+          additionalProperties: false
+          properties:
+            type: { type: string, description: "The kind of Google Business Profile post." }
+          description: "Google Business Profile options."
     examples:
       - title: A LinkedIn and Instagram post, published automatically
         input:
@@ -290,18 +415,20 @@ functions:
         twitterData: twitter_data
         gmbData: gmb_data
     output:
-      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      strip: *post_strip
       sample: { data: *sample_post }
     confirm:
       summary: "Schedule this post on brand {blog_id} for {publication_date} ({timezone}): with auto-publish it goes out to the public on the chosen networks."
     cost: { per: request }
 
   - name: reschedule_post
-    class: write
+    class: sensitive
+    effect: send
     description: >-
       Move a scheduled post of a brand to another date, without changing
-      anything else; a thread's head post moves the whole thread. Answers
-      {data: true}. In French: reprogrammer un post, décaler une publication,
+      anything else; a thread's head post moves the whole thread. An
+      auto-published post then goes out to the public at the new date,
+      earlier if the date is earlier. Answers {data: true}. In French: reprogrammer un post, décaler une publication,
       changer la date d'un post planifié.
     input:
       type: object
@@ -325,6 +452,8 @@ functions:
       constants: { query: { fields: publicationDate } }
       body:
         publicationDate: { dateTime: publication_date, timezone: timezone }
+    confirm:
+      summary: "Move post {post_id} of brand {blog_id} to {publication_date} ({timezone}): if it is auto-published, it goes out to the public then."
     cost: { per: request }
 
   - name: delete_scheduled_post
@@ -460,7 +589,8 @@ functions:
       Instagram posts of a brand published over a period, with their
       statistics: {data: [{postId, type, publishedAt, url, content, likes,
       comments, shares, interactions, engagement, reach, saved, views,
-      impressionsTotal}]}. In French: posts instagram publiés, performance
+      impressionsTotal}]}. A page.next in the answer means more posts: narrow
+      the period. In French: posts instagram publiés, performance
       des posts instagram.
     input:
       type: object
@@ -479,6 +609,9 @@ functions:
       method: GET
       path: /v2/analytics/posts/instagram
       query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+    output:
+      strip: [data.imageUrl]
+      sample: { data: [{ postId: "1789", type: FEED_IMAGE, likes: 12, imageUrl: "https://cdn.example.com/i.jpg" }] }
     cost: { per: request }
 
   - name: list_linkedin_posts
@@ -486,7 +619,8 @@ functions:
     description: >-
       LinkedIn company page posts of a brand published over a period, with
       their statistics: {data: [{postId, created, url, title, description, type, clicks, comments,
-      likes, shares, impressions, uniqueImpressions, engagement}]}. In French: posts linkedin
+      likes, shares, impressions, uniqueImpressions, engagement}]}. A page.next
+      in the answer means more posts: narrow the period. In French: posts linkedin
       publiés, performance des posts linkedin.
     input:
       type: object
@@ -505,4 +639,7 @@ functions:
       method: GET
       path: /v2/analytics/posts/linkedin
       query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+    output:
+      strip: [data.picture]
+      sample: { data: [{ postId: "urn:li:share:1", clicks: 3, picture: "https://cdn.example.com/p.jpg" }] }
     cost: { per: request }

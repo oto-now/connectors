@@ -2,7 +2,15 @@
 """The `metricool` description as a host serves it: without `output.sample`, each `input` as served, `call` kept for the engine (`oto.connectors.descriptions.load`)."""
 DESCRIPTION = {'connector': {'name': 'metricool',
                'label': 'Metricool',
+               'description': 'Metricool, a social media management tool: the brands of an account and their '
+                              'connected networks, the planner (list, schedule, reschedule and delete posts '
+                              'on Instagram, Facebook, LinkedIn, X, TikTok, YouTube, Pinterest, Threads, '
+                              'Bluesky and Google Business Profile), the best hours to publish, and '
+                              'statistics per network (metric series and totals, Instagram and LinkedIn '
+                              "posts with their figures). Every function but get_account takes the account's "
+                              'user_id, which get_account gives.',
                'logo_domain': 'metricool.com',
+               'logo': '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',
                'namespace': 'metricool',
                'version': '1.0.0',
                'api_version': 'v2',
@@ -13,6 +21,7 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                'secret': True}],
                'modes': ['byo_user', 'byo_org'],
                'timeout_s': 60,
+               'probe': {'function': 'get_account', 'non_empty': ['userId']},
                'errors': [{'status': 400,
                            'code': 'invalid_request',
                            'retryable': False,
@@ -41,7 +50,17 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                            'code': 'upstream_unavailable',
                            'retryable': True,
                            'message': 'Metricool is temporarily unavailable: retry later.'}]},
- 'functions': [{'name': 'list_brands',
+ 'functions': [{'name': 'get_account',
+                'class': 'read',
+                'description': 'Get the Metricool account the token belongs to: {userId, isFree, state}. '
+                               'userId is the user_id every other function takes: call this first. In '
+                               'French: mon compte metricool, identifiant du compte metricool.',
+                'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
+                'examples': [{'title': "The token's account", 'input': {}}],
+                'call': {'method': 'GET', 'path': '/admin/userstatus'},
+                'output': {'projection': ['userId', 'isFree', 'state']},
+                'cost': {'per': 'request'}},
+               {'name': 'list_brands',
                 'class': 'read',
                 'description': 'List the Metricool brands of the account: {data: [{id, userId, label, title, '
                                'timezone, brandRole, networksData}]}. The id is the blog_id every other '
@@ -53,9 +72,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'}}},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."}}},
                 'examples': [{'title': 'All brands', 'input': {'user_id': 1234567}}],
                 'call': {'method': 'GET', 'path': '/v2/settings/brands', 'query': {'userId': 'user_id'}},
                 'cost': {'per': 'request'}},
@@ -64,16 +82,16 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                 'description': "List the posts of one brand's Metricool planner between two local times: "
                                'scheduled, drafts and already published, each with {id, publicationDate '
                                '{dateTime, timezone}, text, providers [{network, status, publicUrl}], media, '
-                               'draft, autoPublish}. In French: posts planifiés, calendrier de publication, '
-                               'publications prévues.',
+                               'draft, autoPublish}. A page.next in the answer means more posts: narrow the '
+                               'period. In French: posts planifiés, calendrier de publication, publications '
+                               'prévues.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user_id', 'blog_id', 'start', 'end'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -102,7 +120,12 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                    'start': 'start',
                                    'end': 'end',
                                    'timezone': 'timezone'}},
-                'output': {'strip': ['data.creatorUserMail', 'data.creatorAgencyUserMail']},
+                'output': {'strip': ['data.creatorUserMail',
+                                     'data.creatorAgencyUserMail',
+                                     'data.descendants.creatorUserMail',
+                                     'data.descendants.creatorAgencyUserMail',
+                                     'data.postApprovalData',
+                                     'data.notes']},
                 'cost': {'per': 'request'}},
                {'name': 'get_scheduled_post',
                 'class': 'read',
@@ -115,9 +138,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'post_id'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -134,7 +156,12 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                 'call': {'method': 'GET',
                          'path': '/v2/scheduler/posts/{post_id}',
                          'query': {'userId': 'user_id', 'blogId': 'blog_id'}},
-                'output': {'strip': ['data.creatorUserMail', 'data.creatorAgencyUserMail']},
+                'output': {'strip': ['data.creatorUserMail',
+                                     'data.creatorAgencyUserMail',
+                                     'data.descendants.creatorUserMail',
+                                     'data.descendants.creatorAgencyUserMail',
+                                     'data.postApprovalData',
+                                     'data.notes']},
                 'cost': {'per': 'request'}},
                {'name': 'prepare_media',
                 'class': 'write',
@@ -149,9 +176,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'url'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -189,9 +215,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                        'providers'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -209,6 +234,7 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                          'providers': {'type': 'array',
                                                        'minItems': 1,
                                                        'items': {'type': 'object',
+                                                                 'additionalProperties': False,
                                                                  'required': ['network'],
                                                                  'properties': {'network': {'type': 'string',
                                                                                             'pattern': '^[a-z]+$',
@@ -244,30 +270,169 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                          'shortener': {'type': 'boolean',
                                                        'description': 'Shorten the links of the text.'},
                                          'instagram_data': {'type': 'object',
-                                                            'description': 'Instagram options: {type: POST, '
-                                                                           'REEL or STORY, showReelOnFeed, '
-                                                                           'collaborators}.'},
+                                                            'additionalProperties': False,
+                                                            'properties': {'type': {'type': 'string',
+                                                                                    'description': 'The kind '
+                                                                                                   'of post, '
+                                                                                                   'as '
+                                                                                                   'Metricool '
+                                                                                                   'names '
+                                                                                                   'it.'},
+                                                                           'showReelOnFeed': {'type': 'boolean',
+                                                                                              'description': 'Also '
+                                                                                                             'show '
+                                                                                                             'a '
+                                                                                                             'reel '
+                                                                                                             'in '
+                                                                                                             'the '
+                                                                                                             'feed.'},
+                                                                           'isAiGenerated': {'type': 'boolean',
+                                                                                             'description': 'Flag '
+                                                                                                            'the '
+                                                                                                            'post '
+                                                                                                            'as '
+                                                                                                            'AI-generated '
+                                                                                                            'content.'}},
+                                                            'description': 'Instagram options.'},
                                          'facebook_data': {'type': 'object',
-                                                           'description': 'Facebook options: {type: POST, '
-                                                                          'REEL or STORY, title}.'},
+                                                           'additionalProperties': False,
+                                                           'properties': {'type': {'type': 'string',
+                                                                                   'description': 'The kind '
+                                                                                                  'of post, '
+                                                                                                  'as '
+                                                                                                  'Metricool '
+                                                                                                  'names '
+                                                                                                  'it.'},
+                                                                          'title': {'type': 'string',
+                                                                                    'description': 'Title of '
+                                                                                                   'a video '
+                                                                                                   'or '
+                                                                                                   'reel.'}},
+                                                           'description': 'Facebook options.'},
                                          'linkedin_data': {'type': 'object',
-                                                           'description': 'LinkedIn options: {type, '
-                                                                          'documentTitle, poll}.'},
+                                                           'additionalProperties': False,
+                                                           'properties': {'type': {'type': 'string',
+                                                                                   'description': 'The kind '
+                                                                                                  'of '
+                                                                                                  'LinkedIn '
+                                                                                                  'post.'},
+                                                                          'documentTitle': {'type': 'string',
+                                                                                            'description': 'Title '
+                                                                                                           'of '
+                                                                                                           'a '
+                                                                                                           'document '
+                                                                                                           'post.'},
+                                                                          'publishImagesAsPDF': {'type': 'boolean',
+                                                                                                 'description': 'Publish '
+                                                                                                                'the '
+                                                                                                                'images '
+                                                                                                                'as '
+                                                                                                                'one '
+                                                                                                                'PDF '
+                                                                                                                'document.'},
+                                                                          'previewIncluded': {'type': 'boolean',
+                                                                                              'description': 'Show '
+                                                                                                             'the '
+                                                                                                             'link '
+                                                                                                             'preview.'}},
+                                                           'description': 'LinkedIn options.'},
                                          'tiktok_data': {'type': 'object',
-                                                         'description': 'TikTok options: {privacyOption, '
-                                                                        'disableComment, disableDuet, '
-                                                                        'disableStitch, title}.'},
+                                                         'additionalProperties': False,
+                                                         'properties': {'privacyOption': {'type': 'string',
+                                                                                          'description': 'Who '
+                                                                                                         'can '
+                                                                                                         'see '
+                                                                                                         'the '
+                                                                                                         'video, '
+                                                                                                         'among '
+                                                                                                         'the '
+                                                                                                         "account's "
+                                                                                                         'privacy '
+                                                                                                         'options.'},
+                                                                        'disableComment': {'type': 'boolean'},
+                                                                        'disableDuet': {'type': 'boolean'},
+                                                                        'disableStitch': {'type': 'boolean'},
+                                                                        'title': {'type': 'string'},
+                                                                        'autoAddMusic': {'type': 'boolean'},
+                                                                        'photoCoverIndex': {'type': 'integer',
+                                                                                            'minimum': 0,
+                                                                                            'description': 'Which '
+                                                                                                           'photo '
+                                                                                                           'of '
+                                                                                                           'a '
+                                                                                                           'carousel '
+                                                                                                           'is '
+                                                                                                           'the '
+                                                                                                           'cover.'},
+                                                                        'isAigc': {'type': 'boolean',
+                                                                                   'description': 'Flag the '
+                                                                                                  'video as '
+                                                                                                  'AI-generated '
+                                                                                                  'content.'}},
+                                                         'description': 'TikTok options.'},
                                          'youtube_data': {'type': 'object',
-                                                          'description': 'YouTube options: {title, type, '
-                                                                         'privacy, tags, category, '
-                                                                         'playlistId, madeForKids}.'},
+                                                          'additionalProperties': False,
+                                                          'properties': {'title': {'type': 'string'},
+                                                                         'type': {'type': 'string',
+                                                                                  'description': 'The kind '
+                                                                                                 'of video, '
+                                                                                                 'as '
+                                                                                                 'Metricool '
+                                                                                                 'names it.'},
+                                                                         'privacy': {'type': 'string',
+                                                                                     'description': 'The '
+                                                                                                    'video '
+                                                                                                    'privacy, '
+                                                                                                    'as '
+                                                                                                    'Metricool '
+                                                                                                    'names '
+                                                                                                    'it.'},
+                                                                         'tags': {'type': 'array',
+                                                                                  'items': {'type': 'string'}},
+                                                                         'category': {'type': 'string'},
+                                                                         'playlistId': {'type': 'string'},
+                                                                         'madeForKids': {'type': 'boolean'},
+                                                                         'isAiGeneratedContent': {'type': 'boolean'},
+                                                                         'notifySubscribers': {'type': 'boolean'}},
+                                                          'description': 'YouTube options.'},
                                          'pinterest_data': {'type': 'object',
-                                                            'description': 'Pinterest options: {boardId, '
-                                                                           'pinTitle, pinLink}.'},
-                                         'twitter_data': {'type': 'object', 'description': 'X options.'},
+                                                            'additionalProperties': False,
+                                                            'properties': {'boardId': {'type': 'string',
+                                                                                       'description': 'Id of '
+                                                                                                      'the '
+                                                                                                      'board '
+                                                                                                      'the '
+                                                                                                      'Pin '
+                                                                                                      'goes '
+                                                                                                      'on.'},
+                                                                           'pinTitle': {'type': 'string'},
+                                                                           'pinLink': {'type': 'string',
+                                                                                       'format': 'uri',
+                                                                                       'description': 'Destination '
+                                                                                                      'link '
+                                                                                                      'of '
+                                                                                                      'the '
+                                                                                                      'Pin.'},
+                                                                           'pinNewFormat': {'type': 'boolean'},
+                                                                           'isAiGenerated': {'type': 'boolean'}},
+                                                            'description': 'Pinterest options.'},
+                                         'twitter_data': {'type': 'object',
+                                                          'additionalProperties': False,
+                                                          'properties': {'type': {'type': 'string'},
+                                                                         'replySettings': {'type': 'string',
+                                                                                           'description': 'Who '
+                                                                                                          'can '
+                                                                                                          'reply.'}},
+                                                          'description': 'X options.'},
                                          'gmb_data': {'type': 'object',
-                                                      'description': 'Google Business Profile options: '
-                                                                     '{type}.'}}},
+                                                      'additionalProperties': False,
+                                                      'properties': {'type': {'type': 'string',
+                                                                              'description': 'The kind of '
+                                                                                             'Google '
+                                                                                             'Business '
+                                                                                             'Profile '
+                                                                                             'post.'}},
+                                                      'description': 'Google Business Profile options.'}}},
                 'examples': [{'title': 'A LinkedIn and Instagram post, published automatically',
                               'input': {'user_id': 1234567,
                                         'blog_id': 7654321,
@@ -306,25 +471,31 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                   'pinterestData': 'pinterest_data',
                                   'twitterData': 'twitter_data',
                                   'gmbData': 'gmb_data'}},
-                'output': {'strip': ['data.creatorUserMail', 'data.creatorAgencyUserMail']},
+                'output': {'strip': ['data.creatorUserMail',
+                                     'data.creatorAgencyUserMail',
+                                     'data.descendants.creatorUserMail',
+                                     'data.descendants.creatorAgencyUserMail',
+                                     'data.postApprovalData',
+                                     'data.notes']},
                 'confirm': {'summary': 'Schedule this post on brand {blog_id} for {publication_date} '
                                        '({timezone}): with auto-publish it goes out to the public on the '
                                        'chosen networks.'},
                 'cost': {'per': 'request'}},
                {'name': 'reschedule_post',
-                'class': 'write',
+                'class': 'sensitive',
+                'effect': 'send',
                 'description': 'Move a scheduled post of a brand to another date, without changing anything '
-                               "else; a thread's head post moves the whole thread. Answers {data: true}. In "
-                               "French: reprogrammer un post, décaler une publication, changer la date d'un "
-                               'post planifié.',
+                               "else; a thread's head post moves the whole thread. An auto-published post "
+                               'then goes out to the public at the new date, earlier if the date is earlier. '
+                               'Answers {data: true}. In French: reprogrammer un post, décaler une '
+                               "publication, changer la date d'un post planifié.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user_id', 'blog_id', 'post_id', 'publication_date', 'timezone'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -356,6 +527,9 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                          'constants': {'query': {'fields': 'publicationDate'}},
                          'body': {'publicationDate': {'dateTime': 'publication_date',
                                                       'timezone': 'timezone'}}},
+                'confirm': {'summary': 'Move post {post_id} of brand {blog_id} to {publication_date} '
+                                       '({timezone}): if it is auto-published, it goes out to the public '
+                                       'then.'},
                 'cost': {'per': 'request'}},
                {'name': 'delete_scheduled_post',
                 'class': 'sensitive',
@@ -369,9 +543,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'post_id'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -402,9 +575,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'network'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -460,9 +632,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'network', 'metric', 'from', 'to'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -531,9 +702,8 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                           'required': ['user_id', 'blog_id', 'network', 'metric', 'from', 'to'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -594,16 +764,16 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                 'class': 'read',
                 'description': 'Instagram posts of a brand published over a period, with their statistics: '
                                '{data: [{postId, type, publishedAt, url, content, likes, comments, shares, '
-                               'interactions, engagement, reach, saved, views, impressionsTotal}]}. In '
-                               'French: posts instagram publiés, performance des posts instagram.',
+                               'interactions, engagement, reach, saved, views, impressionsTotal}]}. A '
+                               'page.next in the answer means more posts: narrow the period. In French: '
+                               'posts instagram publiés, performance des posts instagram.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user_id', 'blog_id', 'from', 'to'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -632,21 +802,22 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                    'from': 'from',
                                    'to': 'to',
                                    'timezone': 'timezone'}},
+                'output': {'strip': ['data.imageUrl']},
                 'cost': {'per': 'request'}},
                {'name': 'list_linkedin_posts',
                 'class': 'read',
                 'description': 'LinkedIn company page posts of a brand published over a period, with their '
                                'statistics: {data: [{postId, created, url, title, description, type, clicks, '
-                               'comments, likes, shares, impressions, uniqueImpressions, engagement}]}. In '
-                               'French: posts linkedin publiés, performance des posts linkedin.',
+                               'comments, likes, shares, impressions, uniqueImpressions, engagement}]}. A '
+                               'page.next in the answer means more posts: narrow the period. In French: '
+                               'posts linkedin publiés, performance des posts linkedin.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['user_id', 'blog_id', 'from', 'to'],
                           'properties': {'user_id': {'type': 'integer',
                                                      'minimum': 1,
-                                                     'description': 'The Metricool account id: userId in the '
-                                                                    "app's URL, or in Account settings > "
-                                                                    'API.'},
+                                                     'description': 'The Metricool account id: userId from '
+                                                                    "get_account, also in the app's URL."},
                                          'blog_id': {'type': 'integer',
                                                      'minimum': 1,
                                                      'description': 'The brand id (id from list_brands).'},
@@ -674,4 +845,5 @@ DESCRIPTION = {'connector': {'name': 'metricool',
                                    'from': 'from',
                                    'to': 'to',
                                    'timezone': 'timezone'}},
+                'output': {'strip': ['data.picture']},
                 'cost': {'per': 'request'}}]}
