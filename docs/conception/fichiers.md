@@ -1,11 +1,11 @@
 # Fichiers envoyés et rendus
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-11-03
+- **Dernière révision** : 2026-12-02
 
 ## Résumé
 
-Un fichier ne passe jamais par le contexte de l'agent, ni en octets ni en adresse. Une fonction qui envoie un fichier à un tiers reçoit l'identifiant d'un fichier de l'hôte (`call.files`, corps `multipart/form-data`) ; une fonction dont la sortie est un fichier le déclare par `output.file`, et l'hôte d'oto 2 le range en fichier en transit de la personne qui appelle et ne rend que son identifiant, que l'agent passe tel quel à une fonction qui prend un fichier. Exemple directeur : l'enregistrement d'un appel, que relit une transcription.
+Un fichier ne passe jamais par le contexte de l'agent, ni en octets ni en adresse. Une fonction qui envoie un fichier à un tiers reçoit l'identifiant d'un fichier de l'hôte (`call.files`, corps `multipart/form-data` ; `call.inline_files`, le fichier en base64 dans un corps JSON) ; une fonction dont la sortie est un fichier le déclare par `output.file`, et l'hôte d'oto 2 le range en fichier en transit de la personne qui appelle et ne rend que son identifiant, que l'agent passe tel quel à une fonction qui prend un fichier. Exemple directeur : l'enregistrement d'un appel, que relit une transcription.
 
 ## Contexte
 
@@ -49,6 +49,57 @@ call:
 
 **Compatibilité des épingles.** Une description qui déclare `call.files` exige oto-core à partir de son commit 3fe2fa6 (fichiers envoyés en multipart, lus sous l'identité de l'appelant) ; une description qui dit un fichier joint à une page l'exige à partir de son commit 9e58c01 : un paquet plus ancien refuse ce fichier comme un fichier inconnu. Un hôte monte ensemble ses deux épingles, celle de ce dépôt et celle d'oto-core. Ce dépôt n'a pas de journal des versions : ce rappel en tient lieu.
 
+### Un fichier dans un corps JSON
+
+Certains tiers prennent une pièce jointe en base64 dans un corps JSON, et non en multipart. `call.inline_files` associe un argument à la façon d'encoder ses fichiers. L'argument est placé au corps comme tout argument, dans la table `body`, plate ou emboîtée ([corps d'une requête](corps-de-requete.md), « Le corps emboîté »), ou en corps entier (`call.body: <argument>`) ; `inline_files` ne change que sa valeur : chaque identifiant de fichier devient l'objet que bâtit le gabarit `item`. Le courriel de Brevo (`POST /smtp/email`), qui prend ses pièces jointes en liste :
+
+```yaml
+input:
+  properties:
+    attachments:
+      type: array
+      maxItems: 10
+      items: { type: string }
+      description: "Ids of files to attach: transit files of yours, or files on a page you can read (from its link /f/<id>)."
+call:
+  method: POST
+  path: /smtp/email
+  body: { to: to, subject: subject, htmlContent: html, attachment: attachments }
+  inline_files:
+    attachments:
+      item: { name: "{name}", content: "{base64}" }
+      max_bytes: 10485760
+```
+
+La pièce jointe d'un message de Microsoft Graph, ajoutée à un brouillon : le fichier forme le corps entier.
+
+```yaml
+input:
+  type: object
+  additionalProperties: false
+  required: [message_id, file]
+  properties:
+    message_id: { type: string }
+    file: { type: string, description: "Id of a file to attach: a transit file of yours, or a file on a page you can read (from its link /f/<id>)." }
+call:
+  method: POST
+  path: "/me/messages/{message_id}/attachments"
+  body: file
+  inline_files:
+    file:
+      item: { "@odata.type": "#microsoft.graph.fileAttachment", name: "{name}", contentType: "{type}", contentBytes: "{base64}" }
+      max_bytes: 3145728
+```
+
+- Le gabarit `item` est un objet non vide, sous les clés du tiers, qui peuvent commencer par `@` (`@odata.type`). Chaque valeur est une constante (un texte, un nombre ou un booléen) ou exactement l'un des trois marqueurs : `"{name}"` et `"{type}"`, le nom et le type MIME du fichier chez l'hôte, que l'agent ne fournit pas, et `"{base64}"`, ses octets en base64 standard (RFC 4648, § 4), avec remplissage et sans saut de ligne. `{base64}` y figure exactement une fois. Un marqueur est une valeur entière : il ne s'insère pas dans un texte plus long.
+- L'argument est un identifiant (`type: string`), qui devient un objet, ou une liste d'identifiants (`type: array`, `items: { type: string }`, `maxItems` exigé), qui devient une liste d'objets, dans l'ordre donné.
+- `max_bytes` borne le total des octets décodés des fichiers de l'argument, pour un appel. Il est facultatif, va de 1 à 26 214 400 (25 Mio) et vaut 4 194 304 (4 Mio) par défaut. Au-delà, l'hôte refuse l'appel avant tout envoi, avec `file_too_large`, le code d'un fichier rendu trop gros ; le tiers garde sa propre borne.
+- La sémantique est celle de `call.files` : l'hôte lit chaque fichier sous l'identité de l'appelant, un fichier en transit à lui ou un fichier joint à une page qu'il lit ; un identifiant inconnu est refusé comme inconnu (`not_found` chez oto-core) ; il consomme un fichier en transit après un envoi réussi seulement, jamais un fichier de page ; il n'écrit jamais le contenu dans un résultat ni au journal ; un argument absent ne part pas.
+- La fabrique refuse (règle 29, [fabrique](fabrique.md)), dans cet ordre : un argument placé ni dans la table `body` ni en corps entier, même s'il l'est en query, en en-tête ou dans le chemin (`inline_file_not_placed`) ; une fonction qui a aussi `call.files` (`inline_file_multipart`) ; `GET` ou une méthode sans corps, comme pour `call.files` (`inline_file_method`) ; une fonction paginée (`inline_file_paginated`) ; un argument qui n'est ni un texte ni une liste de textes bornée par `maxItems`, ou qu'`encode` nomme (`inline_file_argument_type`) ; un gabarit vide, sans `{base64}` ou qui le porte deux fois, ou qui contient un marqueur inconnu ou inséré dans un texte (`inline_file_template`) ; `max_bytes` hors de ses bornes (`inline_file_max_bytes`). Le schéma porte la forme, la règle le reste. L'argument du corps entier qui porte un fichier n'est pas un objet strict, contrairement à la règle 20 : le corps est l'objet que bâtit son gabarit.
+- Les cas communs (`connectors/_cases/inline_file.yaml`, sortis en `ts/src/inline-file-cases.ts`) disent, sur des appels simulés avec un faux magasin de fichiers, la requête envoyée (un fichier seul dans une table plate, une liste dans une table emboîtée à côté d'une constante, le corps entier, un argument absent), les fichiers consommés, les refus d'un appel (`file_too_large`, `not_found`) et une fonction refusée par code de la règle 29.
+
+**Compatibilité des épingles.** Une description qui déclare `call.inline_files` exige un oto-core qui l'exécute : un paquet antérieur ne connaît pas la clé. Elle n'est épinglée qu'avec lui, l'épingle de ce dépôt et celle d'oto-core montant ensemble.
+
 ### Un fichier rendu
 
 ```yaml
@@ -86,9 +137,12 @@ call:
 
 ### Contrôles
 
-Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`files` vide, en liste, à argument vide, qui n'est pas un identifiant ou pas un texte) ; pour le fichier rendu, vingt-cinq (`from` inconnu ou absent, `types` absent ou vide, extension sans type, en majuscules, de plus de 16 caractères ou à point, type MIME à paramètres, mal formé, en majuscules ou en double, `name` absent ou vide, sans gabarit, gabarit vide, clé de nom inconnue, en-tête mal formé, `auth` inconnu, `max_bytes` nul, au-delà de 50 Mo, non entier ou en texte, chemin mal formé, durée déclarée : `transit_hours`, clé inconnue).
+Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`files` vide, en liste, à argument vide, qui n'est pas un identifiant ou pas un texte) ; pour le fichier dans un corps JSON, dix (`inline_files` vide ou en liste, argument qui n'est pas un identifiant, `item` absent, valeur emboîtée ou nulle, clé vide, `max_bytes` non entier ou en texte, clé inconnue) ; pour le fichier rendu, vingt-cinq (`from` inconnu ou absent, `types` absent ou vide, extension sans type, en majuscules, de plus de 16 caractères ou à point, type MIME à paramètres, mal formé, en majuscules ou en double, `name` absent ou vide, sans gabarit, gabarit vide, clé de nom inconnue, en-tête mal formé, `auth` inconnu, `max_bytes` nul, au-delà de 50 Mo, non entier ou en texte, chemin mal formé, durée déclarée : `transit_hours`, clé inconnue).
 
 ## Décisions et alternatives écartées
+
+- **Un fichier dans un corps JSON par une valeur de `encode`** (`encode: { attachments: base64 }`) : écarté dans la proposition du 2026-12-02, au profit d'une clé à part, `call.inline_files`. `encode` transforme un argument que l'agent donne, sans rien lire d'autre ; un fichier passe par l'hôte, qui le lit sous l'identité de l'appelant, le borne, le consomme après l'envoi et en tire son nom et son type. Ce sont des fonctions de l'hôte, pas un encodage de la valeur donnée, et le texte servi doit dire de l'argument qu'il est un identifiant de fichier.
+- **Une interpolation dans le gabarit** (`"name": "{name}.pdf"`, `"data:{type};base64,{base64}"`) : écartée dans la proposition du 2026-12-02. Un marqueur est une valeur entière : le gabarit reste une table que les deux moteurs remplissent à l'identique, sans échappement ni grammaire à partager, et les cas connus n'en ont pas besoin. À rouvrir avec un tiers qui l'exige.
 
 - **Un `type: file` dans le schéma d'entrée** (ou un mot-clé propre, `x-file`) : écarté le 2026-10-19. L'entrée est un JSON Schema 2020-12 servi et validé tel quel par un validateur standard, qui refuse un type inconnu ; un argument fichier y est un texte, l'identifiant, et c'est sa place, `call.files`, qui le dit fichier.
 - **Les octets en base64 dans un argument, ou une adresse à télécharger** : écartés le 2026-10-16. Les octets passeraient par le contexte de l'agent ; une destination ne reçoit qu'un identifiant de fichier de l'hôte.
@@ -108,6 +162,7 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 ## Écart avec le code
 
 - Oto-core exécute `call.files` (relu à son commit d26f513, `multipart.ts`) et `output.file` hors `from: json` (relu à son commit f14aa1b, `file-output.ts`). Il n'exécute pas encore `from: json` : un paquet antérieur le refuse à la déclaration ; une description qui le déclare n'est épinglée qu'avec un paquet qui l'exécute.
+- `call.inline_files` est écrit ici (schéma, règle 29, sortie TypeScript `RequestSpec.inlineFiles`, cas communs) ; oto-core ne l'exécute pas encore, et le moteur Python non plus : il refuse la fonction avant tout envoi (`Unsupported`). Aucune description ne le déclare encore ; les pièces jointes des courriels de `brevo` et de `microsoft_app` y passeront une fois oto-core prêt, et `origami.upload_documents` pourra suivre.
 - Le corps brut (le fichier seul pour corps) n'est pas écrit.
 - La lib écrit le fichier rendu (`oto/connectors/files.py`) mais n'a pas de sortie Python générée qui enverrait un fichier ; la forme prévue est dans [fabrique](fabrique.md). Des clients écrits à la main rendent encore leurs octets sans `file_output`.
 - `aircall` et `allo` : que les adresses d'enregistrement soient signées par leur propre query, le type que sert le stockage et le format réel se vérifient au premier essai réel, avant toute publication. `aircall` rend encore les adresses audio des messages d'une ligne (`messages.welcome`, `messages.voicemail`…, `list_numbers`, `get_number`), à revoir.
@@ -117,7 +172,7 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - Le corps brut (le fichier seul pour corps, son nom dans un en-tête : téléversement de média), décidé le 16/10 et pas encore écrit, faute de description qui l'attende.
 - Les types qu'un tiers admet (une pièce comptable : PDF ou image), que la description ne dit pas et que le tiers refuse à l'envoi.
 - Un fichier dont la réponse ne dit ni le nom ni le type (`gmail.get_attachment` : le nom est dans le message, pas dans la pièce), qui demanderait un nom passé en argument.
-- Un fichier envoyé en base64 dans un corps JSON (`origami.upload_documents`, la pièce jointe d'un courriel `brevo`), que `call.files` ne dit qu'en multipart ; une réponse CSV, à rendre en fichier (`lemlist`) ; une sortie audio générée en octets ou en base64 (`elevenlabs`).
+- Une réponse CSV, à rendre en fichier (`lemlist`) ; une sortie audio générée en octets ou en base64 (`elevenlabs`).
 
 ## Historique
 
@@ -128,3 +183,4 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - 2026-10-22 : `output.file` admis sur une fonction longue — décidé par le mainteneur.
 - 2026-10-23 : un argument fichier admet aussi un fichier joint à une page que l'appelant lit (son lien `/f/<id>`), jamais consommé ; le texte servi le dit — choix du projet, qui applique une règle d'oto-core (source : oto-pkg, docs/conception/connecteurs-et-comptes.md, « Fichiers envoyés à un tiers »).
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
+- 2026-12-02 : un fichier dans un corps JSON : `call.inline_files`, un argument placé au corps, chaque identifiant devenu l'objet d'un gabarit (`{name}`, `{type}`, `{base64}` en valeurs entières), `max_bytes` de 1 octet à 25 Mio, 4 Mio par défaut ; la sémantique de `call.files` ; règle 29, sortie TypeScript `RequestSpec.inlineFiles`, cas communs `connectors/_cases/inline_file.yaml` — proposé (issue #327), à valider par le mainteneur.

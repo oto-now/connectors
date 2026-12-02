@@ -14,6 +14,7 @@ export class NotGenerated extends Error {}
 
 const DEFAULT_MAX_BYTES = 52_428_800
 const JSON_MAX_BYTES = 4_194_304
+const INLINE_FILE_MAX_BYTES = 4_194_304
 const PAGINATION_ARGUMENTS = ["all_pages", "max_pages"]
 
 export function camel(name: string): string {
@@ -54,6 +55,16 @@ function signal(entry: Json): Json {
   return out
 }
 
+/** Les fichiers encodés dans le corps, défauts résolus (`maxBytes`), comme `inline_files` côté fabrique. */
+function inlineFiles(declared: Json): Json {
+  return Object.fromEntries(
+    Object.entries(declared).map(([argument, spec]: [string, Json]) => [
+      argument,
+      { item: copy(spec.item), maxBytes: spec.max_bytes ?? INLINE_FILE_MAX_BYTES },
+    ]),
+  )
+}
+
 function request(call: Json): Json {
   const out: Json = {
     method: call.method,
@@ -64,7 +75,9 @@ function request(call: Json): Json {
     headers: copy(call.headers || {}),
   }
   if (call.body_list === true) out.bodyList = true
-  for (const key of ["files", "constants", "encode"]) if (key in call) out[key] = copy(call[key])
+  if ("files" in call) out.files = copy(call.files)
+  if ("inline_files" in call) out.inlineFiles = inlineFiles(call.inline_files)
+  for (const key of ["constants", "encode"]) if (key in call) out[key] = copy(call[key])
   return out
 }
 

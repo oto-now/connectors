@@ -1845,6 +1845,42 @@ export const connectorSchema: JsonSchema = {
               "$ref": "#/$defs/argument_map",
               "minProperties": 1
             },
+            "inline_files": {
+              "description": "Input argument to the way its files are encoded in a JSON body (rule 29 of the fabrique). The argument, the id of a file of the caller (type: string) or a list of ids (type: array, items type: string, maxItems), is placed in the body like any argument, in the body map (nested or not) or as the whole body; each id becomes an object built from item, in the order given. The host reads each file under the caller's identity, as for files, and consumes a transit file after a successful send only.",
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/identifier"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "description": "The object each file becomes, under the third party's keys (an @ key allowed): each value a constant (text, number, boolean) or exactly one of the markers {name}, {type} and {base64}, the name and MIME type of the file at the host and its bytes in standard base64 (RFC 4648, padded, without line breaks); {base64} exactly once, no marker inside a longer text.",
+                    "type": "object",
+                    "propertyNames": {
+                      "minLength": 1
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  },
+                  "max_bytes": {
+                    "description": "The total of the decoded bytes of the files of the argument, for one call: from 1 to 26214400 (25 MiB), 4194304 (4 MiB) by default. Beyond, the call is refused before anything is sent (file_too_large).",
+                    "type": "integer",
+                    "default": 4194304
+                  }
+                }
+              }
+            },
             "constants": {
               "description": "Values sent with every call of this function. They are not arguments: the agent neither sees nor sets them.",
               "type": "object",

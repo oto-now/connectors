@@ -85,7 +85,8 @@ def strict_object(schema: object) -> bool:
 
 def body_argument_refusal(function: dict) -> tuple[str, str] | None:
     """Le premier défaut d'un corps formé par un argument entier, `(code, raison)`, ou `None` : la règle 20, hors de
-    toute description, que les cas communs rejouent."""
+    toute description, que les cas communs rejouent. L'argument d'un fichier encodé dans le corps (`inline_files`) n'est
+    pas un objet : son type est la règle 29 de la fabrique."""
     call = function["call"]
     argument = body_argument(call)
     if argument is None:
@@ -93,7 +94,9 @@ def body_argument_refusal(function: dict) -> tuple[str, str] | None:
     properties = function["input"]["properties"]
     if argument not in properties:
         return ("body_argument_unknown", "is not an input argument")
-    if not strict_object(properties[argument]):
+    # Un fichier encodé dans le corps (`inline_files`, règle 29) : le corps est l'objet que bâtit son gabarit, et la règle
+    # 29 juge le type de l'argument, un identifiant de fichier.
+    if argument not in (call.get("inline_files") or {}) and not strict_object(properties[argument]):
         return ("body_argument_not_strict",
                 "must be a strict object (type: object, additionalProperties: false or free keys "
                 "{type: string, personal: true} or {type: [string, number, boolean], personal: true}, at least one "

@@ -173,7 +173,18 @@ pas dire :
    (`free_read_acts`), un coût (`free_read_cost`), `background` (`free_read_background`) ou `async`
    (`free_read_async`), d'une autre méthode que `GET` (`free_read_method`), qui envoie un corps (`free_read_body`), ou
    paginée sur un connecteur qui déclare `quota` ou `rate_limit` (`free_read_paginated_quota`). Jugée dans cet ordre,
-   avant les autres règles de la fonction (`fabrique/free_read.py`).
+   avant les autres règles de la fonction (`fabrique/free_read.py`) ;
+29. le fichier dans un corps JSON (`call.inline_files`, 2026-12-02, issue #327) : chaque argument que la table nomme est
+   placé au corps, dans la table (emboîtée ou non) ou en corps entier, jamais seulement en query, en en-tête ou dans le
+   chemin (`inline_file_not_placed`) ; la fonction n'a pas de partie fichier, dont le corps est multipart
+   (`inline_file_multipart`) ; la méthode envoie un corps (`POST`, `PUT`, `PATCH` : `inline_file_method`) ; la fonction
+   n'est pas paginée (`inline_file_paginated`) ; l'argument est un identifiant (`type: string`) ou une liste
+   d'identifiants bornée (`type: array`, `items: {type: string}`, `maxItems`), qu'`encode` ne nomme pas
+   (`inline_file_argument_type`) ; le gabarit `item` n'est pas vide, porte `{base64}` exactement une fois, et chacune de
+   ses valeurs texte est une constante sans marqueur ou exactement `{name}`, `{type}` ou `{base64}`
+   (`inline_file_template`) ; `max_bytes` va de 1 à 26 214 400 (`inline_file_max_bytes`). Les codes sont ceux des cas
+   communs (`connectors/_cases/inline_file.yaml`), jugés dans cet ordre. L'argument qui forme le corps entier n'y est pas
+   un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22 et 23 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -380,6 +391,92 @@ def check_async(data: dict, function: dict, where: str) -> None:
             f"{where}: function {name}: its quantity is read in the responses of {collect['name']!r}, "
             "which must be neither paginated nor settled on its own"
         )
+
+
+# Les refus de la règle 29, les mêmes des deux côtés (cas communs `connectors/_cases/inline_file.yaml`), dans l'ordre où
+# ils se jugent.
+INLINE_FILE_REFUSALS = ("inline_file_not_placed", "inline_file_multipart", "inline_file_method", "inline_file_paginated",
+                        "inline_file_argument_type", "inline_file_template", "inline_file_max_bytes")
+# Les marqueurs d'un gabarit : le nom et le type MIME du fichier chez l'hôte, ses octets en base64 standard.
+INLINE_FILE_MARKERS = ("{name}", "{type}", "{base64}")
+# Le plafond du total des octets décodés des fichiers d'un argument, pour un appel (25 Mio), et son défaut (4 Mio).
+INLINE_FILE_MAX_BYTES = 26_214_400
+INLINE_FILE_DEFAULT_MAX_BYTES = 4_194_304
+# Un marqueur, connu ou non, n'importe où dans un texte.
+_MARKER = re.compile(r"\{[^{}]*\}")
+
+
+def inline_files(call: dict) -> dict | None:
+    """Les fichiers encodés dans le corps d'une requête, défauts résolus (`max_bytes` de 4 Mio), dans l'ordre du fichier :
+    la forme que porte la sortie TypeScript, pour que l'hôte n'ait aucun défaut à connaître."""
+    declared = call.get("inline_files")
+    if declared is None:
+        return None
+    return {argument: {"item": spec["item"], "max_bytes": spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES)}
+            for argument, spec in declared.items()}
+
+
+def _inline_file_type(schema: dict) -> bool:
+    """Un identifiant de fichier (un texte), ou une liste d'identifiants bornée par `maxItems`."""
+    if schema.get("type") == "string":
+        return True
+    items = schema.get("items")
+    return (schema.get("type") == "array" and isinstance(items, dict) and items.get("type") == "string"
+            and isinstance(schema.get("maxItems"), int))
+
+
+def _inline_file_template(item: dict) -> bool:
+    """Un gabarit non vide, `{base64}` une fois, chaque texte une constante sans marqueur ou exactement un marqueur."""
+    if not item or list(item.values()).count("{base64}") != 1:
+        return False
+    return all(not isinstance(value, str) or value in INLINE_FILE_MARKERS or not _MARKER.search(value)
+               for value in item.values())
+
+
+def inline_file_refusal(function: dict) -> tuple[str, str, str] | None:
+    """Le premier défaut d'un fichier encodé dans le corps, `(code, argument, raison)`, ou `None` : la règle 29, hors de
+    toute description, que les cas communs rejouent."""
+    call = function.get("call") or {}
+    declared = call.get("inline_files")
+    if not declared:
+        return None
+    first = next(iter(declared))
+    placed = {argument for _, argument in body_entries(call["body"])} if isinstance(call.get("body"), dict) else set()
+    placed |= {body_argument(call)} - {None}
+    for argument in declared:
+        if argument not in placed:
+            return ("inline_file_not_placed", argument,
+                    "is placed neither in the body map nor as the whole body: a file encoded in JSON goes in the body")
+    if "files" in call:
+        return ("inline_file_multipart", first, "a multipart body (files) is a form, never a JSON body with a file in it")
+    if call["method"] not in FILE_METHODS:
+        return ("inline_file_method", first, f"needs a method that sends a body ({', '.join(FILE_METHODS)}), not {call['method']}")
+    if "pagination" in function:
+        return ("inline_file_paginated", first, "a function that sends files is not paginated: a file is sent once")
+    properties = function["input"]["properties"]
+    for argument in declared:
+        if not _inline_file_type(properties.get(argument) or {}) or argument in (call.get("encode") or {}):
+            return ("inline_file_argument_type", argument,
+                    "must be the id of a file (type: string) or a bounded list of ids (type: array, items type: string, "
+                    "maxItems), never encoded")
+    for argument, spec in declared.items():
+        if not _inline_file_template(spec["item"]):
+            return ("inline_file_template", argument,
+                    "item must hold {base64} exactly once, and each text is a constant without a marker or exactly "
+                    f"one of {', '.join(INLINE_FILE_MARKERS)}")
+    for argument, spec in declared.items():
+        if not 1 <= spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES) <= INLINE_FILE_MAX_BYTES:
+            return ("inline_file_max_bytes", argument, f"max_bytes goes from 1 to {INLINE_FILE_MAX_BYTES} (25 MiB)")
+    return None
+
+
+def check_inline_files(function: dict, where: str) -> None:
+    """Règle 29 : un fichier encodé dans un corps JSON, placé au corps, sans multipart ni pagination, dans une requête
+    qui envoie un corps ; un identifiant ou une liste bornée d'identifiants ; un gabarit qui porte ses octets une fois."""
+    refusal = inline_file_refusal(function)
+    if refusal is not None:
+        code, argument, reason = refusal
+        raise DescriptionError(f"{where}: function {function['name']}: call.inline_files {argument!r}: {code}: {reason}")
 
 
 def check_files(function: dict, where: str) -> None:
@@ -928,6 +1025,7 @@ def check_rules(data: dict, where: str) -> None:
         check_cost(function, where)
         check_async(data, function, where)
         check_files(function, where)
+        check_inline_files(function, where)
         check_output_file(data, function, where)
         check_strip(function, where)
         check_personal(function, where)

@@ -89,6 +89,16 @@ def test_a_background_function_is_refused():
         play(described(function(background=True, timeout_s=300)), "get_records", {})
 
 
+def test_a_file_encoded_in_a_json_body_is_refused_before_anything_is_sent():
+    call = {"method": "POST", "path": "/mails", "body": {"attachment": "file"},
+            "inline_files": {"file": {"item": {"name": "{name}", "content": "{base64}"}}}}
+    vendor = engine_fake.Vendor()
+    with pytest.raises(engine.Unsupported, match=r"call\.inline_files"):
+        engine.call(described(function("send_mail", call=call)), "send_mail", {"file": "f-1"}, credential={"api_key": KEY},
+                    session=engine_fake.session(vendor))
+    assert vendor.requests == []
+
+
 def test_a_function_without_call_is_refused():
     with pytest.raises(engine.Unsupported, match="handwritten"):
         play(described({"name": "by_hand", "class": "read"}), "by_hand", {})

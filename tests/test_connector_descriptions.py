@@ -955,6 +955,42 @@ def test_invalid_files_are_rejected(files):
         _validate(description)
 
 
+# --- Un fichier dans un corps JSON (call.inline_files) ------------------------------------
+# Le schéma dit la forme ; la place de l'argument, son type, la méthode, le gabarit et les bornes de `max_bytes` sont la
+# règle 29 de la fabrique, qui les nomme par leur code (`tests/test_inline_file_cases.py`).
+
+INLINE = {"item": {"@odata.type": "#microsoft.graph.fileAttachment", "name": "{name}", "contentBytes": "{base64}"}}
+
+
+def _inline(d, inline_files):
+    """`get_estimate` encode son `id` en fichier dans le corps ; le schéma seul."""
+    d["functions"][1]["call"]["inline_files"] = inline_files
+
+
+@pytest.mark.parametrize("inline_files", [
+    {"id": INLINE},
+    {"id": {**INLINE, "max_bytes": 10485760}},
+    {"id": {"item": {"content": "{base64}", "inline": True, "size_hint": 1}}},
+], ids=["template", "max_bytes", "constants"])
+def test_inline_files_base_is_valid(inline_files):
+    description = _sellsy()
+    _inline(description, inline_files)
+    Draft202012Validator(SCHEMA).validate(description)
+
+
+@pytest.mark.parametrize("inline_files", [
+    {}, {"Id": INLINE}, {"id": {}}, {"id": {"item": {"content": {"from": "{base64}"}}}},
+    {"id": {"item": {"content": None}}}, {"id": {"item": {"": "{base64}"}}}, {"id": {**INLINE, "max_bytes": 1.5}},
+    {"id": {**INLINE, "max_bytes": "1"}}, {"id": {**INLINE, "encoding": "base64"}}, [INLINE],
+], ids=["empty", "not_an_identifier", "item_missing", "nested_value", "null_value", "empty_key", "max_bytes_not_integer",
+        "max_bytes_text", "unknown_key", "a_list"])
+def test_invalid_inline_files_are_rejected(inline_files):
+    description = _sellsy()
+    _inline(description, inline_files)
+    with pytest.raises(ValidationError):
+        Draft202012Validator(SCHEMA).validate(description)
+
+
 # --- Un fichier rendu (output.file) ------------------------------------------------------
 # Le schéma dit la forme ; ce qui croise d'autres clés (pagination, `path` selon `from`, gabarit, types exécutables,
 # `expect`) est la règle 17 de la fabrique (`tests/test_fabrique.py`).

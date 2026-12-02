@@ -1,7 +1,8 @@
 """What the engine runs, and the named refusal of the rest, judged before anything is sent.
 
-Not run, to be written on demand (oto-now/connectors#206, lot 5): the files of a multipart body (`call.files`), a
-rendered file (`output.file`), a background job (`background`), the
+Not run, to be written on demand (oto-now/connectors#206, lot 5): the files of a multipart body (`call.files`), a file
+encoded in a JSON body (`call.inline_files`, oto-now/connectors#327), a rendered file (`output.file`), a background job
+(`background`), the
 identity of a linked account (`connector.account_identity`), and a function written by hand (`handwritten`, no `call`).
 A function that declares one is refused whole, never called halfway. The consent of a person (`auth.kind: oauth2_user`) is
 run with the access token the host passes: the consent itself and its renewal stay with the host.
@@ -27,6 +28,8 @@ def refuse_unsupported(description: dict, fn: dict) -> None:
         raise Unsupported(f"{where}: a function without call (handwritten) is not run by the Python engine.")
     if "files" in fn["call"]:
         raise Unsupported(f"{where}: a multipart body (call.files) is not run by the Python engine.")
+    if "inline_files" in fn["call"]:
+        raise Unsupported(f"{where}: a file encoded in a JSON body (call.inline_files) is not run by the Python engine.")
     if "file" in (fn.get("output") or {}):
         raise Unsupported(f"{where}: a rendered file (output.file) is not run by the Python engine.")
     if fn.get("background"):

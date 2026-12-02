@@ -1,0 +1,332 @@
+# Common cases of a file encoded in a JSON body: `call.inline_files`, with the semantics of docs/conception/fichiers.md,
+# « Un fichier dans un corps JSON » (rule 29 of the fabrique, proposed 2026-12-02, issue #327). The argument is placed in
+# the body like any argument (the body map, flat or nested, or the whole body); `inline_files` only changes its value:
+# each file id becomes the object built from `item`, a list of ids a list of objects, in the order given.
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique assembles `connector` and the functions the
+# cases carry into one description, checked with the schema and the rules of every description (rule 29 included), then
+# converts it as it converts a description: ts/src/inline-file-cases.ts for the host package
+# (`@otomata_tech/connectors/inline-file-cases`), whose engine plays each case against a fake file store. The Python
+# engine does not run `inline_files` (it refuses the function, `Unsupported`): tests/test_inline_file_cases.py checks the
+# form of the cases, and the expected requests against a reference built beside the engine.
+# A function shared by several cases is written once, with a YAML anchor; the same name is always the same function.
+#
+# The fake file store (`files`): what the host holds under the caller's identity, by id: the name and MIME type of the
+# file, its bytes as UTF-8 text (`text`), and `page: true` for a file on a page the caller reads (never consumed);
+# otherwise a transit file of the caller. An id absent from the store is unknown: expired, someone else's, or never
+# there, all refused alike.
+#
+# A case (`cases`): the arguments of a call (`input`, valid against the function input), and either the request the host
+# sends (its path, its query pairs, the headers the arguments set, names in lower case, and its JSON body, each file in
+# standard base64, RFC 4648 section 4, padded, without line breaks) with the transit files it consumes once the third
+# party accepts it (`consumed`, in the order given), or the refusal of the call, before anything is sent and nothing
+# consumed: `file_too_large` (the total of the decoded bytes of the files of one argument beyond its `max_bytes`) or
+# `not_found` (an id that names no file the caller can send).
+#
+# A rejected input (`rejected`): arguments the input schema of a case function refuses, so that nothing is sent.
+#
+# A refused function (`refused`): a function, valid against the description schema, that rule 29 refuses with this code,
+# and no other rule. The codes, the same on both sides (ts/src/inline-file-cases.ts), in the order they are judged:
+# inline_file_not_placed, inline_file_multipart, inline_file_method, inline_file_paginated, inline_file_argument_type,
+# inline_file_template, inline_file_max_bytes.
+connector:
+  name: inline_file_cases
+  label: Inline file cases
+  namespace: inline_file_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+files:
+  t-report: { name: report.pdf, type: application/pdf, text: "%PDF-1.4 report!" }
+  t-notes: { name: notes.txt, type: text/plain, text: "Meeting notes: é" }
+  t-table: { name: table.csv, type: text/csv, text: "id,amount\n1,10\n2,20\n3,30\n4,40\n5,50\n6,60\n7,70\n8,80\n" }
+  p-terms: { name: terms.pdf, type: application/pdf, text: "%PDF-1.4 terms.", page: true }
+
+cases:
+  # --- One file in a flat body map ----------------------------------------------------------------------------------
+  - name: file_alone_in_a_flat_map
+    function: &send_message
+      name: send_message
+      class: write
+      description: Send one message, with a document attached.
+      input:
+        type: object
+        additionalProperties: false
+        required: [to, subject]
+        properties:
+          to: { type: string }
+          subject: { type: string }
+          document:
+            type: string
+            description: "Id of a file to attach: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+      examples: [{ title: One document, input: { to: someone@example.test, subject: Report, document: t-report } }]
+      call:
+        method: POST
+        path: /messages
+        body: { to: to, subject: subject, document: document }
+        inline_files:
+          document:
+            item: { name: "{name}", content: "{base64}" }
+            max_bytes: 16
+    input: { to: someone@example.test, subject: Report, document: t-report }
+    request:
+      path: /messages
+      query: []
+      headers: {}
+      body: { to: someone@example.test, subject: Report, document: { name: report.pdf, content: JVBERi0xLjQgcmVwb3J0IQ== } }
+    consumed: [t-report]
+
+  - name: absent_argument_is_not_sent
+    function: *send_message
+    input: { to: someone@example.test, subject: Report }
+    request:
+      path: /messages
+      query: []
+      headers: {}
+      body: { to: someone@example.test, subject: Report }
+    consumed: []
+
+  - name: file_beyond_the_bound
+    function: *send_message
+    input: { to: someone@example.test, subject: Notes, document: t-notes }
+    refusal: file_too_large
+
+  - name: unknown_file
+    function: *send_message
+    input: { to: someone@example.test, subject: Report, document: t-gone }
+    refusal: not_found
+
+  # --- A list of files in a nested body map, beside a body constant -------------------------------------------------
+  - name: list_in_a_nested_map
+    function: &create_draft
+      name: create_draft
+      class: write
+      description: Create a draft message with its attachments.
+      input:
+        type: object
+        additionalProperties: false
+        required: [subject]
+        properties:
+          subject: { type: string }
+          attachments:
+            type: array
+            maxItems: 3
+            items: { type: string }
+            description: "Ids of files to attach: transit files of yours, or files on a page you can read (from its link /f/<id>)."
+      examples: [{ title: Two attachments, input: { subject: Minutes, attachments: [t-notes, p-terms] } }]
+      call:
+        method: POST
+        path: /drafts
+        body: { message: { subject: subject, attachments: attachments } }
+        constants: { body: { message: { importance: normal } } }
+        inline_files:
+          attachments:
+            item: { "@odata.type": "#example.fileAttachment", name: "{name}", contentType: "{type}", contentBytes: "{base64}" }
+            max_bytes: 40
+    input: { subject: Minutes, attachments: [t-notes, p-terms] }
+    request:
+      path: /drafts
+      query: []
+      headers: {}
+      body:
+        message:
+          importance: normal
+          subject: Minutes
+          attachments:
+            - { "@odata.type": "#example.fileAttachment", name: notes.txt, contentType: text/plain, contentBytes: TWVldGluZyBub3Rlczogw6k= }
+            - { "@odata.type": "#example.fileAttachment", name: terms.pdf, contentType: application/pdf, contentBytes: JVBERi0xLjQgdGVybXMu }
+    consumed: [t-notes]
+
+  - name: list_total_beyond_the_bound
+    function: *create_draft
+    input: { subject: Minutes, attachments: [t-report, t-notes, p-terms] }
+    refusal: file_too_large
+
+  - name: unknown_file_in_a_list
+    function: *create_draft
+    input: { subject: Minutes, attachments: [t-report, t-gone] }
+    refusal: not_found
+
+  # --- The whole body -------------------------------------------------------------------------------------------------
+  - name: file_as_the_whole_body
+    function: &add_attachment
+      name: add_attachment
+      class: write
+      description: Add one attachment to a draft message; the attachment is the whole body.
+      input:
+        type: object
+        additionalProperties: false
+        required: [message_id, file]
+        properties:
+          message_id: { type: string }
+          file:
+            type: string
+            description: "Id of a file to attach: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+      examples: [{ title: One attachment, input: { message_id: m-1, file: t-table } }]
+      call:
+        method: POST
+        path: "/messages/{message_id}/attachments"
+        body: file
+        inline_files:
+          file:
+            item: { "@odata.type": "#example.fileAttachment", name: "{name}", contentType: "{type}", contentBytes: "{base64}" }
+    input: { message_id: m-1, file: t-table }
+    request:
+      path: /messages/m-1/attachments
+      query: []
+      headers: {}
+      body:
+        "@odata.type": "#example.fileAttachment"
+        name: table.csv
+        contentType: text/csv
+        contentBytes: aWQsYW1vdW50CjEsMTAKMiwyMAozLDMwCjQsNDAKNSw1MAo2LDYwCjcsNzAKOCw4MAo=
+    consumed: [t-table]
+
+  - name: page_file_is_never_consumed
+    function: *add_attachment
+    input: { message_id: m-1, file: p-terms }
+    request:
+      path: /messages/m-1/attachments
+      query: []
+      headers: {}
+      body: { "@odata.type": "#example.fileAttachment", name: terms.pdf, contentType: application/pdf, contentBytes: JVBERi0xLjQgdGVybXMu }
+    consumed: []
+
+rejected:
+  - name: too_many_files
+    function: create_draft
+    input: { subject: Minutes, attachments: [t-report, t-notes, t-table, p-terms] }
+  - name: id_not_a_text
+    function: send_message
+    input: { to: someone@example.test, subject: Report, document: 7 }
+
+refused:
+  - name: placed_in_the_query
+    function:
+      name: send_message
+      class: write
+      description: Send one message, with a document attached.
+      input:
+        type: object
+        additionalProperties: false
+        required: [subject]
+        properties:
+          subject: { type: string }
+          document: { type: string }
+      examples: [{ title: One document, input: { subject: Report, document: t-report } }]
+      call:
+        method: POST
+        path: /messages
+        query: { document: document }
+        body: { subject: subject }
+        inline_files: { document: { item: { name: "{name}", content: "{base64}" } } }
+    refusal: inline_file_not_placed
+
+  - name: beside_a_file_part
+    function:
+      name: upload_with_attachment
+      class: write
+      description: Upload a document, with an attachment in its metadata.
+      input:
+        type: object
+        additionalProperties: false
+        required: [document]
+        properties:
+          document: { type: string }
+          attachment: { type: string }
+      examples: [{ title: One document, input: { document: t-report } }]
+      call:
+        method: POST
+        path: /uploads
+        body: { attachment: attachment }
+        files: { document: document }
+        inline_files: { attachment: { item: { name: "{name}", content: "{base64}" } } }
+    refusal: inline_file_multipart
+
+  - name: get_sends_no_body
+    function:
+      name: find_similar
+      class: read
+      description: Find the documents similar to one file.
+      input: { type: object, additionalProperties: false, required: [file], properties: { file: { type: string } } }
+      examples: [{ title: One file, input: { file: t-report } }]
+      call:
+        method: GET
+        path: /similar
+        body: { sample: file }
+        inline_files: { file: { item: { content: "{base64}" } } }
+    refusal: inline_file_method
+
+  - name: paginated
+    function:
+      name: find_similar
+      class: read
+      description: Find the documents similar to one file, page by page.
+      input:
+        type: object
+        additionalProperties: false
+        required: [file]
+        properties:
+          file: { type: string }
+          page: { type: integer, minimum: 1 }
+      examples: [{ title: One file, input: { file: t-report } }]
+      call:
+        method: POST
+        path: /similar
+        body: { sample: file, page: page }
+        inline_files: { file: { item: { content: "{base64}" } } }
+      pagination: { kind: page, request_param: page, next: next_page, max_pages: 5 }
+    refusal: inline_file_paginated
+
+  - name: list_without_bound
+    function:
+      name: create_draft
+      class: write
+      description: Create a draft message with its attachments.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          attachments: { type: array, items: { type: string } }
+      examples: [{ title: One attachment, input: { attachments: [t-report] } }]
+      call:
+        method: POST
+        path: /drafts
+        body: { attachments: attachments }
+        inline_files: { attachments: { item: { name: "{name}", content: "{base64}" } } }
+    refusal: inline_file_argument_type
+
+  - name: marker_in_a_longer_text
+    function:
+      name: send_message
+      class: write
+      description: Send one message, with a document attached.
+      input: { type: object, additionalProperties: false, properties: { document: { type: string } } }
+      examples: [{ title: One document, input: { document: t-report } }]
+      call:
+        method: POST
+        path: /messages
+        body: { document: document }
+        inline_files: { document: { item: { name: "copy of {name}", content: "{base64}" } } }
+    refusal: inline_file_template
+
+  - name: bound_beyond_25_mib
+    function:
+      name: send_message
+      class: write
+      description: Send one message, with a document attached.
+      input: { type: object, additionalProperties: false, properties: { document: { type: string } } }
+      examples: [{ title: One document, input: { document: t-report } }]
+      call:
+        method: POST
+        path: /messages
+        body: { document: document }
+        inline_files: { document: { item: { name: "{name}", content: "{base64}" }, max_bytes: 26214401 } }
+    refusal: inline_file_max_bytes

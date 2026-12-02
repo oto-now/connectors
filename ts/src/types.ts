@@ -292,6 +292,16 @@ export type RequestSpec = {
    */
   readonly files?: ArgumentMap
   /**
+   * Argument → la façon d'encoder ses fichiers dans le corps JSON (`InlineFile`). L'argument est placé au corps comme
+   * tout argument, dans `body` (emboîté ou non) ou en corps entier ; seule sa valeur change : chaque identifiant devient
+   * l'objet que bâtit `item`, une liste d'identifiants une liste d'objets, dans l'ordre. L'hôte lit chaque fichier sous
+   * l'identité de l'appelant (un fichier en transit à lui, ou joint à une page qu'il lit ; un identifiant inconnu est
+   * refusé comme inconnu), refuse l'appel avant tout envoi au-delà de `maxBytes` (`file_too_large`), consomme un fichier
+   * en transit après un envoi réussi seulement, jamais un fichier de page, et n'écrit jamais le contenu dans un résultat
+   * ni au journal. Jamais avec `files`, seulement en `POST`, `PUT` ou `PATCH`, sans pagination (règle 29 de la fabrique).
+   */
+  readonly inlineFiles?: { readonly [argument: string]: InlineFile }
+  /**
    * Valeurs envoyées à chaque appel, sous leur nom côté API, en plus des arguments ; elles ne sont pas dans le schéma.
    * Un nom n'y est jamais aussi un nom d'argument de la même place ; au corps, la constante et la table (`BodyMap`) ne se
    * rejoignent que par des objets des deux côtés, à toute profondeur.
@@ -303,6 +313,19 @@ export type RequestSpec = {
   }
   /** Argument → encodage appliqué avant de le placer : `json` sérialise l'argument structuré en une chaîne (`JSON.stringify`). */
   readonly encode?: { readonly [argument: string]: "json" }
+}
+
+/**
+ * Un fichier encodé dans un corps JSON. `item` est le gabarit de l'objet que devient chaque fichier, sous les clés du
+ * tiers (une clé en `@` admise) : chaque valeur est une constante, ou exactement l'un des marqueurs `"{name}"` (le nom du
+ * fichier chez l'hôte), `"{type}"` (son type MIME) et `"{base64}"` (ses octets en base64 standard, RFC 4648 § 4, avec
+ * remplissage, sans saut de ligne), ce dernier une fois et une seule ; jamais un marqueur dans un texte plus long.
+ * `maxBytes` borne le total des octets décodés des fichiers de l'argument pour un appel, toujours dit (4 Mio par défaut,
+ * 25 Mio au plus).
+ */
+export type InlineFile = {
+  readonly item: { readonly [key: string]: string | number | boolean }
+  readonly maxBytes: number
 }
 
 /**

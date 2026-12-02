@@ -103,7 +103,8 @@ function bodyArgumentRefusal(fn: Json): [string, string] | null {
   if (argument === null) return null
   const properties = fn.input.properties
   if (!(argument in properties)) return ["body_argument_unknown", "is not an input argument"]
-  if (!strictObject(properties[argument]))
+  // Un fichier encodé dans le corps (`inline_files`, règle 29) : le corps est l'objet que bâtit son gabarit.
+  if (!(argument in (call.inline_files || {})) && !strictObject(properties[argument]))
     return [
       "body_argument_not_strict",
       "must be a strict object (type: object, additionalProperties: false or free keys " +
