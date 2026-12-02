@@ -37,6 +37,7 @@ import * as linkedinUnipile from "./linkedin_unipile"
 import * as mailpool from "./mailpool"
 import * as malibou from "./malibou"
 import * as metaAds from "./meta_ads"
+import * as metricool from "./metricool"
 import * as microsoft from "./microsoft"
 import * as microsoftApp from "./microsoft_app"
 import * as mistral from "./mistral"
@@ -103,6 +104,7 @@ export { linkedinUnipile }
 export { mailpool }
 export { malibou }
 export { metaAds }
+export { metricool }
 export { microsoft }
 export { microsoftApp }
 export { mistral }
@@ -172,6 +174,7 @@ export const connectors: readonly Connector[] = [
   mailpool.connector,
   malibou.connector,
   metaAds.connector,
+  metricool.connector,
   microsoft.connector,
   microsoftApp.connector,
   mistral.connector,

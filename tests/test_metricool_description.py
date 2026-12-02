@@ -1,0 +1,130 @@
+"""La description metricool, jouée par le moteur (`oto.connectors.engine`) contre un faux tiers, sans réseau.
+
+Metricool n'a pas de client Python : la description est la seule source des requêtes. Ici, ce qu'elle envoie (le
+jeton dans `X-Mc-Auth`, jamais en query ; `userId` et `blogId` en query à chaque appel ; le corps d'une publication
+planifiée ; le seul champ `publicationDate` d'une reprogrammation), ce qu'elle retire des réponses (le courriel de
+l'auteur d'une publication), les côtés lire et agir, et la confirmation de ce qui publie ou détruit.
+"""
+from __future__ import annotations
+
+import jsonschema
+import pytest
+
+from engine_fake import answer, play, sent
+from oto.connectors import descriptions, engine
+from oto.connectors.engine import transport
+
+BASE = "https://app.metricool.com/api"
+TOKEN = "test-token-not-real-0123456789"
+IDS = {"user_id": 1234567, "blog_id": 7654321}
+IDS_QUERY = [["userId", "1234567"], ["blogId", "7654321"]]
+
+
+@pytest.fixture(autouse=True)
+def _no_wait(monkeypatch):
+    monkeypatch.setattr(transport, "_sleep", lambda seconds: None)
+
+
+@pytest.fixture(scope="module")
+def metricool() -> dict:
+    return descriptions.load("metricool")
+
+
+def _one(description: dict, function: str, arguments: dict, body=None):
+    result, vendor = play(description, function, arguments, answer(200, body if body is not None else {"data": []}),
+                          credential={"user_token": TOKEN})
+    (request,) = vendor.requests
+    return result, sent(request, BASE)
+
+
+def _post(**extra) -> dict:
+    return {"id": 98765, "publicationDate": {"dateTime": "2026-12-10T09:30:00", "timezone": "Europe/Paris"},
+            "text": "Hello", "providers": [{"network": "linkedin", "status": "PENDING"}], **extra}
+
+
+def test_classes_and_sides(metricool):
+    by_name = {f["name"]: f for f in metricool["functions"]}
+    assert {name: f["class"] for name, f in by_name.items()} == {
+        "list_brands": "read", "list_scheduled_posts": "read", "get_scheduled_post": "read",
+        "prepare_media": "write", "create_scheduled_post": "sensitive", "reschedule_post": "write",
+        "delete_scheduled_post": "sensitive", "get_best_times": "read", "get_metric_timeline": "read",
+        "get_metric_total": "read", "list_instagram_posts": "read", "list_linkedin_posts": "read"}
+    assert by_name["prepare_media"]["act"] is False
+    assert by_name["create_scheduled_post"]["effect"] == "send"
+    assert by_name["delete_scheduled_post"]["effect"] == "destroy"
+    assert all("confirm" in f for f in by_name.values() if f["class"] == "sensitive")
+
+
+def test_the_token_goes_in_its_header_and_never_in_the_query(metricool):
+    _, parts = _one(metricool, "list_brands", {"user_id": 1234567})
+    assert (parts["method"], parts["path"], parts["query"]) == ("GET", "/v2/settings/brands", [["userId", "1234567"]])
+    assert parts["headers"]["x-mc-auth"] == TOKEN
+    assert TOKEN not in repr(parts["query"])
+
+
+def test_every_brand_function_sends_user_and_brand_in_the_query(metricool):
+    for function in metricool["functions"]:
+        if function["name"] == "list_brands":
+            continue
+        required = function["input"]["required"]
+        assert required[:2] == ["user_id", "blog_id"], function["name"]
+        assert function["call"]["query"]["userId"] == "user_id", function["name"]
+        assert function["call"]["query"]["blogId"] == "blog_id", function["name"]
+
+
+def test_create_scheduled_post_builds_the_scheduled_post_body(metricool):
+    result, parts = _one(metricool, "create_scheduled_post", {
+        **IDS, "publication_date": "2026-12-10T09:30:00", "timezone": "Europe/Paris", "text": "Hello",
+        "providers": [{"network": "linkedin"}, {"network": "instagram"}],
+        "media": ["https://static.example.test/v.jpg"], "instagram_data": {"type": "POST"}, "auto_publish": True,
+    }, {"data": _post(creatorUserMail="someone@example.test", creatorAgencyUserMail="agency@example.test")})
+    assert (parts["method"], parts["path"], parts["query"]) == ("POST", "/v2/scheduler/posts", IDS_QUERY)
+    assert parts["body"] == {
+        "publicationDate": {"dateTime": "2026-12-10T09:30:00", "timezone": "Europe/Paris"}, "text": "Hello",
+        "providers": [{"network": "linkedin"}, {"network": "instagram"}], "media": ["https://static.example.test/v.jpg"],
+        "autoPublish": True, "instagramData": {"type": "POST"}}
+    assert "example.test" not in repr({k: v for k, v in result["data"].items() if k.startswith("creator")})
+    assert "creatorUserMail" not in result["data"] and "creatorAgencyUserMail" not in result["data"]
+
+
+def test_listed_posts_lose_their_creator_mail(metricool):
+    result, parts = _one(metricool, "list_scheduled_posts", {
+        **IDS, "start": "2026-12-01T00:00:00", "end": "2026-12-31T23:59:59", "timezone": "Europe/Paris"},
+        {"data": [_post(creatorUserMail="someone@example.test")]})
+    assert parts["query"] == IDS_QUERY + [["start", "2026-12-01T00:00:00"], ["end", "2026-12-31T23:59:59"],
+                                          ["timezone", "Europe/Paris"]]
+    assert "someone@example.test" not in repr(result)
+
+
+def test_reschedule_sends_only_the_date(metricool):
+    _, parts = _one(metricool, "reschedule_post", {
+        **IDS, "post_id": 98765, "publication_date": "2026-12-11T09:30:00", "timezone": "Europe/Paris"},
+        {"data": True})
+    assert (parts["method"], parts["path"]) == ("PATCH", "/v2/scheduler/posts/98765")
+    assert sorted(parts["query"]) == sorted(IDS_QUERY + [["fields", "publicationDate"]])
+    assert parts["body"] == {"publicationDate": {"dateTime": "2026-12-11T09:30:00", "timezone": "Europe/Paris"}}
+
+
+def test_prepare_media_asks_for_detailed_errors(metricool):
+    _, parts = _one(metricool, "prepare_media", {**IDS, "url": "https://example.test/v.jpg"}, {"data": "x"})
+    assert (parts["method"], parts["path"]) == ("GET", "/actions/normalize/image/url")
+    assert sorted(parts["query"]) == sorted(IDS_QUERY + [["url", "https://example.test/v.jpg"],
+                                                         ["detailedErrors", "true"]])
+
+
+def test_the_served_schema_refuses_a_time_with_an_offset(metricool):
+    """Metricool lit une heure locale et son fuseau à part : l'hôte, qui valide l'entrée, refuse un décalage."""
+    (function,) = [f for f in metricool["functions"] if f["name"] == "get_metric_total"]
+    validator = jsonschema.Draft202012Validator(function["input"])
+    base = {**IDS, "network": "instagram", "metric": "reach", "to": "2026-11-30T23:59:59"}
+    assert validator.is_valid({**base, "from": "2026-11-01T00:00:00"})
+    assert not validator.is_valid({**base, "from": "2026-11-01T00:00:00+01:00"})
+    assert not validator.is_valid({**base, "from": "2026-11-01"})
+
+
+def test_a_rejected_token_marks_the_account(metricool):
+    with pytest.raises(engine.Refused) as raised:
+        play(metricool, "list_brands", {"user_id": 1234567}, answer(401, {"error": "unauthorized"}),
+             credential={"user_token": TOKEN})
+    assert raised.value.code == "access_rejected"
+    assert raised.value.marks_account == "credential_rejected"

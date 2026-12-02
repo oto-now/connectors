@@ -1,0 +1,508 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Metricool API guide: https://help.metricool.com/basic-guide-for-api-integration-r97af.md
+# OpenAPI (v2.0.0, read 2026-12-02): https://app.metricool.com/api/swagger.json
+#
+# Qualification
+# - Access: one user token per Metricool account (Account settings > API), on
+#   the Advanced and Custom plans only. It opens every brand the account owns
+#   or is shared on, read and write; it cannot be narrowed.
+# - Auth: X-Mc-Auth: <user token>. The API also wants userId (the account) and
+#   blogId (the brand) as query parameters on every call; both show in the
+#   app's URL (?blogId=…&userId=…).
+# - Rights: those of the account on each brand (brandRole).
+# - Cost: included in the plan, per request.
+# - Commits: a scheduled post with autoPublish goes out on the brand's social
+#   networks at its date, to the public; deleting a scheduled post that heads
+#   a thread deletes the whole thread.
+# - Hidden from the agent: the e-mail of a post's creator, stripped.
+# - Limits: none published; the only documented bound is the number of posts
+#   per day and per network.
+# - Owner: a product sold to many companies.
+#
+# Choices
+# - userId is a required argument of every function, not a setting: the
+#   format cites a setting only in an address, and userId travels in the
+#   query. Hence no probe either: a probe takes no required argument.
+# - Only the /v2 endpoints, plus /actions/normalize/image/url, which the
+#   guide uses to prepare media; the /stats endpoints are older, and many are
+#   deprecated in the OpenAPI.
+# - Pagination is not declared: page.next is a full address.
+#
+# Not verified by a real call (no token at hand): whether list_brands needs
+# blogId; the shape of list_scheduled_posts' answer (the OpenAPI declares
+# none); the network names of providers[] beyond facebook (the guide's
+# example; the others follow the analytics names); whether media takes the
+# normalized URLs as strings (the OpenAPI) or an object (the guide).
+#
+# Not described here:
+# - posts of Facebook, TikTok and X: the v2 endpoints answer a CSV file;
+# - competitors, hashtag tracker, approvals, notes, brand management, reports;
+# - update of a whole scheduled post (PUT): it replaces every field.
+connector:
+  name: metricool
+  label: Metricool
+  logo_domain: metricool.com
+  namespace: metricool
+  version: 1.0.0
+  api_version: v2
+  base_url: https://app.metricool.com/api
+  auth: { kind: api_key, in: header, name: X-Mc-Auth, key: user_token }
+  credential:
+    - { name: user_token, label: User token (Account settings > API), secret: true }
+  modes: [byo_user, byo_org]
+  timeout_s: 60
+  errors:
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Metricool rejected the request: check the arguments, the date format (2026-12-10T09:30:00) and the timezone." }
+    - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
+        message: "Metricool rejected the user token: unknown, or regenerated since." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Metricool refused the operation: the account's plan has no API access (Advanced or Custom needed), or the user id or brand id is not this account's." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Metricool object not found: check the ids." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Metricool asks to slow down: retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Metricool is temporarily unavailable: retry later." }
+
+functions:
+  - name: list_brands
+    class: read
+    description: >-
+      List the Metricool brands of the account: {data: [{id, userId, label,
+      title, timezone, brandRole, networksData}]}. The id is the blog_id every
+      other function takes; networksData says which social networks are
+      connected to the brand. In French: lister les marques metricool, mes
+      marques metricool, comptes sociaux connectés.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: &user_id
+          type: integer
+          minimum: 1
+          description: "The Metricool account id: userId in the app's URL, or in Account settings > API."
+    examples:
+      - title: All brands
+        input: { user_id: 1234567 }
+    call:
+      method: GET
+      path: /v2/settings/brands
+      query: { userId: user_id }
+    cost: { per: request }
+
+  - name: list_scheduled_posts
+    class: read
+    description: >-
+      List the posts of one brand's Metricool planner between two local
+      times: scheduled, drafts and already published, each with {id,
+      publicationDate {dateTime, timezone}, text, providers [{network, status,
+      publicUrl}], media, draft, autoPublish}. In French: posts planifiés,
+      calendrier de publication, publications prévues.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, start, end]
+      properties:
+        user_id: *user_id
+        blog_id: &blog_id
+          type: integer
+          minimum: 1
+          description: "The brand id (id from list_brands)."
+        start: &local_time
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+          description: "Local date and time, without offset: 2026-12-01T00:00:00."
+        end: *local_time
+        timezone: &timezone
+          type: string
+          pattern: "^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$"
+          description: "IANA timezone of the times given and returned: Europe/Paris."
+    examples:
+      - title: December's plan
+        input: { user_id: 1234567, blog_id: 7654321, start: "2026-12-01T00:00:00", end: "2026-12-31T23:59:59", timezone: Europe/Paris }
+    call:
+      method: GET
+      path: /v2/scheduler/posts
+      query: { userId: user_id, blogId: blog_id, start: start, end: end, timezone: timezone }
+    output:
+      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      sample:
+        data:
+          - &sample_post
+            id: 98765
+            publicationDate: { dateTime: "2026-12-10T09:30:00", timezone: Europe/Paris }
+            text: Our new guide is out.
+            providers: [{ network: linkedin, status: PENDING }]
+            draft: false
+            autoPublish: true
+            creatorUserMail: someone@example.com
+            creatorAgencyUserMail: agency@example.com
+    cost: { per: request }
+
+  - name: get_scheduled_post
+    class: read
+    description: >-
+      Get one post of a brand's Metricool planner: {data: {id,
+      publicationDate, text, firstCommentText, providers [{network, status,
+      publicUrl, detailedStatus}], media, draft, autoPublish, per-network
+      settings}}. In French: détail d'un post planifié, statut d'une
+      publication metricool.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, post_id]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        post_id: &post_id
+          type: integer
+          minimum: 1
+          description: "The scheduled post id (id from list_scheduled_posts or create_scheduled_post)."
+    examples:
+      - title: One post
+        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765 }
+    refusals:
+      - &post_not_found { code: post_not_found, when: 404, message: "No scheduled post with this id in this brand." }
+    call:
+      method: GET
+      path: "/v2/scheduler/posts/{post_id}"
+      query: { userId: user_id, blogId: blog_id }
+    output:
+      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      sample: { data: *sample_post }
+    cost: { per: request }
+
+  - name: prepare_media
+    class: write
+    act: false
+    description: >-
+      Copy a public image or video URL into Metricool's storage and return
+      the URL to put in create_scheduled_post's media. The source must be
+      publicly reachable and must not expire. With detailed errors, a refused
+      URL says why. In French: préparer une image pour un post, importer un
+      média dans metricool.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, url]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        url: { type: string, format: uri, pattern: "^https?://", description: "Public URL of the image or video." }
+    examples:
+      - title: Prepare an image
+        input: { user_id: 1234567, blog_id: 7654321, url: "https://example.com/visual.jpg" }
+    call:
+      method: GET
+      path: /actions/normalize/image/url
+      query: { userId: user_id, blogId: blog_id, url: url }
+      constants: { query: { detailedErrors: "true" } }
+    cost: { per: request }
+
+  - name: create_scheduled_post
+    class: sensitive
+    effect: send
+    description: >-
+      Schedule a post on one or more social networks of a brand: {data: {id,
+      providers [{network, status}], ...}}. With auto_publish, Metricool
+      publishes it at publication_date, to the public; with draft, it stays a
+      draft in the planner. The date must be in the future. Media are URLs
+      from prepare_media. Per-network options (Instagram reel or story,
+      YouTube title, Pinterest board…) go in the matching *_data object. In
+      French: programmer un post, planifier une publication sur les réseaux
+      sociaux, publier sur instagram, publier sur linkedin.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, publication_date, timezone, text, providers]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        publication_date: *local_time
+        timezone: *timezone
+        text: { type: string, minLength: 1, description: "The post's text." }
+        providers:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [network]
+            properties:
+              network: { type: string, pattern: "^[a-z]+$", description: "facebook, instagram, linkedin, twitter, tiktok, youtube, pinterest, threads, bluesky or gmb." }
+          description: "The brand's networks to publish on: [{network}]."
+        media: { type: array, items: { type: string, format: uri }, description: "Media URLs from prepare_media, in order." }
+        media_alt_text: { type: array, items: { type: string }, description: "Alternative text of each media, in the same order." }
+        first_comment_text: { type: string, description: "A first comment posted under the post." }
+        auto_publish: { type: boolean, description: "true: Metricool publishes at the date; false: it sends a reminder to publish by hand." }
+        draft: { type: boolean, description: "true: kept as a draft, not published." }
+        shortener: { type: boolean, description: "Shorten the links of the text." }
+        instagram_data: { type: object, description: "Instagram options: {type: POST, REEL or STORY, showReelOnFeed, collaborators}." }
+        facebook_data: { type: object, description: "Facebook options: {type: POST, REEL or STORY, title}." }
+        linkedin_data: { type: object, description: "LinkedIn options: {type, documentTitle, poll}." }
+        tiktok_data: { type: object, description: "TikTok options: {privacyOption, disableComment, disableDuet, disableStitch, title}." }
+        youtube_data: { type: object, description: "YouTube options: {title, type, privacy, tags, category, playlistId, madeForKids}." }
+        pinterest_data: { type: object, description: "Pinterest options: {boardId, pinTitle, pinLink}." }
+        twitter_data: { type: object, description: "X options." }
+        gmb_data: { type: object, description: "Google Business Profile options: {type}." }
+    examples:
+      - title: A LinkedIn and Instagram post, published automatically
+        input:
+          user_id: 1234567
+          blog_id: 7654321
+          publication_date: "2026-12-10T09:30:00"
+          timezone: Europe/Paris
+          text: "Our new guide is out."
+          providers: [{ network: linkedin }, { network: instagram }]
+          media: ["https://static.metricool.com/example/visual.jpg"]
+          instagram_data: { type: POST }
+          auto_publish: true
+      - title: A draft for Facebook
+        input:
+          user_id: 1234567
+          blog_id: 7654321
+          publication_date: "2026-12-15T18:00:00"
+          timezone: Europe/Paris
+          text: "Draft to review."
+          providers: [{ network: facebook }]
+          draft: true
+    call:
+      method: POST
+      path: /v2/scheduler/posts
+      query: { userId: user_id, blogId: blog_id }
+      body:
+        publicationDate: { dateTime: publication_date, timezone: timezone }
+        text: text
+        providers: providers
+        media: media
+        mediaAltText: media_alt_text
+        firstCommentText: first_comment_text
+        autoPublish: auto_publish
+        draft: draft
+        shortener: shortener
+        instagramData: instagram_data
+        facebookData: facebook_data
+        linkedinData: linkedin_data
+        tiktokData: tiktok_data
+        youtubeData: youtube_data
+        pinterestData: pinterest_data
+        twitterData: twitter_data
+        gmbData: gmb_data
+    output:
+      strip: [data.creatorUserMail, data.creatorAgencyUserMail]
+      sample: { data: *sample_post }
+    confirm:
+      summary: "Schedule this post on brand {blog_id} for {publication_date} ({timezone}): with auto-publish it goes out to the public on the chosen networks."
+    cost: { per: request }
+
+  - name: reschedule_post
+    class: write
+    description: >-
+      Move a scheduled post of a brand to another date, without changing
+      anything else; a thread's head post moves the whole thread. Answers
+      {data: true}. In French: reprogrammer un post, décaler une publication,
+      changer la date d'un post planifié.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, post_id, publication_date, timezone]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        post_id: *post_id
+        publication_date: *local_time
+        timezone: *timezone
+    examples:
+      - title: Move a post one day later
+        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765, publication_date: "2026-12-11T09:30:00", timezone: Europe/Paris }
+    refusals:
+      - *post_not_found
+    call:
+      method: PATCH
+      path: "/v2/scheduler/posts/{post_id}"
+      query: { userId: user_id, blogId: blog_id }
+      constants: { query: { fields: publicationDate } }
+      body:
+        publicationDate: { dateTime: publication_date, timezone: timezone }
+    cost: { per: request }
+
+  - name: delete_scheduled_post
+    class: sensitive
+    effect: destroy
+    description: >-
+      Delete a post from a brand's Metricool planner; a thread's head post
+      takes the whole thread with it. A post already published stays on the
+      network. Answers {data: true}. In French: supprimer un post planifié,
+      annuler une publication programmée.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, post_id]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        post_id: *post_id
+    examples:
+      - title: Cancel a scheduled post
+        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765 }
+    refusals:
+      - *post_not_found
+    call:
+      method: DELETE
+      path: "/v2/scheduler/posts/{post_id}"
+      query: { userId: user_id, blogId: blog_id }
+    confirm:
+      summary: "Delete scheduled post {post_id} of brand {blog_id}, and its thread if it heads one."
+    cost: { per: request }
+
+  - name: get_best_times
+    class: read
+    description: >-
+      Best hours to publish on one network for a brand, from its audience's
+      activity: {data: [{dayOfWeek, bestTimesByHour: [{hourOfDay, value}]}]},
+      a higher value being a better hour. In French: meilleur moment pour
+      publier, meilleures heures de publication.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, network]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        network: { enum: [facebook, instagram, tiktok, linkedin, youtube] }
+        start: *local_time
+        end: *local_time
+        timezone: *timezone
+    examples:
+      - title: Best times on Instagram this week
+        input: { user_id: 1234567, blog_id: 7654321, network: instagram, start: "2026-12-07T00:00:00", end: "2026-12-13T23:59:59", timezone: Europe/Paris }
+    call:
+      method: GET
+      path: "/v2/scheduler/besttimes/{network}"
+      query: { userId: user_id, blogId: blog_id, start: start, end: end, timezone: timezone }
+    cost: { per: request }
+
+  - name: get_metric_timeline
+    class: read
+    description: >-
+      Time series of one metric of a brand on one network over a period:
+      {data: [{metric, values: [{dateTime, value}], aggregate}]}. Metrics,
+      case insensitive, by network: Instagram account (followers_gained,
+      followers_lost, delta_followers, clicks_total, postsCount), Instagram
+      posts or reels (count, interactions, engagement, reach, impressions,
+      likes, comments, saves, shares), Facebook account (pageFollows,
+      pageImpressions, pageViews, postsCount), Facebook posts (count,
+      interactions, engagement, impressions, clicks), TikTok account
+      (video_views, profile_views, followers_count, followers_delta_count),
+      LinkedIn (followers, companyImpressions), YouTube (views, likes,
+      comments, shares), gmb (business_impressions_total, website_clicks).
+      subject is required for Instagram. In French: statistiques metricool,
+      évolution des abonnés, courbe d'engagement, audience instagram.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, network, metric, from, to]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        network: &analytics_network { enum: [instagram, facebook, linkedin, tiktok, tiktokads, youtube, pinterest, twitter, gmb, twitch] }
+        metric: { type: string, minLength: 1, description: "The metric name, as listed above." }
+        from: *local_time
+        to: *local_time
+        timezone: *timezone
+        subject: &subject { type: string, description: "Which content: account, posts, reels, stories, competitors or collabs on Instagram (required there); network specific elsewhere." }
+        scope: &scope { type: string, description: "A second filter, for YouTube (viewed, published) and Instagram breakdowns." }
+    examples:
+      - title: Instagram followers gained in November
+        input: { user_id: 1234567, blog_id: 7654321, network: instagram, subject: account, metric: followers_gained, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
+    call:
+      method: GET
+      path: /v2/analytics/timelines
+      query: { userId: user_id, blogId: blog_id, network: network, metric: metric, from: from, to: to,
+               timezone: timezone, subject: subject, scope: scope }
+    cost: { per: request }
+
+  - name: get_metric_total
+    class: read
+    description: >-
+      One metric of a brand on one network, aggregated over a period, as a
+      single number: {data: 1234.0}. Same metrics, subject and scope as
+      get_metric_timeline. In French: total d'une statistique, nombre
+      d'abonnés gagnés sur la période, engagement du mois.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, network, metric, from, to]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        network: *analytics_network
+        metric: { type: string, minLength: 1, description: "The metric name, as in get_metric_timeline." }
+        from: *local_time
+        to: *local_time
+        timezone: *timezone
+        subject: *subject
+        scope: *scope
+    examples:
+      - title: LinkedIn impressions in November
+        input: { user_id: 1234567, blog_id: 7654321, network: linkedin, metric: companyImpressions, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
+    call:
+      method: GET
+      path: /v2/analytics/aggregation
+      query: { userId: user_id, blogId: blog_id, network: network, metric: metric, from: from, to: to,
+               timezone: timezone, subject: subject, scope: scope }
+    cost: { per: request }
+
+  - name: list_instagram_posts
+    class: read
+    description: >-
+      Instagram posts of a brand published over a period, with their
+      statistics: {data: [{postId, type, publishedAt, url, content, likes,
+      comments, shares, interactions, engagement, reach, saved, views,
+      impressionsTotal}]}. In French: posts instagram publiés, performance
+      des posts instagram.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, from, to]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        from: *local_time
+        to: *local_time
+        timezone: *timezone
+    examples:
+      - title: November's Instagram posts
+        input: { user_id: 1234567, blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
+    call:
+      method: GET
+      path: /v2/analytics/posts/instagram
+      query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+    cost: { per: request }
+
+  - name: list_linkedin_posts
+    class: read
+    description: >-
+      LinkedIn company page posts of a brand published over a period, with
+      their statistics: {data: [{postId, created, url, title, description, type, clicks, comments,
+      likes, shares, impressions, uniqueImpressions, engagement}]}. In French: posts linkedin
+      publiés, performance des posts linkedin.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id, blog_id, from, to]
+      properties:
+        user_id: *user_id
+        blog_id: *blog_id
+        from: *local_time
+        to: *local_time
+        timezone: *timezone
+    examples:
+      - title: November's LinkedIn posts
+        input: { user_id: 1234567, blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
+    call:
+      method: GET
+      path: /v2/analytics/posts/linkedin
+      query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+    cost: { per: request }
