@@ -106,7 +106,7 @@ pas dire :
    facultatif `path`, écrite en JSON) a son type, `application/json` : `types` est refusé (`file_json_types`) ; son
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
    octets, le défaut (`file_json_max_bytes`). Le gabarit du nom peut finir par l'argument `{file_name}` au lieu d'une
-   extension écrite (proposé le 2026-12-03, issue #332) : un nom que l'agent recopie de la réponse d'une autre
+   extension écrite (décidé le 2026-12-03, issue #332) : un nom que l'agent recopie de la réponse d'une autre
    fonction, quand la réponse du fichier ne le dit pas, après un préfixe constant seulement, qui ne cite aucun argument
    (`file_name_prefix_not_constant`) ; cet argument est requis (`file_name_optional`), un texte
    (`file_name_not_text`), borné par `maxLength` (`file_name_unbounded`), de 255 au plus (`file_name_too_long`) ; sa
