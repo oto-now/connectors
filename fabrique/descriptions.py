@@ -189,7 +189,15 @@ pas dire :
    ses valeurs texte est une constante sans marqueur ou exactement `{name}`, `{type}` ou `{base64}`
    (`inline_file_template`) ; `max_bytes` va de 1 à 26 214 400 (`inline_file_max_bytes`). Les codes sont ceux des cas
    communs (`connectors/_cases/inline_file.yaml`), jugés dans cet ordre. L'argument qui forme le corps entier n'y est pas
-   un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit.
+   un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit ;
+31. le message construit (`call.message`, 2026-12-03, issue #333, proposé) : un message RFC 5322 que l'hôte compose à
+   partir d'arguments et pose au corps JSON en base64url, au chemin `at`. Le corps est une table, sans argument entier,
+   partie fichier, fichier dans le corps ni corps en liste (`message_body_form`) ; `at` ne rencontre la table ni la
+   constante du corps que par des objets (`message_place`) ; la méthode envoie un corps (`message_method`) ; la fonction
+   n'est pas paginée (`message_paginated`) ; chaque champ nomme un argument de son type (`message_argument_type`) ;
+   `max_bytes` va avec `attachments`, de 1 à 26 214 400 (`message_max_bytes`). Les codes sont ceux des cas communs
+   (`connectors/_cases/message.yaml`), jugés dans cet ordre (`fabrique/message.py`). La place d'un argument du message
+   est ce message (règle 1).
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22 et 23 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -221,6 +229,7 @@ from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FIL
 
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .free_read import check_free_read
+from .message import check_message
 from .logo import LogoError, logo_of
 from oto.connectors.engine.accesses import merged
 
@@ -1057,6 +1066,7 @@ def check_rules(data: dict, where: str) -> None:
         check_async(data, function, where)
         check_files(function, where)
         check_inline_files(function, where)
+        check_message(function, where)
         check_output_file(data, function, where)
         check_strip(function, where)
         check_personal(function, where)

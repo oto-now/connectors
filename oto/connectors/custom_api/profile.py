@@ -98,9 +98,9 @@ AUTH_KINDS = ("none", "api_key", "bearer", "basic", "oauth2_client_credentials",
 #: Keys of `auth` that need settings or access levels, which the profile has not.
 AUTH_REFUSED = ("token_urls", "access_levels", "scope_implies", "default_level", "from_token")
 MODES = ("byo_user", "byo_org")
-#: Inside an admitted block, what is refused: a file sent (in a multipart part or encoded in the JSON body), a file
-#: rendered, a balance read by the probe.
-CALL_REFUSED = ("files", "inline_files")
+#: Inside an admitted block, what is refused: a file sent (in a multipart part or encoded in the JSON body), a message
+#: built by the host (with its attachments), a file rendered, a balance read by the probe.
+CALL_REFUSED = ("files", "inline_files", "message")
 OUTPUT_REFUSED = ("file",)
 PROBE_REFUSED = ("balance",)
 #: The API's own two steps (`confirm.by: host`) belong to the host profile.

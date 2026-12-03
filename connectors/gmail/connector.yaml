@@ -10,10 +10,14 @@
 # granted earlier to the same application.
 # Two access levels: read (gmail.readonly) and full (gmail.modify, which Google
 # accepts wherever it accepts gmail.readonly for the functions below).
-# Out of this file: sending a composed message, replying and drafting (the
-# message is an RFC 2822 text built by code, then base64url-encoded), and
-# decoding a body part (base64url in the response). Sending an existing draft
-# is a plain call: send_draft below.
+# Drafting and replying (create_draft, update_draft) build the message from
+# arguments (call.message, rule 31 of the fabrique): the host composes the
+# RFC 5322 text (MIME, UTF-8, attachments taken from files of the caller) and
+# places it, base64url-encoded, at message.raw. A draft sends nothing: send_draft
+# sends it, after a confirmation. A reply stays in its thread when threadId,
+# In-Reply-To and References are set and the subject matches (Gmail's rule).
+# Out of this file: sending a message without a draft, and decoding a body part
+# (base64url in the response).
 # An attachment is a file (output.file, from base64url): Gmail's answer has no
 # name nor type ({attachmentId, size, data}), so the agent copies the part's
 # filename from get_message (file_name, which ends the name template); its
@@ -25,7 +29,7 @@ connector:
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 2.0.0
+  version: 2.1.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -405,6 +409,153 @@ functions:
     refusals:
       - { code: message_not_found, when: 404, message: "No message with this id in this mailbox." }
     call: { method: POST, path: "/users/me/messages/{message_id}/untrash" }
+    cost: { per: request }
+
+  - name: create_draft
+    class: write
+    scopes: ["https://www.googleapis.com/auth/gmail.modify"]
+    description: >-
+      Write a draft in the mailbox, new or a reply in a thread; nothing is
+      sent: send_draft sends it, after a confirmation. To reply, read the
+      message answered first with get_message, format metadata and
+      metadata_headers [Message-ID, References, Subject, From]: pass its
+      threadId as thread_id, its Message-ID as in_reply_to, its References
+      followed by its Message-ID, separated by a space, as references (its
+      Message-ID alone when it has no References), and its subject with "Re: "
+      in front (Gmail keeps the draft in the thread only when the subject
+      matches). Addresses are jane@example.test or Jane Doe
+      <jane@example.test>. Attachments are file ids, 5 MB at most in all.
+      Returns the draft id and its message id. In French: écrire un brouillon,
+      préparer un email, répondre à un email, brouillon de réponse.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        to: &to
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: &address
+            type: string
+            minLength: 3
+            maxLength: 320
+            pattern: "@"
+          description: "Recipients, each jane@example.test or Jane Doe <jane@example.test>."
+        cc: &cc
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: *address
+          description: "Copy recipients, as to."
+        bcc: &bcc
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: *address
+          description: "Hidden copy recipients, as to."
+        subject: &subject
+          type: string
+          maxLength: 900
+          description: "Subject. For a reply, the subject of the message answered with \"Re: \" in front."
+        text: &text
+          type: string
+          maxLength: 1000000
+          description: "Plain text body. With html too, mail clients show one of the two."
+        html: &html
+          type: string
+          maxLength: 1000000
+          description: "HTML body."
+        thread_id: &thread_id
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "For a reply: the threadId of the message answered, from get_message."
+        in_reply_to: &in_reply_to
+          type: string
+          pattern: "^<[^<>\\s]+>$"
+          description: "For a reply: the Message-ID header of the message answered, from get_message, as is, e.g. <CAB1x@mail.example.test>."
+        references: &references
+          type: string
+          maxLength: 16000
+          pattern: "^<[^<>\\s]+>( <[^<>\\s]+>)*$"
+          description: "For a reply: the References header of the message answered followed by its Message-ID, separated by spaces; its Message-ID alone when it has no References."
+        attachments: &attachments
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+          description: "Ids of files to attach, 5 MB at most in all: transit files of yours (from get_attachment or another function that returns a file), or files on a page you can read (from its link /f/<id>)."
+    examples:
+      - title: A new draft with an attachment
+        input:
+          to: [Jane Doe <jane@acme.example>]
+          subject: Contrat signé
+          text: "Bonjour Jane,\n\nVoici le contrat signé.\n"
+          attachments: [2f9c1e4a-7b3d-4c8e-9a51-0d6b8e2f3a17]
+      - title: A reply in a thread
+        input:
+          thread_id: 18f2a3b4c5d6e7f8
+          to: [jane@acme.example]
+          subject: "Re: Planning"
+          in_reply_to: <CAB1x@mail.acme.example>
+          references: <CAA0y@mail.acme.example> <CAB1x@mail.acme.example>
+          text: Thursday suits me.
+    call:
+      method: POST
+      path: /users/me/drafts
+      body: { message: { threadId: thread_id } }
+      message: &message
+        at: message.raw
+        to: to
+        cc: cc
+        bcc: bcc
+        subject: subject
+        in_reply_to: in_reply_to
+        references: references
+        text: text
+        html: html
+        attachments: attachments
+        max_bytes: 5242880
+    cost: { per: request }
+
+  - name: update_draft
+    class: write
+    scopes: ["https://www.googleapis.com/auth/gmail.modify"]
+    description: >-
+      Rewrite an existing draft: the message given replaces the whole draft,
+      so recipients, subject, body or attachments left out are gone. Read the
+      draft with get_draft first to carry over what stays (an attachment of
+      the draft is passed again as a file: get_attachment gives it). For a
+      draft that replies in a thread, pass thread_id, in_reply_to and
+      references again, as for create_draft. Nothing is sent. Returns the draft
+      id and its new message id. In French: modifier un brouillon, corriger un
+      brouillon, réécrire un brouillon.
+    input:
+      type: object
+      additionalProperties: false
+      required: [draft_id]
+      properties:
+        draft_id: *draft_id
+        to: *to
+        cc: *cc
+        bcc: *bcc
+        subject: *subject
+        text: *text
+        html: *html
+        thread_id: *thread_id
+        in_reply_to: *in_reply_to
+        references: *references
+        attachments: *attachments
+    examples:
+      - title: A corrected text
+        input: { draft_id: r-1234567890123456789, to: [jane@acme.example], subject: Planning, text: "Thursday at 10 suits me." }
+    refusals:
+      - { code: draft_not_found, when: 404, message: "No draft with this id in this mailbox." }
+    call:
+      method: PUT
+      path: "/users/me/drafts/{draft_id}"
+      body: { message: { threadId: thread_id } }
+      message: *message
     cost: { per: request }
 
   - name: delete_draft

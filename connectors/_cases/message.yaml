@@ -1,0 +1,469 @@
+# Common cases of a built message: `call.message`, with the semantics of docs/conception/corps-de-requete.md, « Un
+# message construit » (rule 31 of the fabrique, proposed 2026-12-03, issue #333). The host composes an RFC 5322 message
+# (MIME, UTF-8) from arguments, encodes it in base64url without padding (RFC 4648, section 5) and places it in the JSON
+# body at `at`, beside the body map and the body constants. The attachments follow the semantics of `call.files`: read
+# under the caller's identity, a transit file consumed after a successful send only, never a file on a page.
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique assembles `connector` and the functions the
+# cases carry into one description, checked with the schema and the rules of every description (rule 31 included), then
+# converts it as it converts a description: ts/src/message-cases.ts for the host package
+# (`@otomata_tech/connectors/message-cases`), whose engine plays each case against a fake file store. The Python engine
+# does not run `message` (it refuses the function, `Unsupported`): tests/test_message_cases.py checks each expected
+# message and request against a reference built beside the engine, and reads each message back with Python's `email`.
+# A function shared by several cases is written once, with a YAML anchor; the same name is always the same function.
+#
+# The fake file store (`files`): what the host holds under the caller's identity, by id: the name and MIME type of the
+# file, its bytes as UTF-8 text (`text`), and `page: true` for a file on a page the caller reads (never consumed);
+# otherwise a transit file of the caller. An id absent from the store is unknown: expired, someone else's, or never
+# there, all refused alike.
+#
+# A case (`cases`): the arguments of a call (`input`, valid against the function input), and either:
+# - the message the host composes (`message`, the list of its lines, each one ended by CRLF when sent, the last one too),
+#   under the boundaries the case gives (`boundaries`, one per multipart, the outermost first, injected into the host's
+#   engine in place of its own random ones, which never occur in the content); the request it sends (its path, its query
+#   pairs, the headers the arguments set, names in lower case, and its JSON body, the message in base64url at `at`); and
+#   the transit files it consumes once the third party accepts it (`consumed`, in the order given);
+# - or the refusal of the call, before anything is sent and nothing consumed, judged in this order:
+#   `message_header_control` (a header value holding CR, LF or another control character), `not_found` (an attachment
+#   id that names no file the caller can send), `file_too_large` (the total of the decoded bytes of the attachments
+#   beyond `max_bytes`).
+#
+# A rejected input (`rejected`): arguments the input schema of a case function refuses, so that nothing is sent.
+#
+# A refused function (`refused`): a function, valid against the description schema, that rule 31 refuses with this code,
+# and no other rule. The codes, the same on both sides (ts/src/message-cases.ts), in the order they are judged:
+# message_body_form, message_place, message_method, message_paginated, message_argument_type, message_max_bytes.
+connector:
+  name: message_cases
+  label: Message cases
+  namespace: message_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+files:
+  t-report: { name: report.pdf, type: application/pdf, text: "%PDF-1.4 report!" }
+  t-notes: { name: Compte rendu été.txt, type: text/plain, text: "Notes de réunion : été 2026.\n" }
+  t-minutes:
+    name: Procès-verbal de l'assemblée générale ordinaire du 12 décembre 2026.pdf
+    type: application/pdf
+    text: "%PDF-1.4 minutes"
+  p-terms: { name: terms.pdf, type: application/pdf, text: "%PDF-1.4 terms.", page: true }
+
+cases:
+  # --- A plain text message ------------------------------------------------------------------------------------------
+  - name: plain_text_only
+    function: &create_draft
+      name: create_draft
+      class: write
+      description: Create a draft message, new or in a thread.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          thread_id: { type: string }
+          to: { type: array, maxItems: 10, items: { type: string } }
+          cc: { type: array, maxItems: 10, items: { type: string } }
+          bcc: { type: array, maxItems: 10, items: { type: string } }
+          subject: { type: string }
+          in_reply_to: { type: string }
+          references: { type: string }
+          text: { type: string }
+          html: { type: string }
+          attachments:
+            type: array
+            maxItems: 3
+            items: { type: string }
+            description: "Ids of files to attach: transit files of yours, or files on a page you can read (from its link /f/<id>)."
+      examples: [{ title: A new message, input: { to: [someone@example.test], subject: Hello, text: Hello. } }]
+      call:
+        method: POST
+        path: /drafts
+        body: { message: { threadId: thread_id } }
+        constants: { body: { kind: draft } }
+        message:
+          at: message.raw
+          to: to
+          cc: cc
+          bcc: bcc
+          subject: subject
+          in_reply_to: in_reply_to
+          references: references
+          text: text
+          html: html
+          attachments: attachments
+          max_bytes: 48
+    input:
+      to: [someone@example.test]
+      cc: []
+      subject: Weekly report
+      text: "Hello,\n\nHere are the notes of Monday's meeting. The next one is on Thursday at 10.\n"
+    message:
+      - "To: someone@example.test"
+      - "Subject: Weekly report"
+      - "MIME-Version: 1.0"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "SGVsbG8sCgpIZXJlIGFyZSB0aGUgbm90ZXMgb2YgTW9uZGF5J3MgbWVldGluZy4gVGhlIG5leHQg"
+      - "b25lIGlzIG9uIFRodXJzZGF5IGF0IDEwLgo="
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpTdWJqZWN0OiBXZWVrbHkgcmVwb3J0DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PVVURi04DQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0KU0dWc2JHOHNDZ3BJWlhKbElHRnlaU0IwYUdVZ2JtOTBaWE1nYjJZZ1RXOXVaR0Y1SjNNZ2JXVmxkR2x1Wnk0Z1ZHaGxJRzVsZUhRZw0KYjI1bElHbHpJRzl1SUZSb2RYSnpaR0Y1SUdGMElERXdMZ289DQo"}}
+    consumed: []
+
+  # --- An accented subject, a name in RFC 2047, attachments, one at the bound ------------------------------------------
+  - name: accented_subject_and_attachments
+    function: *create_draft
+    input:
+      to: ["Hélène Durand <helene@example.test>", bob@example.test]
+      cc: ['"Martin, Zoe" <zoe@example.test>']
+      bcc: [archive@example.test]
+      subject: Compte rendu de la réunion d'été
+      text: "Bonjour,\nvoici le compte rendu.\n"
+      attachments: [t-report, t-notes]
+    boundaries: [case-1-mixed]
+    message:
+      - "To: =?UTF-8?B?SMOpbMOobmUgRHVyYW5k?= <helene@example.test>,"
+      - " bob@example.test"
+      - "Cc: \"Martin, Zoe\" <zoe@example.test>"
+      - "Bcc: archive@example.test"
+      - "Subject: =?UTF-8?B?Q29tcHRlIHJlbmR1IGRlIGxhIHLDqXVuaW9uIGQnw6l0w6k=?="
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/mixed; boundary=\"case-1-mixed\""
+      - ""
+      - "--case-1-mixed"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "Qm9uam91ciwKdm9pY2kgbGUgY29tcHRlIHJlbmR1Lgo="
+      - "--case-1-mixed"
+      - "Content-Type: application/pdf"
+      - "Content-Disposition: attachment; filename=\"report.pdf\""
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "JVBERi0xLjQgcmVwb3J0IQ=="
+      - "--case-1-mixed"
+      - "Content-Type: text/plain"
+      - "Content-Disposition: attachment; filename*=UTF-8''Compte%20rendu%20%C3%A9t%C3%A9.txt"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "Tm90ZXMgZGUgcsOpdW5pb24gOiDDqXTDqSAyMDI2Lgo="
+      - "--case-1-mixed--"
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"raw": "VG86ID0_VVRGLTg_Qj9TTU9wYk1Pb2JtVWdSSFZ5WVc1az89IDxoZWxlbmVAZXhhbXBsZS50ZXN0PiwNCiBib2JAZXhhbXBsZS50ZXN0DQpDYzogIk1hcnRpbiwgWm9lIiA8em9lQGV4YW1wbGUudGVzdD4NCkJjYzogYXJjaGl2ZUBleGFtcGxlLnRlc3QNClN1YmplY3Q6ID0_VVRGLTg_Qj9RMjl0Y0hSbElISmxibVIxSUdSbElHeGhJSExEcVhWdWFXOXVJR1FudzZsMHc2az0_PQ0KTUlNRS1WZXJzaW9uOiAxLjANCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L21peGVkOyBib3VuZGFyeT0iY2FzZS0xLW1peGVkIg0KDQotLWNhc2UtMS1taXhlZA0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PVVURi04DQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0KUW05dWFtOTFjaXdLZG05cFkya2diR1VnWTI5dGNIUmxJSEpsYm1SMUxnbz0NCi0tY2FzZS0xLW1peGVkDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL3BkZg0KQ29udGVudC1EaXNwb3NpdGlvbjogYXR0YWNobWVudDsgZmlsZW5hbWU9InJlcG9ydC5wZGYiDQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0KSlZCRVJpMHhMalFnY21Wd2IzSjBJUT09DQotLWNhc2UtMS1taXhlZA0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQpDb250ZW50LURpc3Bvc2l0aW9uOiBhdHRhY2htZW50OyBmaWxlbmFtZSo9VVRGLTgnJ0NvbXB0ZSUyMHJlbmR1JTIwJUMzJUE5dCVDMyVBOS50eHQNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQpUbTkwWlhNZ1pHVWdjc09wZFc1cGIyNGdPaUREcVhURHFTQXlNREkyTGdvPQ0KLS1jYXNlLTEtbWl4ZWQtLQ0K"}}
+    consumed: ["t-report", "t-notes"]
+
+  # --- Text and HTML: multipart/alternative --------------------------------------------------------------------------
+  - name: text_and_html
+    function: *create_draft
+    input:
+      to: [someone@example.test]
+      subject: Agenda
+      text: "Agenda: budget, hiring."
+      html: "<p>Agenda: <b>budget</b>, hiring.</p>"
+    boundaries: [case-2-alternative]
+    message:
+      - "To: someone@example.test"
+      - "Subject: Agenda"
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/alternative; boundary=\"case-2-alternative\""
+      - ""
+      - "--case-2-alternative"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "QWdlbmRhOiBidWRnZXQsIGhpcmluZy4="
+      - "--case-2-alternative"
+      - "Content-Type: text/html; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "PHA+QWdlbmRhOiA8Yj5idWRnZXQ8L2I+LCBoaXJpbmcuPC9wPg=="
+      - "--case-2-alternative--"
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpTdWJqZWN0OiBBZ2VuZGENCk1JTUUtVmVyc2lvbjogMS4wDQpDb250ZW50LVR5cGU6IG11bHRpcGFydC9hbHRlcm5hdGl2ZTsgYm91bmRhcnk9ImNhc2UtMi1hbHRlcm5hdGl2ZSINCg0KLS1jYXNlLTItYWx0ZXJuYXRpdmUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClFXZGxibVJoT2lCaWRXUm5aWFFzSUdocGNtbHVaeTQ9DQotLWNhc2UtMi1hbHRlcm5hdGl2ZQ0KQ29udGVudC1UeXBlOiB0ZXh0L2h0bWw7IGNoYXJzZXQ9VVRGLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQpQSEErUVdkbGJtUmhPaUE4WWo1aWRXUm5aWFE4TDJJK0xDQm9hWEpwYm1jdVBDOXdQZz09DQotLWNhc2UtMi1hbHRlcm5hdGl2ZS0tDQo"}}
+    consumed: []
+
+  # --- A reply in a thread, text, HTML and a file on a page: an alternative inside a mixed ---------------------------
+  - name: reply_in_a_thread
+    function: *create_draft
+    input:
+      thread_id: 18f2a3b4c5d6e7f8
+      to: [Jane Doe <jane@example.test>]
+      subject: "Re: Planning"
+      in_reply_to: <CAB1x@mail.example.test>
+      references: <CAA0y@mail.example.test> <CAB1x@mail.example.test>
+      text: "Thursday suits me."
+      html: "<p>Thursday suits me.</p>"
+      attachments: [p-terms]
+    boundaries: [case-3-mixed, case-3-alternative]
+    message:
+      - "To: Jane Doe <jane@example.test>"
+      - "Subject: Re: Planning"
+      - "In-Reply-To: <CAB1x@mail.example.test>"
+      - "References: <CAA0y@mail.example.test>"
+      - " <CAB1x@mail.example.test>"
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/mixed; boundary=\"case-3-mixed\""
+      - ""
+      - "--case-3-mixed"
+      - "Content-Type: multipart/alternative; boundary=\"case-3-alternative\""
+      - ""
+      - "--case-3-alternative"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "VGh1cnNkYXkgc3VpdHMgbWUu"
+      - "--case-3-alternative"
+      - "Content-Type: text/html; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "PHA+VGh1cnNkYXkgc3VpdHMgbWUuPC9wPg=="
+      - "--case-3-alternative--"
+      - "--case-3-mixed"
+      - "Content-Type: application/pdf"
+      - "Content-Disposition: attachment; filename=\"terms.pdf\""
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "JVBERi0xLjQgdGVybXMu"
+      - "--case-3-mixed--"
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"threadId": "18f2a3b4c5d6e7f8", "raw": "VG86IEphbmUgRG9lIDxqYW5lQGV4YW1wbGUudGVzdD4NClN1YmplY3Q6IFJlOiBQbGFubmluZw0KSW4tUmVwbHktVG86IDxDQUIxeEBtYWlsLmV4YW1wbGUudGVzdD4NClJlZmVyZW5jZXM6IDxDQUEweUBtYWlsLmV4YW1wbGUudGVzdD4NCiA8Q0FCMXhAbWFpbC5leGFtcGxlLnRlc3Q-DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiBtdWx0aXBhcnQvbWl4ZWQ7IGJvdW5kYXJ5PSJjYXNlLTMtbWl4ZWQiDQoNCi0tY2FzZS0zLW1peGVkDQpDb250ZW50LVR5cGU6IG11bHRpcGFydC9hbHRlcm5hdGl2ZTsgYm91bmRhcnk9ImNhc2UtMy1hbHRlcm5hdGl2ZSINCg0KLS1jYXNlLTMtYWx0ZXJuYXRpdmUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClZHaDFjbk5rWVhrZ2MzVnBkSE1nYldVdQ0KLS1jYXNlLTMtYWx0ZXJuYXRpdmUNCkNvbnRlbnQtVHlwZTogdGV4dC9odG1sOyBjaGFyc2V0PVVURi04DQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0KUEhBK1ZHaDFjbk5rWVhrZ2MzVnBkSE1nYldVdVBDOXdQZz09DQotLWNhc2UtMy1hbHRlcm5hdGl2ZS0tDQotLWNhc2UtMy1taXhlZA0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9wZGYNCkNvbnRlbnQtRGlzcG9zaXRpb246IGF0dGFjaG1lbnQ7IGZpbGVuYW1lPSJ0ZXJtcy5wZGYiDQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0KSlZCRVJpMHhMalFnZEdWeWJYTXUNCi0tY2FzZS0zLW1peGVkLS0NCg"}}
+    consumed: []
+
+  # --- A subject in several encoded words, a file name in RFC 2231 continuations, no text ----------------------------
+  - name: long_subject_and_long_file_name
+    function: *create_draft
+    input:
+      to: [someone@example.test]
+      subject: "Préparation de l'assemblée générale : ordre du jour, procès-verbal et pièces à signer"
+      attachments: [t-minutes]
+    boundaries: [case-4-mixed]
+    message:
+      - "To: someone@example.test"
+      - "Subject: =?UTF-8?B?UHLDqXBhcmF0aW9uIGRlIGwnYXNzZW1ibMOpZSBnw6luw6lyYWxlIDogb3Jk?="
+      - " =?UTF-8?B?cmUgZHUgam91ciwgcHJvY8Oocy12ZXJiYWwgZXQgcGnDqGNlcyDDoCBzaWdu?="
+      - " =?UTF-8?B?ZXI=?="
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/mixed; boundary=\"case-4-mixed\""
+      - ""
+      - "--case-4-mixed"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "--case-4-mixed"
+      - "Content-Type: application/pdf"
+      - "Content-Disposition: attachment;"
+      - " filename*0*=UTF-8''Proc%C3%A8s-verbal%20de%20l%27assembl%C3%A9e%20g%C3%A9n;"
+      - " filename*1*=%C3%A9rale%20ordinaire%20du%2012%20d%C3%A9cembre%202026.pdf"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "JVBERi0xLjQgbWludXRlcw=="
+      - "--case-4-mixed--"
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpTdWJqZWN0OiA9P1VURi04P0I_VUhMRHFYQmhjbUYwYVc5dUlHUmxJR3duWVhOelpXMWliTU9wWlNCbnc2bHV3Nmx5WVd4bElEb2diM0prPz0NCiA9P1VURi04P0I_Y21VZ1pIVWdhbTkxY2l3Z2NISnZZOE9vY3kxMlpYSmlZV3dnWlhRZ2NHbkRxR05sY3lERG9DQnphV2R1Pz0NCiA9P1VURi04P0I_WlhJPT89DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiBtdWx0aXBhcnQvbWl4ZWQ7IGJvdW5kYXJ5PSJjYXNlLTQtbWl4ZWQiDQoNCi0tY2FzZS00LW1peGVkDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9VVRGLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQotLWNhc2UtNC1taXhlZA0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9wZGYNCkNvbnRlbnQtRGlzcG9zaXRpb246IGF0dGFjaG1lbnQ7DQogZmlsZW5hbWUqMCo9VVRGLTgnJ1Byb2MlQzMlQThzLXZlcmJhbCUyMGRlJTIwbCUyN2Fzc2VtYmwlQzMlQTllJTIwZyVDMyVBOW47DQogZmlsZW5hbWUqMSo9JUMzJUE5cmFsZSUyMG9yZGluYWlyZSUyMGR1JTIwMTIlMjBkJUMzJUE5Y2VtYnJlJTIwMjAyNi5wZGYNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQpKVkJFUmkweExqUWdiV2x1ZFhSbGN3PT0NCi0tY2FzZS00LW1peGVkLS0NCg"}}
+    consumed: ["t-minutes"]
+
+  # --- The message at the root of the body, a path argument ----------------------------------------------------------
+  - name: replace_at_the_body_root
+    function: &replace_draft
+      name: replace_draft
+      class: write
+      description: Replace the message of a draft; the message is the raw key at the root of the body.
+      input:
+        type: object
+        additionalProperties: false
+        required: [draft_id]
+        properties:
+          draft_id: { type: string }
+          to: { type: array, items: { type: string } }
+          subject: { type: string }
+          text: { type: string }
+      examples: [{ title: A new text, input: { draft_id: d-1, text: Hello. } }]
+      call:
+        method: PUT
+        path: "/drafts/{draft_id}"
+        message: { at: raw, to: to, subject: subject, text: text }
+    input: { draft_id: d-1, to: [someone@example.test], subject: Réunion, text: "À jeudi." }
+    message:
+      - "To: someone@example.test"
+      - "Subject: =?UTF-8?B?UsOpdW5pb24=?="
+      - "MIME-Version: 1.0"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "w4AgamV1ZGku"
+    request:
+      path: "/drafts/d-1"
+      query: []
+      headers: {}
+      body: {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpTdWJqZWN0OiA9P1VURi04P0I_VXNPcGRXNXBiMjQ9Pz0NCk1JTUUtVmVyc2lvbjogMS4wDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9VVRGLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQp3NEFnYW1WMVpHa3UNCg"}
+    consumed: []
+
+  - name: nothing_but_a_recipient
+    function: *replace_draft
+    input: { draft_id: d-1, to: [someone@example.test] }
+    message:
+      - "To: someone@example.test"
+      - "MIME-Version: 1.0"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+    request:
+      path: "/drafts/d-1"
+      query: []
+      headers: {}
+      body: {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PVVURi04DQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCg0K"}
+    consumed: []
+
+  # --- The refusals of a call ----------------------------------------------------------------------------------------
+  - name: line_break_in_a_subject
+    function: *create_draft
+    input: { to: [someone@example.test], subject: "Hello\r\nBcc: someone-else@example.test", text: Hello. }
+    refusal: message_header_control
+
+  - name: line_break_in_an_address
+    function: *create_draft
+    input: { to: ["someone@example.test\nBcc: someone-else@example.test"], subject: Hello }
+    refusal: message_header_control
+
+  - name: unknown_attachment
+    function: *create_draft
+    input: { to: [someone@example.test], subject: Report, attachments: [t-report, t-gone] }
+    refusal: not_found
+
+  - name: attachments_beyond_the_bound
+    function: *create_draft
+    input: { to: [someone@example.test], subject: Report, attachments: [t-report, t-notes, p-terms] }
+    refusal: file_too_large
+
+rejected:
+  - name: to_not_a_list
+    function: create_draft
+    input: { to: someone@example.test, subject: Hello }
+  - name: too_many_attachments
+    function: create_draft
+    input: { subject: Files, attachments: [t-report, t-notes, t-minutes, p-terms] }
+
+refused:
+  - name: beside_a_file_part
+    function:
+      name: upload_message
+      class: write
+      description: Upload a document with a message.
+      input:
+        type: object
+        additionalProperties: false
+        required: [document]
+        properties:
+          document: { type: string }
+          subject: { type: string }
+      examples: [{ title: One document, input: { document: t-report } }]
+      call:
+        method: POST
+        path: /uploads
+        files: { document: document }
+        message: { at: raw, subject: subject }
+    refusal: message_body_form
+
+  - name: on_an_entry_of_the_body
+    function:
+      name: create_draft
+      class: write
+      description: Create a draft message in a thread.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          thread_id: { type: string }
+          subject: { type: string }
+      examples: [{ title: One subject, input: { subject: Hello } }]
+      call:
+        method: POST
+        path: /drafts
+        body: { message: { threadId: thread_id } }
+        message: { at: message.threadId, subject: subject }
+    refusal: message_place
+
+  - name: get_sends_no_body
+    function:
+      name: preview_message
+      class: read
+      description: Preview a message.
+      input: { type: object, additionalProperties: false, properties: { subject: { type: string } } }
+      examples: [{ title: One subject, input: { subject: Hello } }]
+      call:
+        method: GET
+        path: /preview
+        message: { at: raw, subject: subject }
+    refusal: message_method
+
+  - name: paginated
+    function:
+      name: check_message
+      class: read
+      description: Check a message, page by page.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          subject: { type: string }
+          page: { type: integer, minimum: 1 }
+      examples: [{ title: One subject, input: { subject: Hello } }]
+      call:
+        method: POST
+        path: /checks
+        body: { page: page }
+        message: { at: raw, subject: subject }
+      pagination: { kind: page, request_param: page, next: next_page, max_pages: 5 }
+    refusal: message_paginated
+
+  - name: addresses_in_one_text
+    function:
+      name: create_draft
+      class: write
+      description: Create a draft message.
+      input: { type: object, additionalProperties: false, properties: { to: { type: string } } }
+      examples: [{ title: One recipient, input: { to: someone@example.test } }]
+      call:
+        method: POST
+        path: /drafts
+        message: { at: raw, to: to }
+    refusal: message_argument_type
+
+  - name: bound_beyond_25_mib
+    function:
+      name: create_draft
+      class: write
+      description: Create a draft message with attachments.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          attachments: { type: array, maxItems: 3, items: { type: string } }
+      examples: [{ title: One attachment, input: { attachments: [t-report] } }]
+      call:
+        method: POST
+        path: /drafts
+        message: { at: raw, attachments: attachments, max_bytes: 26214401 }
+    refusal: message_max_bytes

@@ -14,7 +14,7 @@ vérifier ; chaque défaut a son code, jugé dans l'ordre de `FREE_READ_REFUSALS
   docs/conception/travaux-longs.md) ;
 - `free_read_method` : sa méthode n'est pas `GET` ;
 - `free_read_body` : elle envoie un corps (table, argument du corps entier, constante du corps, parties fichier, corps
-  en liste) ;
+  en liste, message construit) ;
 - `free_read_paginated_quota` : elle est paginée sur un connecteur qui déclare un `quota` (décompté à chaque appel) ou un
   `rate_limit` (que l'hôte tient par credential à chaque requête, chaque page comprise).
 """
@@ -39,7 +39,8 @@ FREE_READ_REFUSALS = (
 
 def _sends_body(call: dict) -> bool:
     constants = call.get("constants") or {}
-    return bool(call.get("body") or constants.get("body") or call.get("files") or call.get("body_list"))
+    return bool(call.get("body") or constants.get("body") or call.get("files") or call.get("body_list")
+                or call.get("message"))
 
 
 def free_read_refusal(connector: dict, function: dict) -> tuple[str, str] | None:

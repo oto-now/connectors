@@ -1,11 +1,11 @@
 # Le corps d'une requête
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-12-02
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
-`call.body` dit le corps JSON d'une requête sous deux formes : une table qui associe des noms côté API à des arguments, emboîtée au besoin sous des clés du corps (une enveloppe, les variables d'une requête GraphQL), ou le nom d'un seul argument, un objet strict que l'agent compose et qui forme le corps entier. Les constantes de corps (`constants.body`), l'encodage d'un argument (`encode`) et les parties d'un corps multipart (`files`, [fichiers](fichiers.md)) s'y ajoutent selon des règles fixes ; `call.body_list` envoie le corps construit seul élément d'une liste JSON, pour un tiers dont le corps est un tableau nu d'une tâche. Un fichier encodé en base64 dans le corps JSON (`call.inline_files`) est un argument placé comme les autres, dans la table ou en corps entier, dont seule la valeur change : chaque identifiant de fichier devient l'objet d'un gabarit ([fichiers](fichiers.md), « Un fichier dans un corps JSON ») ; l'argument du corps entier qui porte un fichier est alors un identifiant, et non un objet strict. Ce que le format ne sait pas dire reste au client, écrit à la main.
+`call.body` dit le corps JSON d'une requête sous deux formes : une table qui associe des noms côté API à des arguments, emboîtée au besoin sous des clés du corps (une enveloppe, les variables d'une requête GraphQL), ou le nom d'un seul argument, un objet strict que l'agent compose et qui forme le corps entier. Les constantes de corps (`constants.body`), l'encodage d'un argument (`encode`) et les parties d'un corps multipart (`files`, [fichiers](fichiers.md)) s'y ajoutent selon des règles fixes ; `call.body_list` envoie le corps construit seul élément d'une liste JSON, pour un tiers dont le corps est un tableau nu d'une tâche. Un fichier encodé en base64 dans le corps JSON (`call.inline_files`) est un argument placé comme les autres, dans la table ou en corps entier, dont seule la valeur change : chaque identifiant de fichier devient l'objet d'un gabarit ([fichiers](fichiers.md), « Un fichier dans un corps JSON ») ; l'argument du corps entier qui porte un fichier est alors un identifiant, et non un objet strict. Un message construit (`call.message`) est un courriel RFC 5322 que l'hôte compose à partir d'arguments, avec ses pièces jointes, et pose en base64url à un chemin du corps JSON (« Un message construit »). Ce que le format ne sait pas dire reste au client, écrit à la main.
 
 ## Contexte
 
@@ -132,16 +132,57 @@ call:
 - **Sortie TypeScript** : `RequestSpec.bodyList: true`. Un paquet d'hôte antérieur ne lit pas la clé et enverrait l'objet nu, un corps faux que le tiers refuse (DataForSEO : `40503 POST Data Is Invalid`) : l'épingle de ce dépôt dont une description s'en sert monte avec celle d'oto-core.
 - La fabrique refuse ce qui précède avec ces codes, dans cet ordre, les mêmes que ceux d'oto-core ; les cas communs (`connectors/_cases/list_body.yaml`, [fabrique](fabrique.md)) disent, sur des appels simulés, la requête envoyée (table, table emboîtée et constante, constante seule, argument entier), les entrées refusées avant tout envoi et les fonctions refusées.
 
+### Un message construit
+
+*Proposé le 2026-12-03 (issue #333), à valider par le mainteneur.* Certains tiers prennent un courriel entier, en texte RFC 5322 encodé, dans un corps JSON : le brouillon de Gmail (`drafts.create`, `drafts.update`) prend `{"message": {"raw": "<base64url>", "threadId": "…"}}`. Le texte se bâtit à partir de champs (destinataires, sujet, corps, en-têtes d'une réponse, pièces jointes) : aucun argument ne le porte tel quel, et une fonction écrite à la main (`handwritten`) n'est pas servie par oto 2. `call.message` dit ce message ; l'hôte le compose et le pose au corps, à côté de la table `body` et de ses constantes.
+
+```yaml
+call:
+  method: POST
+  path: /users/me/drafts
+  body: { message: { threadId: thread_id } }
+  message:
+    at: message.raw
+    to: to
+    cc: cc
+    bcc: bcc
+    subject: subject
+    in_reply_to: in_reply_to
+    references: references
+    text: text
+    html: html
+    attachments: attachments
+    max_bytes: 5242880
+```
+
+- **La place** : `at`, un chemin pointé du corps (`message.raw`, `raw`). L'hôte pose la constante du corps, puis chaque argument de `body` à son chemin, puis le message en base64url (RFC 4648, § 5) sans remplissage ni saut de ligne, les objets parents créés au besoin. `at` ne rencontre la table ni la constante du corps que par des objets (`message_place`) : `message.raw` à côté de `message.threadId` va, `message.threadId` non.
+- **Les champs**, une liste fermée, chacun le nom d'un argument : `to`, `cc`, `bcc` (une liste de textes), `subject`, `in_reply_to`, `references`, `text`, `html` (des textes) et `attachments` (une liste d'identifiants de fichiers bornée par `maxItems`), au moins un (`message_argument_type` pour un autre type). Jamais `From` (le tiers le pose, d'après le compte), ni un en-tête libre, ni `Date` ou `Message-ID`. Un argument absent, ou une liste vide, n'écrit rien. La place d'un argument du message est ce message : il ne va nulle part ailleurs, et `encode` ne le nomme pas (règle 1).
+- **Les en-têtes**, dans cet ordre : `To`, `Cc`, `Bcc`, `Subject`, `In-Reply-To`, `References`, `MIME-Version: 1.0`, puis le `Content-Type` du message. Chaque ligne finit par CRLF, la dernière du message aussi.
+  - Une valeur qui porte un caractère de contrôle (U+0000 à U+001F, U+007F : CR et LF compris) refuse l'appel avant tout envoi (`message_header_control`) : un saut de ligne ajouterait un en-tête (un `Bcc` caché).
+  - Une adresse est `jane@example.test` ou `Jane Doe <jane@example.test>`, les espaces de bout retirés ; plusieurs se joignent par `,` CRLF espace (une ligne pliée par adresse). Quand le texte avant le dernier `<` d'une adresse qui finit par `>` n'est pas fait de U+0020 à U+007E, ce nom, ses guillemets de bout retirés, s'écrit en mots encodés ; l'adresse s'écrit sinon telle quelle.
+  - Un sujet qui n'est pas fait de U+0020 à U+007E s'écrit en mots encodés (RFC 2047) : `=?UTF-8?B?<base64>?=`, chacun d'au plus 45 octets UTF-8 de caractères entiers pris dans l'ordre (72 caractères, sous les 75 de la RFC), joints par CRLF espace.
+  - `In-Reply-To` et `References` : les jetons séparés par des espaces, joints par CRLF espace.
+- **Le corps** : `text` en `text/plain`, `html` en `text/html`, les deux en `multipart/alternative` (le texte d'abord), un `text/plain` vide sans l'un ni l'autre. Chaque partie : `Content-Type: text/<sorte>; charset=UTF-8`, `Content-Transfer-Encoding: base64`, une ligne vide, ses octets UTF-8 en base64 standard, en lignes de 76 caractères.
+- **Les pièces jointes** : avec au moins une, le message est un `multipart/mixed` : le corps, puis chaque fichier dans l'ordre donné, `Content-Type: <son type chez l'hôte>`, `Content-Disposition: attachment; filename="<nom>"` pour un nom fait de U+0020 à U+007E sans `"` ni `\`, sinon `filename*=UTF-8''<nom>` (RFC 2231), chaque octet hors des `attr-char` écrit `%XX` ; au-delà de 60 caractères, le nom se coupe en `filename*0*=UTF-8''…;`, `filename*1*=…;`… sur des lignes pliées, sans couper un caractère. Puis `Content-Transfer-Encoding: base64` et ses octets en lignes de 76 caractères. La sémantique est celle de `call.files` ([fichiers](fichiers.md)) : l'hôte lit chaque fichier sous l'identité de l'appelant, un fichier en transit à lui ou un fichier joint à une page qu'il lit ; un identifiant inconnu refuse l'appel (`not_found`), et un total d'octets décodés au-delà de `max_bytes` aussi (`file_too_large`), avant tout envoi ; il consomme un fichier en transit après un envoi réussi seulement, jamais un fichier de page ; il n'écrit jamais le contenu dans un résultat ni au journal. `max_bytes` ne va qu'avec `attachments`, de 1 à 26 214 400 (25 Mio), 4 194 304 (4 Mio) par défaut (`message_max_bytes`).
+- **Un multipart** : `Content-Type: multipart/<sorte>; boundary="<b>"`, une ligne vide, puis pour chaque partie `--<b>`, ses en-têtes, une ligne vide et son contenu, enfin `--<b>--` ; ni préambule ni épilogue. Un `multipart/alternative` dans un `multipart/mixed` est une partie comme une autre. L'hôte tire chaque frontière au hasard, comme pour un corps multipart/related ([fichiers](fichiers.md)) : 128 bits au moins, en lettres, chiffres, `-` et `_`, 70 caractères au plus, la plus extérieure d'abord ; il la tire de nouveau si elle paraît dans le contenu ou dans une autre frontière. Les cas communs injectent les leurs, pour un message attendu exact.
+- **Le corps est une table JSON** (`message_body_form`) : ni argument entier, ni partie fichier (`files`), ni fichier dans le corps (`inline_files`), ni corps en liste. **La méthode envoie un corps** (`message_method`) : `POST`, `PUT` ou `PATCH`. **Pas de pagination** (`message_paginated`).
+- La fabrique refuse ce qui précède avec ces codes, dans cet ordre (règle 31, [fabrique](fabrique.md)) ; les cas communs (`connectors/_cases/message.yaml`, sortis en `ts/src/message-cases.ts`) disent, sur des appels simulés avec un faux magasin de fichiers et des frontières injectées, le message exact (ses lignes), la requête envoyée, les fichiers consommés, les refus d'un appel (`message_header_control`, `not_found`, `file_too_large`) et une fonction refusée par code. Le paquet `email` de Python relit chaque message attendu (en-têtes décodés, texte, HTML, noms et octets des pièces jointes), un lecteur qui ne doit rien à la référence des tests.
+- **Sortie TypeScript** : `RequestSpec.message` (`BuiltMessage` : `at`, chaque champ en camelCase, `maxBytes` toujours dit avec `attachments`). Un paquet d'hôte antérieur ne lit pas la clé : il enverrait le corps sans message, que le tiers refuse. L'épingle de ce dépôt dont une description s'en sert monte avec celle d'oto-core.
+
 ## Décisions et alternatives écartées
 
 - **Un corps en liste dit par une forme de `body`** (`body: [ { … } ]`, une table dans une liste) : écarté le 2026-11-11. Il aurait fallu doubler chaque forme (table, emboîtée, argument entier) et ses contrôles ; le drapeau les garde toutes, et une table dans une liste laisserait croire qu'une liste de plusieurs tables se dit.
 
 - **Une clé de corps en chemin pointé** (`"variables.input.teamId": team_id`) : écartée le 2026-10-26. Une table emboîtée a la forme du corps envoyé et celle de `constants.body` ; un chemin pointé demanderait une syntaxe, ses refus (segment vide, chemins qui se chevauchent) et une clé qui contient un point ne se dirait plus ; et un paquet d'hôte antérieur enverrait la clé pointée telle quelle, un corps faux, là où il refuse une table emboîtée à la déclaration.
+- **Le message construit par une fonction écrite à la main** (`handwritten`) : écarté le 2026-12-03 par le mainteneur, une fonction écrite à la main n'étant pas servie par oto 2.
+- **Des en-têtes libres dans le message** (une table `headers`, `From`, `Reply-To`) : écartés dans la proposition du 2026-12-03. Une liste fermée se juge des deux côtés et ne laisse ni usurper l'expéditeur ni glisser un en-tête que le tiers lirait ; un en-tête de plus s'ajoutera avec le tiers qui en a besoin.
+- **Le texte en quoted-printable, ou en 8 bits** : écarté dans la proposition du 2026-12-03 au profit du base64 de chaque partie, qui ne connaît ni ligne trop longue, ni caractère à échapper, ni ligne qui ressemble à une frontière, et s'écrit à l'identique des deux côtés.
 - **Un corps qui serait à la fois table et argument** : écarté le 2026-10-22, le schéma ne connaît qu'une clé `body`.
 - **`maxLength` sur les clés libres** : non admis le 2026-10-22, faute de besoin ; il s'ajoutera avec la description qui en aura un.
 
 ## Sécurité et confidentialité
 
+- Un message construit n'écrit que des en-têtes d'une liste fermée, jamais `From`, et refuse l'appel quand une valeur porte un caractère de contrôle : un saut de ligne glissé dans un sujet ou une adresse n'ajoute aucun en-tête (un `Bcc` caché). Le contenu des pièces jointes ne va ni dans un résultat ni au journal.
 - Les clés libres d'un corps entier sont toutes donnée personnelle : rien ne dit ce qu'elles portent, et l'hôte ne journalise pas leur valeur.
 - Un argument qui est un secret de tiers (le mot de passe d'une boîte) serait journalisé par l'hôte : `personal` ne dit qu'une personne (« Questions ouvertes »).
 
@@ -149,10 +190,12 @@ call:
 
 - Oto-core exécute le corps entier (`body-argument.ts`) et le corps emboîté (`body-table.ts`) à partir des commits qui les écrivent ; un paquet antérieur refuse à la déclaration un corps qui n'est pas une table plate, et avec lui toute la déclaration de l'hôte : l'épingle de ce dépôt dont une description s'en sert monte avec celle d'oto-core.
 - Le moteur Python de la lib (`oto/connectors/engine/request.py`) envoie les trois formes et le corps en liste : `tests/test_body_cases.py`, `tests/test_nested_body_cases.py` et `tests/test_list_body_cases.py` jouent les cas communs contre lui, devant un faux tiers.
+- Le message construit (`call.message`) est écrit ici (schéma, règle 31, sortie TypeScript `RequestSpec.message`, cas communs) ; oto-core ne l'exécute pas encore, et le moteur Python non plus : il refuse la fonction avant tout envoi (`Unsupported`). `gmail.create_draft` et `update_draft` (gmail 2.1.0) le déclarent ; ils ne sont servis qu'une fois oto-core prêt.
 - Oto-core envoie le corps en liste (`engine.ts`) et refuse à la déclaration, avec les codes de la règle 23, un drapeau sans corps, en `GET` ou avec une partie fichier (`body-list.ts`), à partir du commit qui les écrit.
 
 ## Questions ouvertes
 
+- Le message construit : un nom d'adresse non ASCII entre guillemets qui porte lui-même des guillemets échappés ; une adresse non ASCII (hors du nom), écrite telle quelle en UTF-8 ; un message sans brouillon (`messages.send`), sensible, à décrire quand un agent en aura besoin ; le transfert d'un message avec ses pièces jointes (#173).
 - Un corps qui est un tableau nu de plusieurs éléments ou de valeurs simples (les membres d'une liste, les catégories d'une écriture comptable), un corps en formulaire (`meta_ads`, les groupes d'utilisateurs de `slack`). Le tableau d'un seul objet se dit par `body_list`.
 - Un argument emballé dans une liste d'objets (`filterGroups: [{filters}]`), un argument scalaire emballé en liste d'un élément, deux arguments fusionnés en une liste, un argument dans une liste (l'assigné d'une tâche) ; un argument envoyé à deux places (chemin et query) ; un objet formé depuis un argument (`entity: {id}` depuis un identifiant nu) ; une valeur dérivée (une échéance complétée à minuit) ; un second appel ; un corps qui est un dictionnaire auquel le client ajoute l'identifiant.
 - Un attribut à choix multiple (une liste de textes) parmi des clés libres à valeur simple, que la règle 20 refuse ; une liste d'enregistrements dont chacun porte un `attributes: {type}` que pose le client.
@@ -168,3 +211,4 @@ call:
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-11-11 : le corps en liste : `call.body_list: true`, le corps construit seul élément d'une liste JSON ; jamais sans corps, en `GET` ni avec une partie fichier ; règle 23 de la fabrique et cas communs `connectors/_cases/list_body.yaml` — décidé par le responsable produit (source : demande de description de DataForSEO, « tout décrire »).
 - 2026-12-02 : renvoi au fichier dans un corps JSON (`call.inline_files`) ; l'argument du corps entier qui porte un fichier échappe à l'objet strict de la règle 20 — proposé (issue #327), à valider par le mainteneur.
+- 2026-12-03 : le message construit : `call.message`, un courriel RFC 5322 composé par l'hôte à partir d'une liste fermée de champs, pièces jointes comprises, posé en base64url au chemin `at` du corps ; règle 31 de la fabrique, sortie TypeScript `RequestSpec.message`, cas communs `connectors/_cases/message.yaml` ; premiers usages `gmail.create_draft` et `update_draft` — proposé (issue #333), à valider par le mainteneur.

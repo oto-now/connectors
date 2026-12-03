@@ -302,6 +302,12 @@ export type RequestSpec = {
    */
   readonly inlineFiles?: { readonly [argument: string]: InlineFile }
   /**
+   * Un message que l'hôte compose à partir d'arguments (`BuiltMessage`), encodé en base64url sans remplissage et posé
+   * au corps JSON au chemin `at`, après les constantes et les arguments de `body`. Jamais avec un corps entier, `files`,
+   * `inlineFiles` ni `bodyList`, seulement en `POST`, `PUT` ou `PATCH`, sans pagination (règle 31 de la fabrique).
+   */
+  readonly message?: BuiltMessage
+  /**
    * Valeurs envoyées à chaque appel, sous leur nom côté API, en plus des arguments ; elles ne sont pas dans le schéma.
    * Un nom n'y est jamais aussi un nom d'argument de la même place ; au corps, la constante et la table (`BodyMap`) ne se
    * rejoignent que par des objets des deux côtés, à toute profondeur.
@@ -326,6 +332,47 @@ export type RequestSpec = {
 export type InlineFile = {
   readonly item: { readonly [key: string]: string | number | boolean }
   readonly maxBytes: number
+}
+
+/**
+ * Un message construit (RFC 5322, MIME, UTF-8 ; docs/conception/corps-de-requete.md, « Un message construit »). Chaque
+ * champ nomme l'argument qui le donne ; un argument absent, ou une liste vide, n'écrit rien. Le message est une suite de
+ * lignes, chacune finie par CRLF, la dernière aussi :
+ * - les en-têtes, dans cet ordre : `To`, `Cc`, `Bcc` (adresses séparées par `,` CRLF espace), `Subject`, `In-Reply-To`,
+ *   `References` (chaque jeton séparé par des espaces, joints par CRLF espace), `MIME-Version: 1.0`, puis le
+ *   `Content-Type` de l'entité ; jamais `From` ni un autre en-tête. Une valeur qui porte un caractère de contrôle
+ *   (U+0000 à U+001F, U+007F : CR et LF compris) refuse l'appel avant tout envoi (`message_header_control`). Une adresse
+ *   (espaces de bout retirés) qui finit par `<adresse>` et dont le nom avant `<` n'est pas fait de U+0020 à U+007E voit
+ *   ce nom (guillemets de bout retirés) écrit en mots encodés ; sinon elle est écrite telle quelle. Un sujet qui n'est
+ *   pas fait de U+0020 à U+007E est écrit en mots encodés : `=?UTF-8?B?<base64>?=`, chacun d'au plus 45 octets UTF-8 de
+ *   caractères entiers, pris dans l'ordre, joints par CRLF espace ;
+ * - le corps : `text/plain` (`text`), `text/html` (`html`), les deux en `multipart/alternative`, un `text/plain` vide
+ *   sans l'un ni l'autre ; chaque partie `; charset=UTF-8`, `Content-Transfer-Encoding: base64`, lignes de 76 caractères ;
+ * - avec des pièces jointes, un `multipart/mixed` : le corps, puis chaque fichier à son type, `Content-Disposition:
+ *   attachment; filename="<nom>"` pour un nom de U+0020 à U+007E sans `"` ni `\`, sinon `filename*=UTF-8''<nom
+ *   encodé en %XX hors attr-char>` (RFC 2231), coupé en `filename*0*`, `filename*1*`… par segments de 60 caractères au
+ *   plus, chacun sur sa ligne ; ses octets en base64, lignes de 76 caractères ;
+ * - chaque multipart : `Content-Type: multipart/<sorte>; boundary="<b>"`, une ligne vide, puis pour chaque partie `--<b>`,
+ *   ses en-têtes, une ligne vide, son contenu, et enfin `--<b>--`. L'hôte tire chaque frontière au hasard (128 bits au
+ *   moins, en lettres, chiffres, `-` et `_`, 70 caractères au plus), la plus extérieure d'abord, et la tire de nouveau
+ *   si elle paraît dans le contenu ou dans une autre frontière.
+ * `attachments` : les identifiants de fichiers de l'appelant, lus sous son identité ; un inconnu refuse l'appel
+ * (`not_found`), un total d'octets décodés au-delà de `maxBytes` aussi (`file_too_large`), avant tout envoi ; un
+ * fichier en transit est consommé après un envoi réussi seulement, jamais un fichier de page. `maxBytes` est dit avec
+ * `attachments`, toujours (4 Mio par défaut, 25 Mio au plus).
+ */
+export type BuiltMessage = {
+  readonly at: string
+  readonly to?: string
+  readonly cc?: string
+  readonly bcc?: string
+  readonly subject?: string
+  readonly inReplyTo?: string
+  readonly references?: string
+  readonly text?: string
+  readonly html?: string
+  readonly attachments?: string
+  readonly maxBytes?: number
 }
 
 /**
