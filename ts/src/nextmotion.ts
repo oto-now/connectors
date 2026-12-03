@@ -5596,191 +5596,6 @@ export const getWebhook = defineFunction({
   },
 })
 
-export const createWebhook = defineFunction({
-  name: "nextmotion.create_webhook",
-  connector: "nextmotion",
-  class: "sensitive",
-  act: true,
-  description: "Register a webhook: Nextmotion will push the chosen events of this clinic, which may carry personal data, to the given URL. headers usually carry the receiver's secret. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un webhook, s'abonner aux événements de la clinique.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["clinic_id", "action_type", "url"],
-    "properties": {
-      "clinic_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Id of the clinic (UUID), from list_clinics."
-      },
-      "action_type": {
-        "enum": [
-          "patient_create",
-          "patient_update",
-          "patient_delete",
-          "quote_create",
-          "quote_validate",
-          "quote_accept",
-          "quote_reject",
-          "quote_delete",
-          "invoice_create",
-          "invoice_validate",
-          "invoice_paid",
-          "payment_create",
-          "payment_update",
-          "payment_delete",
-          "appointment_request_create",
-          "calendar_appointment_create",
-          "calendar_appointment_next_visit_remind",
-          "calendar_appointment_update",
-          "calendar_appointment_delete",
-          "calendar_appointment_start",
-          "calendar_appointment_end",
-          "review_request_send",
-          "visit_create",
-          "visit_audio_attach",
-          "visit_update",
-          "visit_delete",
-          "calendar_appointment_absence_intersect",
-          "treatment_remind",
-          "lead_create",
-          "lead_update",
-          "lead_convert",
-          "lead_delete",
-          "communication_record_create",
-          "chat_message_send",
-          "chat_message_receive"
-        ],
-        "type": "string",
-        "description": "* `patient_create` - PATIENT_CREATE * `patient_update` - PATIENT_UPDATE * `patient_delete` - PATIENT_DELETE * `quote_create` - QUOTE_CREATE * `quote_validate` - QUOTE_VALIDATE * `quote_accept` - QUOTE_ACCEPT * `quote_reject` - QUOTE_REJECT * `quote_delete` - QUOTE_DELETE * `invoice_create` - INVOICE_CREATE * `invoice_validate` - INVOICE_VALIDATE * `invoice_paid` - INVOICE_PAID * `payment_create` - PAYMENT_CREATE * `payment_update` - PAYMENT_UPDATE * `payment_delete` - PAYMENT_DELETE * `appointment_request_create` - APPOINTMENT_REQUEST_CREATE * `calendar_appointment_create` - CALENDAR_APPOINTMENT_CREATE * `calendar_appointment_next_visit_remind` - CALENDAR_APPOINTMENT_NEXT_VISIT_REMIND * `calendar_appointment_update` - CALENDAR_APPOINTMENT_UPDATE * `calendar_appointment_delete` - CALENDAR_APPOINTMENT_DELETE * `calendar_appointment_start` - CALENDAR_APPOINTMENT_START * `calendar_appointment_end` - CALENDAR_APPOINTMENT_END * `review_request_send` - REVIEW_REQUEST_SEND * `visit_create` - VISIT_CREATE * `visit_audio_attach` - VISIT_AUDIO_ATTACH * `visit_update` - VISIT_UPDATE * `visit_delete` - VISIT_DELETE * `calendar_appointment_absence_intersect` - CALENDAR_APPOINTMENT_ABSENCE_INTERSECT * `treatment_remind` - TREATMENT_REMIND * `lead_create` - LEAD_CREATE * `lead_update` - LEAD_UPDATE * `lead_convert` - LEAD_CONVERT * `lead_delete` - LEAD_DELETE * `communication_record_create` - COMMUNICATION_RECORD_CREATE * `chat_message_send` - CHAT_MESSAGE_SEND * `chat_message_receive` - CHAT_MESSAGE_RECEIVE"
-      },
-      "url": {"type": "string", "format": "uri", "maxLength": 200},
-      "target": {
-        "enum": ["url", "nextmotion_local"],
-        "type": "string",
-        "description": "* `url` - URL * `nextmotion_local` - NEXTMOTION_LOCAL"
-      },
-      "headers": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "custom_status": {
-                "type": ["string", "null"],
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-              }
-            }
-          }
-        ]
-      },
-      "input": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "custom_status": {
-                "type": ["string", "null"],
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-              }
-            }
-          }
-        ],
-        "description": "Conditions the webhook fires on, depending on its action type"
-      }
-    }
-  },
-  examples: [
-    { title: "Create a webhook", input: {"clinic_id": "d4331aa8-ec2a-5227-ad64-762a043da25d", "action_type": "patient_create", "url": "https://hooks.acme.example/nextmotion"} },
-  ],
-  refusals: [
-    { code: "non_employee_access_denied", when: "HTTP 403 with error code non_employee_access_denied", message: "The key's user is not an employee of this clinic." },
-  ],
-  request: {
-    method: "POST",
-    path: "/v4/clinics/{clinic_id}/webhooks",
-    pathParams: ["clinic_id"],
-    query: {},
-    body: {"action_type": "action_type", "url": "url", "target": "target", "headers": "headers", "input": "input"},
-    headers: {},
-  },
-  confirm: { summary: "Push {action_type} events of clinic {clinic_id} to {url}." },
-})
-
-export const updateWebhook = defineFunction({
-  name: "nextmotion.update_webhook",
-  connector: "nextmotion",
-  class: "sensitive",
-  act: true,
-  description: "Change where and how a webhook pushes this clinic's events (url required). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un webhook, changer l'adresse d'un webhook.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["webhook_id", "url"],
-    "properties": {
-      "webhook_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Unique identifier of the webhook"
-      },
-      "url": {"type": "string", "format": "uri", "maxLength": 200},
-      "target": {
-        "enum": ["url", "nextmotion_local"],
-        "type": "string",
-        "description": "* `url` - URL * `nextmotion_local` - NEXTMOTION_LOCAL"
-      },
-      "headers": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "custom_status": {
-                "type": ["string", "null"],
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-              }
-            }
-          }
-        ]
-      },
-      "input": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "custom_status": {
-                "type": ["string", "null"],
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-              }
-            }
-          }
-        ],
-        "description": "Conditions the webhook fires on, depending on its action type; sending `input` replaces them (a missing or null key removes it), omit `input` to keep them"
-      }
-    }
-  },
-  examples: [
-    { title: "Update a webhook", input: {"webhook_id": "0272cb24-be05-5899-abbe-394541d25380", "url": "https://hooks.acme.example/nextmotion"} },
-  ],
-  refusals: [
-    { code: "webhook_not_found", when: 404, message: "No webhook with this id visible to the key's user." },
-  ],
-  request: {
-    method: "PUT",
-    path: "/v4/webhooks/{webhook_id}",
-    pathParams: ["webhook_id"],
-    query: {},
-    body: {"url": "url", "target": "target", "headers": "headers", "input": "input"},
-    headers: {},
-  },
-  confirm: { summary: "Point webhook {webhook_id} to {url}." },
-})
-
 export const deleteWebhook = defineFunction({
   name: "nextmotion.delete_webhook",
   connector: "nextmotion",
@@ -5919,7 +5734,7 @@ export const createPatient = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Create a patient record (identity only). Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un patient, ajouter un patient.",
+  description: "Create a patient record (identity only). The patient's contact consents (email, phone, SMS, post) are not set from here: a consent comes from the patient. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un patient, ajouter un patient.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -5954,15 +5769,11 @@ export const createPatient = defineFunction({
         "type": "boolean",
         "default": false,
         "description": "Whether the patient is archived (can be filtered out in the patient list)"
-      },
-      "has_email_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by email"},
-      "has_phone_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by phone"},
-      "has_sms_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by SMS"},
-      "has_post_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by post"}
+      }
     }
   },
   examples: [
-    { title: "A new patient", input: {"clinic_id": "d4331aa8-ec2a-5227-ad64-762a043da25d", "email": "jane.doe@acme.example", "first_name": "Jane", "last_name": "Doe", "gender": 0, "birth_date": "1990-04-12", "has_email_contact_consent": true} },
+    { title: "A new patient", input: {"clinic_id": "d4331aa8-ec2a-5227-ad64-762a043da25d", "email": "jane.doe@acme.example", "first_name": "Jane", "last_name": "Doe", "gender": 0, "birth_date": "1990-04-12"} },
   ],
   refusals: [
     { code: "non_employee_access_denied", when: "HTTP 403 with error code non_employee_access_denied", message: "The key's user is not an employee of this clinic." },
@@ -5972,7 +5783,7 @@ export const createPatient = defineFunction({
     path: "/v4/clinics/{clinic_id}/patients",
     pathParams: ["clinic_id"],
     query: {},
-    body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived", "has_email_contact_consent": "has_email_contact_consent", "has_phone_contact_consent": "has_phone_contact_consent", "has_sms_contact_consent": "has_sms_contact_consent", "has_post_contact_consent": "has_post_contact_consent"},
+    body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived"},
     headers: {},
   },
   output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
@@ -5983,7 +5794,7 @@ export const updatePatient = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update a patient's identity (same fields as create_patient). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un patient, mettre à jour l'identité d'un patient.",
+  description: "Update a patient's identity (same fields as create_patient; contact consents are not set from here). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un patient, mettre à jour l'identité d'un patient.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6018,11 +5829,7 @@ export const updatePatient = defineFunction({
         "type": "boolean",
         "default": false,
         "description": "Whether the patient is archived (can be filtered out in the patient list)"
-      },
-      "has_email_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by email"},
-      "has_phone_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by phone"},
-      "has_sms_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by SMS"},
-      "has_post_contact_consent": {"type": "boolean", "description": "Whether the patient consented to being contacted by post"}
+      }
     }
   },
   examples: [
@@ -6036,7 +5843,7 @@ export const updatePatient = defineFunction({
     path: "/v4/patients/{patient_id}",
     pathParams: ["patient_id"],
     query: {},
-    body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived", "has_email_contact_consent": "has_email_contact_consent", "has_phone_contact_consent": "has_phone_contact_consent", "has_sms_contact_consent": "has_sms_contact_consent", "has_post_contact_consent": "has_post_contact_consent"},
+    body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived"},
     headers: {},
   },
   output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
@@ -7994,8 +7801,6 @@ export const connector = defineConnector({
     listSurveyFormPlaceholders,
     listWebhooks,
     getWebhook,
-    createWebhook,
-    updateWebhook,
     deleteWebhook,
     listPatients,
     getPatient,

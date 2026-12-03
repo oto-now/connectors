@@ -351,3 +351,28 @@ def test_aucun_modele_de_questionnaire_ne_s_ecrit():
     assert [f["name"] for f in touchent if f["call"]["method"] != "GET"] == []
     assert {f["name"] for f in touchent} == {"list_survey_forms", "get_survey_form",
                                              "list_survey_form_placeholders"}
+
+
+def test_aucun_webhook_ne_se_cree_ni_ne_se_modifie():
+    """Un webhook enverrait les événements de la clinique vers une adresse libre : sous
+    /webhooks, seules la lecture et la suppression restent."""
+    fonctions = descriptions.load("nextmotion")["functions"]
+    touchent = [f for f in fonctions if "/webhooks" in f["call"]["path"]]
+    assert {f["call"]["method"] for f in touchent} <= {"GET", "DELETE"}
+    assert {f["name"] for f in touchent} == {"list_webhooks", "get_webhook",
+                                             "delete_webhook"}
+
+
+def test_aucun_modele_ne_s_ecrit():
+    """Modèles de messages, de documents et de questionnaires : lecture seule."""
+    for f in descriptions.load("nextmotion")["functions"]:
+        if any(m in f["call"]["path"] for m in ("/communication_templates",
+                                                 "/document_templates", "/survey_forms")):
+            assert f["call"]["method"] == "GET", f["name"]
+
+
+def test_aucun_consentement_de_contact_n_entre():
+    """Un consentement vient du patient : aucune fonction ne pose ceux de contact."""
+    for f in descriptions.load("nextmotion")["functions"]:
+        envoye = json.dumps([f["input"], f["call"].get("body") or {}])
+        assert "contact_consent" not in envoye, f["name"]
