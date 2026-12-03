@@ -312,3 +312,18 @@ def test_un_appel_s_enregistre_sans_texte_libre():
     libres = {"notes", "summary", "transcript", "transcript_insights", "recording_url"}
     assert not libres & set(fn["input"]["properties"])
     assert not libres & set((fn["call"].get("body") or {}))
+
+
+def test_aucune_notification_de_rendez_vous_ne_part():
+    """Jamais de notification au patient depuis la description : les deux drapeaux de
+    l'API (vrais par défaut) partent toujours faux, et aucun appelant ne peut les poser."""
+    fn = _fonction("update_appointment")
+    drapeaux = {"send_appointment_modified_email", "send_appointment_modified_sms"}
+    assert not drapeaux & set(fn["input"]["properties"])
+    assert not drapeaux & set(fn["call"].get("body") or {})
+    assert fn["call"]["constants"]["body"] == dict.fromkeys(sorted(drapeaux), False)
+    # Aucun autre drapeau d'envoi (`send_*` booléen) n'est offert à l'appelant.
+    for f in descriptions.load("nextmotion")["functions"]:
+        props = f["input"]["properties"]
+        assert not {d for d, sch in props.items()
+                    if d.startswith("send_") and sch.get("type") == "boolean"}, f["name"]
