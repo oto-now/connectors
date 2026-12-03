@@ -955,6 +955,25 @@ def test_invalid_files_are_rejected(files):
         _validate(description)
 
 
+def test_multipart_related_is_valid():
+    """`call.multipart: related` à côté de `call.files` ; le schéma seul : le fichier unique et requis est la règle 30
+    (`tests/test_multipart_related_cases.py`)."""
+    description = _sellsy()
+    _files(description, {"file": "id"})
+    description["functions"][1]["call"]["multipart"] = "related"
+    _validate(description)
+
+
+@pytest.mark.parametrize("multipart", ["form-data", "mixed", True, ["related"], ""],
+                         ids=["form_data", "mixed", "a_boolean", "a_list", "empty"])
+def test_invalid_multipart_is_rejected(multipart):
+    description = _sellsy()
+    _files(description, {"file": "id"})
+    description["functions"][1]["call"]["multipart"] = multipart
+    with pytest.raises(ValidationError):
+        _validate(description)
+
+
 # --- Un fichier rendu (output.file) ------------------------------------------------------
 # Le schéma dit la forme ; ce qui croise d'autres clés (pagination, `path` selon `from`, gabarit, types exécutables,
 # `expect`) est la règle 17 de la fabrique (`tests/test_fabrique.py`).

@@ -1,7 +1,7 @@
 # Format de description d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026
-- **Dernière révision** : 2026-12-01
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
@@ -37,7 +37,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
 | [Niveaux d'accès](niveaux-d-acces.md) | `access_levels`, `scope_implies`, `default_level` (compte de service), `scopes` d'une fonction. |
 | [Corps d'une requête](corps-de-requete.md) | Corps en table, emboîté, entier, et ses clés libres. |
-| [Fichiers](fichiers.md) | `call.files` et `output.file`. |
+| [Fichiers](fichiers.md) | `call.files`, `call.multipart` et `output.file`. |
 | [Erreurs et signal de refus](signal-de-refus.md) | `errors`, `refusals`, `marks_account`, `body`. |
 | [Coût et solde](cout-et-solde.md) | `cost`, `probe`, `probe.balance`. |
 | [Travaux longs](travaux-longs.md) | `async` et `background`. |
@@ -97,7 +97,7 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 | `refusals` | non | `code`, `when` (statut HTTP ou condition), `message` : surcharge ou complète la table commune ; sous un statut seulement, `body` et `marks_account` comme dans la table. |
 | `checks` | non | Contrôles de l'entrée avant l'appel, chacun nomme un refus : `{ kind: equal_sums, refusal: entry_unbalanced, items: ledger_entry_lines, fields: [debit, credit] }` (sommes égales, chaînes décimales sommées exactement). |
 | `expect` | non | Contrôles de la réponse, chacun nomme un refus : `{ kind: non_empty, refusal: pdf_missing, path: public_file_url }`. |
-| `call` | sauf `handwritten` | `method`, `path` relatif avec `{param}`, puis `query`, `body` (envoyé quelle que soit la méthode, `DELETE` compris), `headers` qui associent un nom côté API à un argument ; dans `body`, la valeur d'une clé peut aussi être une table de même forme, emboîtée ; `body` peut aussi nommer un seul argument, un objet strict, qui forme le corps entier ([corps d'une requête](corps-de-requete.md)) ; `constants` (`query`, `body`, `headers`) : des valeurs envoyées à chaque appel, hors du schéma, comme `{ body: { draft: true } }` ; `encode` : `{ filter: json }` sérialise un argument structuré en une chaîne ; `files` : les parties fichier d'un corps multipart ([fichiers](fichiers.md)) ; `body_list: true` : le corps construit part seul élément d'une liste JSON ([corps d'une requête](corps-de-requete.md)). Chaque argument va à un seul endroit, chaque nom côté API reçoit une seule valeur. |
+| `call` | sauf `handwritten` | `method`, `path` relatif avec `{param}`, puis `query`, `body` (envoyé quelle que soit la méthode, `DELETE` compris), `headers` qui associent un nom côté API à un argument ; dans `body`, la valeur d'une clé peut aussi être une table de même forme, emboîtée ; `body` peut aussi nommer un seul argument, un objet strict, qui forme le corps entier ([corps d'une requête](corps-de-requete.md)) ; `constants` (`query`, `body`, `headers`) : des valeurs envoyées à chaque appel, hors du schéma, comme `{ body: { draft: true } }` ; `encode` : `{ filter: json }` sérialise un argument structuré en une chaîne ; `files` : les parties fichier d'un corps multipart, et `multipart: related` pour l'envoyer en multipart/related, les métadonnées en JSON puis un seul fichier ([fichiers](fichiers.md)) ; `body_list: true` : le corps construit part seul élément d'une liste JSON ([corps d'une requête](corps-de-requete.md)). Chaque argument va à un seul endroit, chaque nom côté API reçoit une seule valeur. |
 | `handwritten` | exclusif de `call` | `python` (`module`, `function`) et `typescript` (`file`, `export`). |
 | `pagination` | non | `kind` (`cursor` ou `page`), `request_param` (l'argument qui porte le curseur, placé en query ou au corps, emboîté ou non), `next`, `more` facultatif (booléen de la réponse, `false` à la dernière page : `has_more`), `total` facultatif, `max_pages`. Présente, elle ajoute `all_pages` et `max_pages` au schéma servi. |
 | `output` | non | `items` (chemin de la liste), `strip` (clés retirées, chacune par son chemin), `projection` (clés de premier niveau gardées), `schema` (schéma de sortie, fermé et à propriétés), `sample` (exemple de réponse) : [sortie d'une fonction](sortie.md), `file` ([fichiers](fichiers.md)). |
@@ -255,3 +255,4 @@ Deux gardes de CI :
 - 2026-11-26 : `logo.png` facultatif à côté de la description, PNG carré 64 × 64 de 16 Ko au plus, porté en base64 (`logo`) ; `logo_domain` déclaré par les connecteurs partagés — décidé par JB (source : logos de l'écran Connecteurs d'oto-core, sans lecture d'un site tiers).
 - 2026-11-27 : une description de fonction peut finir par `In French: <formules>.`, les formulations françaises d'un utilisateur, deux mots au moins chacune, lues par la recherche de l'hôte ; la description reste en anglais, le français est la première langue ajoutée — décidé par JB (source : test du connecteur Brevo par le MCP d'oto).
 - 2026-12-01 : la garde par commit ne juge que les commits propres à une PR (point de départ par `git merge-base` avec la branche cible du moment, plus le `base.sha` figé de l'événement), et un commit de fusion sur son seul écart à la fusion automatique de ses parents.
+- 2026-12-03 : `call.multipart: related`, un corps multipart/related (la table `body` et ses constantes en JSON, puis un seul fichier, d'un argument requis) ; règle 30 ([fichiers](fichiers.md), « Un corps multipart/related ») — proposé (issue #333), à valider par le mainteneur.

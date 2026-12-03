@@ -1,7 +1,7 @@
 # Custom API : la définition d'un outil par une organisation
 
 - **Statut** : validé avec le mainteneur le 19/11/2026
-- **Dernière révision** : 2026-11-22
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
@@ -22,9 +22,9 @@ Une organisation décrit un outil que le catalogue n'a pas, et ses agents appell
 
 ### Le profil
 
-- **Admis** : `connector` avec `name`, `label`, `description`, `logo_domain`, `namespace`, `version`, `api_version`, `base_url` (https fixe, sans gabarit), `auth`, `credential` (champs tenus par le compte seulement), `modes` (`byo_user`, `byo_org`), `timeout_s`, `query_arrays`, `headers`, `rate_limit`, `probe` (sans solde) et `errors`. Dans `functions` : `class`, `act`, `effect`, `description`, `input`, `examples`, `refusals`, `checks`, `expect`, `call` (sans `files`), `pagination`, `output` (sans `file`), `timeout_s` et `confirm`.
+- **Admis** : `connector` avec `name`, `label`, `description`, `logo_domain`, `namespace`, `version`, `api_version`, `base_url` (https fixe, sans gabarit), `auth`, `credential` (champs tenus par le compte seulement), `modes` (`byo_user`, `byo_org`), `timeout_s`, `query_arrays`, `headers`, `rate_limit`, `probe` (sans solde) et `errors`. Dans `functions` : `class`, `act`, `effect`, `description`, `input`, `examples`, `refusals`, `checks`, `expect`, `call` (sans `files` ni `multipart`), `pagination`, `output` (sans `file`), `timeout_s` et `confirm`.
 - **Authentification** : `none`, `api_key` (en-tête ou query), `bearer`, `basic`, `oauth2_client_credentials` et `oauth2_user`.
-- **Refusé**, parce que cela touche les ressources de l'hôte ou sort du REST simple : `platform` dans `modes`, `holder: host`, `confirm.by` (les deux temps d'une API d'hôte, [profil hôte](profil-hote.md)), `account_identity`, `settings`, `base_urls`, `quota`, `cost`, `async`, `background`, `files`, `output.file`, `handwritten`, `exposure`, `scopes` d'une fonction, `oauth2_jwt_bearer`, et dans `auth` ce qui suppose des réglages ou des niveaux (`token_urls`, `access_levels`, `scope_implies`, `default_level`, `from_token`).
+- **Refusé**, parce que cela touche les ressources de l'hôte ou sort du REST simple : `platform` dans `modes`, `holder: host`, `confirm.by` (les deux temps d'une API d'hôte, [profil hôte](profil-hote.md)), `account_identity`, `settings`, `base_urls`, `quota`, `cost`, `async`, `background`, `files`, `multipart`, `output.file`, `handwritten`, `exposure`, `scopes` d'une fonction, `oauth2_jwt_bearer`, et dans `auth` ce qui suppose des réglages ou des niveaux (`token_urls`, `access_levels`, `scope_implies`, `default_level`, `from_token`).
 - **Bornes reprises d'oto 1** : 100 fonctions et 256 Ko au plus. Aucun en-tête, constant ou argument, qui authentifie ou route la requête (`Authorization`, `Cookie`, `Set-Cookie`, `Host`, `X-Api-Key`, `Api-Key`, `Proxy-*`, ni l'en-tête de la clé). Le nom et l'espace commencent par le préfixe réservé `custom_`, qu'aucun connecteur partagé ne porte (règle 24 de la fabrique).
 - **Adresses** : toute adresse de la définition (`base_url`, `token_url`, `authorize_url`, l'adresse d'identité) est en https vers un hôte public. Le profil juge l'hôte tel qu'il est écrit, sans DNS : une adresse IP non publique, un nom sans point, `localhost` ou un suffixe de réseau interne (`.local`, `.internal`, `.lan`, `.home.arpa`…) sont refusés. L'adresse résolue reste à garder par l'hôte à chaque appel (« Écart avec le code »).
 
@@ -147,3 +147,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-11-19 : module TypeScript (`validate`, `toDefinition`), validateur JSON Schema passé en paramètre, schéma distribué dans le paquet, garde de la projection sur chaque description — décidé par le mainteneur (source : lot 4 de la bascule des connecteurs d'oto 1 dans la lib).
 - 2026-11-19 : `connector.description` et `logo_domain` ajoutés au format, admis par le profil et repris d'oto 1 par `from_oto1` — décidé par le mainteneur (source : lecture de ces champs par oto-core).
 - 2026-11-22 : import OpenAPI porté en TypeScript (`fromOpenApi`, `standardErrors`), sur les mêmes cas, chaque fonction comparée en entier ; `confirm.by` refusé par le profil ; le parcours des opérations partagé avec le [profil hôte](profil-hote.md) — décidé par Alexis (source : la conception des fonctions d'un hôte, dans oto-core).
+- 2026-12-03 : `call.multipart` (un corps multipart/related) refusé par le profil, comme `files` — proposé (issue #333), à valider par le mainteneur.

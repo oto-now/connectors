@@ -15,7 +15,7 @@ export const getAbout = defineFunction({
   refusals: [],
   request: {
     method: "GET",
-    path: "/about",
+    path: "/drive/v3/about",
     pathParams: [],
     query: {},
     body: {},
@@ -82,7 +82,7 @@ export const listFiles = defineFunction({
   refusals: [],
   request: {
     method: "GET",
-    path: "/files",
+    path: "/drive/v3/files",
     pathParams: [],
     query: {"q": "query", "corpora": "corpora", "driveId": "drive_id", "orderBy": "order_by", "pageSize": "page_size", "pageToken": "page_token"},
     body: {},
@@ -121,7 +121,7 @@ export const getFile = defineFunction({
   ],
   request: {
     method: "GET",
-    path: "/files/{file_id}",
+    path: "/drive/v3/files/{file_id}",
     pathParams: ["file_id"],
     query: {},
     body: {},
@@ -167,7 +167,7 @@ export const listSharedDrives = defineFunction({
   refusals: [],
   request: {
     method: "GET",
-    path: "/drives",
+    path: "/drive/v3/drives",
     pathParams: [],
     query: {"q": "query", "pageSize": "page_size", "pageToken": "page_token"},
     body: {},
@@ -214,7 +214,7 @@ export const listPermissions = defineFunction({
   ],
   request: {
     method: "GET",
-    path: "/files/{file_id}/permissions",
+    path: "/drive/v3/files/{file_id}/permissions",
     pathParams: ["file_id"],
     query: {"pageToken": "page_token"},
     body: {},
@@ -260,12 +260,74 @@ export const createFolder = defineFunction({
   ],
   request: {
     method: "POST",
-    path: "/files",
+    path: "/drive/v3/files",
     pathParams: [],
     query: {},
     body: {"name": "name", "parents": "parent_ids"},
     headers: {},
     constants: {"query": {"supportsAllDrives": true, "fields": "id,name,parents,webViewLink"}, "body": {"mimeType": "application/vnd.google-apps.folder"}},
+  },
+  cost: { per: "request" },
+})
+
+export const uploadFile = defineFunction({
+  name: "google_drive.upload_file",
+  connector: "google_drive",
+  class: "write",
+  act: true,
+  scopes: ["https://www.googleapis.com/auth/drive"],
+  description: "Upload a file of yours to Drive, 5 MB at most, at the root of My Drive or inside a parent folder, shared drives included. name is the name it gets in Drive. mime_type is optional: absent, Drive keeps the type of the file; a Google type converts it (application/vnd.google-apps.document for a Word or text file, application/vnd.google-apps.spreadsheet for Excel or CSV). A transit file is consumed once Google accepts it; a file on a page stays. Returns its id, name, type, parent and link. In French: déposer un fichier dans le drive, téléverser un document, envoyer un fichier sur google drive.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["file", "name"],
+    "properties": {
+      "file": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Id of the file to upload, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "description": "Name of the file in Drive, extension included, e.g. Signed contract.pdf."
+      },
+      "parent_ids": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "File or folder id, from list_files or a Drive link (the part after /d/ or folders/)."
+        },
+        "description": "The parent folder id, alone in the list; absent, the root of My Drive."
+      },
+      "mime_type": {
+        "type": "string",
+        "pattern": "^[a-z]+/[A-Za-z0-9.+-]+$",
+        "description": "Type Drive records, e.g. application/pdf; a Google type converts the file. Absent, the type of the file."
+      }
+    }
+  },
+  examples: [
+    { title: "A PDF inside a folder", input: {"file": "0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f", "name": "Signed contract.pdf", "parent_ids": ["1AbCdEfGhIjKlMnOpQrStUvWxYz012345"]} },
+    { title: "A CSV converted to a Google Sheet", input: {"file": "0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f", "name": "Leads 2026", "mime_type": "application/vnd.google-apps.spreadsheet"} },
+  ],
+  refusals: [
+    { code: "parent_not_found", when: 404, message: "No parent folder with this id that the signed-in person can see." },
+  ],
+  request: {
+    method: "POST",
+    path: "/upload/drive/v3/files",
+    pathParams: [],
+    query: {},
+    body: {"name": "name", "parents": "parent_ids", "mimeType": "mime_type"},
+    headers: {},
+    files: {"media": "file"},
+    multipart: "related",
+    constants: {"query": {"uploadType": "multipart", "supportsAllDrives": true, "fields": "id,name,mimeType,parents,webViewLink"}},
   },
   cost: { per: "request" },
 })
@@ -298,7 +360,7 @@ export const renameFile = defineFunction({
   ],
   request: {
     method: "PATCH",
-    path: "/files/{file_id}",
+    path: "/drive/v3/files/{file_id}",
     pathParams: ["file_id"],
     query: {},
     body: {"name": "name"},
@@ -341,7 +403,7 @@ export const moveFile = defineFunction({
   ],
   request: {
     method: "PATCH",
-    path: "/files/{file_id}",
+    path: "/drive/v3/files/{file_id}",
     pathParams: ["file_id"],
     query: {"addParents": "add_parent_id", "removeParents": "remove_parent_id"},
     body: {},
@@ -378,7 +440,7 @@ export const trashFile = defineFunction({
   ],
   request: {
     method: "PATCH",
-    path: "/files/{file_id}",
+    path: "/drive/v3/files/{file_id}",
     pathParams: ["file_id"],
     query: {},
     body: {},
@@ -416,7 +478,7 @@ export const untrashFile = defineFunction({
   ],
   request: {
     method: "PATCH",
-    path: "/files/{file_id}",
+    path: "/drive/v3/files/{file_id}",
     pathParams: ["file_id"],
     query: {},
     body: {},
@@ -456,7 +518,7 @@ export const shareFile = defineFunction({
   ],
   request: {
     method: "POST",
-    path: "/files/{file_id}/permissions",
+    path: "/drive/v3/files/{file_id}/permissions",
     pathParams: ["file_id"],
     query: {"sendNotificationEmail": "notify"},
     body: {"emailAddress": "email", "role": "role"},
@@ -499,7 +561,7 @@ export const deletePermission = defineFunction({
   ],
   request: {
     method: "DELETE",
-    path: "/files/{file_id}/permissions/{permission_id}",
+    path: "/drive/v3/files/{file_id}/permissions/{permission_id}",
     pathParams: ["file_id", "permission_id"],
     query: {},
     body: {},
@@ -514,11 +576,11 @@ export const connector = defineConnector({
   name: "google_drive",
   label: "Google Drive",
   namespace: "google_drive",
-  version: "1.0.1",
+  version: "1.1.0",
   apiVersion: "v3",
   logoDomain: "drive.google.com",
   logo: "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",
-  baseUrl: "https://www.googleapis.com/drive/v3",
+  baseUrl: "https://www.googleapis.com",
   auth: {
     "kind": "oauth2_user",
     "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
@@ -555,6 +617,7 @@ export const connector = defineConnector({
     listSharedDrives,
     listPermissions,
     createFolder,
+    uploadFile,
     renameFile,
     moveFile,
     trashFile,

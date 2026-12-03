@@ -64,7 +64,7 @@ function request(call: Json): Json {
     headers: copy(call.headers || {}),
   }
   if (call.body_list === true) out.bodyList = true
-  for (const key of ["files", "constants", "encode"]) if (key in call) out[key] = copy(call[key])
+  for (const key of ["files", "multipart", "constants", "encode"]) if (key in call) out[key] = copy(call[key])
   return out
 }
 

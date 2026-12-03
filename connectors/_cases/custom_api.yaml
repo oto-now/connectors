@@ -255,6 +255,10 @@ refused:
     base: acme_planning
     changes: [{ path: functions.1.call.files, value: { attachment: note } }]
     codes: [custom_api_key_not_allowed]
+  - name: multipart_related
+    base: acme_planning
+    changes: [{ path: functions.1.call.multipart, value: related }]
+    codes: [custom_api_key_not_allowed]
   - name: balance
     base: acme_tickets
     changes: [{ path: connector.probe.balance, value: { path: credits, min: 1, unit: credits } }]

@@ -292,6 +292,15 @@ export type RequestSpec = {
    */
   readonly files?: ArgumentMap
   /**
+   * `"related"` : le corps part en `multipart/related` (`boundary` choisie par l'hôte, absente du contenu), sans nom de
+   * partie : d'abord la table `body` et ses constantes en JSON (`application/json; charset=UTF-8`, `JSON.stringify`),
+   * `{}` quand rien n'est donné, puis l'unique fichier de `files`, à son type, ses octets tels quels ; chaque ligne
+   * d'en-tête et chaque délimiteur finit par CRLF, le délimiteur de fin aussi. Le reste est celui de `files` : fichier lu
+   * sous l'identité de l'appelant, fichier en transit consommé après un envoi réussi seulement. Exige `files`, un seul
+   * fichier, d'un argument requis (règle 30 de la fabrique). Absent : `multipart/form-data`.
+   */
+  readonly multipart?: "related"
+  /**
    * Valeurs envoyées à chaque appel, sous leur nom côté API, en plus des arguments ; elles ne sont pas dans le schéma.
    * Un nom n'y est jamais aussi un nom d'argument de la même place ; au corps, la constante et la table (`BodyMap`) ne se
    * rejoignent que par des objets des deux côtés, à toute profondeur.

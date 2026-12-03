@@ -1,0 +1,263 @@
+# Common cases of a multipart/related body: `call.multipart: related` beside `call.files`, with the semantics of
+# docs/conception/fichiers.md, « Un corps multipart/related » (rule 30 of the fabrique, proposed 2026-12-03, issue #333).
+# The body map and the body constants form the first part, in JSON; the one file of `files` forms the second part, with
+# its own type. The rest is the semantics of `call.files`: the file read under the caller's identity, a transit file
+# consumed after a successful send only, never a file on a page.
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique assembles `connector` and the functions the
+# cases carry into one description, checked with the schema and the rules of every description (rule 30 included), then
+# converts it as it converts a description: ts/src/multipart-related-cases.ts for the host package
+# (`@otomata_tech/connectors/multipart-related-cases`), whose engine plays each case against a fake file store. The
+# Python engine does not run `multipart` (it refuses the function, `Unsupported`): tests/test_multipart_related_cases.py
+# checks each expected request against a reference built beside the engine.
+# A function shared by several cases is written once, with a YAML anchor; the same name is always the same function.
+#
+# The fake file store (`files`): what the host holds under the caller's identity, by id: the name and MIME type of the
+# file, its bytes as UTF-8 text (`text`), and `page: true` for a file on a page the caller reads (never consumed);
+# otherwise a transit file of the caller. An id absent from the store is unknown: expired, someone else's, or never
+# there, all refused alike.
+#
+# A case (`cases`): the arguments of a call (`input`, valid against the function input), and either the request the host
+# sends with the transit files it consumes once the third party accepts it (`consumed`), or the refusal of the call,
+# before anything is sent and nothing consumed: `not_found` (an id that names no file the caller can send).
+# A request sent: its path, its query pairs, the headers the arguments set (names in lower case), its content type, and
+# its exact body, under the boundary the case gives (`boundary`, injected into the host's engine in place of its own
+# random one, which never occurs in the content). `body` is the list of the lines of the body, each one ended by CRLF,
+# the last one too; a line is never split, a LF inside a file stays as is. The lines, always nine: the delimiter, the
+# type of the JSON part, an empty line, the JSON (the constants of the body first, then each argument given, in the
+# order of the body map, written as JSON.stringify writes it: no space, UTF-8 characters as they are, `{}` when nothing
+# is given), the delimiter, the type of the file, an empty line, the bytes of the file, the closing delimiter.
+#
+# A rejected input (`rejected`): arguments the input schema of a case function refuses, so that nothing is sent.
+#
+# A refused function (`refused`): a function, valid against the description schema, that rule 30 refuses with this code,
+# and no other rule. The codes, the same on both sides (ts/src/multipart-related-cases.ts), in the order they are judged:
+# multipart_without_files, multipart_related_file_count, multipart_related_file_optional.
+connector:
+  name: multipart_related_cases
+  label: Multipart related cases
+  namespace: multipart_related_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+files:
+  t-report: { name: report.pdf, type: application/pdf, text: "%PDF-1.4 report!" }
+  t-notes: { name: notes.txt, type: text/plain, text: "Meeting notes: é" }
+  t-table: { name: table.csv, type: text/csv, text: "id,amount\n1,10\n2,20\n" }
+  p-terms: { name: terms.pdf, type: application/pdf, text: "%PDF-1.4 terms.", page: true }
+
+cases:
+  # --- The metadata in JSON, a body constant first, then the file -----------------------------------------------------
+  - name: metadata_then_file
+    function: &upload_document
+      name: upload_document
+      class: write
+      description: Upload one document, with its name and its folder.
+      input:
+        type: object
+        additionalProperties: false
+        required: [file, name]
+        properties:
+          file:
+            type: string
+            description: "Id of the file to upload: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+          name: { type: string, minLength: 1 }
+          parent_ids:
+            type: array
+            minItems: 1
+            maxItems: 1
+            items: { type: string }
+          mime_type: { type: string }
+      examples: [{ title: One document in a folder, input: { file: t-notes, name: Réunion.txt, parent_ids: [folder-1] } }]
+      call:
+        method: POST
+        path: /upload/v1/documents
+        body: { name: name, parents: parent_ids, mimeType: mime_type }
+        files: { media: file }
+        multipart: related
+        constants:
+          query: { uploadType: multipart }
+          body: { indexable: true }
+    input: { file: t-notes, name: Réunion.txt, parent_ids: [folder-1], mime_type: text/plain }
+    boundary: case-boundary-1
+    request:
+      path: /upload/v1/documents
+      query: [[uploadType, multipart]]
+      headers: {}
+      content_type: "multipart/related; boundary=case-boundary-1"
+      body:
+        - "--case-boundary-1"
+        - "Content-Type: application/json; charset=UTF-8"
+        - ""
+        - '{"indexable":true,"name":"Réunion.txt","parents":["folder-1"],"mimeType":"text/plain"}'
+        - "--case-boundary-1"
+        - "Content-Type: text/plain"
+        - ""
+        - "Meeting notes: é"
+        - "--case-boundary-1--"
+    consumed: [t-notes]
+
+  - name: optional_metadata_absent
+    function: *upload_document
+    input: { file: t-report, name: report.pdf }
+    boundary: Part_0_2-x
+    request:
+      path: /upload/v1/documents
+      query: [[uploadType, multipart]]
+      headers: {}
+      content_type: "multipart/related; boundary=Part_0_2-x"
+      body:
+        - "--Part_0_2-x"
+        - "Content-Type: application/json; charset=UTF-8"
+        - ""
+        - '{"indexable":true,"name":"report.pdf"}'
+        - "--Part_0_2-x"
+        - "Content-Type: application/pdf"
+        - ""
+        - "%PDF-1.4 report!"
+        - "--Part_0_2-x--"
+    consumed: [t-report]
+
+  - name: file_on_a_page_is_not_consumed
+    function: *upload_document
+    input: { file: p-terms, name: Terms.pdf }
+    boundary: case-boundary-3
+    request:
+      path: /upload/v1/documents
+      query: [[uploadType, multipart]]
+      headers: {}
+      content_type: "multipart/related; boundary=case-boundary-3"
+      body:
+        - "--case-boundary-3"
+        - "Content-Type: application/json; charset=UTF-8"
+        - ""
+        - '{"indexable":true,"name":"Terms.pdf"}'
+        - "--case-boundary-3"
+        - "Content-Type: application/pdf"
+        - ""
+        - "%PDF-1.4 terms."
+        - "--case-boundary-3--"
+    consumed: []
+
+  - name: unknown_file
+    function: *upload_document
+    input: { file: t-gone, name: report.pdf }
+    refusal: not_found
+
+  # --- No metadata given, no constant: an empty JSON object; a LF in the file stays as is -----------------------------
+  - name: empty_metadata
+    function: &replace_content
+      name: replace_content
+      class: write
+      description: Replace the content of one document, and its description.
+      input:
+        type: object
+        additionalProperties: false
+        required: [document_id, file]
+        properties:
+          document_id: { type: string, pattern: "^[a-z0-9-]+$" }
+          file:
+            type: string
+            description: "Id of the new content: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+          description: { type: string }
+      examples: [{ title: New content, input: { document_id: doc-1, file: t-table } }]
+      call:
+        method: PATCH
+        path: "/upload/v1/documents/{document_id}"
+        body: { description: description }
+        files: { content: file }
+        multipart: related
+        constants:
+          query: { uploadType: multipart }
+    input: { document_id: doc-1, file: t-table }
+    boundary: case-boundary-4
+    request:
+      path: /upload/v1/documents/doc-1
+      query: [[uploadType, multipart]]
+      headers: {}
+      content_type: "multipart/related; boundary=case-boundary-4"
+      body:
+        - "--case-boundary-4"
+        - "Content-Type: application/json; charset=UTF-8"
+        - ""
+        - "{}"
+        - "--case-boundary-4"
+        - "Content-Type: text/csv"
+        - ""
+        - "id,amount\n1,10\n2,20\n"
+        - "--case-boundary-4--"
+    consumed: [t-table]
+
+rejected:
+  - name: file_missing
+    function: upload_document
+    input: { name: report.pdf }
+  - name: two_parents
+    function: upload_document
+    input: { file: t-report, name: report.pdf, parent_ids: [folder-1, folder-2] }
+
+refused:
+  - name: without_files
+    function:
+      name: describe_document
+      class: write
+      description: Describe one document.
+      input:
+        type: object
+        additionalProperties: false
+        required: [name]
+        properties:
+          name: { type: string }
+      examples: [{ title: A name, input: { name: report.pdf } }]
+      call:
+        method: POST
+        path: /upload/v1/documents
+        body: { name: name }
+        multipart: related
+    refusal: multipart_without_files
+  - name: two_files
+    function:
+      name: upload_pair
+      class: write
+      description: Upload two documents at once.
+      input:
+        type: object
+        additionalProperties: false
+        required: [first, second]
+        properties:
+          first: { type: string }
+          second: { type: string }
+      examples: [{ title: Two files, input: { first: t-report, second: t-notes } }]
+      call:
+        method: POST
+        path: /upload/v1/documents
+        files: { first: first, second: second }
+        multipart: related
+    refusal: multipart_related_file_count
+  - name: optional_file
+    function:
+      name: upload_maybe
+      class: write
+      description: Upload one document, or only its name.
+      input:
+        type: object
+        additionalProperties: false
+        required: [name]
+        properties:
+          name: { type: string }
+          file: { type: string }
+      examples: [{ title: A name only, input: { name: report.pdf } }]
+      call:
+        method: POST
+        path: /upload/v1/documents
+        body: { name: name }
+        files: { media: file }
+        multipart: related
+    refusal: multipart_related_file_optional

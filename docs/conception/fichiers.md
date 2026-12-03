@@ -1,11 +1,11 @@
 # Fichiers envoyés et rendus
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-11-03
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
-Un fichier ne passe jamais par le contexte de l'agent, ni en octets ni en adresse. Une fonction qui envoie un fichier à un tiers reçoit l'identifiant d'un fichier de l'hôte (`call.files`, corps `multipart/form-data`) ; une fonction dont la sortie est un fichier le déclare par `output.file`, et l'hôte d'oto 2 le range en fichier en transit de la personne qui appelle et ne rend que son identifiant, que l'agent passe tel quel à une fonction qui prend un fichier. Exemple directeur : l'enregistrement d'un appel, que relit une transcription.
+Un fichier ne passe jamais par le contexte de l'agent, ni en octets ni en adresse. Une fonction qui envoie un fichier à un tiers reçoit l'identifiant d'un fichier de l'hôte (`call.files`, corps `multipart/form-data`, ou `multipart/related` sous `call.multipart`) ; une fonction dont la sortie est un fichier le déclare par `output.file`, et l'hôte d'oto 2 le range en fichier en transit de la personne qui appelle et ne rend que son identifiant, que l'agent passe tel quel à une fonction qui prend un fichier. Exemple directeur : l'enregistrement d'un appel, que relit une transcription.
 
 ## Contexte
 
@@ -49,6 +49,54 @@ call:
 
 **Compatibilité des épingles.** Une description qui déclare `call.files` exige oto-core à partir de son commit 3fe2fa6 (fichiers envoyés en multipart, lus sous l'identité de l'appelant) ; une description qui dit un fichier joint à une page l'exige à partir de son commit 9e58c01 : un paquet plus ancien refuse ce fichier comme un fichier inconnu. Un hôte monte ensemble ses deux épingles, celle de ce dépôt et celle d'oto-core. Ce dépôt n'a pas de journal des versions : ce rappel en tient lieu.
 
+### Un corps multipart/related
+
+Proposé le 2026-12-03 (issue #333), à valider par le mainteneur. Certains tiers prennent un fichier et ses métadonnées en un seul `multipart/related` : le JSON des métadonnées, puis le fichier. Le dépôt dans Drive (`POST /upload/drive/v3/files?uploadType=multipart`) en est l'exemple directeur :
+
+```yaml
+input:
+  type: object
+  additionalProperties: false
+  required: [file, name]
+  properties:
+    file: { type: string, format: uuid, description: "Id of the file to upload, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)." }
+    name: { type: string, minLength: 1, maxLength: 255 }
+    parent_ids: { type: array, minItems: 1, maxItems: 1, items: { type: string } }
+    mime_type: { type: string }
+call:
+  method: POST
+  path: /upload/drive/v3/files
+  body: { name: name, parents: parent_ids, mimeType: mime_type }
+  files: { media: file }
+  multipart: related
+  constants:
+    query: { uploadType: multipart, supportsAllDrives: true, fields: "id,name,mimeType,parents,webViewLink" }
+```
+
+Le corps envoyé, sous la frontière `b` que choisit l'hôte (lettres, chiffres, `-` et `_`, absente du contenu), chaque ligne finie par CRLF :
+
+```
+--b
+Content-Type: application/json; charset=UTF-8
+
+{"name":"Contrat signé.pdf","parents":["1AbCdEfGhIjKlMnOpQrStUvWxYz012345"]}
+--b
+Content-Type: application/pdf
+
+<les octets du fichier>
+--b--
+```
+
+- `call.multipart: related` change la façon d'envoyer le corps de `call.files`, rien d'autre ; absent, le corps part en `multipart/form-data`. Le corps a le type `multipart/related; boundary=<b>`, et ses parties n'ont pas de nom : le nom de partie de `files` n'est pas envoyé.
+- La première partie est la table `body` et ses constantes, en JSON (`application/json; charset=UTF-8`), écrit comme l'écrit `JSON.stringify` : les constantes du corps d'abord, puis chaque argument donné dans l'ordre de la table, sans espace, les caractères UTF-8 tels quels ; un argument absent ne part pas, `{}` quand rien n'est donné. Les valeurs gardent leur type JSON (un booléen reste un booléen), au contraire des parties texte d'un `multipart/form-data`. La table reste plate et le corps entier refusé, comme pour tout `files` (règles 22 et 20).
+- La seconde partie est le fichier, à son type MIME chez l'hôte, ses octets tels quels. Le nom du fichier chez l'hôte n'est pas envoyé : le tiers le prend des métadonnées.
+- La sémantique est celle de `call.files` : lu sous l'identité de l'appelant, un fichier en transit à lui ou un fichier joint à une page qu'il lit ; un identifiant inconnu refusé comme inconnu (`not_found`), rien n'étant envoyé ; un fichier en transit consommé après un envoi réussi seulement, jamais un fichier de page ; aucune pagination ; une méthode qui envoie un corps, jamais `GET` (règle 14).
+- La fabrique refuse (règle 30, [fabrique](fabrique.md)), dans cet ordre : `multipart` sans `call.files` (`multipart_without_files`) ; plus d'un fichier (`multipart_related_file_count`) ; un argument fichier facultatif (`multipart_related_file_optional`) : le corps a toujours ses deux parties.
+- La taille n'a pas de borne propre : le tiers garde la sienne et refuse au-delà (5 Mo pour l'`uploadType=multipart` de Drive, que le texte servi de la fonction dit). Le téléversement en plusieurs requêtes (`uploadType=resumable`) n'est pas écrit.
+- Les cas communs (`connectors/_cases/multipart_related.yaml`, sortis en `ts/src/multipart-related-cases.ts`) disent, sur des appels simulés avec un faux magasin de fichiers et une frontière injectée, la requête envoyée et son corps exact, les fichiers consommés, le refus d'un appel (`not_found`) et une fonction refusée par code de la règle 30.
+
+**Compatibilité des épingles.** Un oto-core qui ne connaît pas `request.multipart` l'ignore et envoie le corps en `multipart/form-data`, que le tiers refuse (Drive : un 400). Une description qui le déclare n'est épinglée qu'avec un oto-core qui l'exécute, l'épingle de ce dépôt et celle d'oto-core montant ensemble.
+
 ### Un fichier rendu
 
 ```yaml
@@ -86,9 +134,12 @@ call:
 
 ### Contrôles
 
-Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`files` vide, en liste, à argument vide, qui n'est pas un identifiant ou pas un texte) ; pour le fichier rendu, vingt-cinq (`from` inconnu ou absent, `types` absent ou vide, extension sans type, en majuscules, de plus de 16 caractères ou à point, type MIME à paramètres, mal formé, en majuscules ou en double, `name` absent ou vide, sans gabarit, gabarit vide, clé de nom inconnue, en-tête mal formé, `auth` inconnu, `max_bytes` nul, au-delà de 50 Mo, non entier ou en texte, chemin mal formé, durée déclarée : `transit_hours`, clé inconnue).
+Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`files` vide, en liste, à argument vide, qui n'est pas un identifiant ou pas un texte) ; pour `multipart`, cinq (`form-data`, `mixed`, un booléen, une liste, un texte vide) ; pour le fichier rendu, vingt-cinq (`from` inconnu ou absent, `types` absent ou vide, extension sans type, en majuscules, de plus de 16 caractères ou à point, type MIME à paramètres, mal formé, en majuscules ou en double, `name` absent ou vide, sans gabarit, gabarit vide, clé de nom inconnue, en-tête mal formé, `auth` inconnu, `max_bytes` nul, au-delà de 50 Mo, non entier ou en texte, chemin mal formé, durée déclarée : `transit_hours`, clé inconnue).
 
 ## Décisions et alternatives écartées
+
+- **Le dépôt dans Drive en deux requêtes** (`uploadType=media`, le fichier seul pour corps, puis un `PATCH` du nom et du dossier) : écarté dans la proposition du 2026-12-03, au profit de `call.multipart: related`. Deux requêtes laisseraient un fichier sans nom à la racine quand la seconde échoue, et le corps brut n'est pas écrit non plus.
+- **Une adresse d'envoi à part dans la description** (une seconde `base_url` pour `/upload`) : écartée dans la proposition du 2026-12-03. `base_url` devient l'hôte seul, `https://www.googleapis.com`, et chaque chemin dit `/drive/v3` ou `/upload/drive/v3` : le format ne change pas, et les adresses servies restent les mêmes.
 
 - **Un `type: file` dans le schéma d'entrée** (ou un mot-clé propre, `x-file`) : écarté le 2026-10-19. L'entrée est un JSON Schema 2020-12 servi et validé tel quel par un validateur standard, qui refuse un type inconnu ; un argument fichier y est un texte, l'identifiant, et c'est sa place, `call.files`, qui le dit fichier.
 - **Les octets en base64 dans un argument, ou une adresse à télécharger** : écartés le 2026-10-16. Les octets passeraient par le contexte de l'agent ; une destination ne reçoit qu'un identifiant de fichier de l'hôte.
@@ -108,6 +159,7 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 ## Écart avec le code
 
 - Oto-core exécute `call.files` (relu à son commit d26f513, `multipart.ts`) et `output.file` hors `from: json` (relu à son commit f14aa1b, `file-output.ts`). Il n'exécute pas encore `from: json` : un paquet antérieur le refuse à la déclaration ; une description qui le déclare n'est épinglée qu'avec un paquet qui l'exécute.
+- `call.multipart` est écrit ici (schéma, règle 30, sortie TypeScript `RequestSpec.multipart`, cas communs) ; oto-core ne l'exécute pas encore, et le moteur Python non plus : il refuse la fonction avant tout envoi (`Unsupported`). `google_drive.upload_file` (version 1.1.0) le déclare ; elle n'est servie qu'une fois oto-core prêt.
 - Le corps brut (le fichier seul pour corps) n'est pas écrit.
 - La lib écrit le fichier rendu (`oto/connectors/files.py`) mais n'a pas de sortie Python générée qui enverrait un fichier ; la forme prévue est dans [fabrique](fabrique.md). Des clients écrits à la main rendent encore leurs octets sans `file_output`.
 - `aircall` et `allo` : que les adresses d'enregistrement soient signées par leur propre query, le type que sert le stockage et le format réel se vérifient au premier essai réel, avant toute publication. `aircall` rend encore les adresses audio des messages d'une ligne (`messages.welcome`, `messages.voicemail`…, `list_numbers`, `get_number`), à revoir.
@@ -117,6 +169,7 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - Le corps brut (le fichier seul pour corps, son nom dans un en-tête : téléversement de média), décidé le 16/10 et pas encore écrit, faute de description qui l'attende.
 - Les types qu'un tiers admet (une pièce comptable : PDF ou image), que la description ne dit pas et que le tiers refuse à l'envoi.
 - Un fichier dont la réponse ne dit ni le nom ni le type (`gmail.get_attachment` : le nom est dans le message, pas dans la pièce), qui demanderait un nom passé en argument.
+- Des métadonnées emboîtées dans un corps multipart/related (la règle 22 refuse une table emboîtée à côté de `files`, alors que la première partie est du JSON), à ouvrir avec un tiers qui en a besoin.
 - Un fichier envoyé en base64 dans un corps JSON (`origami.upload_documents`, la pièce jointe d'un courriel `brevo`), que `call.files` ne dit qu'en multipart ; une réponse CSV, à rendre en fichier (`lemlist`) ; une sortie audio générée en octets ou en base64 (`elevenlabs`).
 
 ## Historique
@@ -128,3 +181,4 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - 2026-10-22 : `output.file` admis sur une fonction longue — décidé par le mainteneur.
 - 2026-10-23 : un argument fichier admet aussi un fichier joint à une page que l'appelant lit (son lien `/f/<id>`), jamais consommé ; le texte servi le dit — choix du projet, qui applique une règle d'oto-core (source : oto-pkg, docs/conception/connecteurs-et-comptes.md, « Fichiers envoyés à un tiers »).
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
+- 2026-12-03 : un corps multipart/related : `call.multipart: related` à côté de `call.files`, la table `body` et ses constantes en JSON puis exactement un fichier, d'un argument requis ; la sémantique de `call.files` ; règle 30, sortie TypeScript `RequestSpec.multipart`, cas communs `connectors/_cases/multipart_related.yaml` ; premier usage `google_drive.upload_file` — proposé (issue #333), à valider par le mainteneur.

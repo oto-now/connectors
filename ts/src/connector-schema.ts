@@ -1845,6 +1845,12 @@ export const connectorSchema: JsonSchema = {
               "$ref": "#/$defs/argument_map",
               "minProperties": 1
             },
+            "multipart": {
+              "description": "How the body with files is sent (rule 30 of the fabrique). related: a multipart/related body, the body map and the body constants as its first part, in JSON (application/json; charset=UTF-8), then the one file of files as its second part, with the file's own type. Without it, multipart/form-data. The host reads the file under the caller's identity and consumes a transit file after a successful send only, as for files.",
+              "enum": [
+                "related"
+              ]
+            },
             "constants": {
               "description": "Values sent with every call of this function. They are not arguments: the agent neither sees nor sets them.",
               "type": "object",

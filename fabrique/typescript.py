@@ -124,6 +124,8 @@ def _request(call: dict) -> str:
         entries.append(("bodyList", "true"))
     if "files" in call:
         entries.append(("files", js(call["files"])))
+    if "multipart" in call:
+        entries.append(("multipart", js(call["multipart"])))
     if "constants" in call:
         entries.append(("constants", js(call["constants"])))
     if "encode" in call:
