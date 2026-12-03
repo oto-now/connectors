@@ -955,6 +955,25 @@ def test_invalid_files_are_rejected(files):
         _validate(description)
 
 
+def test_multipart_related_is_valid():
+    """`call.multipart: related` à côté de `call.files` ; le schéma seul : le fichier unique et requis est la règle 30
+    (`tests/test_multipart_related_cases.py`)."""
+    description = _sellsy()
+    _files(description, {"file": "id"})
+    description["functions"][1]["call"]["multipart"] = "related"
+    _validate(description)
+
+
+@pytest.mark.parametrize("multipart", ["form-data", "mixed", True, ["related"], ""],
+                         ids=["form_data", "mixed", "a_boolean", "a_list", "empty"])
+def test_invalid_multipart_is_rejected(multipart):
+    description = _sellsy()
+    _files(description, {"file": "id"})
+    description["functions"][1]["call"]["multipart"] = multipart
+    with pytest.raises(ValidationError):
+        _validate(description)
+
+
 # --- Un fichier dans un corps JSON (call.inline_files) ------------------------------------
 # Le schéma dit la forme ; la place de l'argument, son type, la méthode, le gabarit et les bornes de `max_bytes` sont la
 # règle 29 de la fabrique, qui les nomme par leur code (`tests/test_inline_file_cases.py`).

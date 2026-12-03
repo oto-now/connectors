@@ -76,6 +76,7 @@ function request(call: Json): Json {
   }
   if (call.body_list === true) out.bodyList = true
   if ("files" in call) out.files = copy(call.files)
+  if ("multipart" in call) out.multipart = call.multipart
   if ("inline_files" in call) out.inlineFiles = inlineFiles(call.inline_files)
   for (const key of ["constants", "encode"]) if (key in call) out[key] = copy(call[key])
   return out

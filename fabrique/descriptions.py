@@ -189,7 +189,13 @@ pas dire :
    ses valeurs texte est une constante sans marqueur ou exactement `{name}`, `{type}` ou `{base64}`
    (`inline_file_template`) ; `max_bytes` va de 1 à 26 214 400 (`inline_file_max_bytes`). Les codes sont ceux des cas
    communs (`connectors/_cases/inline_file.yaml`), jugés dans cet ordre. L'argument qui forme le corps entier n'y est pas
-   un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit.
+   un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit ;
+30. le corps multipart/related (`call.multipart: related`, 2026-12-03, issue #333) : la table `body` et ses constantes
+   forment la première partie, en JSON (`application/json; charset=UTF-8`), le fichier la seconde, à son type. Le
+   drapeau accompagne `call.files` (`multipart_without_files`), qui y porte exactement un fichier
+   (`multipart_related_file_count`), dont l'argument est requis (`multipart_related_file_optional`) : la requête a
+   toujours ses deux parties. La règle 14 vaut telle quelle (méthode, pagination, argument). Les codes sont ceux des cas
+   communs (`connectors/_cases/multipart_related.yaml`), jugés dans cet ordre.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22 et 23 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -482,6 +488,38 @@ def check_inline_files(function: dict, where: str) -> None:
     if refusal is not None:
         code, argument, reason = refusal
         raise DescriptionError(f"{where}: function {function['name']}: call.inline_files {argument!r}: {code}: {reason}")
+
+
+# Les refus de la règle 30, les mêmes des deux côtés (cas communs `connectors/_cases/multipart_related.yaml`), dans
+# l'ordre où ils se jugent.
+MULTIPART_REFUSALS = ("multipart_without_files", "multipart_related_file_count", "multipart_related_file_optional")
+
+
+def multipart_refusal(function: dict) -> tuple[str, str] | None:
+    """Le premier défaut d'un corps multipart/related, `(code, raison)`, ou `None` : la règle 30, hors de toute
+    description, que les cas communs rejouent."""
+    call = function.get("call") or {}
+    if "multipart" not in call:
+        return None
+    files = call.get("files") or {}
+    if not files:
+        return ("multipart_without_files", "says how call.files is sent: without a file part, there is no multipart body")
+    if len(files) != 1:
+        return ("multipart_related_file_count",
+                "a multipart/related body is the JSON metadata, then exactly one file: call.files holds one part")
+    (argument,) = files.values()
+    if argument not in function["input"].get("required", []):
+        return ("multipart_related_file_optional",
+                f"the file argument {argument!r} is required: a multipart/related body always has its file")
+    return None
+
+
+def check_multipart(function: dict, where: str) -> None:
+    """Règle 30 : un corps multipart/related, les métadonnées en JSON puis exactement un fichier, toujours donné."""
+    refusal = multipart_refusal(function)
+    if refusal is not None:
+        code, reason = refusal
+        raise DescriptionError(f"{where}: function {function['name']}: call.multipart: {code}: {reason}")
 
 
 def check_files(function: dict, where: str) -> None:
@@ -1057,6 +1095,7 @@ def check_rules(data: dict, where: str) -> None:
         check_async(data, function, where)
         check_files(function, where)
         check_inline_files(function, where)
+        check_multipart(function, where)
         check_output_file(data, function, where)
         check_strip(function, where)
         check_personal(function, where)

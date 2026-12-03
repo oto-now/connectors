@@ -13,22 +13,26 @@
 # Every call sets supportsAllDrives (export_file aside, whose endpoint does not
 # take it): without it, the items of shared drives are not found. fields is a
 # constant: Drive returns only the fields it names.
+# base_url is the host alone: the API lives under /drive/v3, the upload under
+# /upload/drive/v3, each path says which.
 # The content of a file is a file (output.file, from body): download_file for
 # a binary file (alt=media), export_file for a Google Docs, Sheets or Slides
 # file, converted. Drive does not always name the content it answers, so the
 # agent copies the name from get_file (file_name, which ends the name
 # template); its extension decides the type, and Drive's Content-Type must be
 # one of that extension's types.
-# Out of this file: the upload (multipart body).
+# upload_file sends a multipart/related body (call.multipart, rule 30): the
+# metadata in JSON, then the file; uploadType=multipart takes 5 MB at most.
+# Out of this file: the resumable upload, beyond 5 MB.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_drive
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.1.0
+  version: 1.2.0
   api_version: v3
-  base_url: https://www.googleapis.com/drive/v3
+  base_url: https://www.googleapis.com
   auth:
     kind: oauth2_user
     authorize_url: https://accounts.google.com/o/oauth2/v2/auth
@@ -75,7 +79,7 @@ functions:
         input: {}
     call:
       method: GET
-      path: /about
+      path: /drive/v3/about
       constants:
         query: { fields: "user(displayName,emailAddress,permissionId),storageQuota" }
     cost: { per: request }
@@ -130,7 +134,7 @@ functions:
         input: { query: "name contains 'report'", corpora: drive, drive_id: 0AbCdEfGhIjKlUk9PVA, order_by: modifiedTime desc }
     call:
       method: GET
-      path: /files
+      path: /drive/v3/files
       query: { q: query, corpora: corpora, driveId: drive_id, orderBy: order_by, pageSize: page_size, pageToken: page_token }
       constants:
         query:
@@ -165,7 +169,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: GET
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       constants:
         query:
           supportsAllDrives: true
@@ -206,7 +210,7 @@ functions:
           message: "This is a Google Docs, Sheets or Slides file: it has no binary content to download; convert it to a format instead." }
     call:
       method: GET
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       constants:
         query: { alt: media, supportsAllDrives: true }
     timeout_s: 120
@@ -284,7 +288,7 @@ functions:
           message: "Only a Google Docs, Sheets or Slides file converts: download a binary file as it is." }
     call:
       method: GET
-      path: "/files/{file_id}/export"
+      path: "/drive/v3/files/{file_id}/export"
       query: { mimeType: mime_type }
     timeout_s: 120
     output:
@@ -328,7 +332,7 @@ functions:
         input: {}
     call:
       method: GET
-      path: /drives
+      path: /drive/v3/drives
       query: { q: query, pageSize: page_size, pageToken: page_token }
     pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
     output:
@@ -357,7 +361,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: GET
-      path: "/files/{file_id}/permissions"
+      path: "/drive/v3/files/{file_id}/permissions"
       query: { pageToken: page_token }
       constants:
         query:
@@ -384,7 +388,7 @@ functions:
           type: string
           minLength: 1
           maxLength: 255
-          description: "Folder name."
+          description: "Name of the file or folder."
         parent_ids:
           type: array
           minItems: 1
@@ -398,11 +402,70 @@ functions:
       - { code: parent_not_found, when: 404, message: "No parent folder with this id that the signed-in person can see." }
     call:
       method: POST
-      path: /files
+      path: /drive/v3/files
       body: { name: name, parents: parent_ids }
       constants:
         query: { supportsAllDrives: true, fields: "id,name,parents,webViewLink" }
         body: { mimeType: application/vnd.google-apps.folder }
+    cost: { per: request }
+
+  - name: upload_file
+    class: write
+    scopes: ["https://www.googleapis.com/auth/drive"]
+    description: >-
+      Upload a file of yours to Drive, 5 MB at most, at the root of My Drive or
+      inside a parent folder, shared drives included. name is the name it gets
+      in Drive. mime_type is optional: absent, Drive keeps the type of the file;
+      a Google type converts it (application/vnd.google-apps.document for a Word
+      or text file, application/vnd.google-apps.spreadsheet for Excel or CSV).
+      A transit file is consumed once Google accepts it; a file on a page
+      stays. Returns its id, name, type, parent and link. In French: déposer un
+      fichier dans le drive, téléverser un document, envoyer un fichier sur
+      google drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file, name]
+      properties:
+        file:
+          type: string
+          format: uuid
+          description: "Id of the file to upload, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: "Name of the file in Drive, extension included, e.g. Signed contract.pdf."
+        parent_ids:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: *file_id
+          description: "The parent folder id, alone in the list; absent, the root of My Drive."
+        mime_type:
+          type: string
+          pattern: "^[a-z]+/[A-Za-z0-9.+-]+$"
+          description: "Type Drive records, e.g. application/pdf; a Google type converts the file. Absent, the type of the file."
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: "Short description of the file, shown in its details in Drive."
+    examples:
+      - title: A PDF inside a folder
+        input: { file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f, name: Signed contract.pdf, parent_ids: [1AbCdEfGhIjKlMnOpQrStUvWxYz012345] }
+      - title: A CSV converted to a Google Sheet
+        input: { file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f, name: Leads 2026, mime_type: application/vnd.google-apps.spreadsheet }
+    refusals:
+      - { code: parent_not_found, when: 404, message: "No parent folder with this id that the signed-in person can see." }
+    call:
+      method: POST
+      path: /upload/drive/v3/files
+      body: { name: name, parents: parent_ids, mimeType: mime_type, description: description }
+      files: { media: file }
+      multipart: related
+      constants:
+        query: { uploadType: multipart, supportsAllDrives: true, fields: "id,name,mimeType,parents,webViewLink" }
     cost: { per: request }
 
   - name: rename_file
@@ -425,7 +488,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: PATCH
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       body: { name: name }
       constants:
         query: { supportsAllDrives: true, fields: "id,name,webViewLink" }
@@ -459,7 +522,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file or folder with this id that the signed-in person can see." }
     call:
       method: PATCH
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       query: { addParents: add_parent_id, removeParents: remove_parent_id }
       constants:
         query: { supportsAllDrives: true, fields: "id,name,parents" }
@@ -486,7 +549,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: PATCH
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       constants:
         query: { supportsAllDrives: true, fields: "id,name,trashed" }
         body: { trashed: true }
@@ -513,7 +576,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: PATCH
-      path: "/files/{file_id}"
+      path: "/drive/v3/files/{file_id}"
       constants:
         query: { supportsAllDrives: true, fields: "id,name,trashed" }
         body: { trashed: false }
@@ -550,7 +613,7 @@ functions:
       - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
     call:
       method: POST
-      path: "/files/{file_id}/permissions"
+      path: "/drive/v3/files/{file_id}/permissions"
       query: { sendNotificationEmail: notify }
       body: { emailAddress: email, role: role }
       constants:
@@ -584,7 +647,7 @@ functions:
       - { code: permission_not_found, when: 404, message: "No such file, or no permission with this id on it." }
     call:
       method: DELETE
-      path: "/files/{file_id}/permissions/{permission_id}"
+      path: "/drive/v3/files/{file_id}/permissions/{permission_id}"
       constants:
         query: { supportsAllDrives: true }
     cost: { per: request }

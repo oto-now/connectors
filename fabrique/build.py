@@ -6,7 +6,7 @@ import pathlib
 from dataclasses import dataclass
 
 from . import (auth_cases, background_cases, body_cases, carte, cases, error_cases, file_cases, inline_file_cases,
-               jwt_bearer_cases, list_body_cases, nested_body_cases, python, served, strip_cases)
+               jwt_bearer_cases, list_body_cases, multipart_related_cases, nested_body_cases, python, served, strip_cases)
 from .descriptions import CONNECTORS, REPO, SCHEMA_PATH, load_all
 from .typescript import GENERATED_MARK, SCHEMA_OUTPUT_NAME, Module, connector_module, index_source, schema_source
 
@@ -29,7 +29,8 @@ class Result:
 
 def generate(root: pathlib.Path = CONNECTORS) -> Result:
     """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, authentification, compte de
-    service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps en liste, fichier dans un corps JSON),
+    service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps en liste, fichier dans un corps JSON,
+    corps multipart/related),
     contrôlés d'abord : un seul fautif, et rien n'est généré."""
     descriptions = load_all(root)
     modules = [connector_module(description) for description in descriptions]
@@ -55,6 +56,8 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
         list_body_cases.load(root / list_body_cases.CASES.relative_to(CONNECTORS)))
     files[inline_file_cases.OUTPUT_NAME] = inline_file_cases.typescript_source(
         inline_file_cases.load(root / inline_file_cases.CASES.relative_to(CONNECTORS)))
+    files[multipart_related_cases.OUTPUT_NAME] = multipart_related_cases.typescript_source(
+        multipart_related_cases.load(root / multipart_related_cases.CASES.relative_to(CONNECTORS)))
     schema_text = SCHEMA_PATH.read_text(encoding="utf-8")
     files[SCHEMA_OUTPUT_NAME] = schema_source(json.loads(schema_text))
     return Result(modules=modules, files=files, python=python.python_source(descriptions),

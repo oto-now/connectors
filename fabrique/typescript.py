@@ -124,6 +124,8 @@ def _request(call: dict) -> str:
         entries.append(("bodyList", "true"))
     if "files" in call:
         entries.append(("files", js(call["files"])))
+    if "multipart" in call:
+        entries.append(("multipart", js(call["multipart"])))
     if "inline_files" in call:
         # Défauts résolus (`inline_files`), dans les noms de la sortie : `max_bytes` en `maxBytes`.
         resolved = {argument: {"item": spec["item"], "maxBytes": spec["max_bytes"]}

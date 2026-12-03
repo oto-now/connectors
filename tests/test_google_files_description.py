@@ -27,7 +27,7 @@ from oto.connectors.files import FileOutputError, file_output
 GMAIL = CONNECTORS / "gmail" / "connector.yaml"
 DRIVE = CONNECTORS / "google_drive" / "connector.yaml"
 GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1"
-DRIVE_BASE = "https://www.googleapis.com/drive/v3"
+DRIVE_BASE = "https://www.googleapis.com"
 # Les premiers octets d'un PNG : un contenu binaire, qui n'est pas de l'UTF-8.
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489")
 PDF = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
@@ -60,7 +60,7 @@ def _gmail_attachment(file_name: str, content: bytes = PNG):
 
 
 def _drive(function: str, headers: dict, body: bytes, **args):
-    answer = _answer(200, headers, body, f"{DRIVE_BASE}/files/{args['file_id']}")
+    answer = _answer(200, headers, body, f"{DRIVE_BASE}/drive/v3/files/{args['file_id']}")
     return file_output("google_drive", function, answer=answer, args=args, session=requests.Session(), base_url=DRIVE_BASE)
 
 
@@ -94,9 +94,9 @@ def test_gmail_keeps_its_types_to_documents_images_archives_and_plain_text():
 def test_the_drive_calls():
     drive = _description(DRIVE)
     download, export = _fn(drive, "download_file"), _fn(drive, "export_file")
-    assert download["call"] == {"method": "GET", "path": "/files/{file_id}",
+    assert download["call"] == {"method": "GET", "path": "/drive/v3/files/{file_id}",
                                 "constants": {"query": {"alt": "media", "supportsAllDrives": True}}}
-    assert export["call"] == {"method": "GET", "path": "/files/{file_id}/export", "query": {"mimeType": "mime_type"}}
+    assert export["call"] == {"method": "GET", "path": "/drive/v3/files/{file_id}/export", "query": {"mimeType": "mime_type"}}
     assert export["output"]["file"]["max_bytes"] == 10_485_760 and "10 MB" in export["description"]
     assert set(export["output"]["file"]["types"]) == {"txt", "csv", "pdf", "docx", "xlsx", "pptx"}
     assert {export["output"]["file"]["types"][e][0] for e in export["output"]["file"]["types"]} == set(
