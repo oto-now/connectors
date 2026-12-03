@@ -2,6 +2,7 @@
 
 import base64
 import mimetypes
+import unicodedata
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.base import MIMEBase
@@ -39,6 +40,24 @@ def _markdown_to_html_fragment(text: str) -> str:
         output_format='html',
     )
 
+
+
+def _nfc(name: str) -> str:
+    return unicodedata.normalize('NFC', name)
+
+
+def _matching_attachments(named: list[tuple[str, str, str]], filename: str) -> list[tuple[str, str, str]]:
+    """The attachments `(id, mimeType, name)` whose name is `filename`: equal in
+    Unicode NFC; failing that, equal once case and surrounding spaces are
+    ignored, if exactly one attachment matches that way (several: none, rather
+    than a guess)."""
+    wanted = _nfc(filename)
+    exact = [item for item in named if _nfc(item[2]) == wanted]
+    if exact:
+        return exact
+    loose_wanted = wanted.strip().casefold()
+    loose = [item for item in named if _nfc(item[2]).strip().casefold() == loose_wanted]
+    return loose if len(loose) == 1 else []
 
 class GmailClientError(Exception):
     """Gmail API error."""
@@ -555,25 +574,32 @@ class GmailClient:
         (so the id is always fresh). `index` (default 0) disambiguates when several
         attachments share the same name (e.g. multiple inline `image.png`). Pure client:
         returns the bytes, writes nothing to disk (≠ `download_attachments`,
-        reserved for the CLI). Raises `GmailClientError` if not found.
+        reserved for the CLI). The name is compared in Unicode NFC on both sides
+        (an accent may be composed on one side and decomposed on the other);
+        failing an equal name, case and surrounding spaces are ignored, but only
+        when a single attachment then matches. The returned `filename` is the
+        attachment's own name. Raises `GmailClientError` if not found.
         """
         msg = self.service.users().messages().get(
             userId='me', id=message_id, format='full',
         ).execute()
-        matches = []
-        for part in self._iter_parts(msg.get('payload', {})):
-            att_id = part.get('body', {}).get('attachmentId')
-            if att_id and part.get('filename') == filename:
-                matches.append((att_id, part.get('mimeType', '')))
+        named = [
+            (part['body']['attachmentId'], part.get('mimeType', ''), part['filename'])
+            for part in self._iter_parts(msg.get('payload', {}))
+            if part.get('filename') and part.get('body', {}).get('attachmentId')
+        ]
+        matches = _matching_attachments(named, filename)
         if not matches:
+            available = ', '.join(repr(name) for _, _, name in named[:20]) or 'none'
             raise GmailClientError(
-                f"Attachment {filename!r} not found in message {message_id!r}."
+                f"Attachment {filename!r} not found in message {message_id!r} "
+                f"(attachments: {available})."
             )
         if index < 0 or index >= len(matches):
             raise GmailClientError(
                 f"index {index} out of range ({len(matches)} attachments named {filename!r})."
             )
-        att_id, mime = matches[index]
+        att_id, mime, filename = matches[index]
         att = self.service.users().messages().attachments().get(
             userId='me', messageId=message_id, id=att_id,
         ).execute()
