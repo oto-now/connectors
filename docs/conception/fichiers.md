@@ -1,6 +1,6 @@
 # Fichiers envoyés et rendus
 
-- **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md)) ; la section « Un nom recopié par l'agent » : validée par le mainteneur le 03/12/2026
+- **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md)) ; les sections « Un corps multipart/related » et « Un nom recopié par l'agent » : validées par le mainteneur le 03/12/2026
 - **Dernière révision** : 2026-12-03
 
 ## Résumé
@@ -51,7 +51,7 @@ call:
 
 ### Un corps multipart/related
 
-Proposé le 2026-12-03 (issue #333), à valider par le mainteneur. Certains tiers prennent un fichier et ses métadonnées en un seul `multipart/related` : le JSON des métadonnées, puis le fichier. Le dépôt dans Drive (`POST /upload/drive/v3/files?uploadType=multipart`) en est l'exemple directeur :
+*Validé par le mainteneur le 03/12/2026 (issue #333).* Certains tiers prennent un fichier et ses métadonnées en un seul `multipart/related` : le JSON des métadonnées, puis le fichier. Le dépôt dans Drive (`POST /upload/drive/v3/files?uploadType=multipart`) en est l'exemple directeur :
 
 ```yaml
 input:
@@ -223,8 +223,8 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 
 ## Décisions et alternatives écartées
 
-- **Le dépôt dans Drive en deux requêtes** (`uploadType=media`, le fichier seul pour corps, puis un `PATCH` du nom et du dossier) : écarté dans la proposition du 2026-12-03, au profit de `call.multipart: related`. Deux requêtes laisseraient un fichier sans nom à la racine quand la seconde échoue, et le corps brut n'est pas écrit non plus.
-- **Une adresse d'envoi à part dans la description** (une seconde `base_url` pour `/upload`) : écartée dans la proposition du 2026-12-03. `base_url` devient l'hôte seul, `https://www.googleapis.com`, et chaque chemin dit `/drive/v3` ou `/upload/drive/v3` : le format ne change pas, et les adresses servies restent les mêmes.
+- **Le dépôt dans Drive en deux requêtes** (`uploadType=media`, le fichier seul pour corps, puis un `PATCH` du nom et du dossier) : écarté le 2026-12-03, au profit de `call.multipart: related`. Deux requêtes laisseraient un fichier sans nom à la racine quand la seconde échoue, et le corps brut n'est pas écrit non plus.
+- **Une adresse d'envoi à part dans la description** (une seconde `base_url` pour `/upload`) : écartée le 2026-12-03. `base_url` devient l'hôte seul, `https://www.googleapis.com`, et chaque chemin dit `/drive/v3` ou `/upload/drive/v3` : le format ne change pas, et les adresses servies restent les mêmes.
 - **Un fichier dans un corps JSON par une valeur de `encode`** (`encode: { attachments: base64 }`) : écarté dans la proposition du 2026-12-02, au profit d'une clé à part, `call.inline_files`. `encode` transforme un argument que l'agent donne, sans rien lire d'autre ; un fichier passe par l'hôte, qui le lit sous l'identité de l'appelant, le borne, le consomme après l'envoi et en tire son nom et son type. Ce sont des fonctions de l'hôte, pas un encodage de la valeur donnée, et le texte servi doit dire de l'argument qu'il est un identifiant de fichier.
 - **Une interpolation dans le gabarit** (`"name": "{name}.pdf"`, `"data:{type};base64,{base64}"`) : écartée dans la proposition du 2026-12-02. Un marqueur est une valeur entière : le gabarit reste une table que les deux moteurs remplissent à l'identique, sans échappement ni grammaire à partager, et les cas connus n'en ont pas besoin. À rouvrir avec un tiers qui l'exige.
 
@@ -275,4 +275,4 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-12-02 : un fichier dans un corps JSON : `call.inline_files`, un argument placé au corps, chaque identifiant devenu l'objet d'un gabarit (`{name}`, `{type}`, `{base64}` en valeurs entières), `max_bytes` de 1 octet à 25 Mio, 4 Mio par défaut ; la sémantique de `call.files` ; règle 29, sortie TypeScript `RequestSpec.inlineFiles`, cas communs `connectors/_cases/inline_file.yaml` — proposé (issue #327), à valider par le mainteneur.
 - 2026-12-03 : un nom recopié par l'agent : le gabarit du nom peut finir par l'argument `{file_name}` (après un préfixe constant seulement ; requis, un texte, `maxLength` de 255 au plus ; cinq codes de la règle 17), placé au nom du fichier (règle 1) ; à l'appel, son extension lue en minuscules, l'une de `types`, sinon `file_extension_refused`, septième refus nommé ; premières descriptions : `gmail.get_attachment` (gmail 2.0.0, contrat changé : un argument requis de plus, un identifiant de fichier rendu au lieu de `{size, data}`), `google_drive.download_file` et `export_file` (google_drive 1.1.0) ; compatibilité d'épingle : une description qui s'en sert exige un oto-core qui l'exécute — décidé par le mainteneur (source : issue #332).
-- 2026-12-03 : un corps multipart/related : `call.multipart: related` à côté de `call.files`, la table `body` et ses constantes en JSON puis exactement un fichier, d'un argument requis ; la sémantique de `call.files` ; règle 30, sortie TypeScript `RequestSpec.multipart`, cas communs `connectors/_cases/multipart_related.yaml` ; premier usage `google_drive.upload_file` — proposé (issue #333), à valider par le mainteneur.
+- 2026-12-03 : un corps multipart/related : `call.multipart: related` à côté de `call.files`, la table `body` et ses constantes en JSON puis exactement un fichier, d'un argument requis ; la sémantique de `call.files` ; règle 30, sortie TypeScript `RequestSpec.multipart`, cas communs `connectors/_cases/multipart_related.yaml` ; premier usage `google_drive.upload_file` — décidé par le mainteneur (source : issue #333).

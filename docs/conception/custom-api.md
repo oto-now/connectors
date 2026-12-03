@@ -148,4 +148,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-11-19 : `connector.description` et `logo_domain` ajoutés au format, admis par le profil et repris d'oto 1 par `from_oto1` — décidé par le mainteneur (source : lecture de ces champs par oto-core).
 - 2026-11-22 : import OpenAPI porté en TypeScript (`fromOpenApi`, `standardErrors`), sur les mêmes cas, chaque fonction comparée en entier ; `confirm.by` refusé par le profil ; le parcours des opérations partagé avec le [profil hôte](profil-hote.md) — décidé par Alexis (source : la conception des fonctions d'un hôte, dans oto-core).
 - 2026-12-02 : `call.inline_files` (un fichier en base64 dans un corps JSON) refusé par le profil, comme `files` — proposé (issue #327), à valider par le mainteneur.
-- 2026-12-03 : `call.multipart` (un corps multipart/related) refusé par le profil, comme `files` — proposé (issue #333), à valider par le mainteneur.
+- 2026-12-03 : `call.multipart` (un corps multipart/related) refusé par le profil, comme `files` — décidé par le mainteneur (source : issue #333).

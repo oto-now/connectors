@@ -190,9 +190,9 @@ pas dire :
    (`inline_file_template`) ; `max_bytes` va de 1 à 26 214 400 (`inline_file_max_bytes`). Les codes sont ceux des cas
    communs (`connectors/_cases/inline_file.yaml`), jugés dans cet ordre. L'argument qui forme le corps entier n'y est pas
    un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit ;
-30. le corps multipart/related (`call.multipart: related`, 2026-12-03, issue #333) : la table `body` et ses constantes
-   forment la première partie, en JSON (`application/json; charset=UTF-8`), le fichier la seconde, à son type. Le
-   drapeau accompagne `call.files` (`multipart_without_files`), qui y porte exactement un fichier
+30. le corps multipart/related (`call.multipart: related`, décidé le 2026-12-03, issue #333) : la table `body` et ses
+   constantes forment la première partie, en JSON (`application/json; charset=UTF-8`), le fichier la seconde, à son
+   type. Le drapeau accompagne `call.files` (`multipart_without_files`), qui y porte exactement un fichier
    (`multipart_related_file_count`), dont l'argument est requis (`multipart_related_file_optional`) : la requête a
    toujours ses deux parties. La règle 14 vaut telle quelle (méthode, pagination, argument). Les codes sont ceux des cas
    communs (`connectors/_cases/multipart_related.yaml`), jugés dans cet ordre.
