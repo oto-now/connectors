@@ -182,7 +182,7 @@ export const updateAppointment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The API notifies the patient by email and SMS by default: set send_appointment_modified_email and send_appointment_modified_sms to false unless the patient must be told. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
+  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The patient is never notified from here: the API's email and SMS notifications are always sent as false (the clinic tells the patient itself). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -310,19 +310,11 @@ export const updateAppointment = defineFunction({
         "uniqueItems": true,
         "description": "Assigned appointment tags"
       },
-      "send_appointment_modified_email": {
-        "type": "boolean",
-        "description": "Whether to send an appointment modified email notification to the patient. The API defaults to true when omitted: pass false not to notify the patient."
-      },
-      "send_appointment_modified_sms": {
-        "type": "boolean",
-        "description": "Whether to send an appointment modified sms notification to the patient. The API defaults to true when omitted: pass false not to notify the patient."
-      },
       "custom_status": {"type": "string", "description": "Appointment status object label ID or name"}
     }
   },
   examples: [
-    { title: "Move an appointment by half an hour, without notifying", input: {"appointment_id": "5aa32743-2311-5ee2-aab6-c2ac9ad81aad", "calendar_event": {"start_time": "2026-11-03T09:30:00+01:00", "end_time": "2026-11-03T10:00:00+01:00"}, "send_appointment_modified_email": false, "send_appointment_modified_sms": false} },
+    { title: "Move an appointment by half an hour", input: {"appointment_id": "5aa32743-2311-5ee2-aab6-c2ac9ad81aad", "calendar_event": {"start_time": "2026-11-03T09:30:00+01:00", "end_time": "2026-11-03T10:00:00+01:00"}} },
   ],
   refusals: [
     { code: "appointment_not_found", when: 404, message: "No appointment with this id visible to the key's user." },
@@ -332,8 +324,9 @@ export const updateAppointment = defineFunction({
     path: "/v4/calendar_appointments/{appointment_id}",
     pathParams: ["appointment_id"],
     query: {},
-    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "room": "room", "device": "device", "status": "status", "statuses": "statuses", "send_appointment_modified_email": "send_appointment_modified_email", "send_appointment_modified_sms": "send_appointment_modified_sms", "custom_status": "custom_status"},
+    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "room": "room", "device": "device", "status": "status", "statuses": "statuses", "custom_status": "custom_status"},
     headers: {},
+    constants: {"body": {"send_appointment_modified_email": false, "send_appointment_modified_sms": false}},
   },
   output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
