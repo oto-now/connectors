@@ -12,6 +12,9 @@ from __future__ import annotations
 from .body import (PATH_PARAM, PLACES, argument_table, body_argument, body_argument_refusal, body_list_refusal,
                    body_table_refusal)
 
+# L'argument qui peut finir le gabarit du nom d'un fichier rendu (règle 17) : sa place est ce nom, pas la requête.
+FILE_NAME_ARGUMENT = "file_name"
+FILE_NAME_AT_END = "{" + FILE_NAME_ARGUMENT + "}"
 # Le délai d'un appel quand le connecteur n'en déclare pas (le `default` du schéma).
 DEFAULT_TIMEOUT_S = 30
 AUTH_REFERENCES = ("key", "token", "username", "password", "client_id", "client_secret")
@@ -22,8 +25,15 @@ class DescriptionError(ValueError):
 
 
 
+def named_by_argument(function: dict) -> bool:
+    """Le gabarit du nom du fichier rendu finit par `{file_name}` : le nom vient de l'agent (règle 17)."""
+    file = (function.get("output") or {}).get("file")
+    return file is not None and file["name"]["template"].endswith(FILE_NAME_AT_END)
+
+
 def check_arguments(function: dict, where: str) -> None:
-    """Règle 1 : un argument va à un seul endroit, et tout endroit nomme un argument."""
+    """Règle 1 : un argument va à un seul endroit, et tout endroit nomme un argument. L'argument qui finit le gabarit
+    du nom d'un fichier rendu a pour place ce nom (règle 17)."""
     call = function.get("call")
     if call is None:
         return
@@ -63,6 +73,8 @@ def check_arguments(function: dict, where: str) -> None:
     for kind in PLACES:
         for api_name, argument in argument_table(call, kind).items():
             place(argument, f"{kind} {api_name!r}")
+    if named_by_argument(function):
+        place(FILE_NAME_ARGUMENT, "the file name")
     pagination = function.get("pagination")
     unplaced = declared - set(placed)
     if unplaced:
@@ -74,7 +86,8 @@ def check_arguments(function: dict, where: str) -> None:
             f"{where}: function {name}: pagination request_param {pagination['request_param']!r} is not an input argument"
         )
     for argument in call.get("encode") or {}:
-        if argument not in placed or placed[argument] == "the path" or placed[argument].startswith("files "):
+        if (argument not in placed or placed[argument] in ("the path", "the file name")
+                or placed[argument].startswith("files ")):
             raise DescriptionError(
                 f"{where}: function {name}: encode names {argument!r}, which is not placed in query, body or headers"
                 " (a file is never encoded)"

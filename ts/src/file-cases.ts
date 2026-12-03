@@ -136,6 +136,60 @@ export const getPart = defineFunction({
   output: { file: { from: "base64url", path: "part.data", types: {"txt": ["text/plain"]}, name: { template: "part-{id}.txt" }, maxBytes: 16 } },
 })
 
+export const getMailAttachment = defineFunction({
+  name: "file_cases.get_mail_attachment",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one attachment of a message as a file, named as the message names it.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "minLength": 1, "maxLength": 255}}
+  },
+  examples: [
+    { title: "One attachment", input: {"id": "a-1", "file_name": "invoice.pdf"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/attachments/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "base64url", path: "data", types: {"pdf": ["application/pdf"], "txt": ["text/plain"]}, name: { template: "{file_name}" }, maxBytes: 16 } },
+})
+
+export const getDriveExport = defineFunction({
+  name: "file_cases.get_drive_export",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one export as a file, named as the agent says.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "minLength": 1, "maxLength": 200}}
+  },
+  examples: [
+    { title: "One export", input: {"id": "e-1", "file_name": "q3.csv"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/exports/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"csv": ["text/csv"], "pdf": ["application/pdf"]}, name: { header: "Content-Disposition", template: "export-{file_name}" }, maxBytes: 64 } },
+})
+
 export const getReport = defineFunction({
   name: "file_cases.get_report",
   connector: "file_cases",
@@ -264,6 +318,8 @@ export const connector = defineConnector({
     getExport,
     getAttachment,
     getPart,
+    getMailAttachment,
+    getDriveExport,
     getReport,
     getTranscript,
     getPage,
@@ -272,12 +328,12 @@ export const connector = defineConnector({
 })
 
 /** The refusals of a rendered file, the same on both sides. */
-export const fileRefusals = ["file_download_refused", "file_foreign_origin", "file_missing", "file_too_large", "file_type_refused", "file_unreadable"] as const
+export const fileRefusals = ["file_download_refused", "file_extension_refused", "file_foreign_origin", "file_missing", "file_too_large", "file_type_refused", "file_unreadable"] as const
 
 export type FileRefusal = (typeof fileRefusals)[number]
 
 /** The refusals of a declaration (rule 17 of the fabrique) that carry a code, the same on both sides, in the order they are judged. */
-export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes"] as const
+export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
 
 export type FileDeclarationRefusal = (typeof fileDeclarationRefusals)[number]
 
@@ -580,6 +636,168 @@ export const refusedJsonMaxBytesBeyond4Mb = defineFunction({
     headers: {},
   },
   output: { file: { from: "json", name: { template: "report-{id}.json" }, maxBytes: 4194305 } },
+})
+
+export const refusedJsonNamedByArgument = defineFunction({
+  name: "file_cases.get_report",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one report as a JSON file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 255}}
+  },
+  examples: [
+    { title: "One report", input: {"id": "rep-1", "file_name": "report.json"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/reports/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "json", name: { template: "{file_name}" }, maxBytes: 4194304 } },
+})
+
+export const refusedNameArgumentOptional = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 255}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "{file_name}" }, maxBytes: 52428800 } },
+})
+
+export const refusedNameArgumentNotText = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1", "file_name": 7} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "{file_name}" }, maxBytes: 52428800 } },
+})
+
+export const refusedNameArgumentUnbounded = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1", "file_name": "a.pdf"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "{file_name}" }, maxBytes: 52428800 } },
+})
+
+export const refusedNameArgumentBeyond255 = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 256}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1", "file_name": "a.pdf"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "document-{file_name}" }, maxBytes: 52428800 } },
+})
+
+export const refusedNameArgumentAfterAnArgumentPrefix = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 255}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1", "file_name": "a.pdf"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "document-{id}-{file_name}" }, maxBytes: 52428800 } },
 })
 
 /** The common cases of a rendered file, in the order of the file. */
@@ -1025,6 +1243,108 @@ export const fileCases: readonly FileCase[] = [
     refusal: "file_missing",
   },
   {
+    name: "name_copied_accepted",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": "March invoice.pdf"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    file: {"name": "March invoice.pdf", "mime": "application/pdf", "size": 8},
+  },
+  {
+    name: "name_copied_undeclared_extension",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": "setup.exe"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    refusal: "file_extension_refused",
+  },
+  {
+    name: "name_copied_without_extension",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": "invoice"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    refusal: "file_extension_refused",
+  },
+  {
+    name: "name_copied_only_an_extension",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": ".pdf"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    refusal: "file_extension_refused",
+  },
+  {
+    name: "name_copied_upper_case_extension",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": "Invoice.PDF"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    file: {"name": "Invoice.PDF", "mime": "application/pdf", "size": 8},
+  },
+  {
+    name: "name_copied_reduced_to_its_last_segment",
+    function: getMailAttachment,
+    args: {"id": "a-1", "file_name": "../a.pdf"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"attachmentId": "a-1", "size": 8, "data": "JVBERi0xLjQ"}
+    },
+    file: {"name": "a.pdf", "mime": "application/pdf", "size": 8},
+  },
+  {
+    name: "name_copied_after_a_prefix",
+    function: getDriveExport,
+    args: {"id": "e-1", "file_name": "q3.csv"},
+    answer: {"status": 200, "headers": {"Content-Type": "text/csv"}, "text": "a,b"},
+    file: {"name": "export-q3.csv", "mime": "text/csv", "size": 3},
+  },
+  {
+    name: "name_by_header_before_the_copied_name",
+    function: getDriveExport,
+    args: {"id": "e-1", "file_name": "q3.csv"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "text/csv", "Content-Disposition": "attachment; filename=\"sales.csv\""},
+      "text": "a,b"
+    },
+    file: {"name": "sales.csv", "mime": "text/csv", "size": 3},
+  },
+  {
+    name: "undeclared_header_falls_to_the_copied_name",
+    function: getDriveExport,
+    args: {"id": "e-1", "file_name": "q3.csv"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "text/csv", "Content-Disposition": "attachment; filename=\"sales.xls\""},
+      "text": "a,b"
+    },
+    file: {"name": "export-q3.csv", "mime": "text/csv", "size": 3},
+  },
+  {
+    name: "copied_name_against_the_announced_type",
+    function: getDriveExport,
+    args: {"id": "e-1", "file_name": "q3.csv"},
+    answer: {"status": 200, "headers": {"Content-Type": "application/pdf"}, "text": "%PDF-1.4"},
+    refusal: "file_type_refused",
+  },
+  {
     name: "json_whole_answer",
     function: getReport,
     args: {"id": "rep-1"},
@@ -1314,5 +1634,35 @@ export const fileRefusedFunctions: readonly FileRefusedFunction[] = [
     name: "json_max_bytes_beyond_4_mb",
     function: refusedJsonMaxBytesBeyond4Mb,
     refusal: "file_json_max_bytes",
+  },
+  {
+    name: "json_named_by_argument",
+    function: refusedJsonNamedByArgument,
+    refusal: "file_json_name",
+  },
+  {
+    name: "name_argument_optional",
+    function: refusedNameArgumentOptional,
+    refusal: "file_name_optional",
+  },
+  {
+    name: "name_argument_not_text",
+    function: refusedNameArgumentNotText,
+    refusal: "file_name_not_text",
+  },
+  {
+    name: "name_argument_unbounded",
+    function: refusedNameArgumentUnbounded,
+    refusal: "file_name_unbounded",
+  },
+  {
+    name: "name_argument_beyond_255",
+    function: refusedNameArgumentBeyond255,
+    refusal: "file_name_too_long",
+  },
+  {
+    name: "name_argument_after_an_argument_prefix",
+    function: refusedNameArgumentAfterAnArgumentPrefix,
+    refusal: "file_name_prefix_not_constant",
   },
 ]

@@ -1585,7 +1585,7 @@ export const connectorSchema: JsonSchema = {
           }
         },
         "name": {
-          "description": "The file name, tried in this order: header (Content-Disposition read as RFC 6266, filename* before filename), path (a field of the JSON answer), then template. The first name whose extension is declared wins; the template always gives one.",
+          "description": "The file name, tried in this order: header (Content-Disposition read as RFC 6266, filename* before filename), path (a field of the JSON answer), then template. The first name whose extension is declared wins; a template with a written extension always gives one, one that ends with {file_name} gives the name the agent copied, refused (file_extension_refused) when its extension is not declared.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -1602,7 +1602,7 @@ export const connectorSchema: JsonSchema = {
               "$ref": "#/$defs/dotted_path"
             },
             "template": {
-              "description": "A template over the required input arguments ({call_id}) that ends with a declared extension.",
+              "description": "A template over the required input arguments ({call_id}) that ends with a declared extension, or with the argument {file_name} after a constant prefix that cites no argument (required, type: string, maxLength 255 at most): a name the agent copies from another answer, when the answer of the file says none.",
               "$ref": "#/$defs/text"
             }
           }

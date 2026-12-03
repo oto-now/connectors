@@ -10,17 +10,23 @@
 # is not asked for: a consent at level read never inherits a broader scope
 # granted earlier to the same application.
 # Two access levels: read (drive.readonly) and full (drive).
-# Every call sets supportsAllDrives: without it, the items of shared drives are
-# not found. fields is a constant: Drive returns only the fields it names.
-# Out of this file: the content of a file (download and export answer with the
-# file itself, not JSON) and the upload (multipart body).
+# Every call sets supportsAllDrives (export_file aside, whose endpoint does not
+# take it): without it, the items of shared drives are not found. fields is a
+# constant: Drive returns only the fields it names.
+# The content of a file is a file (output.file, from body): download_file for
+# a binary file (alt=media), export_file for a Google Docs, Sheets or Slides
+# file, converted. Drive does not always name the content it answers, so the
+# agent copies the name from get_file (file_name, which ends the name
+# template); its extension decides the type, and Drive's Content-Type must be
+# one of that extension's types.
+# Out of this file: the upload (multipart body).
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_drive
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.0.1
+  version: 1.1.0
   api_version: v3
   base_url: https://www.googleapis.com/drive/v3
   auth:
@@ -164,6 +170,135 @@ functions:
         query:
           supportsAllDrives: true
           fields: "id,name,mimeType,size,createdTime,modifiedTime,owners(displayName,emailAddress),parents,driveId,trashed,webViewLink"
+    cost: { per: request }
+
+  - name: download_file
+    class: read
+    scopes: ["https://www.googleapis.com/auth/drive.readonly"]
+    description: >-
+      Download the content of one binary file (PDF, Word, Excel, PowerPoint,
+      OpenDocument, CSV, text or Markdown, image, ZIP or audio) as a file of
+      yours, kept 24 hours: the answer gives its file id, to pass as is to a
+      function that takes a file. Never the bytes. file_name is the name that
+      get_file gives; when that name has no extension (a scan named "Scan
+      March"), add the one of its mimeType (.pdf for application/pdf). Its
+      extension decides the type, and a content of another type is refused. A Google Docs, Sheets or Slides file
+      has no binary content: convert it with export_file. In French:
+      télécharger un fichier drive, ouvrir un PDF du drive, récupérer une pièce
+      du drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, file_name]
+      properties:
+        file_id: *file_id
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: "name of the file, from get_file or list_files; without an extension, add the one of its mimeType (.pdf for application/pdf): the extension decides the type of the file."
+    examples:
+      - title: One PDF
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, file_name: Contract 2026.pdf }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
+      - { code: file_not_downloadable, when: 403, body: { path: error.errors.0.reason, equals: [fileNotDownloadable] },
+          message: "This is a Google Docs, Sheets or Slides file: it has no binary content to download; convert it to a format instead." }
+    call:
+      method: GET
+      path: "/files/{file_id}"
+      constants:
+        query: { alt: media, supportsAllDrives: true }
+    timeout_s: 120
+    output:
+      file:
+        from: body
+        types:
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+          odt: [application/vnd.oasis.opendocument.text]
+          ods: [application/vnd.oasis.opendocument.spreadsheet]
+          csv: [text/csv, application/vnd.ms-excel, text/comma-separated-values]
+          txt: [text/plain]
+          md: [text/markdown, text/x-markdown, text/plain]
+          png: [image/png]
+          jpg: [image/jpeg]
+          jpeg: [image/jpeg]
+          gif: [image/gif]
+          webp: [image/webp]
+          zip: [application/zip, application/x-zip-compressed]
+          mp3: [audio/mpeg, audio/mp3]
+          wav: [audio/wav, audio/x-wav, audio/wave]
+          m4a: [audio/mp4, audio/x-m4a, audio/m4a]
+          ogg: [audio/ogg]
+        name: { template: "{file_name}" }
+    cost: { per: request }
+
+  - name: export_file
+    class: read
+    scopes: ["https://www.googleapis.com/auth/drive.readonly"]
+    description: >-
+      Convert one Google Docs, Sheets or Slides file and get the result as a
+      file of yours, kept 24 hours: the answer gives its file id, to pass as is
+      to a function that takes a file. Never the bytes. mime_type is the format:
+      text/plain or a Word document for a Doc, text/csv (the first sheet) or an
+      Excel workbook for a Sheet, a PowerPoint deck for Slides, PDF for any of
+      them. file_name is the name of the result, with the extension of that
+      format (.txt, .csv, .pdf, .docx, .xlsx, .pptx), e.g. the name get_file
+      gives plus that extension. Drive converts at most 10 MB: a larger result
+      is refused. A binary file is downloaded with download_file instead. In
+      French: exporter un google doc, convertir en PDF, texte d'un document
+      google, exporter une feuille google sheets en CSV.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, mime_type, file_name]
+      properties:
+        file_id: *file_id
+        mime_type:
+          enum:
+            - text/plain
+            - text/csv
+            - application/pdf
+            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+            - application/vnd.openxmlformats-officedocument.presentationml.presentation
+          description: "Format of the result."
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: "Name of the result, its extension that of mime_type: .txt, .csv, .pdf, .docx, .xlsx or .pptx."
+    examples:
+      - title: The text of a Doc
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, mime_type: text/plain, file_name: Meeting notes.txt }
+      - title: A Sheet as CSV
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, mime_type: text/csv, file_name: Budget.csv }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
+      - { code: export_too_large, when: 403, body: { path: error.errors.0.reason, equals: [exportSizeLimitExceeded] },
+          message: "Google Drive converts at most 10 MB: this file is larger in that format." }
+      - { code: file_not_exportable, when: 403, body: { path: error.errors.0.reason, equals: [fileNotExportable] },
+          message: "Only a Google Docs, Sheets or Slides file converts: download a binary file as it is." }
+    call:
+      method: GET
+      path: "/files/{file_id}/export"
+      query: { mimeType: mime_type }
+    timeout_s: 120
+    output:
+      file:
+        from: body
+        types:
+          txt: [text/plain]
+          csv: [text/csv]
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+        name: { template: "{file_name}" }
+        max_bytes: 10485760
     cost: { per: request }
 
   - name: list_shared_drives

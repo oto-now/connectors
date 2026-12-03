@@ -100,12 +100,17 @@ pas dire :
    relève d'un travail asynchrone ; `path` est exigé avec `url`, `base64` et `base64url`, refusé avec
    `body`, `name.path` aussi (un corps binaire n'a pas de JSON) ; `auth` ne vaut qu'avec
    `from: url` (`file_auth_not_url`), `name.header` qu'avec `body` ou `url` ; le gabarit du nom ne cite que des
-   arguments requis de l'entrée et finit par une extension déclarée ; aucun type
+   arguments requis de l'entrée et finit par une extension déclarée, ou par `{file_name}` ; aucun type
    déclaré n'est un type qu'un navigateur rend en page ou exécute (HTML, SVG, XML,
    JavaScript) ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
    facultatif `path`, écrite en JSON) a son type, `application/json` : `types` est refusé (`file_json_types`) ; son
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
-   octets, le défaut (`file_json_max_bytes`). Les codes sont ceux des cas communs (`connectors/_cases/file.yaml`),
+   octets, le défaut (`file_json_max_bytes`). Le gabarit du nom peut finir par l'argument `{file_name}` au lieu d'une
+   extension écrite (proposé le 2026-12-03, issue #332) : un nom que l'agent recopie de la réponse d'une autre
+   fonction, quand la réponse du fichier ne le dit pas, après un préfixe constant seulement, qui ne cite aucun argument
+   (`file_name_prefix_not_constant`) ; cet argument est requis (`file_name_optional`), un texte
+   (`file_name_not_text`), borné par `maxLength` (`file_name_unbounded`), de 255 au plus (`file_name_too_long`) ; sa
+   place est le nom du fichier (règle 1). Les codes sont ceux des cas communs (`connectors/_cases/file.yaml`),
    jugés avant les autres refus de la règle, dans cet ordre. La forme (extensions, types MIME sans paramètre,
    `max_bytes` de 1 octet à 50 Mo, `types` exigé hors `from: json`) est celle du schéma. Une fonction longue
    (`background`, règle 21) rend un fichier comme un appel synchrone : le fichier vient du même appel ;
@@ -208,11 +213,11 @@ from oto.connectors.rules.body import (BODY_REFUSALS, FREE_SIMPLE_KEYS, FREE_TEX
                                        NESTED_BODY_REFUSALS, NO_BODY_METHODS, PATH_PARAM, PLACES, argument_table,
                                        body_argument, body_argument_refusal, body_entries, body_list_refusal,
                                        body_table_refusal, free_keys, strict_object)
-from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, SCHEMA_KEYWORDS, SCHEMA_LISTS,  # noqa: F401
-                                         SCHEMA_MAPS, STRIP_REFUSALS, DescriptionError, _auth_header, _auth_query,
+from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FILE_NAME_ARGUMENT,  # noqa: F401
+                                         FILE_NAME_AT_END, SCHEMA_KEYWORDS, SCHEMA_LISTS, SCHEMA_MAPS, STRIP_REFUSALS, DescriptionError, _auth_header, _auth_query,
                                          _personal_marks, act, check_act, check_arguments, check_auth, check_checks,
                                          check_constants, check_personal, check_probe, check_signals, check_timeout,
-                                         strip_refusal)
+                                         named_by_argument, strip_refusal)
 
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .free_read import check_free_read
@@ -510,6 +515,8 @@ PAGE_OR_SCRIPT_TYPES = frozenset({
 # Les sorties qu'un fichier exclut : il est toute la sortie de la fonction.
 NOT_WITH_FILE = ("items", "strip", "projection", "schema")
 EXTENSION_AT_END = re.compile(r"\.([a-z0-9]{1,16})$")
+# La plus grande borne de cet argument : un nom de fichier a 255 caractères au plus, des deux côtés.
+FILE_NAME_MAX_LENGTH = 255
 
 
 # Le plafond d'un fichier rendu, et son défaut : 50 Mo, celui d'un fichier chez l'hôte d'oto 2 (le `default` du schéma).
@@ -519,7 +526,8 @@ JSON_MAX_BYTES = 4_194_304
 # Les refus de la règle 17 qui portent un code, les mêmes des deux côtés (cas communs `connectors/_cases/file.yaml`), dans
 # l'ordre où ils se jugent.
 FILE_DECLARATION_REFUSALS = ("file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name",
-                             "file_json_max_bytes")
+                             "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional",
+                             "file_name_not_text", "file_name_unbounded", "file_name_too_long")
 
 
 def output_file(function: dict) -> dict | None:
@@ -559,7 +567,7 @@ def output_file_refusal(function: dict) -> tuple[str, str] | None:
     if "auth" in file and source != "url":
         return ("file_auth_not_url", "auth is only for from: url: nothing else is downloaded")
     if source != "json":
-        return None
+        return file_name_refusal(function)
     if "types" in file:
         return ("file_json_types", "types is refused with from: json, whose type is application/json")
     naming = file["name"]
@@ -567,6 +575,28 @@ def output_file_refusal(function: dict) -> tuple[str, str] | None:
         return ("file_json_name", "the name of a JSON file is its template alone, which ends with .json")
     if file.get("max_bytes", JSON_MAX_BYTES) > JSON_MAX_BYTES:
         return ("file_json_max_bytes", f"max_bytes is {JSON_MAX_BYTES} at most with from: json, that of a JSON answer")
+    return None
+
+
+def file_name_refusal(function: dict) -> tuple[str, str] | None:
+    """Le refus à code de l'argument qui finit le gabarit du nom, `(code, raison)`, ou `None`."""
+    if not named_by_argument(function):
+        return None
+    prefix = function["output"]["file"]["name"]["template"][: -len(FILE_NAME_AT_END)]
+    if "{" in prefix or "}" in prefix:
+        return ("file_name_prefix_not_constant", f"the name template is {FILE_NAME_AT_END} after a constant prefix, "
+                                                 "which cites no argument")
+    schema = function["input"]
+    if FILE_NAME_ARGUMENT not in schema.get("required", []):
+        return ("file_name_optional", f"{FILE_NAME_ARGUMENT}, which ends the name template, is a required argument")
+    argument = schema.get("properties", {}).get(FILE_NAME_ARGUMENT, {})
+    if argument.get("type") != "string":
+        return ("file_name_not_text", f"{FILE_NAME_ARGUMENT}, which ends the name template, is type: string")
+    if "maxLength" not in argument:
+        return ("file_name_unbounded", f"{FILE_NAME_ARGUMENT}, which ends the name template, has a maxLength")
+    if argument["maxLength"] > FILE_NAME_MAX_LENGTH:
+        return ("file_name_too_long", f"{FILE_NAME_ARGUMENT}, which ends the name template, has a maxLength of "
+                                      f"{FILE_NAME_MAX_LENGTH} at most, that of a file name")
     return None
 
 
@@ -609,9 +639,10 @@ def check_output_file(data: dict, function: dict, where: str) -> None:
     if source == "json":
         return
     end = EXTENSION_AT_END.search(template)
-    if end is None or end.group(1) not in file["types"]:
+    if not named_by_argument(function) and (end is None or end.group(1) not in file["types"]):
         declared = ", ".join(f".{extension}" for extension in file["types"])
-        raise DescriptionError(f"{at}.name.template must end with a declared extension ({declared})")
+        raise DescriptionError(f"{at}.name.template must end with a declared extension ({declared}) or with "
+                               f"{FILE_NAME_AT_END}")
     for mimes in file["types"].values():
         for mime in mimes:
             if page_or_script(mime):

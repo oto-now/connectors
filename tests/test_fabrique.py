@@ -1592,7 +1592,8 @@ def test_only_the_declared_files_are_carried():
                 carried[f"{checked.data['connector']['name']}.{function['name']}"] = function["output"]["file"]["from"]
     assert carried == {"aircall.get_call_recording": "url", "aircall.get_call_voicemail": "url",
                        "allo.get_call_recording": "url", "fod.urban_get_regulation_text": "body",
-                       "mistral.transcribe": "json",
+                       "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
+                       "google_drive.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",
                        "threecx.download_recording": "body"}
 
@@ -1787,7 +1788,7 @@ def test_a_json_file_needs_no_types_but_every_other_file_does():
 # --- Les cas communs du fichier rendu ----------------------------------------------------------
 
 FILE_REFUSALS = {"file_missing", "file_download_refused", "file_too_large", "file_type_refused", "file_unreadable",
-                 "file_foreign_origin"}
+                 "file_foreign_origin", "file_extension_refused"}
 
 
 def test_file_cases_cover_the_format():
@@ -1802,14 +1803,17 @@ def test_file_cases_cover_the_format():
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
     assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url", "file_json_types",
-                                               "file_json_name", "file_json_max_bytes")
+                                               "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant",
+                                               "file_name_optional", "file_name_not_text", "file_name_unbounded",
+                                               "file_name_too_long")
     names = {case["name"] for case in loaded.cases}
     for expected in ("name_by_filename_star", "name_by_filename", "name_by_field", "name_by_template",
                      "undeclared_extension_falls_to_template", "content_length_beyond", "body_beyond_without_content_length",
                      "html_under_200_refused", "octet_stream_admitted", "url_absent", "url_empty", "url_http",
                      "url_foreign_origin_under_account", "download_403", "base64_unreadable", "json_whole_answer",
                      "json_branch_at_path", "json_path_absent", "json_path_empty_text", "json_beyond_the_bound",
-                     "json_numbers_as_the_host_writes_them"):
+                     "json_numbers_as_the_host_writes_them", "name_copied_accepted", "name_copied_undeclared_extension",
+                     "name_copied_upper_case_extension", "name_copied_reduced_to_its_last_segment"):
         assert expected in names, expected
 
 

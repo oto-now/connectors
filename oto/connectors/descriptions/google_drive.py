@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'google_drive',
                'logo_domain': 'drive.google.com',
                'logo': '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',
                'namespace': 'google_drive',
-               'version': '1.0.1',
+               'version': '1.1.0',
                'api_version': 'v3',
                'base_url': 'https://www.googleapis.com/drive/v3',
                'auth': {'kind': 'oauth2_user',
@@ -160,6 +160,145 @@ DESCRIPTION = {'connector': {'name': 'google_drive',
                          'path': '/files/{file_id}',
                          'constants': {'query': {'supportsAllDrives': True,
                                                  'fields': 'id,name,mimeType,size,createdTime,modifiedTime,owners(displayName,emailAddress),parents,driveId,trashed,webViewLink'}}},
+                'cost': {'per': 'request'}},
+               {'name': 'download_file',
+                'class': 'read',
+                'scopes': ['https://www.googleapis.com/auth/drive.readonly'],
+                'description': 'Download the content of one binary file (PDF, Word, Excel, PowerPoint, '
+                               'OpenDocument, CSV, text or Markdown, image, ZIP or audio) as a file of '
+                               'yours, kept 24 hours: the answer gives its file id, to pass as is to a '
+                               'function that takes a file. Never the bytes. file_name is the name that '
+                               'get_file gives; when that name has no extension (a scan named "Scan March"), '
+                               'add the one of its mimeType (.pdf for application/pdf). Its extension '
+                               'decides the type, and a content of another type is refused. A Google Docs, '
+                               'Sheets or Slides file has no binary content: convert it with export_file. In '
+                               'French: télécharger un fichier drive, ouvrir un PDF du drive, récupérer une '
+                               'pièce du drive.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['file_id', 'file_name'],
+                          'properties': {'file_id': {'type': 'string',
+                                                     'pattern': '^[A-Za-z0-9_-]+$',
+                                                     'description': 'File or folder id, from list_files or a '
+                                                                    'Drive link (the part after /d/ or '
+                                                                    'folders/).'},
+                                         'file_name': {'type': 'string',
+                                                       'minLength': 1,
+                                                       'maxLength': 255,
+                                                       'description': 'name of the file, from get_file or '
+                                                                      'list_files; without an extension, add '
+                                                                      'the one of its mimeType (.pdf for '
+                                                                      'application/pdf): the extension '
+                                                                      'decides the type of the file.'}}},
+                'examples': [{'title': 'One PDF',
+                              'input': {'file_id': '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+                                        'file_name': 'Contract 2026.pdf'}}],
+                'refusals': [{'code': 'file_not_found',
+                              'when': 404,
+                              'message': 'No file with this id that the signed-in person can see.'},
+                             {'code': 'file_not_downloadable',
+                              'when': 403,
+                              'body': {'path': 'error.errors.0.reason', 'equals': ['fileNotDownloadable']},
+                              'message': 'This is a Google Docs, Sheets or Slides file: it has no binary '
+                                         'content to download; convert it to a format instead.'}],
+                'call': {'method': 'GET',
+                         'path': '/files/{file_id}',
+                         'constants': {'query': {'alt': 'media', 'supportsAllDrives': True}}},
+                'timeout_s': 120,
+                'output': {'file': {'from': 'body',
+                                    'types': {'pdf': ['application/pdf'],
+                                              'docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                                              'xlsx': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+                                              'pptx': ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+                                              'odt': ['application/vnd.oasis.opendocument.text'],
+                                              'ods': ['application/vnd.oasis.opendocument.spreadsheet'],
+                                              'csv': ['text/csv',
+                                                      'application/vnd.ms-excel',
+                                                      'text/comma-separated-values'],
+                                              'txt': ['text/plain'],
+                                              'md': ['text/markdown', 'text/x-markdown', 'text/plain'],
+                                              'png': ['image/png'],
+                                              'jpg': ['image/jpeg'],
+                                              'jpeg': ['image/jpeg'],
+                                              'gif': ['image/gif'],
+                                              'webp': ['image/webp'],
+                                              'zip': ['application/zip', 'application/x-zip-compressed'],
+                                              'mp3': ['audio/mpeg', 'audio/mp3'],
+                                              'wav': ['audio/wav', 'audio/x-wav', 'audio/wave'],
+                                              'm4a': ['audio/mp4', 'audio/x-m4a', 'audio/m4a'],
+                                              'ogg': ['audio/ogg']},
+                                    'name': {'template': '{file_name}'}}},
+                'cost': {'per': 'request'}},
+               {'name': 'export_file',
+                'class': 'read',
+                'scopes': ['https://www.googleapis.com/auth/drive.readonly'],
+                'description': 'Convert one Google Docs, Sheets or Slides file and get the result as a file '
+                               'of yours, kept 24 hours: the answer gives its file id, to pass as is to a '
+                               'function that takes a file. Never the bytes. mime_type is the format: '
+                               'text/plain or a Word document for a Doc, text/csv (the first sheet) or an '
+                               'Excel workbook for a Sheet, a PowerPoint deck for Slides, PDF for any of '
+                               'them. file_name is the name of the result, with the extension of that format '
+                               '(.txt, .csv, .pdf, .docx, .xlsx, .pptx), e.g. the name get_file gives plus '
+                               'that extension. Drive converts at most 10 MB: a larger result is refused. A '
+                               'binary file is downloaded with download_file instead. In French: exporter un '
+                               "google doc, convertir en PDF, texte d'un document google, exporter une "
+                               'feuille google sheets en CSV.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['file_id', 'mime_type', 'file_name'],
+                          'properties': {'file_id': {'type': 'string',
+                                                     'pattern': '^[A-Za-z0-9_-]+$',
+                                                     'description': 'File or folder id, from list_files or a '
+                                                                    'Drive link (the part after /d/ or '
+                                                                    'folders/).'},
+                                         'mime_type': {'enum': ['text/plain',
+                                                                'text/csv',
+                                                                'application/pdf',
+                                                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                                                'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+                                                       'description': 'Format of the result.'},
+                                         'file_name': {'type': 'string',
+                                                       'minLength': 1,
+                                                       'maxLength': 255,
+                                                       'description': 'Name of the result, its extension '
+                                                                      'that of mime_type: .txt, .csv, .pdf, '
+                                                                      '.docx, .xlsx or .pptx.'}}},
+                'examples': [{'title': 'The text of a Doc',
+                              'input': {'file_id': '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+                                        'mime_type': 'text/plain',
+                                        'file_name': 'Meeting notes.txt'}},
+                             {'title': 'A Sheet as CSV',
+                              'input': {'file_id': '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+                                        'mime_type': 'text/csv',
+                                        'file_name': 'Budget.csv'}}],
+                'refusals': [{'code': 'file_not_found',
+                              'when': 404,
+                              'message': 'No file with this id that the signed-in person can see.'},
+                             {'code': 'export_too_large',
+                              'when': 403,
+                              'body': {'path': 'error.errors.0.reason',
+                                       'equals': ['exportSizeLimitExceeded']},
+                              'message': 'Google Drive converts at most 10 MB: this file is larger in that '
+                                         'format.'},
+                             {'code': 'file_not_exportable',
+                              'when': 403,
+                              'body': {'path': 'error.errors.0.reason', 'equals': ['fileNotExportable']},
+                              'message': 'Only a Google Docs, Sheets or Slides file converts: download a '
+                                         'binary file as it is.'}],
+                'call': {'method': 'GET',
+                         'path': '/files/{file_id}/export',
+                         'query': {'mimeType': 'mime_type'}},
+                'timeout_s': 120,
+                'output': {'file': {'from': 'body',
+                                    'types': {'txt': ['text/plain'],
+                                              'csv': ['text/csv'],
+                                              'pdf': ['application/pdf'],
+                                              'docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                                              'xlsx': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+                                              'pptx': ['application/vnd.openxmlformats-officedocument.presentationml.presentation']},
+                                    'name': {'template': '{file_name}'},
+                                    'max_bytes': 10485760}},
                 'cost': {'per': 'request'}},
                {'name': 'list_shared_drives',
                 'class': 'read',
