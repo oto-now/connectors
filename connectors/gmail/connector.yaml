@@ -12,15 +12,20 @@
 # accepts wherever it accepts gmail.readonly for the functions below).
 # Out of this file: sending a composed message, replying and drafting (the
 # message is an RFC 2822 text built by code, then base64url-encoded), and
-# decoding a body or an attachment (base64url in the response). Sending an
-# existing draft is a plain call: send_draft below.
+# decoding a body part (base64url in the response). Sending an existing draft
+# is a plain call: send_draft below.
+# An attachment is a file (output.file, from base64url): Gmail's answer has no
+# name nor type ({attachmentId, size, data}), so the agent copies the part's
+# filename from get_message (file_name, which ends the name template); its
+# extension decides the type, among a short list (documents, spreadsheets,
+# plain text, images, ZIP), any other refused (file_extension_refused).
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: gmail
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 1.1.2
+  version: 1.2.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -197,26 +202,56 @@ functions:
     class: read
     scopes: ["https://www.googleapis.com/auth/gmail.readonly"]
     description: >-
-      Get the content of one attachment of a message: size and data,
-      base64url-encoded. The attachment id comes from a get_message or
-      get_thread read just before: Gmail issues a new one at each read. In
-      French: pièce jointe d'un email, télécharger une pièce jointe.
+      Get one attachment of a message as a file of yours, kept 24 hours: the
+      answer gives its file id, to pass as is to a function that takes a file.
+      Never the bytes. The attachment id and the file name come from a
+      get_message or get_thread read just before (Gmail issues a new attachment
+      id at each read): file_name is the part's filename, copied as is. Its
+      extension decides the type of the file: PDF, Word, Excel, PowerPoint,
+      OpenDocument, CSV, plain text, PNG, JPEG, GIF, WebP or ZIP; any other is
+      refused. In French: pièce jointe d'un email, télécharger une pièce
+      jointe, ouvrir une pièce jointe.
     input:
       type: object
       additionalProperties: false
-      required: [message_id, attachment_id]
+      required: [message_id, attachment_id, file_name]
       properties:
         message_id: *message_id
         attachment_id:
           type: string
           pattern: "^[A-Za-z0-9_-]+$"
           description: "body.attachmentId of the part, from a fresh read of the message."
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: "filename of the same part, from the same read (payload.parts[].filename), copied as is: its extension decides the type of the file."
     examples:
       - title: One attachment
-        input: { message_id: 18f2a3b4c5d6e7f8, attachment_id: ANGjdJ8exampleAttachmentId0001 }
+        input: { message_id: 18f2a3b4c5d6e7f8, attachment_id: ANGjdJ8exampleAttachmentId0001, file_name: Invoice March.pdf }
     refusals:
       - { code: attachment_not_found, when: 404, message: "No such attachment: read the message again for a fresh attachment id." }
     call: { method: GET, path: "/users/me/messages/{message_id}/attachments/{attachment_id}" }
+    output:
+      file:
+        from: base64url
+        path: data
+        types:
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+          odt: [application/vnd.oasis.opendocument.text]
+          ods: [application/vnd.oasis.opendocument.spreadsheet]
+          csv: [text/csv]
+          txt: [text/plain]
+          png: [image/png]
+          jpg: [image/jpeg]
+          jpeg: [image/jpeg]
+          gif: [image/gif]
+          webp: [image/webp]
+          zip: [application/zip]
+        name: { template: "{file_name}" }
     cost: { per: request }
 
   - name: list_labels

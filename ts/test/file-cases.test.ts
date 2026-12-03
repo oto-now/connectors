@@ -1,7 +1,7 @@
 // Les cas communs du fichier rendu (`src/file-cases.ts`, sortis par la fabrique de `connectors/_cases/file.yaml`) : des
 // données que le paquet de l'hôte joue contre son moteur, avec un faux `fetch`. Ici, leur forme : chaque cas appelle une
-// fonction du connecteur des cas qui rend un fichier, et attend un fichier ou l'un des six refus nommés ; chaque fonction
-// refusée, hors du connecteur, porte l'un des cinq codes de la déclaration (règle 17).
+// fonction du connecteur des cas qui rend un fichier, et attend un fichier ou l'un des sept refus nommés ; chaque fonction
+// refusée, hors du connecteur, porte l'un des neuf codes de la déclaration (règle 17).
 import { Ajv2020 } from "ajv/dist/2020.js"
 import { describe, expect, it } from "vitest"
 import { connector, fileCases, fileDeclarationRefusals, fileRefusals, fileRefusedFunctions } from "../src/file-cases"
@@ -14,9 +14,10 @@ describe("file cases", () => {
     expect(connectors.map((c) => c.name)).not.toContain(connector.name)
   })
 
-  it("should name the six refusals common to both sides", () => {
+  it("should name the seven refusals common to both sides", () => {
     expect([...fileRefusals].sort()).toEqual([
-      "file_download_refused", "file_foreign_origin", "file_missing", "file_too_large", "file_type_refused", "file_unreadable",
+      "file_download_refused", "file_extension_refused", "file_foreign_origin", "file_missing", "file_too_large",
+      "file_type_refused", "file_unreadable",
     ])
   })
 
@@ -37,9 +38,10 @@ describe("file cases", () => {
     }
   })
 
-  it("should name the five codes of a refused declaration, in the order they are judged", () => {
+  it("should name the nine codes of a refused declaration, in the order they are judged", () => {
     expect([...fileDeclarationRefusals]).toEqual([
       "file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes",
+      "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long",
     ])
     expect(new Set(fileRefusedFunctions.map((r) => r.refusal))).toEqual(new Set(fileDeclarationRefusals))
   })
@@ -57,5 +59,19 @@ describe("file cases", () => {
       expect(file.maxBytes).toBeLessThanOrEqual(4194304)
       expect(file.name.template.endsWith(".json")).toBe(true)
     }
+  })
+
+  it("should name a file by the copied name only through a required, bounded text argument", () => {
+    const copied = connector.functions.filter((fn) => fn.output?.file?.name.template.endsWith("{file_name}"))
+    expect(copied.length).toBeGreaterThan(0)
+    for (const fn of copied) {
+      const argument = (fn.schema.properties as Record<string, { type?: string; maxLength?: number }>).file_name
+      expect(fn.schema.required).toContain("file_name")
+      expect(argument?.type).toBe("string")
+      expect(argument?.maxLength).toBeLessThanOrEqual(255)
+    }
+    const cases = fileCases.filter((c) => copied.includes(c.function))
+    expect(cases.some((c) => c.refusal === "file_extension_refused")).toBe(true)
+    expect(cases.find((c) => c.name === "name_copied_upper_case_extension")?.file?.name).toBe("Invoice.PDF")
   })
 })

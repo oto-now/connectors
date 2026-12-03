@@ -14,10 +14,11 @@ host package:
   (`JSON.stringify` of what `JSON.parse` reads: compact, UTF-8, a number as a double, the keys that are array indices
   first), typed `application/json`, named by its template; an absent or empty branch refuses, never an empty file;
 
-then the name (header, field, template: the first with a declared extension) and the type (that of the extension; an
-announced type that is not one of its types, nor generic, nor absent, refuses). The timeout of the function holds end to
-end, as a deadline counted while reading. A refusal raises `FileOutputError`, whose code is one of the six named
-refusals common to both sides (connectors/_cases/file.yaml); no message, exception or log ever carries the address of
+then the name (header, field, template: the first with a declared extension; a template that ends with the
+`{file_name}` argument gives the name the agent copied, refused when its extension is not declared) and the type (that of
+the extension, read in lowercase; an announced type that is not one of its types, nor generic, nor absent, refuses). The
+timeout of the function holds end to end, as a deadline counted while reading. A refusal raises `FileOutputError`, whose
+code is one of the seven named refusals common to both sides (connectors/_cases/file.yaml); no message, exception or log ever carries the address of
 the third party, which is a bearer token. Nothing is kept here: the consumer stores the `FileOut` where it wants. The
 lib reads no secret: the authenticated session is the one the client built from what its consumer gave it.
 """
@@ -49,8 +50,8 @@ JSON_TYPES = {"json": ["application/json"]}
 CHUNK = 64 * 1024
 GENERIC_TYPES = ("application/octet-stream", "binary/octet-stream")
 NAME_LENGTH = 255
-REFUSALS = ("file_download_refused", "file_foreign_origin", "file_missing", "file_too_large", "file_type_refused",
-            "file_unreadable")
+REFUSALS = ("file_download_refused", "file_extension_refused", "file_foreign_origin", "file_missing", "file_too_large",
+            "file_type_refused", "file_unreadable")
 DEFAULT_PORTS = {"https": 443, "http": 80}
 
 _TEMPLATE_ARGUMENT = re.compile(r"\{([^{}]*)\}")
@@ -79,7 +80,7 @@ class FileOut:
 
 
 class FileOutputError(Exception):
-    """A refused file, nothing kept: `code` is one of the six named refusals; the message never carries an address."""
+    """A refused file, nothing kept: `code` is one of the seven named refusals; the message never carries an address."""
 
     def __init__(self, code: str, message: str):
         if code not in REFUSALS:
@@ -379,7 +380,9 @@ def _same_origin(address: str, base_url: str) -> bool:
 
 
 def _name(file: dict, args: Mapping[str, Any], headers: Optional[Mapping[str, str]], data: Any) -> tuple[str, str]:
-    """The first name whose extension is declared: the header, the field, then the template, which always gives one."""
+    """The first name whose extension is declared: the header, the field, then the template. A template with a written
+    extension always gives one; one that ends with `{file_name}` gives the name the agent copied, whose extension may be
+    undeclared: `file_extension_refused`."""
     naming, types = file["name"], _types(file)
     candidates: list[str] = []
     if "header" in naming and headers is not None:
@@ -395,7 +398,8 @@ def _name(file: dict, args: Mapping[str, Any], headers: Optional[Mapping[str, st
         name = _clean(candidate)
         if name is not None and _extension(name) in types:
             return name, _extension(name)
-    raise ValueError(f"the name template {naming['template']!r} does not end with a declared extension")
+    declared = ", ".join(f".{extension}" for extension in types)
+    raise FileOutputError("file_extension_refused", f"the file name does not end with a declared extension ({declared})")
 
 
 def _types(file: dict) -> dict:
@@ -462,5 +466,7 @@ def _clean(name: str) -> Optional[str]:
 
 
 def _extension(name: str) -> str:
+    """The extension in lowercase (`Facture.PDF` → `pdf`), as the host package reads it: none without a dot after the
+    first character (`.pdf` has none)."""
     stem, dot, extension = name.rpartition(".")
-    return extension.lower() if dot else ""
+    return extension.lower() if dot and stem else ""
