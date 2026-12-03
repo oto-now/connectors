@@ -1,6 +1,6 @@
 # Fichiers envoyés et rendus
 
-- **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md)) ; la section « Un nom recopié par l'agent » : validée par le mainteneur le 03/12/2026
+- **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md)) ; les sections « Un fichier dans un corps JSON » et « Un nom recopié par l'agent » : validées par le mainteneur le 03/12/2026
 - **Dernière révision** : 2026-12-03
 
 ## Résumé
@@ -51,7 +51,7 @@ call:
 
 ### Un fichier dans un corps JSON
 
-Certains tiers prennent une pièce jointe en base64 dans un corps JSON, et non en multipart. `call.inline_files` associe un argument à la façon d'encoder ses fichiers. L'argument est placé au corps comme tout argument, dans la table `body`, plate ou emboîtée ([corps d'une requête](corps-de-requete.md), « Le corps emboîté »), ou en corps entier (`call.body: <argument>`) ; `inline_files` ne change que sa valeur : chaque identifiant de fichier devient l'objet que bâtit le gabarit `item`. Le courriel de Brevo (`POST /smtp/email`), qui prend ses pièces jointes en liste :
+*Validé par le mainteneur le 03/12/2026 (issue #327).* Certains tiers prennent une pièce jointe en base64 dans un corps JSON, et non en multipart. `call.inline_files` associe un argument à la façon d'encoder ses fichiers. L'argument est placé au corps comme tout argument, dans la table `body`, plate ou emboîtée ([corps d'une requête](corps-de-requete.md), « Le corps emboîté »), ou en corps entier (`call.body: <argument>`) ; `inline_files` ne change que sa valeur : chaque identifiant de fichier devient l'objet que bâtit le gabarit `item`. Le courriel de Brevo (`POST /smtp/email`), qui prend ses pièces jointes en liste :
 
 ```yaml
 input:
@@ -220,5 +220,5 @@ Le test du schéma fait refuser, pour les fichiers envoyés, cinq variantes (`fi
 - 2026-10-22 : `output.file` admis sur une fonction longue — décidé par le mainteneur.
 - 2026-10-23 : un argument fichier admet aussi un fichier joint à une page que l'appelant lit (son lien `/f/<id>`), jamais consommé ; le texte servi le dit — choix du projet, qui applique une règle d'oto-core (source : oto-pkg, docs/conception/connecteurs-et-comptes.md, « Fichiers envoyés à un tiers »).
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
-- 2026-12-02 : un fichier dans un corps JSON : `call.inline_files`, un argument placé au corps, chaque identifiant devenu l'objet d'un gabarit (`{name}`, `{type}`, `{base64}` en valeurs entières), `max_bytes` de 1 octet à 25 Mio, 4 Mio par défaut ; la sémantique de `call.files` ; règle 29, sortie TypeScript `RequestSpec.inlineFiles`, cas communs `connectors/_cases/inline_file.yaml` — proposé (issue #327), à valider par le mainteneur.
+- 2026-12-02 : un fichier dans un corps JSON : `call.inline_files`, un argument placé au corps, chaque identifiant devenu l'objet d'un gabarit (`{name}`, `{type}`, `{base64}` en valeurs entières), `max_bytes` de 1 octet à 25 Mio, 4 Mio par défaut ; la sémantique de `call.files` ; règle 29, sortie TypeScript `RequestSpec.inlineFiles`, cas communs `connectors/_cases/inline_file.yaml` — décidé par le mainteneur (source : issue #327).
 - 2026-12-03 : un nom recopié par l'agent : le gabarit du nom peut finir par l'argument `{file_name}` (après un préfixe constant seulement ; requis, un texte, `maxLength` de 255 au plus ; cinq codes de la règle 17), placé au nom du fichier (règle 1) ; à l'appel, son extension lue en minuscules, l'une de `types`, sinon `file_extension_refused`, septième refus nommé ; premières descriptions : `gmail.get_attachment` (gmail 2.0.0, contrat changé : un argument requis de plus, un identifiant de fichier rendu au lieu de `{size, data}`), `google_drive.download_file` et `export_file` (google_drive 1.1.0) ; compatibilité d'épingle : une description qui s'en sert exige un oto-core qui l'exécute — décidé par le mainteneur (source : issue #332).

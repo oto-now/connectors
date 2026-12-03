@@ -1,7 +1,7 @@
 # Custom API : la définition d'un outil par une organisation
 
 - **Statut** : validé avec le mainteneur le 19/11/2026
-- **Dernière révision** : 2026-12-02
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
@@ -147,4 +147,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-11-19 : module TypeScript (`validate`, `toDefinition`), validateur JSON Schema passé en paramètre, schéma distribué dans le paquet, garde de la projection sur chaque description — décidé par le mainteneur (source : lot 4 de la bascule des connecteurs d'oto 1 dans la lib).
 - 2026-11-19 : `connector.description` et `logo_domain` ajoutés au format, admis par le profil et repris d'oto 1 par `from_oto1` — décidé par le mainteneur (source : lecture de ces champs par oto-core).
 - 2026-11-22 : import OpenAPI porté en TypeScript (`fromOpenApi`, `standardErrors`), sur les mêmes cas, chaque fonction comparée en entier ; `confirm.by` refusé par le profil ; le parcours des opérations partagé avec le [profil hôte](profil-hote.md) — décidé par Alexis (source : la conception des fonctions d'un hôte, dans oto-core).
-- 2026-12-02 : `call.inline_files` (un fichier en base64 dans un corps JSON) refusé par le profil, comme `files` — proposé (issue #327), à valider par le mainteneur.
+- 2026-12-02 : `call.inline_files` (un fichier en base64 dans un corps JSON) refusé par le profil, comme `files` — décidé par le mainteneur (source : issue #327).

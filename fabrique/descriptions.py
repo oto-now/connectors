@@ -179,7 +179,7 @@ pas dire :
    (`free_read_async`), d'une autre méthode que `GET` (`free_read_method`), qui envoie un corps (`free_read_body`), ou
    paginée sur un connecteur qui déclare `quota` ou `rate_limit` (`free_read_paginated_quota`). Jugée dans cet ordre,
    avant les autres règles de la fonction (`fabrique/free_read.py`) ;
-29. le fichier dans un corps JSON (`call.inline_files`, 2026-12-02, issue #327) : chaque argument que la table nomme est
+29. le fichier dans un corps JSON (`call.inline_files`, décidé le 2026-12-03, issue #327) : chaque argument que la table nomme est
    placé au corps, dans la table (emboîtée ou non) ou en corps entier, jamais seulement en query, en en-tête ou dans le
    chemin (`inline_file_not_placed`) ; la fonction n'a pas de partie fichier, dont le corps est multipart
    (`inline_file_multipart`) ; la méthode envoie un corps (`POST`, `PUT`, `PATCH` : `inline_file_method`) ; la fonction
