@@ -30,6 +30,7 @@
     "./list-body-cases": "./src/list-body-cases.ts",
     "./inline-file-cases": "./src/inline-file-cases.ts",
     "./multipart-related-cases": "./src/multipart-related-cases.ts",
+    "./message-cases": "./src/message-cases.ts",
     "./custom-api": "./src/custom-api/index.ts"
   },
   "files": [

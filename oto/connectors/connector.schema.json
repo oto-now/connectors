@@ -950,6 +950,34 @@
               "description": "How the body with files is sent (rule 30 of the fabrique). related: a multipart/related body, the body map and the body constants as its first part, in JSON (application/json; charset=UTF-8), then the one file of files as its second part, with the file's own type. Without it, multipart/form-data. The host reads the file under the caller's identity and consumes a transit file after a successful send only, as for files.",
               "enum": ["related"]
             },
+            "message": {
+              "description": "A message built by the host from input arguments (rule 31 of the fabrique): an RFC 5322 message (MIME, UTF-8), encoded in base64url without padding and placed in the JSON body at the path at, beside the body map and the body constants. Each field names the input argument that gives it; an argument absent, or an empty list, writes nothing. Headers from a closed list only, never From nor a free header; a header value holding a control character (CR, LF or any other) refuses the call before anything is sent. Attachments are files of the caller, read under the caller's identity as for files, a transit file consumed after a successful send only.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["at"],
+              "minProperties": 2,
+              "properties": {
+                "at": {
+                  "description": "Dotted path of the message in the JSON body, e.g. message.raw: each segment a key of the body, created as an object when absent; never the place of an entry of the body map or of a body constant, nor under one.",
+                  "type": "string",
+                  "pattern": "^[^.\\s]+(\\.[^.\\s]+)*$"
+                },
+                "to": { "description": "The argument of the To header: a list of addresses (type: array of strings), each jane@example.test or Jane Doe <jane@example.test>; a display name that is not ASCII is written in RFC 2047.", "$ref": "#/$defs/identifier" },
+                "cc": { "description": "The argument of the Cc header, a list of addresses, as to.", "$ref": "#/$defs/identifier" },
+                "bcc": { "description": "The argument of the Bcc header, a list of addresses, as to.", "$ref": "#/$defs/identifier" },
+                "subject": { "description": "The argument of the Subject header, a text; not ASCII, it is written in RFC 2047 encoded words.", "$ref": "#/$defs/identifier" },
+                "in_reply_to": { "description": "The argument of the In-Reply-To header, a text: the Message-ID of the message answered.", "$ref": "#/$defs/identifier" },
+                "references": { "description": "The argument of the References header, a text: message ids separated by spaces.", "$ref": "#/$defs/identifier" },
+                "text": { "description": "The argument of the plain text body, a text sent in UTF-8.", "$ref": "#/$defs/identifier" },
+                "html": { "description": "The argument of the HTML body, a text sent in UTF-8; with text, the two form a multipart/alternative.", "$ref": "#/$defs/identifier" },
+                "attachments": { "description": "The argument of the attachments: a bounded list of ids of files of the caller (type: array, items type: string, maxItems); with one, the message is a multipart/mixed, each file named in RFC 2231.", "$ref": "#/$defs/identifier" },
+                "max_bytes": {
+                  "description": "With attachments only: the total of the decoded bytes of the attachments, for one call, from 1 to 26214400 (25 MiB), 4194304 (4 MiB) by default. Beyond, the call is refused before anything is sent (file_too_large).",
+                  "type": "integer",
+                  "default": 4194304
+                }
+              }
+            },
             "constants": {
               "description": "Values sent with every call of this function. They are not arguments: the agent neither sees nor sets them.",
               "type": "object",

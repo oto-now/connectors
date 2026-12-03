@@ -1010,6 +1010,38 @@ def test_invalid_inline_files_are_rejected(inline_files):
         Draft202012Validator(SCHEMA).validate(description)
 
 
+# --- Un message construit (call.message) --------------------------------------------------
+# Le schéma dit la forme ; la place, le type des arguments, la méthode et les bornes de `max_bytes` sont la règle 31 de
+# la fabrique, qui les nomme par leur code (`tests/test_message_cases.py`).
+
+def _message(d, message):
+    """`get_estimate` construit un message à partir de son `id` ; le schéma seul."""
+    d["functions"][1]["call"]["message"] = message
+
+
+@pytest.mark.parametrize("message", [
+    {"at": "raw", "subject": "id"},
+    {"at": "message.raw", "to": "id", "attachments": "id", "max_bytes": 10485760},
+], ids=["one_field", "nested_place_and_max_bytes"])
+def test_message_base_is_valid(message):
+    description = _sellsy()
+    _message(description, message)
+    Draft202012Validator(SCHEMA).validate(description)
+
+
+@pytest.mark.parametrize("message", [
+    {}, {"at": "raw"}, {"subject": "id"}, {"at": "", "subject": "id"}, {"at": "message..raw", "subject": "id"},
+    {"at": "message raw", "subject": "id"}, {"at": "raw", "subject": "Id"}, {"at": "raw", "from": "id"},
+    {"at": "raw", "headers": {"X-Mailer": "id"}}, {"at": "raw", "attachments": "id", "max_bytes": "1"}, ["raw"],
+], ids=["empty", "no_field", "at_missing", "at_empty", "at_empty_segment", "at_with_a_space", "not_an_identifier",
+        "from", "free_header", "max_bytes_text", "a_list"])
+def test_invalid_message_is_rejected(message):
+    description = _sellsy()
+    _message(description, message)
+    with pytest.raises(ValidationError):
+        Draft202012Validator(SCHEMA).validate(description)
+
+
 # --- Un fichier rendu (output.file) ------------------------------------------------------
 # Le schéma dit la forme ; ce qui croise d'autres clés (pagination, `path` selon `from`, gabarit, types exécutables,
 # `expect`) est la règle 17 de la fabrique (`tests/test_fabrique.py`).

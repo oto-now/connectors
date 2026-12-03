@@ -199,7 +199,14 @@ function functionProblems(fn: unknown, i: number, auth: string | null): Problem[
   const at = ["functions", i]
   const out = foreignKeys(fn, FUNCTION_KEYS, at, FOREIGN)
   const call = fn.call
-  out.push(...refusedKeys(call, ["files", "multipart", "inline_files"], [...at, "call"], "a Custom API sends JSON, never a file"))
+  out.push(
+    ...refusedKeys(
+      call,
+      ["files", "multipart", "inline_files", "message"],
+      [...at, "call"],
+      "a Custom API sends JSON, never a file nor a built message",
+    ),
+  )
   out.push(...refusedKeys(fn.output, ["file"], [...at, "output"], "a Custom API renders JSON, never a file"))
   if (isObject(call)) {
     out.push(...headers(call.headers, [...at, "call", "headers"], auth))
