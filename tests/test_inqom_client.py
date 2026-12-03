@@ -243,3 +243,122 @@ def test_une_307_du_serveur_de_jetons_n_emporte_pas_le_secret(token):
     assert calls[0]["kw"]["allow_redirects"] is False
     assert e.value.location == "https://ailleurs.test/token"
     assert "SECRET" not in str(e.value) and len(calls) == 1
+
+
+# --- document download -------------------------------------------------------
+
+class _File:
+    """A storage answer: bytes, headers, a status; `iter_content` in chunks."""
+
+    def __init__(self, body=b"", status_code=200, headers=None):
+        self.status_code = status_code
+        self.content = body
+        self.headers = headers or {}
+        self.closed = False
+
+    def iter_content(self, chunk_size=1):
+        for i in range(0, len(self.content), chunk_size):
+            yield self.content[i:i + chunk_size]
+
+    def close(self):
+        self.closed = True
+
+    def json(self):
+        raise ValueError("no json")
+
+    @property
+    def text(self):
+        return self.content.decode(errors="replace")
+
+
+@pytest.fixture
+def storage(monkeypatch):
+    """`requests.get` stub for the storage URL; the host check keeps its
+    scheme/credentials rules but skips DNS (no network in tests)."""
+    calls, replies = [], []
+
+    def fake_get(url, **kw):
+        calls.append({"url": url, **kw})
+        return replies.pop(0)
+
+    def guard(url):
+        if not url.startswith("https://"):
+            raise ValueError(f"https URL required — received {url!r}.")
+
+    monkeypatch.setattr(inqom_client.requests, "get", fake_get)
+    monkeypatch.setattr(inqom_client, "assert_public_https_url", guard)
+    return calls, replies
+
+
+def test_download_document_lit_l_url_puis_le_fichier_sans_jeton(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "https://store.exemple.net/f/55.pdf?sig=x"}))
+    storage[1].append(_File(b"%PDF-1.7 facture", headers={
+        "Content-Type": "application/pdf; charset=binary",
+        "Content-Disposition": "attachment; filename=\"FAC 2026-11.pdf\""}))
+    out = c.download_document(12, 55)
+    assert out == {"content": b"%PDF-1.7 facture", "filename": "FAC 2026-11.pdf",
+                   "content_type": "application/pdf"}
+    (req,) = api[0]
+    assert req["url"] == InqomClient.API_BASE + "/v1/dossiers/12/accounting-documents/55"
+    (get,) = storage[0]
+    assert get["url"] == "https://store.exemple.net/f/55.pdf?sig=x"
+    assert "headers" not in get  # the Bearer token never leaves for the storage host
+    assert get["allow_redirects"] is False
+
+
+def test_download_document_nomme_par_l_url_a_defaut_d_en_tete(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "https://store.exemple.net/f/scan%2055.pdf"}))
+    storage[1].append(_File(b"%PDF"))
+    out = c.download_document(12, 55)
+    assert out["filename"] == "scan 55.pdf"
+    assert out["content_type"] == "application/octet-stream"
+
+
+def test_download_document_sans_url_est_un_404(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": None}))
+    with pytest.raises(UpstreamHTTPError) as e:
+        c.download_document(12, 55)
+    assert e.value.status_code == 404
+    assert storage[0] == []
+
+
+def test_download_document_refuse_une_url_non_https(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "http://store.exemple.net/f/55.pdf"}))
+    with pytest.raises(ValueError):
+        c.download_document(12, 55)
+    assert storage[0] == []
+
+
+def test_download_document_suit_une_redirection_et_la_verifie(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "https://api.exemple.net/doc/55"}))
+    storage[1].extend([_File(status_code=302, headers={"Location": "http://interne/55.pdf"})])
+    with pytest.raises(ValueError):
+        c.download_document(12, 55)
+    assert len(storage[0]) == 1
+
+
+def test_download_document_borne_les_redirections(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "https://api.exemple.net/doc/55"}))
+    storage[1].extend([_File(status_code=302, headers={"Location": f"/doc/55/{i}"})
+                       for i in range(inqom_client._DOCUMENT_HOPS + 1)])
+    with pytest.raises(UpstreamHTTPError) as e:
+        c.download_document(12, 55)
+    assert e.value.status_code == 502
+    assert storage[0][1]["url"] == "https://api.exemple.net/doc/55/0"
+
+
+def test_download_document_refuse_un_fichier_trop_gros(c, token, api, storage, monkeypatch):
+    monkeypatch.setattr(inqom_client, "DOCUMENT_MAX_BYTES", 10)
+    api[1].append(_Resp({"Id": 55, "Url": "https://store.exemple.net/f/55.pdf"}))
+    storage[1].append(_File(b"x" * 11))
+    with pytest.raises(UpstreamHTTPError) as e:
+        c.download_document(12, 55)
+    assert e.value.status_code == 413
+
+
+def test_download_document_remonte_le_refus_du_stockage(c, token, api, storage):
+    api[1].append(_Resp({"Id": 55, "Url": "https://store.exemple.net/f/55.pdf"}))
+    storage[1].append(_File(b"expired", status_code=403))
+    with pytest.raises(UpstreamHTTPError) as e:
+        c.download_document(12, 55)
+    assert e.value.status_code == 403

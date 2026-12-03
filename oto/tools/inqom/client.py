@@ -35,16 +35,21 @@ from __future__ import annotations
 import re
 import time
 from typing import Any, Dict, List, Optional
+from urllib.parse import unquote, urljoin, urlsplit
 
 import requests
 
 from ..common.credentials import require
-from ..common import raise_for_upstream
+from ..common import UpstreamHTTPError, raise_for_upstream
+from ..common.url_guard import assert_public_https_url
 from . import auth
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BACKOFF = (0.5, 1, 2, 4)
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DOCUMENT_MAX_BYTES = 30 * 1024 * 1024  # one accounting document (a scanned invoice)
+_DOCUMENT_HOPS = 3  # redirects followed by hand, each hop checked again
+_FILENAME = re.compile(r"filename\*=UTF-8''([^;]+)|filename=\"?([^\";]+)\"?", re.I)
 
 ACCOUNT_TYPES = ("All", "Impactable")
 BALANCE_SCOPES = ("Impacted", "All")
@@ -241,3 +246,67 @@ class InqomClient:
         `{Id, Url}`, the document's download URL."""
         return self._get(
             f"/v1/dossiers/{int(dossier_id)}/accounting-documents/{int(document_id)}") or {}
+
+    def download_document(self, dossier_id: int, document_id: int) -> dict:
+        """The file of an accounting document: `{content, filename, content_type}`,
+        `content` being the bytes (a scanned invoice is a PDF, sometimes an image).
+
+        Two steps: `get_accounting_document` for the download URL, then a GET
+        on that URL. The URL is a storage link chosen by Inqom, not an API path:
+        it gets no Bearer token, it must be a public https host (checked again
+        at each redirect, at most `_DOCUMENT_HOPS`), and the body is capped at
+        `DOCUMENT_MAX_BYTES`. A document without URL is a 404."""
+        doc = self.get_accounting_document(dossier_id, document_id)
+        url = (doc or {}).get("Url")
+        if not url:
+            raise UpstreamHTTPError(404, {"error": f"accounting document {document_id} "
+                                                   "has no download URL"}, service="inqom")
+        for _ in range(_DOCUMENT_HOPS + 1):
+            assert_public_https_url(url)
+            resp = requests.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
+                                stream=True)
+            if 300 <= resp.status_code < 400:
+                location = resp.headers.get("Location")
+                resp.close()
+                if not location:
+                    raise UpstreamHTTPError(
+                        502, {"error": f"accounting document {document_id}: redirect "
+                                       f"(HTTP {resp.status_code}) without Location"},
+                        service="inqom")
+                url = urljoin(url, location)
+                continue
+            raise_for_upstream(resp, service="inqom")
+            return {"content": _read_capped(resp, document_id),
+                    "filename": _filename(resp.headers.get("Content-Disposition"), url,
+                                          document_id),
+                    "content_type": (resp.headers.get("Content-Type") or
+                                     "application/octet-stream").split(";")[0].strip()}
+        raise UpstreamHTTPError(502, {"error": f"accounting document {document_id}: more "
+                                               f"than {_DOCUMENT_HOPS} redirects"},
+                                service="inqom")
+
+
+def _read_capped(resp, document_id: int) -> bytes:
+    """The body, refused beyond `DOCUMENT_MAX_BYTES` without reading the rest."""
+    chunks, size = [], 0
+    for chunk in resp.iter_content(chunk_size=256 * 1024):
+        size += len(chunk)
+        if size > DOCUMENT_MAX_BYTES:
+            resp.close()
+            raise UpstreamHTTPError(
+                413, {"error": f"accounting document {document_id} is larger than "
+                               f"{DOCUMENT_MAX_BYTES // (1024 * 1024)} MB"}, service="inqom")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _filename(disposition: Optional[str], url: str, document_id: int) -> str:
+    """The name the storage gives (Content-Disposition), else the last segment of
+    the URL path, else `document-<id>`."""
+    m = _FILENAME.search(disposition or "")
+    if m:
+        name = unquote(m.group(1) or m.group(2) or "").strip()
+        if name:
+            return name.rsplit("/", 1)[-1]
+    last = unquote(urlsplit(url).path.rsplit("/", 1)[-1]).strip()
+    return last or f"document-{int(document_id)}"
