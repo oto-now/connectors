@@ -177,10 +177,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                'sent nor served, nor the texts of its SMS and WhatsApp messages; the visit '
                                "type is chosen by its id. The patient is never notified from here: the API's "
                                'email and SMS notifications are always sent as false (the clinic tells the '
-                               'patient itself), and the appointment is not cancelled nor marked absent from '
-                               'here (no such status). Only the arguments given are sent; a top-level field '
-                               "cannot be set to null. In French: modifier un rendez-vous, changer l'heure "
-                               "d'un rendez-vous.",
+                               'patient itself), and the appointment is not cancelled, marked absent nor '
+                               'confirmed from here (no such status). Only the arguments given are sent; a '
+                               'top-level field cannot be set to null. In French: modifier un rendez-vous, '
+                               "changer l'heure d'un rendez-vous.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['appointment_id', 'calendar_event'],
@@ -330,7 +330,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                    'done in Nextmotion'},
                                          'statuses': {'type': 'array',
                                                       'items': {'enum': ['none',
-                                                                         'confirmed',
                                                                          'waiting_for_confirmation',
                                                                          'waiting_room',
                                                                          'treatment_room',

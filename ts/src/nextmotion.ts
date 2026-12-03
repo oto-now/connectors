@@ -136,7 +136,7 @@ export const updateAppointment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The patient is never notified from here: the API's email and SMS notifications are always sent as false (the clinic tells the patient itself), and the appointment is not cancelled nor marked absent from here (no such status). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
+  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The patient is never notified from here: the API's email and SMS notifications are always sent as false (the clinic tells the patient itself), and the appointment is not cancelled, marked absent nor confirmed from here (no such status). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -233,7 +233,6 @@ export const updateAppointment = defineFunction({
         "items": {
           "enum": [
             "none",
-            "confirmed",
             "waiting_for_confirmation",
             "waiting_room",
             "treatment_room",
