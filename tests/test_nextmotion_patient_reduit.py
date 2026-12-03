@@ -399,7 +399,8 @@ def test_un_rendez_vous_ne_s_annule_pas_par_son_statut():
     offerts, ni le statut propre à la clinique."""
     fn = _fonction("update_appointment")
     props = fn["input"]["properties"]
-    refuses = {"canceled_last_minute", "absent", "suspended", "deleted", "confirmed"}
+    refuses = {"canceled_last_minute", "absent", "suspended", "deleted", "confirmed",
+               "waiting_for_confirmation"}
     assert not refuses & set(props["status"]["enum"])
     assert not refuses & set(props["statuses"]["items"]["enum"])
     assert "late" in props["statuses"]["items"]["enum"]

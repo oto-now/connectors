@@ -233,7 +233,6 @@ export const updateAppointment = defineFunction({
         "items": {
           "enum": [
             "none",
-            "waiting_for_confirmation",
             "waiting_room",
             "treatment_room",
             "paid",
