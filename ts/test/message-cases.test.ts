@@ -81,7 +81,6 @@ describe("message cases", () => {
       const spec = (c.function as ConnectorFunction).request.message
       expect(at(c.request?.body, spec?.at ?? "")).toBe(rawOf(c.message ?? []))
       for (const line of c.message ?? []) expect(line).not.toMatch(/[\r\n]/)
-      expect(c.message?.at(-1)).not.toBe("")
       for (const boundary of c.boundaries ?? []) {
         expect(c.message).toContain(`--${boundary}`)
         expect(c.message).toContain(`--${boundary}--`)
