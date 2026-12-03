@@ -598,6 +598,7 @@ DESCRIPTION = {'connector': {'name': 'google_drive',
                 'cost': {'per': 'request'}},
                {'name': 'trash_file',
                 'class': 'sensitive',
+                'effect': 'destroy',
                 'scopes': ['https://www.googleapis.com/auth/drive'],
                 'description': 'Move a file or folder to the trash, for every person who has access. Google '
                                'deletes it for good after 30 days; until then untrash_file brings it back. '
@@ -647,6 +648,7 @@ DESCRIPTION = {'connector': {'name': 'google_drive',
                 'cost': {'per': 'request'}},
                {'name': 'share_file',
                 'class': 'sensitive',
+                'effect': 'send',
                 'scopes': ['https://www.googleapis.com/auth/drive'],
                 'description': 'Give one person access to a file or folder, by email address, as reader, '
                                'commenter or writer. With notify true, Google emails them the link. Returns '
@@ -687,6 +689,7 @@ DESCRIPTION = {'connector': {'name': 'google_drive',
                                        '{notify}).'}},
                {'name': 'delete_permission',
                 'class': 'sensitive',
+                'effect': 'destroy',
                 'scopes': ['https://www.googleapis.com/auth/drive'],
                 'description': 'Remove one access to a file or folder, by permission id from '
                                "list_permissions. The owner's permission cannot be removed. In French: "

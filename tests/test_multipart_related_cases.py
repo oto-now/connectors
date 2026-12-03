@@ -188,6 +188,17 @@ def test_google_drive_update_file_content_destroys_and_is_confirmed():
     assert "Google does not refuse a Google Docs, Sheets or Slides file" in function["description"]
 
 
+def test_every_sensitive_google_drive_function_says_its_effect():
+    """Un hôte qui sert les fonctions sensibles par effet refuse celle qui ne le dit pas : partager envoie l'accès à
+    un tiers, la corbeille, le retrait d'un accès et le remplacement d'un contenu détruisent."""
+    effects = {name: function.get("effect") for name, function in DRIVE_FUNCTIONS.items()
+               if function["class"] == "sensitive"}
+    assert effects == {"trash_file": "destroy", "share_file": "send", "delete_permission": "destroy",
+                       "update_file_content": "destroy"}
+    for name in effects:
+        assert "summary" in DRIVE_FUNCTIONS[name]["confirm"], name
+
+
 @pytest.mark.parametrize("name", ["upload_file", "update_file_content"])
 def test_google_drive_upload_functions_are_full_level_only(name):
     levels = DRIVE["connector"]["auth"]["access_levels"]
