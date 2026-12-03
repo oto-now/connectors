@@ -376,3 +376,19 @@ def test_aucun_consentement_de_contact_n_entre():
     for f in descriptions.load("nextmotion")["functions"]:
         envoye = json.dumps([f["input"], f["call"].get("body") or {}])
         assert "contact_consent" not in envoye, f["name"]
+
+
+def test_un_rendez_vous_ne_se_deplace_ni_ne_se_supprime():
+    """On ne sait pas si Nextmotion prévient le patient d'un déplacement, d'une suppression
+    ou d'une demande de rendez-vous créée : ces gestes se font dans Nextmotion."""
+    fonctions = descriptions.load("nextmotion")["functions"]
+    noms = {f["name"] for f in fonctions}
+    assert not noms & {"reschedule_appointment", "delete_appointment",
+                       "create_appointment_request"}
+    for f in fonctions:
+        chemin, verbe = f["call"]["path"], f["call"]["method"]
+        if "/calendar_appointments" in chemin:
+            assert verbe in ("GET", "PUT"), f["name"]
+            assert "reschedule" not in chemin, f["name"]
+        if "appointment_request" in chemin:
+            assert verbe == "GET", f["name"]

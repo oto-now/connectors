@@ -131,52 +131,6 @@ export const listAppointmentBilledCounts = defineFunction({
   output: { items: "data", projection: ["id", "treatment_type", "treatment_pricing", "quantity", "treatment_time", "quote", "invoice"] },
 })
 
-export const rescheduleAppointment = defineFunction({
-  name: "nextmotion.reschedule_appointment",
-  connector: "nextmotion",
-  class: "write",
-  act: true,
-  description: "Move an appointment to a free slot. Both visit_type_opening_hour_id (the slot id) and time_slot come from search_time_slots. The subject and the free texts of the event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. In French: déplacer un rendez-vous, reporter un rendez-vous.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["appointment_id", "visit_type_opening_hour_id", "time_slot"],
-    "properties": {
-      "appointment_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Unique identifier of the calendar appointment"
-      },
-      "visit_type_opening_hour_id": {
-        "type": "string",
-        "format": "uuid",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Id of the free slot, from search_time_slots (sent as visit_type_opening_hour)."
-      },
-      "time_slot": {
-        "type": "string",
-        "format": "date-time",
-        "description": "Start of the free slot (ISO 8601 date-time), from search_time_slots."
-      }
-    }
-  },
-  examples: [
-    { title: "Move an appointment to a free slot", input: {"appointment_id": "5aa32743-2311-5ee2-aab6-c2ac9ad81aad", "visit_type_opening_hour_id": "7238c421-61c7-5a62-89e6-5d8067264768", "time_slot": "2026-11-05T14:00:00+01:00"} },
-  ],
-  refusals: [
-    { code: "appointment_not_found", when: 404, message: "No appointment with this id visible to the key's user." },
-  ],
-  request: {
-    method: "POST",
-    path: "/v4/calendar_appointments/{appointment_id}/reschedule",
-    pathParams: ["appointment_id"],
-    query: {},
-    body: {"visit_type_opening_hour": "visit_type_opening_hour_id", "time_slot": "time_slot"},
-    headers: {},
-  },
-  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
-})
-
 export const updateAppointment = defineFunction({
   name: "nextmotion.update_appointment",
   connector: "nextmotion",
@@ -331,47 +285,12 @@ export const updateAppointment = defineFunction({
   output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
-export const deleteAppointment = defineFunction({
-  name: "nextmotion.delete_appointment",
-  connector: "nextmotion",
-  class: "sensitive",
-  act: true,
-  description: "Delete a calendar appointment. Answers 204 when done; permanent. In French: supprimer un rendez-vous, annuler un rendez-vous.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["appointment_id"],
-    "properties": {
-      "appointment_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Unique identifier of the calendar appointment"
-      }
-    }
-  },
-  examples: [
-    { title: "Delete an appointment", input: {"appointment_id": "5aa32743-2311-5ee2-aab6-c2ac9ad81aad"} },
-  ],
-  refusals: [
-    { code: "appointment_not_found", when: 404, message: "No appointment with this id visible to the key's user." },
-  ],
-  request: {
-    method: "DELETE",
-    path: "/v4/calendar_appointments/{appointment_id}",
-    pathParams: ["appointment_id"],
-    query: {},
-    body: {},
-    headers: {},
-  },
-  confirm: { summary: "Delete appointment {appointment_id}: permanent." },
-})
-
 export const searchTimeSlots = defineFunction({
   name: "nextmotion.search_time_slots",
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "A read despite the POST verb. Free online-booking slots of the clinic, unpaginated: {data: [{id, type, time_slot, utc_offset}]}. Without dates the search spans the current month. The slot id and time_slot feed reschedule_appointment and create_appointment_request. In French: créneaux disponibles, trouver un créneau libre, disponibilités de prise de rendez-vous.",
+  description: "A read despite the POST verb. Free online-booking slots of the clinic, unpaginated: {data: [{id, type, time_slot, utc_offset}]}. Without dates the search spans the current month. Booking or moving an appointment is done in Nextmotion. In French: créneaux disponibles, trouver un créneau libre, disponibilités de prise de rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -507,61 +426,6 @@ export const getAppointmentRequest = defineFunction({
     pathParams: ["appointment_request_id"],
     query: {},
     body: {},
-    headers: {},
-  },
-})
-
-export const createAppointmentRequest = defineFunction({
-  name: "nextmotion.create_appointment_request",
-  connector: "nextmotion",
-  class: "write",
-  act: true,
-  description: "Request an appointment. An online booking request on a free slot (`visit_type_opening_hour`, `time_slot` from `search_time_slots`) for a person (`first_name`, `last_name`, `email`, `phone_number`, `birth_date`). The clinic is the slot's: the path carries none. Only the arguments given are sent; a top-level field cannot be set to null. In French: demander un rendez-vous, réserver un créneau en ligne.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["visit_type_opening_hour", "time_slot", "email", "first_name", "last_name", "birth_date", "phone_number"],
-    "properties": {
-      "doctor": {
-        "type": "string",
-        "format": "uuid",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "ID of the doctor to book the appointment with, an available doctor will be chosen automatically if empty"
-      },
-      "visit_type_opening_hour": {
-        "type": "string",
-        "format": "uuid",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "ID of a time slot"
-      },
-      "time_slot": {"type": "string", "format": "date-time", "description": "Exact date and time for the appointment"},
-      "email": {"type": "string", "format": "email", "description": "Patient's email address"},
-      "first_name": {"type": "string", "maxLength": 128, "description": "Patient's first name"},
-      "last_name": {"type": "string", "maxLength": 128, "description": "Patient's last name"},
-      "birth_date": {"type": "string", "format": "date", "description": "Patient's birth date (YYYY-MM-DD)"},
-      "phone_number": {"type": "string", "maxLength": 50, "description": "Patient's phone number"},
-      "gender": {
-        "oneOf": [
-          {
-            "enum": [0, 1, 2],
-            "type": "integer",
-            "description": "* `0` - FEMALE * `1` - MALE * `2` - OTHER (0 = female, 1 = male, 2 = other)."
-          }
-        ],
-        "description": "Patient's gender (0 = female, 1 = male, 2 = other)."
-      }
-    }
-  },
-  examples: [
-    { title: "Create an appointment request", input: {"visit_type_opening_hour": "7238c421-61c7-5a62-89e6-5d8067264768", "time_slot": "2026-11-03T09:00:00+01:00", "email": "jane.doe@acme.example", "first_name": "Jane", "last_name": "Doe", "birth_date": "2026-11-03", "phone_number": "+33600000000"} },
-  ],
-  refusals: [],
-  request: {
-    method: "POST",
-    path: "/v4/appointment_requests",
-    pathParams: [],
-    query: {},
-    body: {"doctor": "doctor", "visit_type_opening_hour": "visit_type_opening_hour", "time_slot": "time_slot", "email": "email", "first_name": "first_name", "last_name": "last_name", "birth_date": "birth_date", "phone_number": "phone_number", "gender": "gender"},
     headers: {},
   },
 })
@@ -7708,13 +7572,10 @@ export const connector = defineConnector({
     listAppointments,
     getAppointment,
     listAppointmentBilledCounts,
-    rescheduleAppointment,
     updateAppointment,
-    deleteAppointment,
     searchTimeSlots,
     listAppointmentRequests,
     getAppointmentRequest,
-    createAppointmentRequest,
     listCalendarJourneys,
     listCalendarAbsences,
     getCalendarAbsence,

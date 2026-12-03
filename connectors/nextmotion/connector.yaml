@@ -16,7 +16,10 @@
 # post-treatment emails are read only. Document templates (prescription, quote, invoice,
 # consent, visit… whatever their type) and questionnaire models (notes, treatment
 # consents) are read only too. A webhook is listed, read or deleted, never created nor
-# changed. A patient's contact consents are never set: a consent comes from the patient. The staff's own events
+# changed. A patient's contact consents are never set: a consent comes from the patient.
+# An appointment is not moved nor deleted, and no online appointment request is created:
+# whether Nextmotion then notifies the patient is not documented, so this is done in
+# Nextmotion. The staff's own events
 # (absences, opening hours) and the clinic's settings (pricing details, document
 # templates, pre-payment message, statistics titles, feature descriptions) keep their
 # free text: it says nothing of a patient. Medical content (history, media, prescriptions, consents, treatments,
@@ -219,56 +222,6 @@ functions:
   output:
     items: data
     projection: [id, treatment_type, treatment_pricing, quantity, treatment_time, quote, invoice]
-- name: reschedule_appointment
-  class: write
-  description: >-
-    Move an appointment to a free slot. Both visit_type_opening_hour_id (the slot id) and time_slot come
-    from search_time_slots. The subject and the free texts of the event (title, subtitle, notes, texts of
-    the SMS and WhatsApp messages) are not served. In French: déplacer un rendez-vous, reporter un
-    rendez-vous.
-  input:
-    type: object
-    additionalProperties: false
-    required: [appointment_id, visit_type_opening_hour_id, time_slot]
-    properties:
-      appointment_id:
-        type: string
-        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        description: Unique identifier of the calendar appointment
-      visit_type_opening_hour_id:
-        type: string
-        format: uuid
-        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        description: Id of the free slot, from search_time_slots (sent as visit_type_opening_hour).
-      time_slot:
-        type: string
-        format: date-time
-        description: Start of the free slot (ISO 8601 date-time), from search_time_slots.
-  examples:
-  - title: Move an appointment to a free slot
-    input: {appointment_id: 5aa32743-2311-5ee2-aab6-c2ac9ad81aad, visit_type_opening_hour_id: 7238c421-61c7-5a62-89e6-5d8067264768,
-      time_slot: '2026-11-05T14:00:00+01:00'}
-  refusals:
-  - code: appointment_not_found
-    when: 404
-    message: No appointment with this id visible to the key's user.
-  call:
-    method: POST
-    path: /v4/calendar_appointments/{appointment_id}/reschedule
-    body: {visit_type_opening_hour: visit_type_opening_hour_id, time_slot: time_slot}
-  output:
-    strip:
-    - data.calendar_event.title
-    - data.calendar_event.subtitle
-    - data.calendar_event.notes
-    - data.subject
-    - data.calendar_event.appointment_scheduled_sms
-    - data.calendar_event.appointment_scheduled_whatsapp_msg
-    - data.calendar_event.appointment_reminder_sms
-    - data.calendar_event.appointment_reminder_whatsapp_msg
-    - data.calendar_event.appointment_canceled_sms
-    - data.calendar_event.appointment_canceled_whatsapp_msg
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1"}}
 - name: update_appointment
   class: write
   description: >-
@@ -422,35 +375,13 @@ functions:
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
     sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1"}}
-- name: delete_appointment
-  class: sensitive
-  description: "Delete a calendar appointment. Answers 204 when done; permanent. In French: supprimer un rendez-vous, annuler un rendez-vous."
-  input:
-    type: object
-    additionalProperties: false
-    required: [appointment_id]
-    properties:
-      appointment_id:
-        type: string
-        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        description: Unique identifier of the calendar appointment
-  examples:
-  - title: Delete an appointment
-    input: {appointment_id: 5aa32743-2311-5ee2-aab6-c2ac9ad81aad}
-  refusals:
-  - code: appointment_not_found
-    when: 404
-    message: No appointment with this id visible to the key's user.
-  call: {method: DELETE, path: '/v4/calendar_appointments/{appointment_id}'}
-  confirm: {summary: 'Delete appointment {appointment_id}: permanent.'}
 - name: search_time_slots
   class: read
   description: >-
     A read despite the POST verb. Free online-booking slots of the clinic, unpaginated: {data: [{id, type,
-    time_slot, utc_offset}]}. Without dates the search spans the current month. The slot id and time_slot
-    feed reschedule_appointment and create_appointment_request. In French:
-    créneaux disponibles, trouver un créneau libre, disponibilités de prise de
-    rendez-vous.
+    time_slot, utc_offset}]}. Without dates the search spans the current month. Booking or moving an
+    appointment is done in Nextmotion. In French: créneaux disponibles, trouver un créneau libre,
+    disponibilités de prise de rendez-vous.
   input:
     type: object
     additionalProperties: false
@@ -573,66 +504,6 @@ functions:
     when: 404
     message: No appointment request with this id visible to the key's user.
   call: {method: GET, path: '/v4/appointment_requests/{appointment_request_id}'}
-- name: create_appointment_request
-  class: write
-  description: >-
-    Request an appointment. An online booking request on a free slot (`visit_type_opening_hour`, `time_slot`
-    from `search_time_slots`) for a person (`first_name`, `last_name`, `email`, `phone_number`, `birth_date`).
-    The clinic is the slot's: the path carries none. Only the arguments given are sent; a top-level field
-    cannot be set to null. In French: demander un rendez-vous, réserver un
-    créneau en ligne.
-  input:
-    type: object
-    additionalProperties: false
-    required: [visit_type_opening_hour, time_slot, email, first_name, last_name, birth_date, phone_number]
-    properties:
-      doctor:
-        type: string
-        format: uuid
-        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        description: >-
-          ID of the doctor to book the appointment with, an available doctor will be chosen automatically
-          if empty
-      visit_type_opening_hour:
-        type: string
-        format: uuid
-        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        description: ID of a time slot
-      time_slot: {type: string, format: date-time, description: Exact date and time for the appointment}
-      email: {type: string, format: email, description: Patient's email address}
-      first_name: {type: string, maxLength: 128, description: Patient's first name}
-      last_name: {type: string, maxLength: 128, description: Patient's last name}
-      birth_date: {type: string, format: date, description: Patient's birth date (YYYY-MM-DD)}
-      phone_number: {type: string, maxLength: 50, description: Patient's phone number}
-      gender:
-        oneOf:
-        - enum: [0, 1, 2]
-          type: integer
-          description: '* `0` - FEMALE * `1` - MALE * `2` - OTHER (0 = female, 1 = male, 2 = other).'
-        description: Patient's gender (0 = female, 1 = male, 2 = other).
-  examples:
-  - title: Create an appointment request
-    input:
-      visit_type_opening_hour: 7238c421-61c7-5a62-89e6-5d8067264768
-      time_slot: '2026-11-03T09:00:00+01:00'
-      email: jane.doe@acme.example
-      first_name: Jane
-      last_name: Doe
-      birth_date: '2026-11-03'
-      phone_number: '+33600000000'
-  call:
-    method: POST
-    path: /v4/appointment_requests
-    body:
-      doctor: doctor
-      visit_type_opening_hour: visit_type_opening_hour
-      time_slot: time_slot
-      email: email
-      first_name: first_name
-      last_name: last_name
-      birth_date: birth_date
-      phone_number: phone_number
-      gender: gender
 - name: list_calendar_journeys
   class: read
   description: >-
