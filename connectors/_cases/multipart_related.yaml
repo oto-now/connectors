@@ -20,8 +20,9 @@
 # A case (`cases`): the arguments of a call (`input`, valid against the function input), and either the request the host
 # sends with the transit files it consumes once the third party accepts it (`consumed`), or the refusal of the call,
 # before anything is sent and nothing consumed: `not_found` (an id that names no file the caller can send).
-# A request sent: its path, its query pairs, the headers the arguments set (names in lower case), its content type, and
-# its exact body, under the boundary the case gives (`boundary`, injected into the host's engine in place of its own
+# A request sent: its path, its query pairs, the headers the arguments set (names in lower case), its content type
+# (multipart/related; boundary=<boundary>; type="application/json", the type of the first part, RFC 2387), and its exact
+# body, under the boundary the case gives (`boundary`, injected into the host's engine in place of its own
 # random one, which never occurs in the content). `body` is the list of the lines of the body, each one ended by CRLF,
 # the last one too; a line is never split, a LF inside a file stays as is. The lines, always nine: the delimiter, the
 # type of the JSON part, an empty line, the JSON (the constants of the body first, then each argument given, in the
@@ -91,7 +92,7 @@ cases:
       path: /upload/v1/documents
       query: [[uploadType, multipart]]
       headers: {}
-      content_type: "multipart/related; boundary=case-boundary-1"
+      content_type: 'multipart/related; boundary=case-boundary-1; type="application/json"'
       body:
         - "--case-boundary-1"
         - "Content-Type: application/json; charset=UTF-8"
@@ -112,7 +113,7 @@ cases:
       path: /upload/v1/documents
       query: [[uploadType, multipart]]
       headers: {}
-      content_type: "multipart/related; boundary=Part_0_2-x"
+      content_type: 'multipart/related; boundary=Part_0_2-x; type="application/json"'
       body:
         - "--Part_0_2-x"
         - "Content-Type: application/json; charset=UTF-8"
@@ -133,7 +134,7 @@ cases:
       path: /upload/v1/documents
       query: [[uploadType, multipart]]
       headers: {}
-      content_type: "multipart/related; boundary=case-boundary-3"
+      content_type: 'multipart/related; boundary=case-boundary-3; type="application/json"'
       body:
         - "--case-boundary-3"
         - "Content-Type: application/json; charset=UTF-8"
@@ -182,7 +183,7 @@ cases:
       path: /upload/v1/documents/doc-1
       query: [[uploadType, multipart]]
       headers: {}
-      content_type: "multipart/related; boundary=case-boundary-4"
+      content_type: 'multipart/related; boundary=case-boundary-4; type="application/json"'
       body:
         - "--case-boundary-4"
         - "Content-Type: application/json; charset=UTF-8"

@@ -238,7 +238,7 @@ export const createFolder = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Folder name."},
+      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Name of the file or folder."},
       "parent_ids": {
         "type": "array",
         "minItems": 1,
@@ -308,6 +308,12 @@ export const uploadFile = defineFunction({
         "type": "string",
         "pattern": "^[a-z]+/[A-Za-z0-9.+-]+$",
         "description": "Type Drive records, e.g. application/pdf; a Google type converts the file. Absent, the type of the file."
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "description": "Short description of the file, shown in its details in Drive."
       }
     }
   },
@@ -323,7 +329,7 @@ export const uploadFile = defineFunction({
     path: "/upload/drive/v3/files",
     pathParams: [],
     query: {},
-    body: {"name": "name", "parents": "parent_ids", "mimeType": "mime_type"},
+    body: {"name": "name", "parents": "parent_ids", "mimeType": "mime_type", "description": "description"},
     headers: {},
     files: {"media": "file"},
     multipart: "related",
@@ -349,7 +355,7 @@ export const renameFile = defineFunction({
         "pattern": "^[A-Za-z0-9_-]+$",
         "description": "File or folder id, from list_files or a Drive link (the part after /d/ or folders/)."
       },
-      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Folder name."}
+      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Name of the file or folder."}
     }
   },
   examples: [

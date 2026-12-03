@@ -253,7 +253,7 @@ functions:
           type: string
           minLength: 1
           maxLength: 255
-          description: "Folder name."
+          description: "Name of the file or folder."
         parent_ids:
           type: array
           minItems: 1
@@ -311,6 +311,11 @@ functions:
           type: string
           pattern: "^[a-z]+/[A-Za-z0-9.+-]+$"
           description: "Type Drive records, e.g. application/pdf; a Google type converts the file. Absent, the type of the file."
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: "Short description of the file, shown in its details in Drive."
     examples:
       - title: A PDF inside a folder
         input: { file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f, name: Signed contract.pdf, parent_ids: [1AbCdEfGhIjKlMnOpQrStUvWxYz012345] }
@@ -321,7 +326,7 @@ functions:
     call:
       method: POST
       path: /upload/drive/v3/files
-      body: { name: name, parents: parent_ids, mimeType: mime_type }
+      body: { name: name, parents: parent_ids, mimeType: mime_type, description: description }
       files: { media: file }
       multipart: related
       constants:

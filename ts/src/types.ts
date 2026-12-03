@@ -292,8 +292,9 @@ export type RequestSpec = {
    */
   readonly files?: ArgumentMap
   /**
-   * `"related"` : le corps part en `multipart/related` (`boundary` choisie par l'hôte, absente du contenu), sans nom de
-   * partie : d'abord la table `body` et ses constantes en JSON (`application/json; charset=UTF-8`, `JSON.stringify`),
+   * `"related"` : le corps part en `multipart/related; boundary=<b>; type="application/json"` (RFC 2387), la frontière
+   * tirée au hasard par l'hôte (128 bits au moins, 70 caractères au plus, retirée si elle paraît dans le contenu), sans
+   * nom de partie : d'abord la table `body` et ses constantes en JSON (`application/json; charset=UTF-8`, `JSON.stringify`),
    * `{}` quand rien n'est donné, puis l'unique fichier de `files`, à son type, ses octets tels quels ; chaque ligne
    * d'en-tête et chaque délimiteur finit par CRLF, le délimiteur de fin aussi. Le reste est celui de `files` : fichier lu
    * sous l'identité de l'appelant, fichier en transit consommé après un envoi réussi seulement. Exige `files`, un seul

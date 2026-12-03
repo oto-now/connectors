@@ -73,7 +73,7 @@ call:
     query: { uploadType: multipart, supportsAllDrives: true, fields: "id,name,mimeType,parents,webViewLink" }
 ```
 
-Le corps envoyé, sous la frontière `b` que choisit l'hôte (lettres, chiffres, `-` et `_`, absente du contenu), chaque ligne finie par CRLF :
+Le corps envoyé, de type `multipart/related; boundary=b; type="application/json"`, chaque ligne finie par CRLF :
 
 ```
 --b
@@ -87,7 +87,8 @@ Content-Type: application/pdf
 --b--
 ```
 
-- `call.multipart: related` change la façon d'envoyer le corps de `call.files`, rien d'autre ; absent, le corps part en `multipart/form-data`. Le corps a le type `multipart/related; boundary=<b>`, et ses parties n'ont pas de nom : le nom de partie de `files` n'est pas envoyé.
+- `call.multipart: related` change la façon d'envoyer le corps de `call.files`, rien d'autre ; absent, le corps part en `multipart/form-data`. Le corps a le type `multipart/related; boundary=<b>; type="application/json"` : la RFC 2387 (§ 3.1) exige `type`, le type de la première partie, que Drive accepte. Ses parties n'ont pas de nom : le nom de partie de `files` n'est pas envoyé.
+- La frontière `b`, l'hôte la tire au hasard à chaque appel : 128 bits au moins, écrits en lettres, chiffres, `-` et `_` (aucun caractère à citer dans l'en-tête), 70 caractères au plus (RFC 2046, § 5.1.1). Il la tire de nouveau si elle paraît dans le contenu, métadonnées ou octets du fichier. Les cas communs injectent la leur, pour un corps attendu exact.
 - La première partie est la table `body` et ses constantes, en JSON (`application/json; charset=UTF-8`), écrit comme l'écrit `JSON.stringify` : les constantes du corps d'abord, puis chaque argument donné dans l'ordre de la table, sans espace, les caractères UTF-8 tels quels ; un argument absent ne part pas, `{}` quand rien n'est donné. Les valeurs gardent leur type JSON (un booléen reste un booléen), au contraire des parties texte d'un `multipart/form-data`. La table reste plate et le corps entier refusé, comme pour tout `files` (règles 22 et 20).
 - La seconde partie est le fichier, à son type MIME chez l'hôte, ses octets tels quels. Le nom du fichier chez l'hôte n'est pas envoyé : le tiers le prend des métadonnées.
 - La sémantique est celle de `call.files` : lu sous l'identité de l'appelant, un fichier en transit à lui ou un fichier joint à une page qu'il lit ; un identifiant inconnu refusé comme inconnu (`not_found`), rien n'étant envoyé ; un fichier en transit consommé après un envoi réussi seulement, jamais un fichier de page ; aucune pagination ; une méthode qui envoie un corps, jamais `GET` (règle 14).
@@ -95,7 +96,7 @@ Content-Type: application/pdf
 - La taille n'a pas de borne propre : le tiers garde la sienne et refuse au-delà (5 Mo pour l'`uploadType=multipart` de Drive, que le texte servi de la fonction dit). Le téléversement en plusieurs requêtes (`uploadType=resumable`) n'est pas écrit.
 - Les cas communs (`connectors/_cases/multipart_related.yaml`, sortis en `ts/src/multipart-related-cases.ts`) disent, sur des appels simulés avec un faux magasin de fichiers et une frontière injectée, la requête envoyée et son corps exact, les fichiers consommés, le refus d'un appel (`not_found`) et une fonction refusée par code de la règle 30.
 
-**Compatibilité des épingles.** Un oto-core qui ne connaît pas `request.multipart` l'ignore et envoie le corps en `multipart/form-data`, que le tiers refuse (Drive : un 400). Une description qui le déclare n'est épinglée qu'avec un oto-core qui l'exécute, l'épingle de ce dépôt et celle d'oto-core montant ensemble.
+**Compatibilité des épingles.** Un oto-core actuel ne connaît pas `request.multipart` : il l'ignore et envoie le corps en `multipart/form-data`, que le tiers refuse (Drive : un 400). Qu'une clé inconnue de `request` soit refusée à la déclaration est oto-now/oto-core#266, « Connecteurs : refuser à la déclaration une clé inconnue de request » ; l'exécution de `multipart` est oto-now/oto-core#265. Une description qui le déclare n'est épinglée qu'avec un oto-core qui l'exécute, l'épingle de ce dépôt et celle d'oto-core montant ensemble.
 
 ### Un fichier rendu
 

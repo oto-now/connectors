@@ -48,7 +48,7 @@ def _reference(description: dict, function: dict, given: dict, store: dict, boun
     placed = engine_fake.placed(parts)
     lines = multipart_related_cases.related_lines(boundary, placed["body"] or {}, store[given[argument]])
     return {"url": parts["url"], "request": {"path": placed["path"], "query": placed["query"], "headers": placed["headers"],
-                                             "content_type": f"multipart/related; boundary={boundary}", "body": lines}}
+                                             "content_type": multipart_related_cases.content_type(boundary), "body": lines}}
 
 
 @pytest.mark.parametrize("case", LOADED.cases, ids=[case["name"] for case in LOADED.cases])
@@ -137,7 +137,7 @@ def test_google_drive_upload_file_sends_the_exact_related_body():
     assert reference["url"] == "https://www.googleapis.com/upload/drive/v3/files"
     assert reference["request"]["query"] == [["uploadType", "multipart"], ["supportsAllDrives", "true"],
                                              ["fields", "id,name,mimeType,parents,webViewLink"]]
-    assert reference["request"]["content_type"] == "multipart/related; boundary=oto-drive-1"
+    assert reference["request"]["content_type"] == 'multipart/related; boundary=oto-drive-1; type="application/json"'
     assert multipart_related_cases.body_text(reference["request"]["body"]) == (
         "--oto-drive-1\r\n"
         "Content-Type: application/json; charset=UTF-8\r\n"

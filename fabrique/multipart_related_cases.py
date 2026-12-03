@@ -10,7 +10,7 @@ schéma des descriptions et refusée par la règle 30, avec son code, jamais par
 
 La fabrique assemble les fonctions des cas en une description, contrôlée par le schéma et les règles de toute
 description, vérifie chaque cas (ses arguments valident l'entrée ; une requête envoyée nomme un fichier du magasin, a le
-type `multipart/related` sous la frontière du cas, et un corps de neuf lignes : la partie JSON, écrite sans espace, puis
+type `multipart/related` sous la frontière du cas, avec `type="application/json"`, et un corps de neuf lignes : la partie JSON, écrite sans espace, puis
 le fichier à son type et ses octets, la frontière absente du contenu), chaque entrée rejetée et chaque fonction refusée,
 puis convertit la description :
 
@@ -51,6 +51,11 @@ CALL_REFUSALS = ("not_found",)
 JSON_PART_TYPE = "application/json; charset=UTF-8"
 # Les lignes d'un corps : chacune finit par CRLF, la dernière aussi.
 CRLF = "\r\n"
+
+
+def content_type(boundary: str) -> str:
+    """Le type du corps : la frontière, puis le type de la première partie, que la RFC 2387 (§ 3.1) exige."""
+    return f'multipart/related; boundary={boundary}; type="application/json"'
 
 _NAME = {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}
 # Une frontière sans caractère à citer dans l'en-tête (RFC 2045) : lettres, chiffres, `-` et `_`, 70 au plus.
@@ -169,8 +174,8 @@ def _check_case(case: dict, files: dict[str, dict], where: str) -> None:
         raise DescriptionError(f"{at}: sends {file_id}, which the file store does not hold (refusal: not_found)")
     stored = files[file_id]
     boundary, request = case["boundary"], case["request"]
-    if request["content_type"] != f"multipart/related; boundary={boundary}":
-        raise DescriptionError(f"{at}: content_type must be multipart/related; boundary={boundary}")
+    if request["content_type"] != content_type(boundary):
+        raise DescriptionError(f"{at}: content_type must be {content_type(boundary)}")
     lines = request["body"]
     try:
         metadata = json.loads(lines[3]) if len(lines) == 9 else None
@@ -274,8 +279,8 @@ export type MultipartRelatedStored = {{
 /**
  * A common case of a multipart/related body (connectors/_cases/multipart_related.yaml): the arguments of a call of a
  * function of `connector`, and either the boundary the host's engine takes in place of its own random one, the request
- * it sends (its path, its query pairs, the headers the arguments set, names in lower case, its content type, and its
- * exact body: the JSON metadata, then the file with its type, each line ended by CRLF) and the transit files consumed
+ * it sends (its path, its query pairs, the headers the arguments set, names in lower case, its content type,
+ * `multipart/related; boundary=<boundary>; type="application/json"`, and its exact body: the JSON metadata, then the file with its type, each line ended by CRLF) and the transit files consumed
  * once the third party accepts it, or the refusal of the call.
  */
 export type MultipartRelatedCase = {{

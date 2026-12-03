@@ -118,8 +118,8 @@ export type MultipartRelatedStored = {
 /**
  * A common case of a multipart/related body (connectors/_cases/multipart_related.yaml): the arguments of a call of a
  * function of `connector`, and either the boundary the host's engine takes in place of its own random one, the request
- * it sends (its path, its query pairs, the headers the arguments set, names in lower case, its content type, and its
- * exact body: the JSON metadata, then the file with its type, each line ended by CRLF) and the transit files consumed
+ * it sends (its path, its query pairs, the headers the arguments set, names in lower case, its content type,
+ * `multipart/related; boundary=<boundary>; type="application/json"`, and its exact body: the JSON metadata, then the file with its type, each line ended by CRLF) and the transit files consumed
  * once the third party accepts it, or the refusal of the call.
  */
 export type MultipartRelatedCase = {
@@ -255,7 +255,7 @@ export const multipartRelatedCases: readonly MultipartRelatedCase[] = [
       path: "/upload/v1/documents",
       query: [["uploadType", "multipart"]],
       headers: {},
-      contentType: "multipart/related; boundary=case-boundary-1",
+      contentType: "multipart/related; boundary=case-boundary-1; type=\"application/json\"",
       body: "--case-boundary-1\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"indexable\":true,\"name\":\"Réunion.txt\",\"parents\":[\"folder-1\"],\"mimeType\":\"text/plain\"}\r\n--case-boundary-1\r\nContent-Type: text/plain\r\n\r\nMeeting notes: é\r\n--case-boundary-1--\r\n",
     },
     consumed: ["t-notes"],
@@ -269,7 +269,7 @@ export const multipartRelatedCases: readonly MultipartRelatedCase[] = [
       path: "/upload/v1/documents",
       query: [["uploadType", "multipart"]],
       headers: {},
-      contentType: "multipart/related; boundary=Part_0_2-x",
+      contentType: "multipart/related; boundary=Part_0_2-x; type=\"application/json\"",
       body: "--Part_0_2-x\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"indexable\":true,\"name\":\"report.pdf\"}\r\n--Part_0_2-x\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 report!\r\n--Part_0_2-x--\r\n",
     },
     consumed: ["t-report"],
@@ -283,7 +283,7 @@ export const multipartRelatedCases: readonly MultipartRelatedCase[] = [
       path: "/upload/v1/documents",
       query: [["uploadType", "multipart"]],
       headers: {},
-      contentType: "multipart/related; boundary=case-boundary-3",
+      contentType: "multipart/related; boundary=case-boundary-3; type=\"application/json\"",
       body: "--case-boundary-3\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"indexable\":true,\"name\":\"Terms.pdf\"}\r\n--case-boundary-3\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 terms.\r\n--case-boundary-3--\r\n",
     },
     consumed: [],
@@ -303,7 +303,7 @@ export const multipartRelatedCases: readonly MultipartRelatedCase[] = [
       path: "/upload/v1/documents/doc-1",
       query: [["uploadType", "multipart"]],
       headers: {},
-      contentType: "multipart/related; boundary=case-boundary-4",
+      contentType: "multipart/related; boundary=case-boundary-4; type=\"application/json\"",
       body: "--case-boundary-4\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{}\r\n--case-boundary-4\r\nContent-Type: text/csv\r\n\r\nid,amount\n1,10\n2,20\n\r\n--case-boundary-4--\r\n",
     },
     consumed: ["t-table"],

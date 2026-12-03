@@ -75,7 +75,7 @@ describe("multipart related cases", () => {
       const argument = Object.values(c.function.request.files ?? {})[0] ?? ""
       const stored = multipartRelatedStore[String(c.input[argument])]
       expect(stored).toBeDefined()
-      expect(c.request?.contentType).toBe(`multipart/related; boundary=${boundary}`)
+      expect(c.request?.contentType).toBe(`multipart/related; boundary=${boundary}; type="application/json"`)
       const json = (c.request?.body ?? "").split("\r\n")[3] ?? ""
       expect(c.request?.body).toBe(relatedBody(boundary, JSON.parse(json), stored?.type ?? "", stored?.text ?? ""))
     },
