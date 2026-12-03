@@ -1,0 +1,414 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Google Docs API v1 reference: https://developers.google.com/workspace/docs/api/reference/rest
+# Qualification:
+# - Who holds the access: one signed-in person (delegated access); every call
+#   sees and edits exactly what that person can open in Drive.
+# - Authentication: the person's consent (OAuth 2.0 authorization code), with
+#   the OAuth application of the host or of the organization. access_type=offline
+#   and prompt=consent bring a refresh token at each consent; Google does not
+#   rotate it. Incremental authorization (include_granted_scopes) is not asked
+#   for: a consent at level read never inherits a broader scope granted earlier
+#   to the same application.
+# - What a token allows: two access levels, read (documents.readonly) and full
+#   (documents). documents.get and documents.batchUpdate also accept the drive
+#   scope, which this file cannot say (below).
+# - Cost: no charge; Google's per-user and per-project quotas only.
+# - What engages: every write lands at once in a document others may share;
+#   delete_range is sensitive (destroy). The version history of the document
+#   keeps what was there.
+# - What the agent must not see: nothing in what get_document asks for (fields).
+# - Address: one, docs.googleapis.com. Owner of the access: a product sold to
+#   companies.
+# The Docs API has no read without argument that says who consented: the
+# identity is read on Google's OpenID Connect userinfo endpoint, whose scopes
+# (openid, email) every level asks for. No probe: every read takes a document id.
+# get_document asks Google for the fields an edit needs (fields, a constant):
+# title, revisionId, and for each structural element of the body its indices,
+# the style name and text runs of a paragraph, the cells of a table. Styles,
+# lists, named ranges and inline object properties are left out. Without
+# includeTabsContent, Google returns the first tab of a document with tabs, and
+# the writes below, without tabId, act on it too.
+# The writes go through documents.batchUpdate, whose body is a list of
+# requests. The format places an argument, never a value wrapped in a list:
+# each write function takes requests, a list whose items admit only its own
+# request (insertText, replaceAllText, insertInlineImage, deleteContentRange),
+# in Google's own shape. Google applies a list in order, all or nothing.
+# required_revision_id goes to writeControl.requiredRevisionId.
+# A Word file (.docx) stored in Drive without conversion is not a Google Doc:
+# the Docs API refuses it with a 400 (office_file_not_supported, common to all
+# functions, matched on the message Google writes).
+# insert_inline_image takes a public URI only (PNG, JPEG or GIF, 2 KB at most);
+# Google saves the URI with the image, readable as its content_uri. A file of
+# the caller is not a source in this version.
+# Out of this file:
+# - the comments of a document (Drive API, comments.list and replies.create):
+#   they live on www.googleapis.com/drive/v3, another host than this API, and a
+#   description has one base_url for all its functions;
+# - the drive scope as covering documents and documents.readonly: scope_implies
+#   only names a scope of an access level, and asking for drive at a level would
+#   ask the person for all of Drive;
+# - headers, footers and footnotes (their segment ids), tabs other than the
+#   first, text and paragraph styles, tables, creating a document;
+# - the Python client oto.tools.google.docs (Markdown, sections by heading),
+#   which this description does not follow nor cover.
+# Values come from the public reference, not checked by a real call.
+connector:
+  name: google_docs
+  label: Google Docs
+  logo_domain: docs.google.com
+  namespace: google_docs
+  version: 1.0.0
+  api_version: v1
+  base_url: https://docs.googleapis.com/v1
+  auth:
+    kind: oauth2_user
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    client_auth: body
+    access_levels:
+      read: { scopes: ["https://www.googleapis.com/auth/documents.readonly", openid, email] }
+      full: { scopes: ["https://www.googleapis.com/auth/documents", openid, email] }
+    scope_implies:
+      "https://www.googleapis.com/auth/documents": ["https://www.googleapis.com/auth/documents.readonly"]
+    authorize_params: { access_type: offline, prompt: select_account consent }
+    pkce: S256
+    refresh: refresh_token
+    rotates: false
+    expires_in_default: 3600
+    identity:
+      url: https://openidconnect.googleapis.com/v1/userinfo
+      path: email
+      scopes: [openid, email]
+  modes: [byo_user]
+  errors:
+    - { status: 400, body: { path: error.message, contains: ["not supported for this document", "office file"] },
+        code: office_file_not_supported, retryable: false,
+        message: "This file is a Word document stored in Drive, not a Google Doc: the Docs API cannot read or edit it. Either convert it to a Google Doc, which makes a new file with a new id, or edit the Word file itself and replace the content of the Drive file, which keeps its id." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Google Docs rejected the request as invalid: check the arguments, the indices (read again from the document, an earlier edit shifts them) and the revision id if one was given." }
+    - { status: 401, code: authorization_expired, retryable: false,
+        message: "Google no longer accepts this authorization (expired or revoked): the person must sign in again." }
+    - { status: 403, code: permission_missing, retryable: false,
+        message: "Google refused the call: the signed-in person cannot open or edit this document, a scope is missing, or a per-user rate limit was hit; the reason in the response tells which." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Document not found, or not visible to the signed-in person: check the id." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Google Docs is throttling these requests: retry after a delay." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,
+        message: "Google Docs is temporarily unavailable. An edit may have been applied all the same: read the document before sending it again." }
+
+functions:
+  - name: get_document
+    class: read
+    scopes: ["https://www.googleapis.com/auth/documents.readonly"]
+    description: >-
+      Read a Google Doc to edit it: title, revisionId, and body.content, its
+      structural elements in order, each with startIndex and endIndex. A
+      paragraph gives its style name (namedStyleType: TITLE, HEADING_1,
+      NORMAL_TEXT…) and its elements, each a text run (textRun.content, ending
+      with a newline at the end of the paragraph) or an inline image, with
+      their own indices. A table gives its rows of cells, each with its own
+      paragraphs. These indices are the ones insert_text, insert_inline_image
+      and delete_range take, valid for this revision only: every edit shifts
+      the indices after it. Only the first tab of a document with tabs;
+      headers, footers, footnotes and styles are left out. A Word file stored
+      in Drive is not a Google Doc and is refused. In French: lire un google
+      doc, contenu d'un document google, structure d'un document, paragraphes
+      d'un google doc.
+    input:
+      type: object
+      additionalProperties: false
+      required: [document_id]
+      properties:
+        document_id: &document_id
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Document id, the part after /d/ in its link (docs.google.com/document/d/<id>/edit), or its Drive file id."
+    examples:
+      - title: One document
+        input: { document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf }
+    refusals:
+      - &document_not_found { code: document_not_found, when: 404, message: "No document with this id that the signed-in person can open." }
+    call:
+      method: GET
+      path: "/documents/{document_id}"
+      constants:
+        query:
+          fields: "documentId,title,revisionId,body/content(startIndex,endIndex,paragraph(paragraphStyle/namedStyleType,bullet/listId,elements(startIndex,endIndex,textRun/content,inlineObjectElement/inlineObjectId)),table(rows,columns,tableRows/tableCells/content(startIndex,endIndex,paragraph/elements(startIndex,endIndex,textRun/content))),tableOfContents/content(startIndex,endIndex))"
+    cost: { per: request }
+
+  - name: insert_text
+    class: write
+    scopes: ["https://www.googleapis.com/auth/documents"]
+    description: >-
+      Insert text into a Google Doc, at an index or at the end of its body.
+      Each item of requests is one insertText: text, and either location.index,
+      a position inside a paragraph read from get_document (from its startIndex
+      to its endIndex minus 1; 1 is the start of the body), or
+      endOfSegmentLocation {} for the end of the body. A newline in text starts
+      a new paragraph; the text takes the style of the text around it. Each
+      insertion shifts the indices after it by its length: in one call, give
+      the insertions from the highest index to the lowest, and read the
+      document again before another call. Google applies the whole list or
+      nothing. With required_revision_id, the revisionId of get_document,
+      Google refuses the call if the document changed since. In French: écrire
+      dans un google doc, insérer du texte, ajouter un paragraphe, compléter un
+      document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [document_id, requests]
+      properties:
+        document_id: *document_id
+        requests:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The insertions, applied in this order: from the highest index to the lowest."
+          items:
+            type: object
+            additionalProperties: false
+            required: [insertText]
+            properties:
+              insertText:
+                type: object
+                additionalProperties: false
+                required: [text]
+                properties:
+                  text: { type: string, minLength: 1, description: "Text to insert; a newline starts a new paragraph." }
+                  location: &location
+                    type: object
+                    additionalProperties: false
+                    required: [index]
+                    properties:
+                      index: { type: integer, minimum: 1, description: "A position inside a paragraph, from get_document." }
+                    description: "Where to insert, in the body."
+                  endOfSegmentLocation: &end_of_body
+                    type: object
+                    additionalProperties: false
+                    properties: {}
+                    description: "Give {} to insert at the end of the body."
+                oneOf: [{ required: [location] }, { required: [endOfSegmentLocation] }]
+        required_revision_id: &required_revision_id
+          type: string
+          minLength: 1
+          description: "revisionId from get_document: Google refuses the call if the document changed since."
+    examples:
+      - title: A sentence at the end of the body
+        input:
+          document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf
+          requests: [{ insertText: { text: "\nNext steps: send the contract.", endOfSegmentLocation: {} } }]
+      - title: Two insertions, the later index first
+        input:
+          document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf
+          requests:
+            - { insertText: { text: " (signed)", location: { index: 120 } } }
+            - { insertText: { text: "Draft: ", location: { index: 1 } } }
+          required_revision_id: ALm37BWexampleRevisionId0001
+    refusals:
+      - *document_not_found
+    call:
+      method: POST
+      path: "/documents/{document_id}:batchUpdate"
+      body: { requests: requests, writeControl: { requiredRevisionId: required_revision_id } }
+    cost: { per: request }
+
+  - name: replace_all_text
+    class: write
+    scopes: ["https://www.googleapis.com/auth/documents"]
+    description: >-
+      Replace every occurrence of a text in a Google Doc, without indices. Each
+      item of requests is one replaceAllText: containsText.text, the text to
+      find; containsText.matchCase, true for a case-sensitive match; and
+      replaceText, empty to delete the matches. The replacement takes the style
+      of the text it replaces. The replies give the number of occurrences each
+      item changed (occurrencesChanged), 0 when the text was not found. Google
+      applies the list in order, all or nothing. Indices read before the call
+      no longer hold after it. In French: remplacer un texte dans un google
+      doc, rechercher et remplacer, changer un mot partout dans un document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [document_id, requests]
+      properties:
+        document_id: *document_id
+        requests:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The replacements, applied in this order."
+          items:
+            type: object
+            additionalProperties: false
+            required: [replaceAllText]
+            properties:
+              replaceAllText:
+                type: object
+                additionalProperties: false
+                required: [containsText, replaceText]
+                properties:
+                  containsText:
+                    type: object
+                    additionalProperties: false
+                    required: [text, matchCase]
+                    properties:
+                      text: { type: string, minLength: 1, description: "Text to find." }
+                      matchCase: { type: boolean, description: "true: the case must match; false: it is ignored." }
+                  replaceText: { type: string, description: "Text put in place of each match; empty deletes them." }
+    examples:
+      - title: Fill two placeholders
+        input:
+          document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf
+          requests:
+            - { replaceAllText: { containsText: { text: "{{client}}", matchCase: true }, replaceText: Acme } }
+            - { replaceAllText: { containsText: { text: "{{date}}", matchCase: true }, replaceText: "4 December 2026" } }
+    refusals:
+      - *document_not_found
+    call:
+      method: POST
+      path: "/documents/{document_id}:batchUpdate"
+      body: { requests: requests }
+    cost: { per: request }
+
+  - name: insert_inline_image
+    class: write
+    scopes: ["https://www.googleapis.com/auth/documents"]
+    description: >-
+      Insert an image into a Google Doc from a public address, at an index or
+      at the end of its body. Each item of requests is one insertInlineImage:
+      uri, an http(s) address of a PNG, JPEG or GIF image that anyone can open
+      without signing in, 2 KB at most (the image 50 MB and 25 megapixels at
+      most); Google fetches it once and saves the address with the image,
+      readable by anyone who can open the document (its content_uri): never a
+      signed or private address. Then location.index, a position inside a
+      paragraph from get_document, or endOfSegmentLocation {} for the end of
+      the body; objectSize, optional, width and height in points. Each image
+      takes one index: give several from the highest index to the lowest. A
+      file of yours is not accepted here, only an address. In French: insérer
+      une image dans un google doc, ajouter une image à un document, illustrer
+      un google doc.
+    input:
+      type: object
+      additionalProperties: false
+      required: [document_id, requests]
+      properties:
+        document_id: *document_id
+        requests:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: "The images, applied in this order: from the highest index to the lowest."
+          items:
+            type: object
+            additionalProperties: false
+            required: [insertInlineImage]
+            properties:
+              insertInlineImage:
+                type: object
+                additionalProperties: false
+                required: [uri]
+                properties:
+                  uri:
+                    type: string
+                    pattern: "^https?://[^\\s]+$"
+                    maxLength: 2048
+                    description: "Public address of a PNG, JPEG or GIF image, 2 KB at most; saved with the image, readable by whoever opens the document."
+                  location: *location
+                  endOfSegmentLocation: *end_of_body
+                  objectSize:
+                    type: object
+                    additionalProperties: false
+                    minProperties: 1
+                    description: "Size of the image in the document; one dimension keeps the ratio."
+                    properties:
+                      width: &dimension
+                        type: object
+                        additionalProperties: false
+                        required: [magnitude, unit]
+                        properties:
+                          magnitude: { type: number, exclusiveMinimum: 0 }
+                          unit: { const: PT, description: "Points." }
+                      height: *dimension
+                oneOf: [{ required: [location] }, { required: [endOfSegmentLocation] }]
+        required_revision_id: *required_revision_id
+    examples:
+      - title: A logo at the start of the body, 120 points wide
+        input:
+          document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf
+          requests: [{ insertInlineImage: { uri: "https://static.example.test/logo.png", location: { index: 1 },
+                                            objectSize: { width: { magnitude: 120, unit: PT } } } }]
+    refusals:
+      - *document_not_found
+      - { code: image_not_retrieved, when: 400, body: { path: error.message, contains: ["retrieving the image"] },
+          message: "Google could not fetch the image: the address must open without signing in, and the image be a PNG, JPEG or GIF of 50 MB and 25 megapixels at most." }
+    call:
+      method: POST
+      path: "/documents/{document_id}:batchUpdate"
+      body: { requests: requests, writeControl: { requiredRevisionId: required_revision_id } }
+    cost: { per: request }
+
+  - name: delete_range
+    class: sensitive
+    effect: destroy
+    scopes: ["https://www.googleapis.com/auth/documents"]
+    description: >-
+      Delete content from a Google Doc between two indices read from
+      get_document. Each item of requests is one deleteContentRange:
+      range.startIndex and range.endIndex, the end excluded. A whole paragraph
+      runs from its startIndex to its endIndex, its final newline included.
+      The last newline of the body cannot be deleted, nor part of a table's
+      structure. Each deletion shifts the indices after it: give several ranges
+      from the last to the first. Google applies the whole list or nothing.
+      What is deleted remains only in the version history of the document.
+      With required_revision_id, the revisionId of get_document, Google refuses
+      the call if the document changed since. In French: supprimer un
+      paragraphe, effacer du texte d'un google doc, supprimer une partie d'un
+      document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [document_id, requests]
+      properties:
+        document_id: *document_id
+        requests:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The ranges to delete, applied in this order: from the last to the first."
+          items:
+            type: object
+            additionalProperties: false
+            required: [deleteContentRange]
+            properties:
+              deleteContentRange:
+                type: object
+                additionalProperties: false
+                required: [range]
+                properties:
+                  range:
+                    type: object
+                    additionalProperties: false
+                    required: [startIndex, endIndex]
+                    properties:
+                      startIndex: { type: integer, minimum: 1, description: "First index deleted, from get_document." }
+                      endIndex: { type: integer, minimum: 2, description: "Index after the last one deleted, from get_document." }
+        required_revision_id: *required_revision_id
+    examples:
+      - title: Delete one paragraph
+        input:
+          document_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf
+          requests: [{ deleteContentRange: { range: { startIndex: 45, endIndex: 112 } } }]
+          required_revision_id: ALm37BWexampleRevisionId0001
+    refusals:
+      - *document_not_found
+    call:
+      method: POST
+      path: "/documents/{document_id}:batchUpdate"
+      body: { requests: requests, writeControl: { requiredRevisionId: required_revision_id } }
+    cost: { per: request }
+    confirm:
+      summary: "Delete content from Google Doc {document_id}: the ranges given are removed, kept only in its version history."
+
+exposure:
+  mode: per_connector
+  tool: google_docs
