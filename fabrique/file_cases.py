@@ -4,13 +4,13 @@ Le fichier porte un bloc `connector` synthétique, des cas et des fonctions refu
 forme source (`call`, `output.file`), ses arguments, la réponse simulée de l'API (statut, en-têtes, corps en texte ou en
 JSON) et, pour `from: url`, celle du téléchargement ; il attend un fichier `{ name, mime, size }` (et `text`, ses octets
 en UTF-8, exigé pour `from: json`) ou l'un des sept refus nommés. Une fonction refusée est valide contre le schéma des
-descriptions et refusée par la règle 17 avec l'un de ses neuf codes, jamais par une autre règle. La fabrique assemble
+descriptions et refusée par la règle 17 avec l'un de ses dix codes, jamais par une autre règle. La fabrique assemble
 les fonctions des cas en une description, contrôlée par le schéma et les règles de toute description (la règle 17
 comprise), vérifie chaque fonction refusée, puis convertit la description comme une description :
 
 - en Python, dans la forme de `oto/connectors/declared.py` (`python.declared`), que `tests/test_file_cases.py` donne à
   `oto.connectors.files`, avec un faux transport ;
-- en TypeScript, `ts/src/file-cases.ts` : le module de ce connecteur (`connector_module`), les sept refus, les neuf codes
+- en TypeScript, `ts/src/file-cases.ts` : le module de ce connecteur (`connector_module`), les sept refus, les dix codes
   de la déclaration, les fonctions refusées (une définition chacune, hors du connecteur), la liste des cas et celle des
   fonctions refusées, que les tests du paquet de l'hôte jouent contre son moteur, avec un faux `fetch`, et contre le
   contrôle de sa déclaration. Des données de test : l'index ne le réexporte pas, le paquet `ts/` l'expose sous

@@ -1,7 +1,7 @@
 // Les cas communs du fichier rendu (`src/file-cases.ts`, sortis par la fabrique de `connectors/_cases/file.yaml`) : des
 // données que le paquet de l'hôte joue contre son moteur, avec un faux `fetch`. Ici, leur forme : chaque cas appelle une
 // fonction du connecteur des cas qui rend un fichier, et attend un fichier ou l'un des sept refus nommés ; chaque fonction
-// refusée, hors du connecteur, porte l'un des neuf codes de la déclaration (règle 17).
+// refusée, hors du connecteur, porte l'un des dix codes de la déclaration (règle 17).
 import { Ajv2020 } from "ajv/dist/2020.js"
 import { describe, expect, it } from "vitest"
 import { connector, fileCases, fileDeclarationRefusals, fileRefusals, fileRefusedFunctions } from "../src/file-cases"
@@ -38,10 +38,11 @@ describe("file cases", () => {
     }
   })
 
-  it("should name the nine codes of a refused declaration, in the order they are judged", () => {
+  it("should name the ten codes of a refused declaration, in the order they are judged", () => {
     expect([...fileDeclarationRefusals]).toEqual([
       "file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes",
-      "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long",
+      "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded",
+      "file_name_too_long",
     ])
     expect(new Set(fileRefusedFunctions.map((r) => r.refusal))).toEqual(new Set(fileDeclarationRefusals))
   })

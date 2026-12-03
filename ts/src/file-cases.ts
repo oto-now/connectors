@@ -333,7 +333,7 @@ export const fileRefusals = ["file_download_refused", "file_extension_refused", 
 export type FileRefusal = (typeof fileRefusals)[number]
 
 /** The refusals of a declaration (rule 17 of the fabrique) that carry a code, the same on both sides, in the order they are judged. */
-export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
+export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
 
 export type FileDeclarationRefusal = (typeof fileDeclarationRefusals)[number]
 
@@ -757,6 +757,33 @@ export const refusedNameArgumentBeyond255 = defineFunction({
     "additionalProperties": false,
     "required": ["id", "file_name"],
     "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 256}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "doc-1", "file_name": "a.pdf"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "document-{file_name}" }, maxBytes: 52428800 } },
+})
+
+export const refusedNameArgumentAfterAnArgumentPrefix = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "file_name"],
+    "properties": {"id": {"type": "string"}, "file_name": {"type": "string", "maxLength": 255}}
   },
   examples: [
     { title: "One document", input: {"id": "doc-1", "file_name": "a.pdf"} },
@@ -1632,5 +1659,10 @@ export const fileRefusedFunctions: readonly FileRefusedFunction[] = [
     name: "name_argument_beyond_255",
     function: refusedNameArgumentBeyond255,
     refusal: "file_name_too_long",
+  },
+  {
+    name: "name_argument_after_an_argument_prefix",
+    function: refusedNameArgumentAfterAnArgumentPrefix,
+    refusal: "file_name_prefix_not_constant",
   },
 ]

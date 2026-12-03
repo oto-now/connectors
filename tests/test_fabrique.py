@@ -1803,8 +1803,9 @@ def test_file_cases_cover_the_format():
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
     assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url", "file_json_types",
-                                               "file_json_name", "file_json_max_bytes", "file_name_optional",
-                                               "file_name_not_text", "file_name_unbounded", "file_name_too_long")
+                                               "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant",
+                                               "file_name_optional", "file_name_not_text", "file_name_unbounded",
+                                               "file_name_too_long")
     names = {case["name"] for case in loaded.cases}
     for expected in ("name_by_filename_star", "name_by_filename", "name_by_field", "name_by_template",
                      "undeclared_extension_falls_to_template", "content_length_beyond", "body_beyond_without_content_length",

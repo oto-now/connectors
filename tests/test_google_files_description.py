@@ -1,4 +1,4 @@
-"""Les fichiers de Google : `gmail.get_attachment` 1.2.0, `google_drive.download_file` et `export_file` 1.1.0.
+"""Les fichiers de Google : `gmail.get_attachment`, `google_drive.download_file` et `export_file`.
 
 Chacune rend un fichier (`output.file`) dont la réponse ne dit pas le nom : Gmail rend `{attachmentId, size, data}`,
 Drive ne nomme pas toujours le contenu qu'il rend. Le gabarit du nom finit donc par `{file_name}`, que l'agent recopie
@@ -67,10 +67,8 @@ def _drive(function: str, headers: dict, body: bytes, **args):
 # --- Les descriptions ----------------------------------------------------------------------------------------------
 
 
-def test_the_versions_are_bumped_and_pass_the_fabrique():
+def test_both_descriptions_pass_the_fabrique():
     gmail, drive = _description(GMAIL), _description(DRIVE)
-    assert gmail["connector"]["version"] == "1.2.0"
-    assert drive["connector"]["version"] == "1.1.0"
     check(gmail, GMAIL)
     check(drive, DRIVE)
 

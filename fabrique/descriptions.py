@@ -107,7 +107,8 @@ pas dire :
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
    octets, le défaut (`file_json_max_bytes`). Le gabarit du nom peut finir par l'argument `{file_name}` au lieu d'une
    extension écrite (proposé le 2026-12-03, issue #332) : un nom que l'agent recopie de la réponse d'une autre
-   fonction, quand la réponse du fichier ne le dit pas ; cet argument est requis (`file_name_optional`), un texte
+   fonction, quand la réponse du fichier ne le dit pas, après un préfixe constant seulement, qui ne cite aucun argument
+   (`file_name_prefix_not_constant`) ; cet argument est requis (`file_name_optional`), un texte
    (`file_name_not_text`), borné par `maxLength` (`file_name_unbounded`), de 255 au plus (`file_name_too_long`) ; sa
    place est le nom du fichier (règle 1). Les codes sont ceux des cas communs (`connectors/_cases/file.yaml`),
    jugés avant les autres refus de la règle, dans cet ordre. La forme (extensions, types MIME sans paramètre,
@@ -428,8 +429,8 @@ JSON_MAX_BYTES = 4_194_304
 # Les refus de la règle 17 qui portent un code, les mêmes des deux côtés (cas communs `connectors/_cases/file.yaml`), dans
 # l'ordre où ils se jugent.
 FILE_DECLARATION_REFUSALS = ("file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name",
-                             "file_json_max_bytes", "file_name_optional", "file_name_not_text", "file_name_unbounded",
-                             "file_name_too_long")
+                             "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional",
+                             "file_name_not_text", "file_name_unbounded", "file_name_too_long")
 
 
 def output_file(function: dict) -> dict | None:
@@ -484,6 +485,10 @@ def file_name_refusal(function: dict) -> tuple[str, str] | None:
     """Le refus à code de l'argument qui finit le gabarit du nom, `(code, raison)`, ou `None`."""
     if not named_by_argument(function):
         return None
+    prefix = function["output"]["file"]["name"]["template"][: -len(FILE_NAME_AT_END)]
+    if "{" in prefix or "}" in prefix:
+        return ("file_name_prefix_not_constant", f"the name template is {FILE_NAME_AT_END} after a constant prefix, "
+                                                 "which cites no argument")
     schema = function["input"]
     if FILE_NAME_ARGUMENT not in schema.get("required", []):
         return ("file_name_optional", f"{FILE_NAME_ARGUMENT}, which ends the name template, is a required argument")

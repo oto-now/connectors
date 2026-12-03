@@ -27,8 +27,8 @@
 # A refused function (`refused`): a function, valid against the description schema, that rule 17 refuses with this
 # code, and no other rule. The codes, the same on both sides (ts/src/file-cases.ts), in the order they are judged:
 # file_output_not_alone, file_auth_not_url, file_json_types, file_json_name, file_json_max_bytes, then, for a name
-# template that ends with {file_name}: file_name_optional, file_name_not_text, file_name_unbounded, file_name_too_long
-# (a maxLength beyond 255).
+# template that ends with {file_name}: file_name_prefix_not_constant (a prefix that cites an argument),
+# file_name_optional, file_name_not_text, file_name_unbounded, file_name_too_long (a maxLength beyond 255).
 connector:
   name: file_cases
   label: File cases
@@ -933,5 +933,21 @@ refused:
       examples: [{ title: One document, input: { id: doc-1, file_name: a.pdf } }]
       call: *document_call
       output:
-        file: { from: body, types: { pdf: [application/pdf] }, name: { template: "document-{id}-{file_name}" } }
+        file: { from: body, types: { pdf: [application/pdf] }, name: { template: "document-{file_name}" } }
     refusal: file_name_too_long
+
+  - name: name_argument_after_an_argument_prefix
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input:
+        type: object
+        additionalProperties: false
+        required: [id, file_name]
+        properties: { id: { type: string }, file_name: { type: string, maxLength: 255 } }
+      examples: [{ title: One document, input: { id: doc-1, file_name: a.pdf } }]
+      call: *document_call
+      output:
+        file: { from: body, types: { pdf: [application/pdf] }, name: { template: "document-{id}-{file_name}" } }
+    refusal: file_name_prefix_not_constant

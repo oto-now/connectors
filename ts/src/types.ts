@@ -344,8 +344,8 @@ export type Pagination = {
  *   celui du téléchargement pour `from: "url"`), `path` (un champ de la réponse JSON), puis `template` sur les arguments
  *   requis ; le premier nom dont l'extension est déclarée l'emporte, réduit à son dernier segment, sans caractère de
  *   contrôle, 255 caractères au plus, son extension lue en minuscules (`Facture.PDF` est un `pdf`, le nom gardé tel
- *   quel). Le gabarit finit par une extension déclarée, ou par l'argument `{file_name}` (requis, un texte, `maxLength`
- *   de 255 au plus), un nom que l'agent recopie d'une autre réponse, placé nulle part dans la requête : un nom dont
+ *   quel). Le gabarit finit par une extension déclarée, ou par l'argument `{file_name}` après un préfixe constant
+ *   (requis, un texte, `maxLength` de 255 au plus), un nom que l'agent recopie d'une autre réponse, placé nulle part dans la requête : un nom dont
  *   l'extension n'est pas déclarée refuse (`file_extension_refused`).
  * - `maxBytes` : la borne, de 1 octet à 52 428 800 (50 Mo), ou à 4 194 304 (4 Mo) avec `from: "json"`, toujours dite. Un `content-length` au-delà refuse avant toute
  *   lecture, sinon la lecture s'arrête au premier octet de trop (`file_too_large`) ; un fichier vide refuse
@@ -354,8 +354,8 @@ export type Pagination = {
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
  * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`, `file_json_types`,
- * `file_json_name`, `file_json_max_bytes`, `file_name_optional`, `file_name_not_text`, `file_name_unbounded`,
- * `file_name_too_long`.
+ * `file_json_name`, `file_json_max_bytes`, `file_name_prefix_not_constant`, `file_name_optional`, `file_name_not_text`,
+ * `file_name_unbounded`, `file_name_too_long`.
  */
 export type OutputFile = {
   readonly from: "body" | "url" | "base64" | "base64url" | "json"

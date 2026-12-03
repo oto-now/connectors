@@ -137,7 +137,7 @@ export const downloadFile = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-  description: "Download the content of one binary file (PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text or Markdown, image, ZIP or audio) as a file of yours, kept 24 hours: the answer gives its file id, to pass as is to a function that takes a file. Never the bytes. file_name is the name that get_file gives, copied as is: its extension decides the type, and a content of another type is refused. A Google Docs, Sheets or Slides file has no binary content: convert it with export_file. In French: télécharger un fichier drive, ouvrir un PDF du drive, récupérer une pièce du drive.",
+  description: "Download the content of one binary file (PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text or Markdown, image, ZIP or audio) as a file of yours, kept 24 hours: the answer gives its file id, to pass as is to a function that takes a file. Never the bytes. file_name is the name that get_file gives; when that name has no extension (a scan named \"Scan March\"), add the one of its mimeType (.pdf for application/pdf). Its extension decides the type, and a content of another type is refused. A Google Docs, Sheets or Slides file has no binary content: convert it with export_file. In French: télécharger un fichier drive, ouvrir un PDF du drive, récupérer une pièce du drive.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -152,7 +152,7 @@ export const downloadFile = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 255,
-        "description": "name of the file, from get_file or list_files, copied as is: its extension decides the type of the file."
+        "description": "name of the file, from get_file or list_files; without an extension, add the one of its mimeType (.pdf for application/pdf): the extension decides the type of the file."
       }
     }
   },
@@ -173,7 +173,7 @@ export const downloadFile = defineFunction({
     constants: {"query": {"alt": "media", "supportsAllDrives": true}},
   },
   timeoutMs: 120000,
-  output: { file: { from: "body", types: {"pdf": ["application/pdf"], "docx": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], "xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], "pptx": ["application/vnd.openxmlformats-officedocument.presentationml.presentation"], "odt": ["application/vnd.oasis.opendocument.text"], "ods": ["application/vnd.oasis.opendocument.spreadsheet"], "csv": ["text/csv"], "txt": ["text/plain"], "md": ["text/markdown", "text/x-markdown", "text/plain"], "png": ["image/png"], "jpg": ["image/jpeg"], "jpeg": ["image/jpeg"], "gif": ["image/gif"], "webp": ["image/webp"], "zip": ["application/zip", "application/x-zip-compressed"], "mp3": ["audio/mpeg", "audio/mp3"], "wav": ["audio/wav", "audio/x-wav", "audio/wave"], "m4a": ["audio/mp4", "audio/x-m4a", "audio/m4a"], "ogg": ["audio/ogg"]}, name: { template: "{file_name}" }, maxBytes: 52428800 } },
+  output: { file: { from: "body", types: {"pdf": ["application/pdf"], "docx": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], "xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], "pptx": ["application/vnd.openxmlformats-officedocument.presentationml.presentation"], "odt": ["application/vnd.oasis.opendocument.text"], "ods": ["application/vnd.oasis.opendocument.spreadsheet"], "csv": ["text/csv", "application/vnd.ms-excel", "text/comma-separated-values"], "txt": ["text/plain"], "md": ["text/markdown", "text/x-markdown", "text/plain"], "png": ["image/png"], "jpg": ["image/jpeg"], "jpeg": ["image/jpeg"], "gif": ["image/gif"], "webp": ["image/webp"], "zip": ["application/zip", "application/x-zip-compressed"], "mp3": ["audio/mpeg", "audio/mp3"], "wav": ["audio/wav", "audio/x-wav", "audio/wave"], "m4a": ["audio/mp4", "audio/x-m4a", "audio/m4a"], "ogg": ["audio/ogg"]}, name: { template: "{file_name}" }, maxBytes: 52428800 } },
   cost: { per: "request" },
 })
 

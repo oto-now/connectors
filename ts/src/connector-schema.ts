@@ -1602,7 +1602,7 @@ export const connectorSchema: JsonSchema = {
               "$ref": "#/$defs/dotted_path"
             },
             "template": {
-              "description": "A template over the required input arguments ({call_id}) that ends with a declared extension, or with the argument {file_name} (required, type: string, maxLength 255 at most): a name the agent copies from another answer, when the answer of the file says none.",
+              "description": "A template over the required input arguments ({call_id}) that ends with a declared extension, or with the argument {file_name} after a constant prefix that cites no argument (required, type: string, maxLength 255 at most): a name the agent copies from another answer, when the answer of the file says none.",
               "$ref": "#/$defs/text"
             }
           }

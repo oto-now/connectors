@@ -25,7 +25,7 @@ connector:
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 1.2.0
+  version: 2.0.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -225,7 +225,7 @@ functions:
           type: string
           minLength: 1
           maxLength: 255
-          description: "filename of the same part, from the same read (payload.parts[].filename), copied as is: its extension decides the type of the file."
+          description: "the filename of the part carrying this attachmentId, at any depth (payload.parts[], parts[].parts[]…), from the same read, copied as is: its extension decides the type of the file."
     examples:
       - title: One attachment
         input: { message_id: 18f2a3b4c5d6e7f8, attachment_id: ANGjdJ8exampleAttachmentId0001, file_name: Invoice March.pdf }
