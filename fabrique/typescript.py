@@ -214,7 +214,7 @@ def function_definition(connector: str, function: dict) -> str:
         entries.append(("pagination", _pagination(function["pagination"])))
     if "output" in function:
         output = function["output"]
-        out = [(key, js(output[key])) for key in ("items", "strip", "projection") if key in output]
+        out = [(key, js(output[key])) for key in ("items", "strip", "keep", "projection") if key in output]
         if "schema" in output:
             out.append(("schema", js(output["schema"])))
         file = output_file(function)

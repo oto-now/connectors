@@ -45,6 +45,7 @@ from ..rules.checks import (
     check_probe,
     check_signals,
     check_timeout,
+    keep_refusal,
     strip_refusal,
 )
 from . import problems as p
@@ -394,6 +395,11 @@ def _rule_problems(document: dict) -> list[Problem]:
         if refused is not None:
             code, path, reason = refused
             out.append(Problem(p.RULE_BROKEN, f"{at}.output.strip", f"{path!r}: {code}: {reason}", rule=code))
+        keep = (function.get("output") or {}).get("keep")
+        refused = keep_refusal(keep, strip) if keep else None
+        if refused is not None:
+            code, path, reason = refused
+            out.append(Problem(p.RULE_BROKEN, f"{at}.output.keep", f"{path!r}: {code}: {reason}", rule=code))
     names = [function["name"] for function in document["functions"]]
     out += [
         Problem(p.RULE_BROKEN, "functions", f"function name {name!r} declared twice")

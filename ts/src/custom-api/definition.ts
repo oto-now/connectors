@@ -113,7 +113,7 @@ function outputFile(file: Json): Json {
 }
 
 function output(declared: Json): Json {
-  const out = pick(declared, ["items", "strip", "projection", "schema"])
+  const out = pick(declared, ["items", "strip", "keep", "projection", "schema"])
   if (declared.file !== undefined && declared.file !== null) out.file = outputFile(declared.file)
   return out
 }

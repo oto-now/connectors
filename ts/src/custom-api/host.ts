@@ -82,7 +82,7 @@ const EXTENSIONS = ["x-oto-class", "x-oto-effect", "x-oto-examples", "x-oto-role
 const REQUIRED = ["x-oto-class", "x-oto-roles", "x-oto-label", "x-oto-family"]
 const CLASSES = ["read", "write", "sensitive"]
 const EFFECTS = ["send", "destroy"]
-const OUTPUT_KEYS = ["items", "strip", "projection"]
+const OUTPUT_KEYS = ["items", "strip", "keep", "projection"]
 const ACT_SUFFIX = "_act"
 /** Le paramètre de query des deux temps d'une fonction sensible, jamais un argument. */
 const CONFIRM = "confirm"

@@ -1,7 +1,7 @@
 # Custom API : la définition d'un outil par une organisation
 
 - **Statut** : validé avec le mainteneur le 19/11/2026
-- **Dernière révision** : 2026-12-03
+- **Dernière révision** : 2026-12-04
 
 ## Résumé
 
@@ -36,7 +36,7 @@ Une organisation décrit un outil que le catalogue n'a pas, et ses agents appell
 2. le schéma du format, chaque erreur avec son chemin (`custom_api_schema_invalid`), sauf là où le profil a déjà nommé le problème ;
 3. sur un document que le schéma accepte : chaque exemple contre l'entrée de sa fonction (`custom_api_example_invalid`) ; puis, si rien n'a été trouvé, les règles du format dont le profil a besoin, chacune `custom_api_rule_broken`, son propre code dans `rule` quand elle en a un (`body_key_twice`, `strip_path_overlaps`…).
 
-Les règles de la fabrique dont le profil a besoin (arguments, authentification, un nom côté API une valeur, contrôles, sonde, `act`, signal de refus, délai, `personal`, corps, `strip`) vivent dans la lib, `oto/connectors/rules/`, une seule copie que la fabrique applique et réexporte. `output.sample` n'est pas exigé d'une définition : c'est une garde de la fabrique pour le catalogue partagé. Le schéma voyage avec la lib (`oto/connectors/connector.schema.json`, copie que la fabrique écrit et vérifie) ; `jsonschema` devient une dépendance de la lib.
+Les règles de la fabrique dont le profil a besoin (arguments, authentification, un nom côté API une valeur, contrôles, sonde, `act`, signal de refus, délai, `personal`, corps, `strip`, la forme de `keep`) vivent dans la lib, `oto/connectors/rules/`, une seule copie que la fabrique applique et réexporte. `output.sample` n'est pas exigé d'une définition : c'est une garde de la fabrique pour le catalogue partagé. Le schéma voyage avec la lib (`oto/connectors/connector.schema.json`, copie que la fabrique écrit et vérifie) ; `jsonschema` devient une dépendance de la lib.
 
 Le module TypeScript (`ts/src/custom-api/`, exposé sous `@otomata_tech/connectors/custom-api`) porte la même validation, `validate(document, compile)`, avec les mêmes codes, et `toDefinition(document)`, qui projette la définition dans la forme que la fabrique génère pour un connecteur partagé (`Connector`, ses fonctions en ligne) ; ce que la fabrique ne génère pas (une entrée dont la racine n'est pas un objet strict) lève `NotGenerated`. Le paquet reste sans dépendance : le validateur JSON Schema arrive en paramètre, `compile`, qui rend pour un schéma la fonction listant les erreurs d'une valeur dans la forme d'Ajv, sans juger `format` et en connaissant le mot `personal`. Le schéma voyage dans le paquet (`ts/src/connector-schema.ts`, que la fabrique écrit). Les cas communs se jouent des deux côtés, et une garde applique `toDefinition` à chaque `connectors/*/connector.yaml` et la compare au module généré.
 
@@ -150,3 +150,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-12-02 : `call.inline_files` (un fichier en base64 dans un corps JSON) refusé par le profil, comme `files` — décidé par le mainteneur (source : issue #327).
 - 2026-12-03 : `call.multipart` (un corps multipart/related) refusé par le profil, comme `files` — décidé par le mainteneur (source : issue #333).
 - 2026-12-03 : `call.message` (un message construit par l'hôte, pièces jointes comprises) refusé par le profil, comme `files` — décidé par le mainteneur (source : issue #333).
+- 2026-12-04 : `output.keep` (les clés gardées d'un objet embarqué) admis par le profil comme `strip`, avec la forme de la règle 32 (`keep_path_malformed`, `keep_path_overlaps`, `keep_key_malformed`), des deux côtés ; l'exemple de réponse n'est pas exigé — proposé (source : issue #350), à valider par le mainteneur.

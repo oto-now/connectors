@@ -1604,9 +1604,10 @@ def _paginated_file(d):
 
 @pytest.mark.parametrize("mutate, message", [
     (lambda d: _rendered(d)["output"].update(schema={"type": "object", "additionalProperties": False, "properties": {"id": {"type": "integer"}}}),
-     "output.file: file_output_not_alone: excludes items, strip, projection and schema"),
+     "output.file: file_output_not_alone: excludes items, strip, keep, projection and schema"),
     (lambda d: _rendered(d)["output"].update(items="data"), "output.file: file_output_not_alone: excludes items"),
     (lambda d: _rendered(d)["output"].update(strip=["a"]), "output.file: file_output_not_alone: excludes items"),
+    (lambda d: _rendered(d)["output"].update(keep={"a": ["b"]}), "output.file: file_output_not_alone: excludes items"),
     (lambda d: _rendered(d)["output"].update(projection=["a"]), "output.file: file_output_not_alone: excludes items"),
     (_paginated_file, "a function that renders a file is not paginated"),
     (lambda d: _rendered(d, path=None), "output.file.path is required unless from: body"),
@@ -1667,7 +1668,7 @@ def _paginated_file(d):
      "output.file: file_output_not_alone"),
     (lambda d: _rendered(d, **{"from": "json", "path": None, "name": {"template": "estimate-{id}.json"}}),
      "output.file: file_json_types"),
-], ids=["with_schema", "with_items", "with_strip", "with_projection", "paginated", "url_without_path",
+], ids=["with_schema", "with_items", "with_strip", "with_keep", "with_projection", "paginated", "url_without_path",
         "base64_without_path", "body_with_path", "auth_with_body", "auth_with_base64", "json_with_auth", "json_with_types",
         "json_template_pdf", "json_template_upper_case", "json_named_by_header", "json_named_by_field",
         "json_max_bytes_beyond_4_mb", "json_template_unknown_argument", "json_with_strip", "json_types_without_path",

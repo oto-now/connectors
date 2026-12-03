@@ -95,7 +95,7 @@ pas dire :
    clés de la table de poids : une valeur sans poids est refusée par le schéma
    d'entrée, avant l'appel, jamais comptée pour rien, et un poids ne vaut que pour une
    valeur admise ;
-17. le fichier rendu (`output.file`) : il exclut `items`, `strip`, `projection` et
+17. le fichier rendu (`output.file`) : il exclut `items`, `strip`, `keep`, `projection` et
    `schema` (`file_output_not_alone` : un fichier est toute la sortie), une pagination, `async` et le rôle de
    relève d'un travail asynchrone ; `path` est exigé avec `url`, `base64` et `base64url`, refusé avec
    `body`, `name.path` aussi (un corps binaire n'a pas de JSON) ; `auth` ne vaut qu'avec
@@ -119,10 +119,10 @@ pas dire :
    retire déjà en entier (`strip_path_overlaps`). Le schéma dit déjà la forme et le doublon ; la règle les redit
    avec leur code, le même que celui des cas communs (`connectors/_cases/strip.yaml`) ;
 19. l'exemple de réponse (`output.sample`), une garde de la fabrique seulement : exigé dès qu'un chemin de `strip`
-   porte un point (`strip_path_unsampled`), refusé sinon (`strip_sample_unused`) ; il ne contient que des valeurs
-   inventées, aucune adresse (`scheme://hôte`, courriel) hors des domaines réservés aux tests — `.test`,
-   `.example`, `.invalid`, `localhost`, `example.com`, `.net`, `.org` — ni identifiants dans une adresse
-   (`strip_sample_foreign_address`, le message dit où, jamais la valeur) ; chaque chemin de `strip` y désigne une
+   porte un point (`strip_path_unsampled`), refusé sinon, sauf quand `keep` est déclaré (`strip_sample_unused`, règle
+   32) ; il ne contient que des valeurs inventées, aucune adresse (`scheme://hôte`, courriel) hors des domaines
+   réservés aux tests — `.test`, `.example`, `.invalid`, `localhost`, `example.com`, `.net`, `.org` — ni
+   identifiants dans une adresse (`strip_sample_foreign_address`, le message dit où, jamais la valeur) ; chaque chemin de `strip` y désigne une
    clé, dans au moins un élément, relatif à `items` et à travers les listes comme à l'exécution
    (`strip_path_absent`). L'exemple ne sort ni en TypeScript ni en Python : ni contrat de réponse, ni validation à
    l'exécution, ni documentation, ni source de types ;
@@ -203,9 +203,22 @@ pas dire :
    n'est pas paginée (`message_paginated`) ; chaque champ nomme un argument de son type (`message_argument_type`) ;
    `max_bytes` va avec `attachments`, de 1 à 26 214 400 (`message_max_bytes`). Les codes sont ceux des cas communs
    (`connectors/_cases/message.yaml`), jugés dans cet ordre (`fabrique/message.py`). La place d'un argument du message
-   est ce message (règle 1).
+   est ce message (règle 1) ;
+32. garder des clés d'un objet embarqué (`output.keep`, proposé le 2026-12-04, issue #350, à valider par le
+   mainteneur) : une table d'un chemin d'objet à la liste des clés que cet objet garde. Chaque chemin suit la forme de
+   ceux de `strip`, des clés non vides séparées par des points (`keep_path_malformed`) ; il n'est ni sous un autre
+   chemin de `keep`, ni égal à un chemin de `strip` ou sous l'un d'eux, l'objet étant alors déjà réduit ou retiré
+   (`keep_path_overlaps`) ; une clé gardée n'est pas vide et ne porte pas de point (`keep_key_malformed`). Les codes sont
+   ceux des cas communs (`connectors/_cases/keep.yaml`), jugés dans cet ordre, après la règle 18 ; le schéma dit déjà la
+   forme, une liste non vide aux clés uniques et une table non vide. L'exemple de réponse, garde de la fabrique
+   seulement (comme la règle 19, et après elle) : `keep` l'exige (`keep_path_unsampled`) ; chaque chemin de `keep` y
+   désigne un objet ou une liste d'objets, relatif à `items` et à travers les listes comme à l'exécution, et aucune
+   autre valeur qu'un objet ou `null` (`keep_path_absent`) ; chaque clé gardée apparaît dans au moins un objet désigné
+   (`keep_key_unsampled`, une faute de frappe). Ce que l'hôte sert : `strip`, puis `keep`, puis `projection` ; une
+   valeur qui n'est ni un objet, ni une liste, ni absente, ni `null` à la place désignée fait échouer l'appel
+   (`keep_not_an_object`).
 
-Les règles 1 à 5, 9 à 11, 15, 18, 20, 22 et 23 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
+Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23 et 32 (sa forme) vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
 
 Un fichier fautif lève `DescriptionError`, qui nomme le fichier, la fonction et la
@@ -228,10 +241,10 @@ from oto.connectors.rules.body import (BODY_REFUSALS, FREE_SIMPLE_KEYS, FREE_TEX
                                        body_argument, body_argument_refusal, body_entries, body_list_refusal,
                                        body_table_refusal, free_keys, strict_object)
 from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FILE_NAME_ARGUMENT,  # noqa: F401
-                                         FILE_NAME_AT_END, SCHEMA_KEYWORDS, SCHEMA_LISTS, SCHEMA_MAPS, STRIP_REFUSALS, DescriptionError, _auth_header, _auth_query,
+                                         FILE_NAME_AT_END, KEEP_REFUSALS, SCHEMA_KEYWORDS, SCHEMA_LISTS, SCHEMA_MAPS, STRIP_REFUSALS, DescriptionError, _auth_header, _auth_query,
                                          _personal_marks, act, check_act, check_arguments, check_auth, check_checks,
                                          check_constants, check_personal, check_probe, check_signals, check_timeout,
-                                         named_by_argument, strip_refusal)
+                                         keep_refusal, named_by_argument, strip_refusal)
 
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .free_read import check_free_read
@@ -560,7 +573,7 @@ PAGE_OR_SCRIPT_TYPES = frozenset({
     "application/ecmascript", "text/jscript", "text/livescript", "text/vbscript", "application/wasm",
 })
 # Les sorties qu'un fichier exclut : il est toute la sortie de la fonction.
-NOT_WITH_FILE = ("items", "strip", "projection", "schema")
+NOT_WITH_FILE = ("items", "strip", "keep", "projection", "schema")
 EXTENSION_AT_END = re.compile(r"\.([a-z0-9]{1,16})$")
 # La plus grande borne de cet argument : un nom de fichier a 255 caractères au plus, des deux côtés.
 FILE_NAME_MAX_LENGTH = 255
@@ -609,7 +622,7 @@ def output_file_refusal(function: dict) -> tuple[str, str] | None:
     if file is None:
         return None
     if any(key in output for key in NOT_WITH_FILE):
-        return ("file_output_not_alone", "excludes items, strip, projection and schema: the file is the whole output")
+        return ("file_output_not_alone", "excludes items, strip, keep, projection and schema: the file is the whole output")
     source = file["from"]
     if "auth" in file and source != "url":
         return ("file_auth_not_url", "auth is only for from: url: nothing else is downloaded")
@@ -700,6 +713,9 @@ def check_output_file(data: dict, function: dict, where: str) -> None:
 
 # Les refus de la règle 19 : l'exemple de réponse, une garde de la fabrique seulement (l'hôte ne le voit jamais).
 SAMPLE_REFUSALS = ("strip_path_absent", "strip_path_unsampled", "strip_sample_foreign_address", "strip_sample_unused")
+# Les refus de la règle 32 qui jugent l'exemple de réponse, une garde de la fabrique seulement, dans l'ordre où ils se
+# jugent.
+KEEP_SAMPLE_REFUSALS = ("keep_path_unsampled", "keep_path_absent", "keep_key_unsampled")
 # Une adresse dans un texte : `scheme://autorité`, ou un courriel ; seuls les domaines réservés aux tests y sont admis.
 ADDRESS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://([^\s/?#]*)")
 MAIL = re.compile(r"[^\s@/:]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
@@ -756,17 +772,51 @@ def _designates(value: object, keys: list[str]) -> bool:
     return len(keys) == 1 or _designates(value[keys[0]], keys[1:])
 
 
+def _reached(value: object, keys: list[str]) -> list:
+    """Les valeurs au bout du chemin, une liste traversée en chemin comme à la place, comme à l'exécution ; une valeur
+    absente, ou nulle, scalaire en chemin, ne mène nulle part."""
+    if isinstance(value, list):
+        return [found for element in value for found in _reached(element, keys)]
+    if not keys:
+        return [value]
+    if not isinstance(value, dict) or keys[0] not in value:
+        return []
+    return _reached(value[keys[0]], keys[1:])
+
+
+def _keep_sample_refusal(root: object, keep: dict[str, list[str]], where: str) -> tuple[str, str, str] | None:
+    """La part de la règle 32 qui juge l'exemple : chaque chemin de `keep` y désigne au moins un objet, et rien d'autre
+    qu'un objet ou `null` ; chaque clé gardée apparaît dans au moins un objet désigné."""
+    for path, kept in keep.items():
+        reached = [value for value in _reached(root, path.split(".")) if value is not None]
+        if any(not isinstance(value, dict) for value in reached):
+            return ("keep_path_absent", path, f"designates in {where} a value that is neither an object nor a list of objects")
+        if not reached:
+            return ("keep_path_absent", path, f"designates no object in {where}")
+        sampled = {key for value in reached for key in value}
+        missing = next((key for key in kept if key not in sampled), None)
+        if missing is not None:
+            return ("keep_key_unsampled", path, f"the kept key {missing!r} is in no object it designates in {where}")
+    return None
+
+
 def sample_refusal(output: dict) -> tuple[str, str | None, str] | None:
-    """Le premier défaut de l'exemple de réponse, `(code, chemin ou None, raison)`, ou `None` : la règle 19."""
+    """Le premier défaut de l'exemple de réponse, `(code, chemin ou None, raison)`, ou `None` : la règle 19, puis la part
+    de la règle 32 qui juge l'exemple."""
     strip = output.get("strip") or []
+    keep = output.get("keep") or {}
     dotted = [path for path in strip if "." in path]
     if "sample" not in output:
         if dotted:
             return ("strip_path_unsampled", dotted[0],
                     "a dotted path needs output.sample, a made-up raw answer it is judged against")
+        if keep:
+            return ("keep_path_unsampled", next(iter(keep)),
+                    "keep needs output.sample, a made-up raw answer it is judged against")
         return None
-    if not dotted:
-        return ("strip_sample_unused", None, "a sample serves only to judge the dotted paths of strip, and none is declared")
+    if not dotted and not keep:
+        return ("strip_sample_unused", None,
+                "a sample serves only to judge the dotted paths of strip and the paths of keep, and none is declared")
     sample = output["sample"]
     for place, text in _texts(sample, ""):
         if _foreign(text):
@@ -777,27 +827,38 @@ def sample_refusal(output: dict) -> tuple[str, str | None, str] | None:
     if "items" in output:
         root = _value_at(sample, output["items"])
         if not isinstance(root, list):
-            return ("strip_path_absent", strip[0], f"output.items {output['items']!r} is not a list in output.sample")
+            reason = f"output.items {output['items']!r} is not a list in output.sample"
+            return ("strip_path_absent", strip[0], reason) if strip else ("keep_path_absent", next(iter(keep)), reason)
+    where = "each element of items" if "items" in output else "output.sample"
     for path in strip:
         if not _designates(root, path.split(".")):
-            where = "each element of items" if "items" in output else "output.sample"
             return ("strip_path_absent", path, f"designates nothing in {where}")
-    return None
+    return _keep_sample_refusal(root, keep, where)
 
 
 def output_refusal(output: dict) -> tuple[str, str | None, str] | None:
-    """Le premier défaut de `strip` et de son exemple : la règle 18, puis la 19."""
-    return (strip_refusal(output["strip"]) if output.get("strip") else None) or sample_refusal(output)
+    """Le premier défaut de `strip`, de `keep` et de leur exemple : la règle 18, la forme de `keep` (règle 32), puis
+    l'exemple (règle 19 et la part de la règle 32 qui le juge)."""
+    return ((strip_refusal(output["strip"]) if output.get("strip") else None)
+            or (keep_refusal(output["keep"], output.get("strip")) if output.get("keep") else None)
+            or sample_refusal(output))
 
 
-def check_strip(function: dict, where: str) -> None:
-    """Règles 18 et 19 : chaque chemin de `strip` est bien formé, déclaré une fois, sous aucun autre, et un chemin à
-    points désigne une clé de l'exemple de réponse, qui n'est là que pour lui."""
+def output_refusal_at(code: str, path: str | None) -> str:
+    """La place que nomme un refus de `output_refusal` : l'exemple, un chemin de `keep` ou un chemin de `strip`."""
+    if path is None:
+        return "output.sample"
+    return f"output.keep {path!r}" if code.startswith("keep_") else f"output.strip {path!r}"
+
+
+def check_output_paths(function: dict, where: str) -> None:
+    """Règles 18, 19 et 32 : chaque chemin de `strip` est bien formé, déclaré une fois, sous aucun autre, chaque chemin
+    de `keep` bien formé, sous aucun autre ni sous un chemin de `strip`, ses clés bien formées, et l'exemple de réponse,
+    qui n'est là que pour eux, porte ce que désignent un chemin à points de `strip` et chaque chemin de `keep`."""
     refusal = output_refusal(function.get("output") or {})
     if refusal is not None:
         code, path, reason = refusal
-        at = "output.sample" if path is None else f"output.strip {path!r}"
-        raise DescriptionError(f"{where}: function {function['name']}: {at}: {code}: {reason}")
+        raise DescriptionError(f"{where}: function {function['name']}: {output_refusal_at(code, path)}: {code}: {reason}")
 
 
 def _check_template(
@@ -1107,7 +1168,7 @@ def check_rules(data: dict, where: str) -> None:
         check_multipart(function, where)
         check_message(function, where)
         check_output_file(data, function, where)
-        check_strip(function, where)
+        check_output_paths(function, where)
         check_personal(function, where)
     names = [function["name"] for function in data["functions"]]
     twice = sorted({n for n in names if names.count(n) > 1})

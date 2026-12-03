@@ -46,6 +46,7 @@ import {
   checkTimeout,
   isObject,
   repr,
+  keepRefusal,
   stripRefusal,
 } from "./rules"
 
@@ -380,6 +381,12 @@ export function ruleProblems(document: Json): Problem[] {
     if (refused !== null) {
       const [code, path, reason] = refused
       out.push(problem(RULE_BROKEN, `${at}.output.strip`, `${repr(path)}: ${code}: ${reason}`, code))
+    }
+    const keep = (fn.output || {}).keep
+    const kept = keep && Object.keys(keep).length ? keepRefusal(keep, strip || []) : null
+    if (kept !== null) {
+      const [code, path, reason] = kept
+      out.push(problem(RULE_BROKEN, `${at}.output.keep`, `${repr(path)}: ${code}: ${reason}`, code))
     }
   })
   const names: string[] = document.functions.map((fn: Json) => fn.name)

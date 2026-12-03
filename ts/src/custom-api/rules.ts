@@ -1,6 +1,6 @@
 // Les règles du format que le schéma JSON ne sait pas dire et dont le profil Custom API a besoin : la copie TypeScript de
 // `oto/connectors/rules/` (corps, règles 20, 22 et 23 ; arguments 1, authentification 2, un nom côté API une valeur 3,
-// contrôles 4, sonde 5, `act` 9, signal de refus 10, délai 11, `personal` 15, `strip` 18). Chacune lève
+// contrôles 4, sonde 5, `act` 9, signal de refus 10, délai 11, `personal` 15, `strip` 18, `keep` 32). Chacune lève
 // `DescriptionError` au premier défaut, sur une description déjà conforme au schéma, avec le message du côté Python ; les
 // cas communs `connectors/_cases/custom_api.yaml` tiennent les deux copies ensemble.
 
@@ -75,6 +75,7 @@ export const BODY_REFUSALS = [
 export const NESTED_BODY_REFUSALS = ["body_nested_empty", "body_key_twice", "body_nested_multipart"] as const
 export const LIST_BODY_REFUSALS = ["body_list_without_body", "body_list_method", "body_list_multipart"] as const
 export const STRIP_REFUSALS = ["strip_path_malformed", "strip_path_overlaps", "strip_path_twice"] as const
+export const KEEP_REFUSALS = ["keep_path_malformed", "keep_path_overlaps", "keep_key_malformed"] as const
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -343,6 +344,35 @@ export function stripRefusal(paths: readonly string[]): [string, string, string]
   for (const path of paths) {
     const above = paths.find((other) => path.startsWith(`${other}.`))
     if (above !== undefined) return ["strip_path_overlaps", path, `lies under ${repr(above)}, which is already removed whole`]
+  }
+  return null
+}
+
+/**
+ * Règle 32 : le premier défaut d'une table `keep`, `[code, chemin, raison]`, ou `null`. `strip`, les chemins que la sortie
+ * retire avant : un objet retiré n'a rien à garder.
+ */
+export function keepRefusal(
+  keep: { readonly [path: string]: readonly string[] },
+  strip: readonly string[] = [],
+): [string, string, string] | null {
+  const paths = Object.keys(keep)
+  for (const path of paths) {
+    if (path.split(".").some((key) => key === ""))
+      return ["keep_path_malformed", path, "a path is keys separated by dots, each non-empty (no leading, trailing or doubled dot)"]
+  }
+  for (const path of paths) {
+    const above = paths.find((other) => path.startsWith(`${other}.`))
+    if (above !== undefined)
+      return ["keep_path_overlaps", path, `lies under ${repr(above)}, another path of keep, which keeps only the keys it lists`]
+    const removed = strip.find((other) => path === other || path.startsWith(`${other}.`))
+    if (removed !== undefined)
+      return ["keep_path_overlaps", path, `is or lies under ${repr(removed)} of strip, which is already removed whole`]
+  }
+  for (const path of paths) {
+    const bad = (keep[path] ?? []).find((key) => key === "" || key.includes("."))
+    if (bad !== undefined)
+      return ["keep_key_malformed", path, `the kept key ${repr(bad)} is not a key of the object: non-empty, without a dot`]
   }
   return null
 }

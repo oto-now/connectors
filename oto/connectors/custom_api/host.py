@@ -101,7 +101,7 @@ EXTENSIONS = ("x-oto-class", "x-oto-effect", "x-oto-examples", "x-oto-roles", "x
 REQUIRED = ("x-oto-class", "x-oto-roles", "x-oto-label", "x-oto-family")
 CLASSES = ("read", "write", "sensitive")
 EFFECTS = ("send", "destroy")
-OUTPUT_KEYS = ("items", "strip", "projection")
+OUTPUT_KEYS = ("items", "strip", "keep", "projection")
 ACT_SUFFIX = "_act"
 #: The query parameter of the two steps of a sensitive function, never an argument.
 CONFIRM = "confirm"

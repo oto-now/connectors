@@ -1,9 +1,10 @@
 """Le moteur de la lib (`oto.connectors.engine`) : ce que les cas communs ne disent pas, contre un faux tiers.
 
 Les cas communs (`connectors/_cases/`) se jouent contre le moteur dans leurs propres tests (`test_body_cases.py`,
-`test_nested_body_cases.py`, `test_auth_cases.py`, `test_error_cases.py`, `test_strip_cases.py`). Ici : ce qu'il
-refuse avant tout envoi, la query et les en-têtes, l'adresse et ses réglages, le transport (redirection, délai, corps
-illisible, 429, rythme), la pagination, les contrôles, le secret masqué, et des requêtes de vraies descriptions du dépôt.
+`test_nested_body_cases.py`, `test_auth_cases.py`, `test_error_cases.py`, `test_strip_cases.py`,
+`test_keep_cases.py`). Ici : ce qu'il refuse avant tout envoi, la query et les en-têtes, l'adresse et ses réglages, le
+transport (redirection, délai, corps illisible, 429, rythme), la pagination, les contrôles, le secret masqué, et des
+requêtes de vraies descriptions du dépôt.
 Aucun réseau : chaque requête part vers `engine_fake.Vendor`, la résolution d'un hôte est remplacée.
 """
 from __future__ import annotations

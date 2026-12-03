@@ -1,11 +1,11 @@
 # La sortie d'une fonction
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-11-06
+- **Dernière révision** : 2026-12-04
 
 ## Résumé
 
-`output` dit ce que l'agent reçoit de la réponse d'un appel : la liste à déballer (`items`), les clés qu'elle perd avant de l'atteindre (`strip`, chacune par un chemin à points), les clés de premier niveau gardées (`projection`), un schéma de sortie (`schema`), et, pour juger les chemins de `strip`, un exemple de réponse inventé (`sample`). Un fichier rendu est une autre forme d'`output`, exclusive de celles-ci ([fichiers](fichiers.md)).
+`output` dit ce que l'agent reçoit de la réponse d'un appel : la liste à déballer (`items`), les clés qu'elle perd avant de l'atteindre (`strip`, chacune par un chemin à points), les seules clés qu'un objet embarqué garde (`keep`, proposé), les clés de premier niveau gardées (`projection`), un schéma de sortie (`schema`), et, pour juger les chemins de `strip` et de `keep`, un exemple de réponse inventé (`sample`). Un fichier rendu est une autre forme d'`output`, exclusive de celles-ci ([fichiers](fichiers.md)).
 
 ## Contexte
 
@@ -46,26 +46,51 @@
 - Il ne contient que des **valeurs inventées**, jamais recopiées d'une réponse réelle ni d'une documentation publique : adresses en `example.test`, identifiants manifestement factices (`c-0`). La fabrique refuse (`strip_sample_foreign_address`) toute adresse (`scheme://hôte`, courriel) hors des domaines réservés aux tests (`.test`, `.example`, `.invalid`, `localhost`, `example.com`, `.net`, `.org`), et des identifiants dans une adresse (un nom et un mot de passe avant l'hôte) ; son message dit où, jamais la valeur. Un jeton ne se reconnaît pas à sa forme générale : la relecture reste la garde.
 - Les cas communs (`connectors/_cases/strip.yaml`, [fabrique](fabrique.md)) disent, sur des réponses simulées, ce que l'agent reçoit.
 
+**Garder des clés d'un objet embarqué (`output.keep`).** *Proposé le 2026-12-04 (issue #350), à valider par le mainteneur.* `strip` est une liste noire : un champ que l'éditeur ajoute à un objet sort vers l'agent sans que la description le sache. Pour un objet embarqué qui porte une donnée personnelle (le patient d'une facture), `output.keep` est une liste blanche à chemin : l'objet ne garde que les clés listées, le reste de la réponse sort intact.
+
+```yaml
+# Une facture qui embarque son patient : { "id": "i-1", "total": 120, "patient": { "id": …, "first_name": …, "birth_date": …, … } }.
+- name: get_invoice
+  output:
+    keep:
+      patient: [id, first_name, last_name]
+    sample: { id: i-0, patient: { id: p-0, first_name: Someone, last_name: Made-up, birth_date: "2000-01-01" } }
+```
+
+- `keep` est une table : une clé est le chemin d'un objet, sa valeur la liste, non vide et sans doublon, des clés que cet objet garde ; la table n'est pas vide (le schéma).
+- Le chemin suit exactement les règles d'un chemin de `strip` : des clés non vides séparées par des points, relatif à chaque élément de `items` quand il est déclaré, à la réponse entière sinon. Une liste rencontrée en chemin se traverse, la suite valant pour chacun de ses éléments ; une liste à la place visée elle-même se traverse aussi, chaque élément réduit (listes de listes comprises) : un objet embarqué et une liste d'objets se traitent de la même façon. Un segment n'est jamais un indice.
+- À la place visée, un objet ne garde que les clés listées, dans l'ordre de l'objet reçu ; une clé listée et absente n'est pas ajoutée. Une valeur absente ou `null` reste telle quelle, de même qu'un élément `null` d'une liste.
+- Toute autre valeur à la place visée, un texte, un nombre, un booléen, ou un élément de liste qui n'est ni un objet ni `null`, **fait échouer l'appel** (`keep_not_an_object`, `ServeError` côté Python), sans jamais dire la valeur : un garde-fou de donnée personnelle échoue fermé plutôt que de laisser passer une valeur qu'il ne contrôle pas. En chemin, avant la place visée, une valeur absente, nulle ou scalaire ne mène nulle part et reste telle quelle, comme pour `strip` : l'objet visé n'est pas là.
+- Ordre d'application : `strip`, puis `keep`, puis `projection`. La réponse reçue n'est jamais modifiée sur place.
+- La fabrique refuse (règle 32, [fabrique](fabrique.md)), dans cet ordre, après la règle 18 : un chemin mal formé (`keep_path_malformed`) ; un chemin sous un autre chemin de `keep`, qui le réduit déjà, ou égal à un chemin de `strip` ou sous l'un d'eux, l'objet étant déjà retiré (`keep_path_overlaps`) ; une clé gardée vide ou qui porte un point (`keep_key_malformed` : une clé de l'objet, jamais un chemin). Un chemin de `strip` sous un chemin de `keep` est admis : `strip` passe d'abord.
+- `keep` exige l'exemple de réponse (`keep_path_unsampled`), qu'il admet sans chemin à points de `strip` (pas de `strip_sample_unused`). Chaque chemin de `keep` y désigne au moins un objet, relatif à `items` et à travers les listes comme à l'exécution, et aucune autre valeur qu'un objet ou `null` (`keep_path_absent`) ; chaque clé gardée apparaît dans au moins un objet désigné (`keep_key_unsampled` : une faute de frappe sur une clé gardée la ferait disparaître sans bruit). Les adresses de l'exemple se jugent comme pour `strip` (`strip_sample_foreign_address`). Ces refus sont une garde de la fabrique seulement.
+- `output.file` exclut `keep` comme les autres formes d'`output` (`file_output_not_alone`). Le profil Custom API l'admet comme `strip` et lui applique la même règle (sa forme ; l'exemple n'est pas exigé d'une définition).
+- **Sortie TypeScript** : `keep` passe tel quel, une table chemin → liste (`output: { keep: { "patient": ["id", "first_name", "last_name"] } }`) ; le contrat est `Output.keep` de `ts/src/types.ts`, `Readonly<Record<string, readonly string[]>>`. Les cas communs (`connectors/_cases/keep.yaml`, sortis en `ts/src/keep-cases.ts`, exposés sous `@otomata_tech/connectors/keep-cases`) disent, sur des réponses simulées, ce que l'agent reçoit ou le refus de l'appel ; la lib Python les joue contre son moteur (`tests/test_keep_cases.py`).
+- **Compatibilité** : un oto-core qui ne lit pas encore `keep` laisserait passer l'objet entier, sans bruit. L'épingle d'une description qui s'en sert monte donc avec celle d'un oto-core qui l'applique.
+
 **Ce qui se retire.** Le secret de signature d'un webhook, l'adresse d'un enregistrement d'appel, d'une photo, d'un lien de signature ou d'un pixel de suivi, et toute adresse ouverte sans connexion se retirent par `output.strip` ; le client écrit à la main retire de même. Un fichier que l'agent doit pouvoir passer à une autre fonction se rend par une fonction à sortie fichier ([fichiers](fichiers.md)).
 
 ### Contrôles
 
-Règles 18 et 19 de la [fabrique](fabrique.md). Le test du schéma fait refuser, pour `strip`, huit variantes : liste vide, chemin vide, à point en tête, en fin, à segment vide, réduit à un point, en double, `strip` qui n'est pas une liste ; et un schéma de sortie ouvert ou sans propriétés.
+Règles 18, 19 et 32 de la [fabrique](fabrique.md). Le test du schéma fait refuser, pour `strip`, huit variantes : liste vide, chemin vide, à point en tête, en fin, à segment vide, réduit à un point, en double, `strip` qui n'est pas une liste ; et un schéma de sortie ouvert ou sans propriétés.
 
 ## Décisions et alternatives écartées
 
 - **Juger un chemin de `strip` contre un schéma de la réponse brute, ou contre `output.schema` fermé** : écarté le 2026-10-21 au profit de l'exemple de réponse, inventé, exigé seulement pour un chemin à points.
 - **Un indice de liste dans un chemin de `strip`** : écarté ; une liste se traverse, `0` est une clé.
+- **Étendre `projection` à des chemins, au lieu de `keep`** (proposé le 2026-12-04, issue #350) : écarté, parce qu'il faudrait lister tout le premier niveau de la réponse pour garder seulement quelques clés d'un objet embarqué, et qu'un champ de premier niveau ajouté par l'éditeur disparaîtrait sans bruit. `keep` borne un objet et laisse le reste intact.
 
 ## Sécurité et confidentialité
 
 - L'exemple de réponse ne contient que des valeurs inventées, jamais recopiées d'une réponse réelle : la règle 19 est la garde des adresses d'un exemple ; un jeton ne se reconnaît pas à sa forme générale, la relecture reste la garde.
-- Un chemin à points ignoré par un paquet d'hôte trop ancien laisserait sortir la clé visée : l'épingle d'une description qui en déclare un monte avec celle d'oto-core.
+- Un chemin à points ignoré par un paquet d'hôte trop ancien laisserait sortir la clé visée : l'épingle d'une description qui en déclare un monte avec celle d'oto-core. De même pour `keep` : un oto-core qui ne le lit pas laisserait sortir l'objet entier.
+- `keep` échoue fermé : une valeur qui n'est pas un objet à la place visée fait échouer l'appel, et le message ne dit jamais la valeur.
 
 ## Écart avec le code
 
 - Oto-core applique `items`, `strip` à points et `projection` (relu à son commit f14aa1b, `output.ts`) et refuse à la déclaration un chemin mal formé, en double, sous un autre ou une liste vide ; il ne juge pas qu'un chemin désigne une clé de la réponse (la règle 19 reste à la fabrique). Un paquet antérieur ignore sans bruit un chemin à points, ce qui laisse sortir la clé visée.
-- La lib Python applique `items`, `strip` et `projection` pour un hôte qui sert la description (`oto/connectors/serve.py` : `shaped`, `items_of`, `result`), jouée contre les cas communs (`tests/test_strip_cases.py`) ; une page sans sa liste `items` y est refusée (`ServeError`), jamais lue vide, comme dans oto-core. Les clients écrits à la main retirent toujours ce qu'ils retirent. `output.sample` n'est lu que par la fabrique, et ne part pas dans les descriptions servies.
+- Oto-core n'applique pas encore `output.keep` (proposé le 2026-12-04) : tant qu'il ne l'applique pas, une description qui le déclare n'est pas épinglée chez lui.
+- La lib Python applique `items`, `strip`, `keep` et `projection` pour un hôte qui sert la description (`oto/connectors/serve.py` : `shaped`, `items_of`, `result`), jouée contre les cas communs (`tests/test_strip_cases.py`, `tests/test_keep_cases.py`) ; une page sans sa liste `items` y est refusée (`ServeError`), jamais lue vide, comme dans oto-core. Les clients écrits à la main retirent toujours ce qu'ils retirent. `output.sample` n'est lu que par la fabrique, et ne part pas dans les descriptions servies.
 
 ## Questions ouvertes
 
@@ -79,3 +104,4 @@ Règles 18 et 19 de la [fabrique](fabrique.md). Le test du schéma fait refuser,
 - 2026-10-21 : l'exemple de réponse (`output.sample`), voie retenue parmi trois (un schéma de la réponse brute, un jugement contre `output.schema` fermé) : exigé dès qu'un chemin de `strip` porte un point ; valeurs inventées ; une garde de la fabrique, jamais un contrat de réponse ; règle 19 — décidé par le mainteneur, via le superviseur.
 - 2026-10-23 : aucun secret ne sort vers l'agent (le secret de signature d'un webhook se retire par `output.strip`) — décidé par le mainteneur.
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
+- 2026-12-04 : garder des clés d'un objet embarqué (`output.keep`), liste blanche à chemin, après `strip` et avant `projection`, échec fermé sur une valeur qui n'est pas un objet ; règle 32 ; cas communs `connectors/_cases/keep.yaml` — proposé (issue #350), à valider par le mainteneur.

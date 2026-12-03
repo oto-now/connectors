@@ -459,11 +459,21 @@ export type Output = {
    * se désigne pas. Cas communs : `./strip-cases`.
    */
   readonly strip?: readonly string[]
-  /** Clés de premier niveau gardées, après `strip`. */
+  /**
+   * Clés gardées d'un objet embarqué, le reste de la réponse intact : chaque chemin d'un objet (`patient`, à la forme
+   * d'un chemin de `strip`) vers la liste des clés que cet objet garde, dans l'ordre de l'objet reçu (une clé listée et
+   * absente n'est pas ajoutée). Après `strip`, avant `projection` ; relatif à chaque élément de `items` quand il est
+   * déclaré, à la réponse entière sinon ; une liste rencontrée, en chemin ou à la place désignée, se traverse, chacun
+   * de ses éléments réduit. Une valeur absente ou nulle reste telle quelle ; toute autre valeur qui n'est pas un objet
+   * fait échouer l'appel (`keep_not_an_object`), jamais passée telle quelle : une garde de donnée personnelle. Cas
+   * communs : `./keep-cases`.
+   */
+  readonly keep?: Readonly<Record<string, readonly string[]>>
+  /** Clés de premier niveau gardées, après `strip` et `keep`. */
   readonly projection?: readonly string[]
-  /** Forme d'un enregistrement, après `items`, `strip` et `projection`. */
+  /** Forme d'un enregistrement, après `items`, `strip`, `keep` et `projection`. */
   readonly schema?: JsonSchema
-  /** La sortie est un fichier (`OutputFile`), exclusif des quatre autres clés. */
+  /** La sortie est un fichier (`OutputFile`), exclusif des cinq autres clés. */
   readonly file?: OutputFile
 }
 

@@ -1,7 +1,7 @@
 # Le profil hôte : les fonctions d'un hôte décrites en OpenAPI
 
 - **Statut** : validé par Alexis le 22/11/2026 (contrat et jeton) ; forme de la description proposée
-- **Dernière révision** : 2026-11-23
+- **Dernière révision** : 2026-12-04
 
 ## Résumé
 
@@ -24,7 +24,7 @@ Un hôte expose ses propres fonctions métier dans une API REST décrite en Open
 
 - OpenAPI 3.1 (3.0 accepté) ; Swagger 2.0 est refusé (`host_openapi_version`). `servers` absent ou un seul serveur relatif (`/api/v2`), sans variables : l'adresse est un réglage de l'organisation, le document le même pour toutes.
 - Par opération : `operationId` au motif `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`, 64 caractères au plus ; `summary` de 1 à 90 caractères, la ligne d'index ; `description` de 1 à 1 000 caractères, le contrat que lit l'assistant ; paramètres de chemin et de query, et un corps JSON objet fermé (`additionalProperties: false`).
-- Extensions lues, toutes en `x-oto-*` ; une clé `x-oto-*` inconnue est refusée, les autres `x-*` sont ignorées. `x-oto-class` (obligatoire : `read`, `write` ou `sensitive` ; `GET` exige `read`, les autres verbes `write` ou `sensitive`), `x-oto-effect` (`send` ou `destroy`, fonction sensible seulement), `x-oto-examples` (obligatoire : une liste d'arguments, chemin, query et corps fusionnés, sous les noms de l'API), `x-oto-roles` (obligatoire, des rôles de la racine), `x-oto-label` (obligatoire), `x-oto-family` (obligatoire, une famille de la racine), `x-oto-output` (`items`, `strip`, `projection`).
+- Extensions lues, toutes en `x-oto-*` ; une clé `x-oto-*` inconnue est refusée, les autres `x-*` sont ignorées. `x-oto-class` (obligatoire : `read`, `write` ou `sensitive` ; `GET` exige `read`, les autres verbes `write` ou `sensitive`), `x-oto-effect` (`send` ou `destroy`, fonction sensible seulement), `x-oto-examples` (obligatoire : une liste d'arguments, chemin, query et corps fusionnés, sous les noms de l'API), `x-oto-roles` (obligatoire, des rôles de la racine), `x-oto-label` (obligatoire), `x-oto-family` (obligatoire, une famille de la racine), `x-oto-output` (`items`, `strip`, `keep`, `projection`).
 - À la racine, `x-oto` : `functions` (le chemin de la route des fonctions de la personne, relatif à l'adresse : `/me/functions`, voir plus bas), `issuer` (l'émetteur des jetons, en https vers un hôte public, tel que ses jetons le nomment), `resource` (l'indicateur de ressource de l'API chez l'émetteur, une URI absolue), `roles` (des identifiants vers des textes) et `families` (des identifiants vers un libellé, ou vers `{ label, scope }`). `scope` est le scope OAuth (RFC 6749 §3.3 : des jetons d'ASCII imprimable sauf `"` et `\`, séparés d'une espace) que l'échange et le consentement demandent pour les fonctions de la famille ; facultatif, jamais déduit : une famille écrite par son seul libellé n'en a pas, et la forme objet l'exige. Plusieurs familles peuvent partager un scope. `resource` est un ajout à la note de conception d'oto-core : l'échange de jeton et le consentement le demandent tous deux.
 - Une fonction sensible déclare `confirm`, un paramètre de query booléen, et une réponse `202`. `confirm` est réservé au protocole des deux temps : jamais un argument. Tout autre nom qui, normalisé comme un argument, vaut `confirm` est refusé, quelle que soit sa place (chemin, query, en-tête, cookie, propriété du corps) et sa casse (`Confirm`, `CONFIRM`) : l'assistant ne doit jamais pouvoir sauter le premier temps. Le paramètre est refusé aussi sur une fonction qui n'est pas sensible.
 
@@ -127,6 +127,7 @@ Trois temps, comme le profil Custom API : le document et ses extensions ; puis, 
 
 ## Historique
 
+- 2026-12-04 : `x-oto-output` admet `keep` (les clés gardées d'un objet embarqué), jugé comme dans le profil Custom API — proposé (source : issue #350), à valider par le mainteneur.
 - 2026-11-23 : contrat de la route des fonctions de la personne (`x-oto.functions`) : appel, jeton sans scope, réponse, cache de 5 minutes, filtre de l'affichage et non de l'appel — tel qu'oto-core l'implémente.
 - 2026-11-23 : scope OAuth par famille (`{ label, scope }`, RFC 6749 §3.3), porté par chaque fonction de la définition, code `host_scope_invalid` — demandé pour l'échange et le consentement, forme proposée.
 - 2026-11-22 : profil hôte, import OpenAPI porté en TypeScript, mode `host_delegated` (échange RFC 8693 ou consentement, sans repli), `confirm.by: host`, règle 26 — contrat et jeton décidés par Alexis, forme de la description proposée (source : la conception des fonctions d'un hôte, dans oto-core).
