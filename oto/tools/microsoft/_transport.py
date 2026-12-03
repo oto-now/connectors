@@ -6,9 +6,19 @@ A delegated access token is obtained and refreshed by the consumer
 surfaces as a 401 `UpstreamHTTPError`, a scope the grant lacks as a 403: refreshing
 or reconnecting is the consumer's job. Throttling (429, `Retry-After`) surfaces the
 same way and is not retried here.
+
+A passing gateway failure is retried once, on a read only: a GET answered 502, 503
+or 504 is sent again, a single time, after the `Retry-After` of that answer when it
+is `MAX_RETRY_WAIT_S` or less (`DEFAULT_RETRY_WAIT_S` when absent); a longer wait is
+not taken and the answer surfaces as is. A write (POST, PATCH, PUT, DELETE) is never
+sent twice, since it may have taken effect. The second answer, whatever it is, is the
+one the caller gets: a second failure surfaces as an `UpstreamHTTPError`. The retry
+lives in `GraphBase._send`, so it covers every page of `_paged` and the streamed
+reads, whose status is known before any byte of the body is read.
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
@@ -16,10 +26,17 @@ import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.errors import retry_after_seconds
 
 _HTTP_TIMEOUT = (10, 120)  # (connect, read) — downloads can be large
 BASE_URL = "https://graph.microsoft.com/v1.0"
 DEFAULT_PAGE_SIZE = 200
+RETRIED_STATUSES = frozenset({502, 503, 504})
+MAX_RETRY_WAIT_S = 5.0
+DEFAULT_RETRY_WAIT_S = 1.0
+
+# The pause before the retry; tests replace it with a recorder.
+_sleep = time.sleep
 
 
 def segment(value: str, name: str) -> str:
@@ -54,9 +71,20 @@ class GraphBase:
 
     def _send(self, method: str, path_or_url: str, **kwargs: Any) -> requests.Response:
         """One request through `self.session`, the person's token with it; the answer
-        as is, whatever its status (the caller checks it and closes a stream)."""
+        as is, whatever its status (the caller checks it and closes a stream). A GET
+        answered 502, 503 or 504 is sent once more (module doc)."""
         headers = {**self._headers, **(kwargs.pop("headers", None) or {})}
-        return self.session.request(method, self._url(path_or_url), headers=headers,
+        url = self._url(path_or_url)
+        resp = self.session.request(method, url, headers=headers,
+                                    timeout=_HTTP_TIMEOUT, **kwargs)
+        if method.upper() != "GET" or resp.status_code not in RETRIED_STATUSES:
+            return resp
+        wait = retry_after_seconds(resp)
+        if wait is not None and wait > MAX_RETRY_WAIT_S:
+            return resp
+        resp.close()  # nothing of its body was read: a stream is released, not replayed
+        _sleep(DEFAULT_RETRY_WAIT_S if wait is None else wait)
+        return self.session.request(method, url, headers=headers,
                                     timeout=_HTTP_TIMEOUT, **kwargs)
 
     def _request(self, method: str, path_or_url: str, **kwargs: Any) -> requests.Response:

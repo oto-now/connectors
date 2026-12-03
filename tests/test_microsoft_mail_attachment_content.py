@@ -8,6 +8,7 @@ import pytest
 import requests
 
 from oto.tools.common import UpstreamHTTPError
+from oto.tools.microsoft import _transport
 from oto.tools.microsoft import (AttachmentContent, AttachmentTooLarge, MailboxAccessError,
                                  MailClient, UnsupportedAttachment)
 
@@ -200,12 +201,16 @@ def test_refus_amont_sur_les_metadonnees_sans_corps_brut_et_ferme():
     assert refusal.closed and len(session.seen) == 1
 
 
-def test_refus_amont_illisible_sans_corps():
+def test_refus_amont_illisible_sans_corps(monkeypatch):
+    monkeypatch.setattr(_transport, "_sleep", lambda seconds: None)
+    first = _Stream(status_code=502, chunks=[b"<html>gateway</html>"])
     refusal = _Stream(status_code=502, chunks=[b"<html>gateway Bearer AT-personne</html>"])
-    client, _ = _client(_meta(), refusal)
+    client, session = _client(_meta(), first, refusal)
     with pytest.raises(UpstreamHTTPError) as e:
         client.get_attachment_content("m", "a", max_bytes=10)
     assert e.value.body is None and "AT-personne" not in str(e.value)
+    # Le 502 d'une lecture est réessayé une fois : le premier, jamais lu, est fermé.
+    assert len(session.seen) == 3 and first.closed and first.read == 0 and refusal.closed
 
 
 def test_boite_partagee():
