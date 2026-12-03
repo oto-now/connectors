@@ -341,9 +341,12 @@ export type InlineFile = {
  * - les en-têtes, dans cet ordre : `To`, `Cc`, `Bcc` (adresses séparées par `,` CRLF espace), `Subject`, `In-Reply-To`,
  *   `References` (chaque jeton séparé par des espaces, joints par CRLF espace), `MIME-Version: 1.0`, puis le
  *   `Content-Type` de l'entité ; jamais `From` ni un autre en-tête. Une valeur qui porte un caractère de contrôle
- *   (U+0000 à U+001F, U+007F : CR et LF compris) refuse l'appel avant tout envoi (`message_header_control`). Une adresse
- *   (espaces de bout retirés) qui finit par `<adresse>` et dont le nom avant `<` n'est pas fait de U+0020 à U+007E voit
- *   ce nom (guillemets de bout retirés) écrit en mots encodés ; sinon elle est écrite telle quelle. Un sujet qui n'est
+ *   (U+0000 à U+001F, U+007F : CR et LF compris) refuse l'appel avant tout envoi (`message_header_control`). Une entrée
+ *   d'adresse (espaces de bout retirés) est un seul destinataire : finie par `>` avec un `<`, son nom est le texte avant
+ *   le dernier `<`, son addr-spec le texte jusqu'au `>` ; sinon l'entrée est l'addr-spec. Une addr-spec qui porte un
+ *   blanc, `,`, `;`, `<`, `>` ou `"` refuse l'appel (`message_address`). Un nom hors de U+0020 à U+007E s'écrit en mots
+ *   encodés (guillemets de bout retirés) ; un nom ASCII qui porte un caractère spécial de la RFC 5322 (§ 3.2.3) sans
+ *   être déjà une chaîne citée s'écrit entre guillemets, `\` et `"` échappés ; puis ` <addr-spec>`. Un sujet qui n'est
  *   pas fait de U+0020 à U+007E est écrit en mots encodés : `=?UTF-8?B?<base64>?=`, chacun d'au plus 45 octets UTF-8 de
  *   caractères entiers, pris dans l'ordre, joints par CRLF espace ;
  * - le corps : `text/plain` (`text`), `text/html` (`html`), les deux en `multipart/alternative`, un `text/plain` vide

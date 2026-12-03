@@ -1,7 +1,7 @@
 // Les cas communs du message construit (`src/message-cases.ts`, sortis par la fabrique de `connectors/_cases/message.yaml`) :
 // des données que le paquet de l'hôte joue contre son moteur, avec un faux magasin de fichiers et ses frontières
 // injectées. Ici, leur forme : chaque fonction des cas construit un message ; chaque cas valide l'entrée et attend un
-// message et une requête, ou l'un des trois refus d'un appel ; le corps porte à `at` le message en base64url sans
+// message et une requête, ou l'un des quatre refus d'un appel ; le corps porte à `at` le message en base64url sans
 // remplissage, chaque ligne finie par CRLF ; chaque pièce jointe y est en base64 ; chaque fonction refusée nomme l'un
 // des six refus de la règle 31.
 import { Ajv2020 } from "ajv/dist/2020.js"
@@ -51,8 +51,8 @@ describe("message cases", () => {
     expect(messageRefusedFunctions.map((r) => r.refusal)).toEqual([...messageRefusals])
   })
 
-  it("should name the three refusals of a call, each with a case", () => {
-    expect([...messageCallRefusals]).toEqual(["message_header_control", "not_found", "file_too_large"])
+  it("should name the four refusals of a call, each with a case", () => {
+    expect([...messageCallRefusals]).toEqual(["message_header_control", "message_address", "not_found", "file_too_large"])
     expect(new Set(messageCases.flatMap((c) => (c.refusal === undefined ? [] : [c.refusal])))).toEqual(
       new Set(messageCallRefusals),
     )

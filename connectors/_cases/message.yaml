@@ -24,9 +24,10 @@
 #   pairs, the headers the arguments set, names in lower case, and its JSON body, the message in base64url at `at`); and
 #   the transit files it consumes once the third party accepts it (`consumed`, in the order given);
 # - or the refusal of the call, before anything is sent and nothing consumed, judged in this order:
-#   `message_header_control` (a header value holding CR, LF or another control character), `not_found` (an attachment
-#   id that names no file the caller can send), `file_too_large` (the total of the decoded bytes of the attachments
-#   beyond `max_bytes`).
+#   `message_header_control` (a header value holding CR, LF or another control character), `message_address` (an
+#   addr-spec holding a blank, `,`, `;`, `<`, `>` or `"`: one entry would make more than one recipient), `not_found` (an
+#   attachment id that names no file the caller can send), `file_too_large` (the total of the decoded bytes of the
+#   attachments beyond `max_bytes`).
 #
 # A rejected input (`rejected`): arguments the input schema of a case function refuses, so that nothing is sent.
 #
@@ -198,6 +199,31 @@ cases:
       body: {"kind": "draft", "message": {"raw": "VG86IHNvbWVvbmVAZXhhbXBsZS50ZXN0DQpTdWJqZWN0OiBBZ2VuZGENCk1JTUUtVmVyc2lvbjogMS4wDQpDb250ZW50LVR5cGU6IG11bHRpcGFydC9hbHRlcm5hdGl2ZTsgYm91bmRhcnk9ImNhc2UtMi1hbHRlcm5hdGl2ZSINCg0KLS1jYXNlLTItYWx0ZXJuYXRpdmUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClFXZGxibVJoT2lCaWRXUm5aWFFzSUdocGNtbHVaeTQ9DQotLWNhc2UtMi1hbHRlcm5hdGl2ZQ0KQ29udGVudC1UeXBlOiB0ZXh0L2h0bWw7IGNoYXJzZXQ9VVRGLTgNCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQpQSEErUVdkbGJtUmhPaUE4WWo1aWRXUm5aWFE4TDJJK0xDQm9hWEpwYm1jdVBDOXdQZz09DQotLWNhc2UtMi1hbHRlcm5hdGl2ZS0tDQo"}}
     consumed: []
 
+  # --- One entry, one recipient: an ASCII name with a special of RFC 5322 is quoted, \ and " escaped -----------------
+  - name: names_quoted_when_they_carry_a_special
+    function: *create_draft
+    input:
+      to: ["Martin, Zoe <zoe@example.test>"]
+      cc: ['Jo "the boss" Dupont <jo@example.test>', J. Doe <j@example.test>]
+      subject: Budget
+      text: "See you."
+    message:
+      - "To: \"Martin, Zoe\" <zoe@example.test>"
+      - "Cc: \"Jo \\\"the boss\\\" Dupont\" <jo@example.test>,"
+      - " \"J. Doe\" <j@example.test>"
+      - "Subject: Budget"
+      - "MIME-Version: 1.0"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "U2VlIHlvdS4="
+    request:
+      path: "/drafts"
+      query: []
+      headers: {}
+      body: {"kind": "draft", "message": {"raw": "VG86ICJNYXJ0aW4sIFpvZSIgPHpvZUBleGFtcGxlLnRlc3Q-DQpDYzogIkpvIFwidGhlIGJvc3NcIiBEdXBvbnQiIDxqb0BleGFtcGxlLnRlc3Q-LA0KICJKLiBEb2UiIDxqQGV4YW1wbGUudGVzdD4NClN1YmplY3Q6IEJ1ZGdldA0KTUlNRS1WZXJzaW9uOiAxLjANCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClUyVmxJSGx2ZFM0PQ0K"}}
+    consumed: []
+
   # --- A reply in a thread, text, HTML and a file on a page: an alternative inside a mixed ---------------------------
   - name: reply_in_a_thread
     function: *create_draft
@@ -346,6 +372,11 @@ cases:
     function: *create_draft
     input: { to: ["someone@example.test\nBcc: someone-else@example.test"], subject: Hello }
     refusal: message_header_control
+
+  - name: two_addresses_in_one_entry
+    function: *create_draft
+    input: { to: ["someone@example.test, someone-else@example.test"], subject: Hello }
+    refusal: message_address
 
   - name: unknown_attachment
     function: *create_draft

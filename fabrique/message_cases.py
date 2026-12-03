@@ -6,8 +6,8 @@ fonctions refusées. Un cas porte sa fonction en forme source (`call.message`), 
 frontières que l'hôte tirerait (`boundaries`, la plus extérieure d'abord), et soit le message composé (`message`, ses
 lignes, chacune finie par CRLF à l'envoi), la requête que l'hôte envoie (chemin, query, en-têtes posés par les
 arguments, corps JSON où le message est posé en base64url à `at`) et les fichiers en transit qu'il consomme après
-l'envoi (`consumed`), soit le refus de l'appel avant tout envoi : `message_header_control`, `not_found` ou
-`file_too_large`. Une fonction refusée est valide contre le schéma des descriptions et refusée par la règle 31, avec
+l'envoi (`consumed`), soit le refus de l'appel avant tout envoi : `message_header_control`, `message_address`,
+`not_found` ou `file_too_large`. Une fonction refusée est valide contre le schéma des descriptions et refusée par la règle 31, avec
 son code, jamais par une autre règle.
 
 La fabrique assemble les fonctions des cas en une description, contrôlée par le schéma et les règles de toute
@@ -15,7 +15,7 @@ description, vérifie chaque cas (ses arguments valident l'entrée ; une requêt
 magasin, porte à `at` le base64url exact de `message`, sous autant de frontières que le message a de multiparts, qui ne
 paraissent pas dans son contenu), chaque entrée rejetée et chaque fonction refusée, puis convertit la description :
 
-- en TypeScript, `ts/src/message-cases.ts` : le module de ce connecteur, les six refus de la règle 31, les trois refus
+- en TypeScript, `ts/src/message-cases.ts` : le module de ce connecteur, les six refus de la règle 31, les quatre refus
   d'un appel, le faux magasin, les fonctions refusées, la liste des cas, celle des entrées rejetées et celle des
   fonctions refusées, que les tests du paquet de l'hôte jouent contre son moteur, ses frontières injectées. Des données
   de test : l'index ne le réexporte pas, le paquet `ts/` l'expose sous `./message-cases` ;
@@ -46,9 +46,10 @@ CASES = CONNECTORS / "_cases" / "message.yaml"
 OUTPUT_NAME = "message-cases.ts"
 REFUSALS = MESSAGE_REFUSALS
 # Les refus d'un appel, avant tout envoi, les mêmes des deux côtés, dans l'ordre où ils se jugent : une valeur d'en-tête
-# qui porte un caractère de contrôle, un identifiant de pièce jointe qui ne nomme aucun fichier que l'appelant peut
-# envoyer, un total d'octets des pièces jointes au-delà de `max_bytes`.
-CALL_REFUSALS = ("message_header_control", "not_found", "file_too_large")
+# qui porte un caractère de contrôle, une addr-spec qui porte un blanc, `,`, `;`, `<`, `>` ou `"` (une entrée, un seul
+# destinataire), un identifiant de pièce jointe qui ne nomme aucun fichier que l'appelant peut envoyer, un total
+# d'octets des pièces jointes au-delà de `max_bytes`.
+CALL_REFUSALS = ("message_header_control", "message_address", "not_found", "file_too_large")
 # Une frontière injectée : les caractères que l'hôte tire, 70 au plus (RFC 2046, § 5.1.1).
 BOUNDARY = re.compile(r"^[A-Za-z0-9_-]{1,70}$")
 
@@ -276,8 +277,9 @@ export type MessageRefusal = (typeof messageRefusals)[number]
 
 /**
  * The refusals of a call, before anything is sent and nothing consumed, the same on both sides, in the order they are
- * judged: a header value holding a control character (CR, LF or another), an attachment id that names no file the
- * caller can send, the total of the decoded bytes of the attachments beyond `maxBytes`.
+ * judged: a header value holding a control character (CR, LF or another), an addr-spec holding a blank, `,`, `;`, `<`,
+ * `>` or `"` (one entry, one recipient), an attachment id that names no file the caller can send, the total of the
+ * decoded bytes of the attachments beyond `maxBytes`.
  */
 export const messageCallRefusals = {call_refusals} as const
 

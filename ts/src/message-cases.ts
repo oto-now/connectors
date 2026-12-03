@@ -103,10 +103,11 @@ export type MessageRefusal = (typeof messageRefusals)[number]
 
 /**
  * The refusals of a call, before anything is sent and nothing consumed, the same on both sides, in the order they are
- * judged: a header value holding a control character (CR, LF or another), an attachment id that names no file the
- * caller can send, the total of the decoded bytes of the attachments beyond `maxBytes`.
+ * judged: a header value holding a control character (CR, LF or another), an addr-spec holding a blank, `,`, `;`, `<`,
+ * `>` or `"` (one entry, one recipient), an attachment id that names no file the caller can send, the total of the
+ * decoded bytes of the attachments beyond `maxBytes`.
  */
-export const messageCallRefusals = ["message_header_control", "not_found", "file_too_large"] as const
+export const messageCallRefusals = ["message_header_control", "message_address", "not_found", "file_too_large"] as const
 
 export type MessageCallRefusal = (typeof messageCallRefusals)[number]
 
@@ -459,6 +460,39 @@ export const messageCases: readonly MessageCase[] = [
     consumed: [],
   },
   {
+    name: "names_quoted_when_they_carry_a_special",
+    function: createDraft,
+    input: {
+      "to": ["Martin, Zoe <zoe@example.test>"],
+      "cc": ["Jo \"the boss\" Dupont <jo@example.test>", "J. Doe <j@example.test>"],
+      "subject": "Budget",
+      "text": "See you."
+    },
+    message: [
+      "To: \"Martin, Zoe\" <zoe@example.test>",
+      "Cc: \"Jo \\\"the boss\\\" Dupont\" <jo@example.test>,",
+      " \"J. Doe\" <j@example.test>",
+      "Subject: Budget",
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      "U2VlIHlvdS4="
+    ],
+    request: {
+      path: "/drafts",
+      query: [],
+      headers: {},
+      body: {
+        "kind": "draft",
+        "message": {
+          "raw": "VG86ICJNYXJ0aW4sIFpvZSIgPHpvZUBleGFtcGxlLnRlc3Q-DQpDYzogIkpvIFwidGhlIGJvc3NcIiBEdXBvbnQiIDxqb0BleGFtcGxlLnRlc3Q-LA0KICJKLiBEb2UiIDxqQGV4YW1wbGUudGVzdD4NClN1YmplY3Q6IEJ1ZGdldA0KTUlNRS1WZXJzaW9uOiAxLjANCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClUyVmxJSGx2ZFM0PQ0K"
+        }
+      },
+    },
+    consumed: [],
+  },
+  {
     name: "reply_in_a_thread",
     function: createDraft,
     input: {
@@ -616,6 +650,12 @@ export const messageCases: readonly MessageCase[] = [
     function: createDraft,
     input: {"to": ["someone@example.test\nBcc: someone-else@example.test"], "subject": "Hello"},
     refusal: "message_header_control",
+  },
+  {
+    name: "two_addresses_in_one_entry",
+    function: createDraft,
+    input: {"to": ["someone@example.test, someone-else@example.test"], "subject": "Hello"},
+    refusal: "message_address",
   },
   {
     name: "unknown_attachment",

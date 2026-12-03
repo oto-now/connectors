@@ -64,17 +64,40 @@ def encoded_words(text: str) -> str:
     return FOLD.join(f"=?UTF-8?B?{base64.b64encode(word).decode('ascii')}?=" for word in words)
 
 
-def address(item: str) -> str:
-    """Une adresse : son nom en mots encodés quand il n'est pas fait de U+0020 à U+007E, sinon telle quelle."""
+# Les caractères spéciaux de la RFC 5322 (§ 3.2.3) : un nom qui en porte un s'écrit entre guillemets.
+SPECIALS = set('()<>[]:;@\\,."')
+# Ce qu'une addr-spec ne porte jamais ici : un blanc, ou ce qui ferait d'une entrée deux adresses.
+NOT_IN_ADDRESS = set(' ,;<>"')
+QUOTED = re.compile(r'^"(?:[^"\\]|\\.)*"$')
+
+
+def split_address(item: str) -> tuple[str | None, str]:
+    """Le nom (`None` sans `<…>` final) et l'addr-spec d'une entrée, espaces de bout retirés."""
     text = item.strip(" ")
     if text.endswith(">") and "<" in text:
         cut = text.rindex("<")
-        name, mailbox = text[:cut].strip(" "), text[cut + 1:-1]
-        if not _printable(name):
-            if len(name) >= 2 and name[0] == name[-1] == '"':
-                name = name[1:-1]
-            return f"{encoded_words(name)} <{mailbox}>"
-    return text
+        return text[:cut].strip(" "), text[cut + 1:-1]
+    return None, text
+
+
+def address_refused(item: str) -> bool:
+    """L'addr-spec porte un blanc, `,`, `;`, `<`, `>` ou `"` : l'entrée ferait plus d'un destinataire."""
+    return any(char in NOT_IN_ADDRESS for char in split_address(item)[1])
+
+
+def address(item: str) -> str:
+    """Une adresse, un seul destinataire : son nom en mots encodés quand il n'est pas fait de U+0020 à U+007E, entre
+    guillemets (`\\` et `"` échappés) quand il porte un caractère spécial sans être déjà cité, sinon tel quel."""
+    name, mailbox = split_address(item)
+    if name is None:
+        return mailbox
+    if not _printable(name):
+        if len(name) >= 2 and name[0] == name[-1] == '"':
+            name = name[1:-1]
+        return f"{encoded_words(name)} <{mailbox}>"
+    if not QUOTED.match(name) and any(char in SPECIALS for char in name):
+        name = '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return f"{name} <{mailbox}>" if name else f"<{mailbox}>"
 
 
 def header_value(field: str, value: object) -> str:
@@ -165,6 +188,8 @@ def reference(description: dict, function: dict, given: dict, store: dict, bound
         values = fields.get(field)
         if values is not None and any(_control(v) for v in (values if isinstance(values, list) else [values])):
             return {"refusal": "message_header_control"}
+    if any(address_refused(item) for field in ("to", "cc", "bcc") for item in fields.get(field) or []):
+        return {"refusal": "message_address"}
     ids = fields.pop("attachments", [])
     if any(file_id not in store for file_id in ids):
         return {"refusal": "not_found"}
@@ -203,6 +228,11 @@ def test_message_case(case):
     assert got == expected
 
 
+def _unquoted(name: str) -> str:
+    """Le nom tel qu'un lecteur le rend : sans ses guillemets, ses échappements levés."""
+    return re.sub(r"\\(.)", r"\1", name[1:-1]) if QUOTED.match(name) else name
+
+
 @pytest.mark.parametrize("case", [case for case in LOADED.cases if "message" in case],
                          ids=[case["name"] for case in LOADED.cases if "message" in case])
 def test_python_email_reads_the_message_back(case):
@@ -216,9 +246,9 @@ def test_python_email_reads_the_message_back(case):
         if value(field) is None:
             assert name not in parsed
         elif field in ("to", "cc", "bcc"):
-            names = [re.sub(r'^"(.*)"$', r"\1", item.strip(" ")[:item.strip(" ").rindex("<")].strip(" "))
-                     if item.strip(" ").endswith(">") else "" for item in value(field)]
+            names = [_unquoted(split_address(item)[0] or "") for item in value(field)]
             assert [a.display_name for a in parsed[name].addresses] == names
+            assert [a.addr_spec for a in parsed[name].addresses] == [split_address(item)[1] for item in value(field)]
         elif field == "subject":
             assert parsed[name] == value(field)
         else:
@@ -358,6 +388,27 @@ def test_an_encoded_word_never_cuts_a_character():
 def test_a_quoted_name_loses_its_quotes_once_encoded():
     assert address(' "Zoé Martin" <zoe@example.test> ') == "=?UTF-8?B?Wm/DqSBNYXJ0aW4=?= <zoe@example.test>"
     assert address('"Martin, Zoe" <zoe@example.test>') == '"Martin, Zoe" <zoe@example.test>'
+
+
+@pytest.mark.parametrize("item, written", [
+    ("Martin, Zoe <zoe@example.test>", '"Martin, Zoe" <zoe@example.test>'),
+    ('Jo "the boss" \\ Dupont <jo@example.test>', '"Jo \\"the boss\\" \\\\ Dupont" <jo@example.test>'),
+    ("J. Doe <j@example.test>", '"J. Doe" <j@example.test>'),
+    ("Jane Doe <jane@example.test>", "Jane Doe <jane@example.test>"),
+    (" <jane@example.test> ", "<jane@example.test>"),
+    ("jane@example.test", "jane@example.test"),
+], ids=["comma", "quote_and_backslash", "dot", "plain", "no_name", "bare"])
+def test_an_ascii_name_with_a_special_is_quoted(item, written):
+    assert address(item) == written
+
+
+@pytest.mark.parametrize("item", [
+    "a@example.test, b@example.test", "a@example.test;b@example.test", "Jane <a@example.test, b@example.test>",
+    "jane doe@example.test", 'Jane <"a"@example.test>', "a<b@example.test", "a@example.test>",
+    "Jane <jane@example.test>, b@example.test",
+], ids=["comma", "semicolon", "comma_inside", "blank", "quote", "lt", "gt", "a_second_address_after"])
+def test_an_address_that_would_be_two_is_refused(item):
+    assert address_refused(item)
 
 
 def test_a_file_name_with_a_quote_goes_in_rfc_2231():
