@@ -341,3 +341,13 @@ def test_aucun_modele_de_document_ne_s_ecrit():
     lectures = {f["name"] for f in fonctions if "/document_templates" in f["call"]["path"]}
     assert lectures == {"list_document_templates", "get_document_template",
                         "list_document_template_placeholders"}
+
+
+def test_aucun_modele_de_questionnaire_ne_s_ecrit():
+    """Les modèles de questionnaires (notes, consentements au traitement) sont en lecture
+    seule, comme les modèles de documents ; leurs lectures restent."""
+    fonctions = descriptions.load("nextmotion")["functions"]
+    touchent = [f for f in fonctions if "/survey_forms" in f["call"]["path"]]
+    assert [f["name"] for f in touchent if f["call"]["method"] != "GET"] == []
+    assert {f["name"] for f in touchent} == {"list_survey_forms", "get_survey_form",
+                                             "list_survey_form_placeholders"}
