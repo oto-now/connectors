@@ -327,3 +327,17 @@ def test_aucune_notification_de_rendez_vous_ne_part():
         props = f["input"]["properties"]
         assert not {d for d, sch in props.items()
                     if d.startswith("send_") and sch.get("type") == "boolean"}, f["name"]
+
+
+def test_aucun_modele_de_document_ne_s_ecrit():
+    """Les modèles de documents sont en lecture seule, quel que soit leur type : aucune
+    fonction n'écrit, ne duplique ni ne supprime sous `/document_templates`, et leurs
+    lectures restent."""
+    fonctions = descriptions.load("nextmotion")["functions"]
+    ecritures = [f["name"] for f in fonctions
+                 if "/document_templates" in f["call"]["path"]
+                 and f["call"]["method"] != "GET"]
+    assert ecritures == []
+    lectures = {f["name"] for f in fonctions if "/document_templates" in f["call"]["path"]}
+    assert lectures == {"list_document_templates", "get_document_template",
+                        "list_document_template_placeholders"}
