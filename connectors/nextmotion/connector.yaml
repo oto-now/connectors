@@ -228,7 +228,8 @@ functions:
     Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the
     free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp
     messages; the visit type is chosen by its id. The patient is never notified from here: the API's
-    email and SMS notifications are always sent as false (the clinic tells the patient itself). Only the
+    email and SMS notifications are always sent as false (the clinic tells the patient itself), and the
+    appointment is not cancelled nor marked absent from here (no such status). Only the
     arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous,
     changer l'heure d'un rendez-vous.
   input:
@@ -309,12 +310,11 @@ functions:
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         description: Device ID that'll be used for this appointment
       status:
-        enum: [none, waiting_room, canceled_last_minute, absent, with_provider, seen_by_provider, suspended,
-          deleted]
+        enum: [none, waiting_room, with_provider, seen_by_provider]
         type: string
         default: none
-        description: Current status of the appointment, "deleted" or "suspended" cannot be set by the
-          user
+        description: Current status of the appointment. Cancelling it or marking it absent is done in
+          Nextmotion
       statuses:
         type: array
         items:
@@ -325,21 +325,16 @@ functions:
           - waiting_room
           - treatment_room
           - paid
-          - canceled_last_minute
-          - absent
           - late
           - package
           - with_provider
           - seen_by_provider
           - new_patient
           - internet_booking
-          - suspended
-          - deleted
           type: string
         maxItems: 16
         uniqueItems: true
         description: Assigned appointment tags
-      custom_status: {type: string, description: Appointment status object label ID or name}
   examples:
   - title: Move an appointment by half an hour
     input:
@@ -360,7 +355,6 @@ functions:
       device: device
       status: status
       statuses: statuses
-      custom_status: custom_status
     constants: {body: {send_appointment_modified_email: false, send_appointment_modified_sms: false}}
   output:
     strip:

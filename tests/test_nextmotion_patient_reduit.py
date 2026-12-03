@@ -392,3 +392,15 @@ def test_un_rendez_vous_ne_se_deplace_ni_ne_se_supprime():
             assert "reschedule" not in chemin, f["name"]
         if "appointment_request" in chemin:
             assert verbe == "GET", f["name"]
+
+
+def test_un_rendez_vous_ne_s_annule_pas_par_son_statut():
+    """Annuler ou marquer absent se fait dans Nextmotion : ces statuts ne sont pas
+    offerts, ni le statut propre à la clinique."""
+    fn = _fonction("update_appointment")
+    props = fn["input"]["properties"]
+    refuses = {"canceled_last_minute", "absent", "suspended", "deleted"}
+    assert not refuses & set(props["status"]["enum"])
+    assert not refuses & set(props["statuses"]["items"]["enum"])
+    assert "confirmed" in props["statuses"]["items"]["enum"]
+    assert "custom_status" not in props and "custom_status" not in fn["call"]["body"]

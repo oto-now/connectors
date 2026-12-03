@@ -136,7 +136,7 @@ export const updateAppointment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The patient is never notified from here: the API's email and SMS notifications are always sent as false (the clinic tells the patient itself). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
+  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The patient is never notified from here: the API's email and SMS notifications are always sent as false (the clinic tells the patient itself), and the appointment is not cancelled nor marked absent from here (no such status). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -223,19 +223,10 @@ export const updateAppointment = defineFunction({
         "description": "Device ID that'll be used for this appointment"
       },
       "status": {
-        "enum": [
-          "none",
-          "waiting_room",
-          "canceled_last_minute",
-          "absent",
-          "with_provider",
-          "seen_by_provider",
-          "suspended",
-          "deleted"
-        ],
+        "enum": ["none", "waiting_room", "with_provider", "seen_by_provider"],
         "type": "string",
         "default": "none",
-        "description": "Current status of the appointment, \"deleted\" or \"suspended\" cannot be set by the user"
+        "description": "Current status of the appointment. Cancelling it or marking it absent is done in Nextmotion"
       },
       "statuses": {
         "type": "array",
@@ -247,24 +238,19 @@ export const updateAppointment = defineFunction({
             "waiting_room",
             "treatment_room",
             "paid",
-            "canceled_last_minute",
-            "absent",
             "late",
             "package",
             "with_provider",
             "seen_by_provider",
             "new_patient",
-            "internet_booking",
-            "suspended",
-            "deleted"
+            "internet_booking"
           ],
           "type": "string"
         },
         "maxItems": 16,
         "uniqueItems": true,
         "description": "Assigned appointment tags"
-      },
-      "custom_status": {"type": "string", "description": "Appointment status object label ID or name"}
+      }
     }
   },
   examples: [
@@ -278,7 +264,7 @@ export const updateAppointment = defineFunction({
     path: "/v4/calendar_appointments/{appointment_id}",
     pathParams: ["appointment_id"],
     query: {},
-    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "room": "room", "device": "device", "status": "status", "statuses": "statuses", "custom_status": "custom_status"},
+    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "room": "room", "device": "device", "status": "status", "statuses": "statuses"},
     headers: {},
     constants: {"body": {"send_appointment_modified_email": false, "send_appointment_modified_sms": false}},
   },
