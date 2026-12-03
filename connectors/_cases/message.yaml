@@ -1,5 +1,5 @@
 # Common cases of a built message: `call.message`, with the semantics of docs/conception/corps-de-requete.md, « Un
-# message construit » (rule 31 of the fabrique, proposed 2026-12-03, issue #333). The host composes an RFC 5322 message
+# message construit » (rule 31 of the fabrique, decided 2026-12-03, issue #333). The host composes an RFC 5322 message
 # (MIME, UTF-8) from arguments, encodes it in base64url without padding (RFC 4648, section 5) and places it in the JSON
 # body at `at`, beside the body map and the body constants. The attachments follow the semantics of `call.files`: read
 # under the caller's identity, a transit file consumed after a successful send only, never a file on a page.

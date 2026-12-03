@@ -196,7 +196,7 @@ pas dire :
    (`multipart_related_file_count`), dont l'argument est requis (`multipart_related_file_optional`) : la requête a
    toujours ses deux parties. La règle 14 vaut telle quelle (méthode, pagination, argument). Les codes sont ceux des cas
    communs (`connectors/_cases/multipart_related.yaml`), jugés dans cet ordre ;
-31. le message construit (`call.message`, 2026-12-03, issue #333, proposé) : un message RFC 5322 que l'hôte compose à
+31. le message construit (`call.message`, décidé le 2026-12-03, issue #333) : un message RFC 5322 que l'hôte compose à
    partir d'arguments et pose au corps JSON en base64url, au chemin `at`. Le corps est une table, sans argument entier,
    partie fichier, fichier dans le corps ni corps en liste (`message_body_form`) ; `at` ne rencontre la table ni la
    constante du corps que par des objets (`message_place`) ; la méthode envoie un corps (`message_method`) ; la fonction
