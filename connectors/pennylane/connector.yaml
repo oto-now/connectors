@@ -57,7 +57,7 @@ connector:
   label: Pennylane
   logo_domain: pennylane.com
   namespace: pennylane
-  version: 2.3.1
+  version: 2.4.0
   api_version: v2
   base_url: https://app.pennylane.com/api/external/v2
   auth:
@@ -2055,8 +2055,11 @@ functions:
     description: >-
       Get the trial balance for a period: balances grouped by ledger
       account. Scope trial_balance:readonly. Up to 1000 accounts per page.
-      In French: balance comptable, balance générale, soldes des comptes
-      comptables.
+      With auxiliary, the balance by third party: one line per supplier
+      (401...) and per customer (411...) account, its label the name of the
+      third party. In French: balance comptable, balance générale, soldes des
+      comptes comptables, balance auxiliaire, balance fournisseurs, balance
+      clients.
     input:
       type: object
       additionalProperties: false
@@ -2064,15 +2067,26 @@ functions:
       properties:
         period_start: { type: string, format: date, description: "YYYY-MM-DD." }
         period_end: { type: string, format: date, description: "YYYY-MM-DD." }
+        auxiliary:
+          const: true
+          description: >-
+            true: include the auxiliary accounts, one per supplier (401...)
+            and per customer (411...), for a balance or a general ledger by
+            third party. A line carries the account number, not its id:
+            list_ledger_accounts filtered on number gives the id, and
+            search_ledger_entry_lines filtered on that ledger_account_id
+            gives the account's lines. Omit for the general accounts only.
         limit: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
         cursor: *cursor
     examples:
       - title: Trial balance of 2025
         input: { period_start: "2025-01-01", period_end: "2025-12-31" }
+      - title: Supplier and customer balance of 2025, one line per third party
+        input: { period_start: "2025-01-01", period_end: "2025-12-31", auxiliary: true }
     call:
       method: GET
       path: /trial_balance
-      query: { period_start: period_start, period_end: period_end, limit: limit, cursor: cursor }
+      query: { period_start: period_start, period_end: period_end, is_auxiliary: auxiliary, limit: limit, cursor: cursor }
     pagination: *pagination
     output: *list_output
     cost: { per: request }

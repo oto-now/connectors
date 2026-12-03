@@ -240,18 +240,21 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
         """Get fiscal years."""
         return self.fetch("fiscal_years")
 
-    def get_trial_balance(self, start_date: str, end_date: str) -> list:
+    def get_trial_balance(self, start_date: str, end_date: str,
+                          auxiliary: bool = False) -> list:
         """
         Get trial balance for a period.
 
         Args:
             start_date: Period start (YYYY-MM-DD)
             end_date: Period end (YYYY-MM-DD)
+            auxiliary: Include the auxiliary accounts (one per supplier 401...
+                and per customer 411...); sent only when true.
         """
-        return self.fetch_all_pages("trial_balance", {
-            'period_start': start_date,
-            'period_end': end_date
-        })
+        params = {'period_start': start_date, 'period_end': end_date}
+        if auxiliary:
+            params['is_auxiliary'] = 'true'
+        return self.fetch_all_pages("trial_balance", params)
 
     def get_customer_invoices(self, max_pages: Optional[int] = None) -> list:
         """Get customer invoices."""
