@@ -1,7 +1,12 @@
 # yaml-language-server: $schema=../connector.schema.json
 # Nextmotion External API reference: https://api.nextmotion.net/open_api/docs/redoc
 # (OpenAPI 3.0.3 served at /open_api/docs/schema). Bodies are restricted to the
-# administrative fields; medical content (history, media, prescriptions, consents,
+# administrative fields; the practitioner's comments on a patient (doctor_comments, free
+# clinical text) and the patient's photographs never come out: the patient's own functions
+# strip them, and a quote, an invoice, a credit note or a payment keeps of its embedded
+# patient only id, first_name and last_name (output.strip, every other field of the
+# schema read 2026-12-03); a call is logged without free text (no notes, summary,
+# transcript nor recording). Medical content (history, media, prescriptions, consents,
 # treatments, consultations, visits) has no function here — one exception, reduced to
 # its counters: list_appointment_billed_counts (sessions counted against a quote or invoice).
 # The patient's file is read by the client only (NextmotionClient, oto/tools/nextmotion/
@@ -27,7 +32,7 @@ connector:
   label: Nextmotion
   logo_domain: nextmotion.net
   namespace: nextmotion
-  version: 1.3.4
+  version: 2.0.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -4426,11 +4431,18 @@ functions:
   - {code: lead_not_found, when: 404, message: No lead with this id visible to the key's user.}
   call: {method: POST, path: '/v4/leads/{lead_id}/convert_to_patient'}
   confirm: {summary: 'Convert lead {lead_id} into a patient record.'}
+  output:
+    strip:
+    - data.doctor_comments
+    - data.photograph
+    - data.preview_photograph
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
 - name: create_call
   class: write
   description: >-
-    Log a call. Logs a call (JSON; a recording file, multipart only, is not sent by this client). Only
-    the arguments given are sent; a top-level field cannot be set to null.
+    Log a call: who, when, which direction, how long. No free text is sent (notes, summary,
+    transcript) nor any recording: the patient's file stays read only. Only the arguments given are
+    sent; a top-level field cannot be set to null.
     In French: enregistrer un appel, noter un appel téléphonique.
   input:
     type: object
@@ -4455,32 +4467,10 @@ functions:
           Date and time of the call (ISO 8601 format, e.g. 2025-06-05T10:00:00+02:00), timezone info is
           available in clinic list
       status: {type: string, description: Object label ID associated with this call}
-      notes: {type: string, description: Additional notes or comments regarding the call}
-      transcript:
-        type: array
-        items:
-          type: object
-          properties:
-            role: {type: string, description: Speaker role — a CallTranscriptRoleE value}
-            second: {type: integer, minimum: 0, description: Offset from call start in seconds}
-            text: {type: string, description: Spoken text for this segment}
-          additionalProperties: false
-          required: [role, second, text]
-        description: Structured transcript of the call, if available
-      recording_url:
-        type: string
-        format: uri
-        maxLength: 200
-        description: URL to the call recording file if stored externally
       direction:
         enum: [incoming, outgoing, missed, unknown]
         type: string
         description: 'Direction of the call: incoming, outgoing, missed, or unknown'
-      summary: {type: string, default: '', description: Short summary of the call}
-      transcript_insights:
-        type: string
-        default: ''
-        description: Markdown text with insights derived from the call transcript
       duration: {type: integer, minimum: 0, maximum: 2147483647, description: Call duration in seconds}
   examples:
   - title: Create a call
@@ -4497,12 +4487,7 @@ functions:
       phone_number: phone_number
       time: time
       status: status
-      notes: notes
-      transcript: transcript
-      recording_url: recording_url
       direction: direction
-      summary: summary
-      transcript_insights: transcript_insights
       duration: duration
 - name: create_communication_record
   class: sensitive
@@ -5571,8 +5556,8 @@ functions:
 - name: list_patients
   class: read
   description: >-
-    List clinic's patients. Patient records are personal data, including the practitioner's comments and
-    a photograph. Paginated by limit and offset; the answer is {count, next, previous, data}.
+    List clinic's patients. Patient records are personal data; the practitioner's comments and the
+    photographs are not served. Paginated by limit and offset; the answer is {count, next, previous, data}.
     In French: lister les patients, chercher un patient, fichier patients.
   input:
     type: object
@@ -5637,10 +5622,16 @@ functions:
       is_archived: is_archived
       limit: limit
       offset: offset
+  output:
+    strip:
+    - data.doctor_comments
+    - data.photograph
+    - data.preview_photograph
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
 - name: get_patient
   class: read
   description: >-
-    Retrieve a patient. The record is personal data, including the practitioner's comments and a photograph.
+    Retrieve a patient. The record is personal data; the practitioner's comments and the photographs are not served.
     In French: fiche d'un patient, dossier d'un patient.
   input:
     type: object
@@ -5657,6 +5648,12 @@ functions:
   refusals:
   - {code: patient_not_found, when: 404, message: No patient with this id visible to the key's user.}
   call: {method: GET, path: '/v4/patients/{patient_id}'}
+  output:
+    strip:
+    - data.doctor_comments
+    - data.photograph
+    - data.preview_photograph
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
 - name: create_patient
   class: write
   description: >-
@@ -5742,6 +5739,12 @@ functions:
       has_phone_contact_consent: has_phone_contact_consent
       has_sms_contact_consent: has_sms_contact_consent
       has_post_contact_consent: has_post_contact_consent
+  output:
+    strip:
+    - data.doctor_comments
+    - data.photograph
+    - data.preview_photograph
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
 - name: update_patient
   class: write
   description: >-
@@ -5824,10 +5827,16 @@ functions:
       has_phone_contact_consent: has_phone_contact_consent
       has_sms_contact_consent: has_sms_contact_consent
       has_post_contact_consent: has_post_contact_consent
+  output:
+    strip:
+    - data.doctor_comments
+    - data.photograph
+    - data.preview_photograph
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
 - name: list_quotes
   class: read
   description: >-
-    List clinic's quotes. Each quote embeds a nested patient object (personal data). Paginated by limit
+    List clinic's quotes. Each quote embeds its patient, reduced to id and name. Paginated by limit
     and offset; the answer is {count, next, previous, data}. In French: lister
     les devis, devis de la clinique.
   input:
@@ -5866,9 +5875,34 @@ functions:
     method: GET
     path: /v4/clinics/{clinic_id}/quotes
     query: {patient: patient_id, limit: limit, offset: offset}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: get_quote
   class: read
-  description: "Retrieve a quote. The quote embeds a nested patient object (personal data). In French: détail d'un devis, lire un devis."
+  description: "Retrieve a quote. The quote embeds its patient, reduced to id and name. In French: détail d'un devis, lire un devis."
   input:
     type: object
     additionalProperties: false
@@ -5884,11 +5918,36 @@ functions:
   refusals:
   - {code: quote_not_found, when: 404, message: No quote with this id visible to the key's user.}
   call: {method: GET, path: '/v4/quotes/{quote_id}'}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: list_invoices
   class: read
   description: >-
     The API accepts no filter on this list (no date, no patient), and its order is not documented. Each
-    invoice embeds a nested patient object (personal data). Paginated by limit and offset; the answer
+    invoice embeds its patient, reduced to id and name. Paginated by limit and offset; the answer
     is {count, next, previous, data}. In French: lister les factures, factures
     de la clinique.
   input:
@@ -5922,9 +5981,34 @@ functions:
     method: GET
     path: /v4/clinics/{clinic_id}/invoices
     query: {limit: limit, offset: offset}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: get_invoice
   class: read
-  description: "Retrieve an invoice. The invoice embeds a nested patient object (personal data). In French: détail d'une facture, lire une facture."
+  description: "Retrieve an invoice. The invoice embeds its patient, reduced to id and name. In French: détail d'une facture, lire une facture."
   input:
     type: object
     additionalProperties: false
@@ -5940,6 +6024,31 @@ functions:
   refusals:
   - {code: invoice_not_found, when: 404, message: No invoice with this id visible to the key's user.}
   call: {method: GET, path: '/v4/invoices/{invoice_id}'}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: update_quote
   class: write
   description: >-
@@ -6071,6 +6180,31 @@ functions:
       response_received: response_received
       response_time: response_time
       scheduled_appointment_time: scheduled_appointment_time
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: delete_quote
   class: sensitive
   description: "Delete a quote. Answers 204 when done; permanent. In French: supprimer un devis, effacer un devis."
@@ -6230,6 +6364,31 @@ functions:
       scheduled_appointment_time: scheduled_appointment_time
       is_ordoclic_certified: is_ordoclic_certified
   confirm: {summary: 'Validate quote {quote_id}: irreversible.'}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: update_invoice
   class: write
   description: >-
@@ -6339,6 +6498,31 @@ functions:
       rebate_percent: rebate_percent
       rebate_details: rebate_details
       free_text: free_text
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: validate_invoice
   class: sensitive
   description: >-
@@ -6376,6 +6560,31 @@ functions:
     body: {issued_time: issued_time, invoiced_time: invoiced_time}
   confirm:
     summary: 'Validate invoice {invoice_id}: irreversible, the invoice gets its number.'
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: pay_invoice
   class: sensitive
   description: >-
@@ -6575,6 +6784,31 @@ functions:
       subpayment: subpayment
       do_validate: do_validate
   confirm: {summary: 'Record a payment on invoice {invoice_id}.'}
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: create_credit_note
   class: sensitive
   description: >-
@@ -6897,13 +7131,38 @@ functions:
       issued_time: issued_time
   confirm:
     summary: 'Issue a credit note for patient {patient} in clinic {clinic_id}: an accounting record.'
+  output:
+    strip:
+    - data.patient.created_time
+    - data.patient.modified_time
+    - data.patient.doctor_comments
+    - data.patient.is_archived
+    - data.patient.patient_number
+    - data.patient.birth_date
+    - data.patient.age
+    - data.patient.gender
+    - data.patient.phone_number
+    - data.patient.postal_address
+    - data.patient.zip_code
+    - data.patient.city
+    - data.patient.country
+    - data.patient.latitude
+    - data.patient.longitude
+    - data.patient.has_email_contact_consent
+    - data.patient.has_phone_contact_consent
+    - data.patient.has_sms_contact_consent
+    - data.patient.has_post_contact_consent
+    - data.patient.email
+    - data.patient.preview_photograph
+    - data.patient.photograph
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}
 - name: list_payments
   class: read
   description: >-
     List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each
     payment carries payment_time (date-time), its amount per means of payment (cash, card, check,
     transfer, stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice
-    carries a nested patient object (personal data) and its lines (invoiced_treatments, each with the id
+    carries its patient (reduced to id and name) and its lines (invoiced_treatments, each with the id
     of its treatment); the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is
     {count, next, previous, data}. In French: lister les paiements,
     encaissements du mois, règlements des patients.
@@ -6959,9 +7218,34 @@ functions:
     path: /v4/clinics/{clinic_id}/payments
     query: {invoice: invoice_id, payment_time__gte: paid_from, payment_time__lte: paid_to, limit: limit,
       offset: offset}
+  output:
+    strip:
+    - data.invoice.patient.created_time
+    - data.invoice.patient.modified_time
+    - data.invoice.patient.doctor_comments
+    - data.invoice.patient.is_archived
+    - data.invoice.patient.patient_number
+    - data.invoice.patient.birth_date
+    - data.invoice.patient.age
+    - data.invoice.patient.gender
+    - data.invoice.patient.phone_number
+    - data.invoice.patient.postal_address
+    - data.invoice.patient.zip_code
+    - data.invoice.patient.city
+    - data.invoice.patient.country
+    - data.invoice.patient.latitude
+    - data.invoice.patient.longitude
+    - data.invoice.patient.has_email_contact_consent
+    - data.invoice.patient.has_phone_contact_consent
+    - data.invoice.patient.has_sms_contact_consent
+    - data.invoice.patient.has_post_contact_consent
+    - data.invoice.patient.email
+    - data.invoice.patient.preview_photograph
+    - data.invoice.patient.photograph
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}}
 - name: get_payment
   class: read
-  description: "Retrieve a payment. The payment embeds a nested patient object (personal data). In French: détail d'un paiement, lire un règlement."
+  description: "Retrieve a payment. The payment embeds its patient, reduced to id and name. In French: détail d'un paiement, lire un règlement."
   input:
     type: object
     additionalProperties: false
@@ -6977,6 +7261,31 @@ functions:
   refusals:
   - {code: payment_not_found, when: 404, message: No payment with this id visible to the key's user.}
   call: {method: GET, path: '/v4/payments/{payment_id}'}
+  output:
+    strip:
+    - data.invoice.patient.created_time
+    - data.invoice.patient.modified_time
+    - data.invoice.patient.doctor_comments
+    - data.invoice.patient.is_archived
+    - data.invoice.patient.patient_number
+    - data.invoice.patient.birth_date
+    - data.invoice.patient.age
+    - data.invoice.patient.gender
+    - data.invoice.patient.phone_number
+    - data.invoice.patient.postal_address
+    - data.invoice.patient.zip_code
+    - data.invoice.patient.city
+    - data.invoice.patient.country
+    - data.invoice.patient.latitude
+    - data.invoice.patient.longitude
+    - data.invoice.patient.has_email_contact_consent
+    - data.invoice.patient.has_phone_contact_consent
+    - data.invoice.patient.has_sms_contact_consent
+    - data.invoice.patient.has_post_contact_consent
+    - data.invoice.patient.email
+    - data.invoice.patient.preview_photograph
+    - data.invoice.patient.photograph
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}}
 - name: update_payment
   class: write
   description: >-
@@ -7167,6 +7476,31 @@ functions:
       payment_time: payment_time
       deferred: deferred
       autocomplete: autocomplete
+  output:
+    strip:
+    - data.invoice.patient.created_time
+    - data.invoice.patient.modified_time
+    - data.invoice.patient.doctor_comments
+    - data.invoice.patient.is_archived
+    - data.invoice.patient.patient_number
+    - data.invoice.patient.birth_date
+    - data.invoice.patient.age
+    - data.invoice.patient.gender
+    - data.invoice.patient.phone_number
+    - data.invoice.patient.postal_address
+    - data.invoice.patient.zip_code
+    - data.invoice.patient.city
+    - data.invoice.patient.country
+    - data.invoice.patient.latitude
+    - data.invoice.patient.longitude
+    - data.invoice.patient.has_email_contact_consent
+    - data.invoice.patient.has_phone_contact_consent
+    - data.invoice.patient.has_sms_contact_consent
+    - data.invoice.patient.has_post_contact_consent
+    - data.invoice.patient.email
+    - data.invoice.patient.preview_photograph
+    - data.invoice.patient.photograph
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}}}
 - name: list_payment_mediums
   class: read
   description: >-

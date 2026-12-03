@@ -5138,6 +5138,7 @@ export const convertLeadToPatient = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
   confirm: { summary: "Convert lead {lead_id} into a patient record." },
 })
 
@@ -5146,7 +5147,7 @@ export const createCall = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Log a call. Logs a call (JSON; a recording file, multipart only, is not sent by this client). Only the arguments given are sent; a top-level field cannot be set to null. In French: enregistrer un appel, noter un appel téléphonique.",
+  description: "Log a call: who, when, which direction, how long. No free text is sent (notes, summary, transcript) nor any recording: the patient's file stays read only. Only the arguments given are sent; a top-level field cannot be set to null. In French: enregistrer un appel, noter un appel téléphonique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -5175,37 +5176,10 @@ export const createCall = defineFunction({
         "description": "Date and time of the call (ISO 8601 format, e.g. 2025-06-05T10:00:00+02:00), timezone info is available in clinic list"
       },
       "status": {"type": "string", "description": "Object label ID associated with this call"},
-      "notes": {"type": "string", "description": "Additional notes or comments regarding the call"},
-      "transcript": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "role": {"type": "string", "description": "Speaker role — a CallTranscriptRoleE value"},
-            "second": {"type": "integer", "minimum": 0, "description": "Offset from call start in seconds"},
-            "text": {"type": "string", "description": "Spoken text for this segment"}
-          },
-          "additionalProperties": false,
-          "required": ["role", "second", "text"]
-        },
-        "description": "Structured transcript of the call, if available"
-      },
-      "recording_url": {
-        "type": "string",
-        "format": "uri",
-        "maxLength": 200,
-        "description": "URL to the call recording file if stored externally"
-      },
       "direction": {
         "enum": ["incoming", "outgoing", "missed", "unknown"],
         "type": "string",
         "description": "Direction of the call: incoming, outgoing, missed, or unknown"
-      },
-      "summary": {"type": "string", "default": "", "description": "Short summary of the call"},
-      "transcript_insights": {
-        "type": "string",
-        "default": "",
-        "description": "Markdown text with insights derived from the call transcript"
       },
       "duration": {"type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Call duration in seconds"}
     }
@@ -5221,7 +5195,7 @@ export const createCall = defineFunction({
     path: "/v4/clinics/{clinic_id}/calls",
     pathParams: ["clinic_id"],
     query: {},
-    body: {"patient": "patient", "phone_number": "phone_number", "time": "time", "status": "status", "notes": "notes", "transcript": "transcript", "recording_url": "recording_url", "direction": "direction", "summary": "summary", "transcript_insights": "transcript_insights", "duration": "duration"},
+    body: {"patient": "patient", "phone_number": "phone_number", "time": "time", "status": "status", "direction": "direction", "duration": "duration"},
     headers: {},
   },
 })
@@ -6501,7 +6475,7 @@ export const listPatients = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's patients. Patient records are personal data, including the practitioner's comments and a photograph. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les patients, chercher un patient, fichier patients.",
+  description: "List clinic's patients. Patient records are personal data; the practitioner's comments and the photographs are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les patients, chercher un patient, fichier patients.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6556,6 +6530,7 @@ export const listPatients = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
 })
 
 export const getPatient = defineFunction({
@@ -6563,7 +6538,7 @@ export const getPatient = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a patient. The record is personal data, including the practitioner's comments and a photograph. In French: fiche d'un patient, dossier d'un patient.",
+  description: "Retrieve a patient. The record is personal data; the practitioner's comments and the photographs are not served. In French: fiche d'un patient, dossier d'un patient.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6590,6 +6565,7 @@ export const getPatient = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
 })
 
 export const createPatient = defineFunction({
@@ -6653,6 +6629,7 @@ export const createPatient = defineFunction({
     body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived", "has_email_contact_consent": "has_email_contact_consent", "has_phone_contact_consent": "has_phone_contact_consent", "has_sms_contact_consent": "has_sms_contact_consent", "has_post_contact_consent": "has_post_contact_consent"},
     headers: {},
   },
+  output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
 })
 
 export const updatePatient = defineFunction({
@@ -6716,6 +6693,7 @@ export const updatePatient = defineFunction({
     body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived", "has_email_contact_consent": "has_email_contact_consent", "has_phone_contact_consent": "has_phone_contact_consent", "has_sms_contact_consent": "has_sms_contact_consent", "has_post_contact_consent": "has_post_contact_consent"},
     headers: {},
   },
+  output: { strip: ["data.doctor_comments", "data.photograph", "data.preview_photograph"] },
 })
 
 export const listQuotes = defineFunction({
@@ -6723,7 +6701,7 @@ export const listQuotes = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's quotes. Each quote embeds a nested patient object (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les devis, devis de la clinique.",
+  description: "List clinic's quotes. Each quote embeds its patient, reduced to id and name. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les devis, devis de la clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6763,6 +6741,7 @@ export const listQuotes = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const getQuote = defineFunction({
@@ -6770,7 +6749,7 @@ export const getQuote = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a quote. The quote embeds a nested patient object (personal data). In French: détail d'un devis, lire un devis.",
+  description: "Retrieve a quote. The quote embeds its patient, reduced to id and name. In French: détail d'un devis, lire un devis.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6797,6 +6776,7 @@ export const getQuote = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const listInvoices = defineFunction({
@@ -6804,7 +6784,7 @@ export const listInvoices = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "The API accepts no filter on this list (no date, no patient), and its order is not documented. Each invoice embeds a nested patient object (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les factures, factures de la clinique.",
+  description: "The API accepts no filter on this list (no date, no patient), and its order is not documented. Each invoice embeds its patient, reduced to id and name. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les factures, factures de la clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6838,6 +6818,7 @@ export const listInvoices = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const getInvoice = defineFunction({
@@ -6845,7 +6826,7 @@ export const getInvoice = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve an invoice. The invoice embeds a nested patient object (personal data). In French: détail d'une facture, lire une facture.",
+  description: "Retrieve an invoice. The invoice embeds its patient, reduced to id and name. In French: détail d'une facture, lire une facture.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6872,6 +6853,7 @@ export const getInvoice = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const updateQuote = defineFunction({
@@ -6997,6 +6979,7 @@ export const updateQuote = defineFunction({
     body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text", "template_text": "template_text", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const deleteQuote = defineFunction({
@@ -7162,6 +7145,7 @@ export const validateQuote = defineFunction({
     body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text", "template_text": "template_text", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "is_ordoclic_certified": "is_ordoclic_certified"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
   confirm: { summary: "Validate quote {quote_id}: irreversible." },
 })
 
@@ -7282,6 +7266,7 @@ export const updateInvoice = defineFunction({
     body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "overridden_created_time": "overridden_created_time", "invoiced_time": "invoiced_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
 })
 
 export const validateInvoice = defineFunction({
@@ -7326,6 +7311,7 @@ export const validateInvoice = defineFunction({
     body: {"issued_time": "issued_time", "invoiced_time": "invoiced_time"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
   confirm: { summary: "Validate invoice {invoice_id}: irreversible, the invoice gets its number." },
 })
 
@@ -7553,6 +7539,7 @@ export const payInvoice = defineFunction({
     body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "custom_medium_list": "custom_medium_list", "deferred": "deferred", "autocomplete": "autocomplete", "voucher_code": "voucher_code", "voucher_amount": "voucher_amount", "subpayment": "subpayment", "do_validate": "do_validate"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
   confirm: { summary: "Record a payment on invoice {invoice_id}." },
 })
 
@@ -7891,6 +7878,7 @@ export const createCreditNote = defineFunction({
     body: {"autocomplete": "autocomplete", "document_template": "document_template", "patient": "patient", "invoice": "invoice", "items": "items", "payments": "payments", "do_validate": "do_validate", "issued_time": "issued_time"},
     headers: {},
   },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
   confirm: { summary: "Issue a credit note for patient {patient} in clinic {clinic_id}: an accounting record." },
 })
 
@@ -7899,7 +7887,7 @@ export const listPayments = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer, stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries a nested patient object (personal data) and its lines (invoiced_treatments, each with the id of its treatment); the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les paiements, encaissements du mois, règlements des patients.",
+  description: "List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer, stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment); the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les paiements, encaissements du mois, règlements des patients.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7950,6 +7938,7 @@ export const listPayments = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
 })
 
 export const getPayment = defineFunction({
@@ -7957,7 +7946,7 @@ export const getPayment = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a payment. The payment embeds a nested patient object (personal data). In French: détail d'un paiement, lire un règlement.",
+  description: "Retrieve a payment. The payment embeds its patient, reduced to id and name. In French: détail d'un paiement, lire un règlement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7984,6 +7973,7 @@ export const getPayment = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
 })
 
 export const updatePayment = defineFunction({
@@ -8204,6 +8194,7 @@ export const updatePayment = defineFunction({
     body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "voucher_code": "voucher_code", "custom_medium_list": "custom_medium_list", "subpayment": "subpayment", "payment_time": "payment_time", "deferred": "deferred", "autocomplete": "autocomplete"},
     headers: {},
   },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
 })
 
 export const listPaymentMediums = defineFunction({
@@ -8843,7 +8834,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "1.3.4",
+  version: "2.0.0",
   apiVersion: "v4",
   logoDomain: "nextmotion.net",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIc0lEQVR42uWbW2ycxRXHf2e++dbe9SUJAhLKpTcaKG2cNLSlpXloRUSASggBCyV9CFUvqC0UiOABXkheQCqlJiJ5KVW4PDSqDSFQtWm4SA1CpVBCEi4tUAglF9e5Ojjetb07M6cP3+7iJGsT2/FtfaTRJ3nlb77/f87Muc0RBhUVshjaxQNw22tnYOzlwCWotqDhTJAmRCwoEyMCqg70CCJ7MGY7qs9j4r/ym692ApDViHYCiA7yhipyjxpWSkiAb/0K1t6M6lVEdg4YCC4Zqkwc+AEQRMDYZGgAX+zEmA04t5oHv/b2cZiGJCDbFtF+nef2tjTR3JUQ/Yo4U0chB74YEFEUQbQ082QQVVQUQVEVotiQaoBivh/VVex8ZwXt1/VWsA1KQFYj2sXzy1fmUp9ZR13DQno/TtRMNJo8gE+IEI+IJT0D+ntep6/3BtZc9F4FY0nM0Ssvnlu3LiCT2YxNLSTf5SAogp064AFEkm8OSr7LYesWksls5tZXFtAunmxbdLQGlPfHna9/CY1fQqLTKeY9YiJqQVQdcdoS/F5CYRGtF75fxiyoCisQ2FJPd/QyqUwL/T0uOd1rSFQddY2WYn472vttdu8u0J4NhnaS1e+WlaRntNCfK9Yc+GRXWPpzRepnzIfUCtqv87RhBFRYvuU8JPUmGgQNZlDzWAN6gJiAmIDTeaxqec+AKEHuINVgCUFrGHxy5oWgpBpijFsOosIdb83B9f+LyM4iOJ1ap/0ITaSJwbuDeC4w+ML3SWVm4V2offAlE+mLSip9KlG4woBeiogiokwXqeCVSw3IfLwTVM20IUARvBNEWgzKZwgOZDqof+UoNAQPqmcahCY0MO1EA4hptExbUYDYjiIKPzGPQU9uxqDaRtVRTGBHYU0h6Al9cRQlX+3D6KlQX+UdRsaZAIW6WEjHUdWsStmdVKCnP+DyDkQw6ajkbI5QY1WZ1WCP0igBuvI+WZEREGGHq/aqkI6Ffy4/nzOa40HVMtESZX+PY1tHLw///QAvvPUxJh2VsZywGIHgAg8v/RzXzJ9JCIoxgpb81hc/6CG7dgdu4O4eCwIUMEboy3te3NHDzy8+9VP/55SM5bzT67l+wSxWbvofK57eQ5S2BNETIkGAECCKDYvnNjErfXyKYsn5zTRlIg71OCSSYTFghq+JCla4rX0X2zt6AXAhAVNtBE1+96rcs+QM7r36bHzeESHDdrxzhYAq+FB6d+lZ/vtIxIzk8DPWUCgEfrTuI3KFgBGpJGePHUbAGsGI4IJy1+LZ3Hvt2bicwzC86MMMMcdIZUTubwiK1Bm27srz0aFCklWosgIDzzshIcIF5a5LZvPr68/G9wbMBMefZjRmMLZDq7GR4y1lmYQ7vzebh5aeg++bWBJGFQBVs2hlTdjZVeAv/+7GSHIGHEeCV25edFqJBI9MEAlmTBzMEjnXrN3BH7d1YY1QPJaE6BMS1vzws4RCmBASxiwEjqNke/zg9zt4/LVDxKVVr0bCL75zGo8u+/yEkDBmBATVxAW2wrLHPmTtqwcrgKuRsOwbp/DojSUSxjE3NaZJkBBATFKq+/Fj/2X1S/sTwINsh2VfT0hQF2CcSDDjkIJEBaI6wy3rdtK6eV/FEuixJISEhPaffhETNCHBTHECyiQEgajesHzdTu57YS/WCP5YEkrEXNMyk7affAETFPVjS4IZx2Q0AbANlruf2MXKTZ2DklAMytXzSiSooi4JfqY0AWUSPIrNWFas383df+7AmqRWMZCEuKQJV8+byTM3nUt9JDgXiGSKE1AhQRXbZLnvTx3cvmEPkRGCHu1Ol7fDFV9uZsNN55KOhD6nU5+AsrPkgmIbLQ9u7OCWJ3dTjmKrkbDkvCae/tm51McGTnLtbkKToi4otilm9XOd5AqBtTeck7jXA5whW9KOxXObhswLTikNOI6ERssjf9vLjX/4qAJuoKtQDqoUamMLDKYJj23eT/aRDwlVIkkjY1O2njTlMBcU22x58h8HyD6yg4LXquH0pCMgDJEKGzYJXombY5569RBXPvwBfU4r4fRgKbeRznXSCGhIGUQgMhz1zMRmRHu26JW4ybJp22Gu/N0HdPd5rJHqqbDSXI0pM+L9YUZqxowB3x9Y/8ZhuvKeg3lHV+8nzye2H6av12HM8A+vok8OxufePMx3V/+HTe90s68nee/AcSifPJ95+2OO5BxiZNiTCbe/rqMy6EGZ2WgrhZDyQnTlXGmpRq5dkRF8f3KnsbkpriQ/5ZgCzLgVRqpe07XC4Zw7/icjozZbPigmlShpd959erp4IhwhVZJixEksWFbLO8oQgcCEFEfHAuxEzGFQXG3fjBuq1wBnkmYDMw3xG0CPGIQOTATK9LknowRMBEKHQc12Ips0G0wf7VciqyDbDPhnkzvCOn0OAlVBgwDPGiK7kULfQaJYxuc8nwRXZaNYKPQdwLHR8MCCfaDrSTUIKr728Ysn1SCIruehhfuTq/HqH6CQK5ZSr7WsBUl6uZArEuxvE1vQpoZV33wXX3yQ+uYo8QtqFr6jvjkiFFpZNf9d2rTUMJFtN5z1rRRy8GXizPyabpkp5LZB38WftMwgygVZpfWcXjRciyvsJU7bpCOzhsDHaYsr7AXN0npxLxdkFaR0Q3ylBLJtEa0Xvo/2Xg6+k7pGi1Kc2pZBtbLy+E5c/jJaL3yfbFtU7iKt/cbJ+mYo5LfQl186dOMkUGkqXHPRe4Qji+jrvp/I9pOeYTGxoBpIqlthcmmGasmV96gGTCykZ1gi20//kfs5cGBRAr7tKPDDa54O4Sqi1BxEJnfzNAqu0InIU3i/ZvjN04O1z9/x1hyCvwzRxai2EMJZSfv8xFaXErOtRzBmNyJvoPI8Jjrh9vn/A3BvdDbAf14mAAAAAElFTkSuQmCC",

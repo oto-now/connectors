@@ -674,8 +674,10 @@ def test_description_of_list_payments_follows_the_client(calls, client):
             "limit": 20, "offset": 40}
     client.list_payments(A, **args)
     assert calls[0]["params"] == {api: args[arg] for api, arg in fn["call"]["query"].items()}
-    # The answer of the API passes as it is: no key added nor removed by the description.
-    assert "output" not in fn
+    # The answer of the API passes as it is, but for its embedded patient, reduced to id and
+    # name (test_nextmotion_patient_reduit): no other key is added nor removed.
+    assert set(fn["output"]) == {"strip", "sample"}
+    assert all(p.startswith("data.invoice.patient.") for p in fn["output"]["strip"])
 
 
 def test_no_described_function_reads_a_treatment_record():
