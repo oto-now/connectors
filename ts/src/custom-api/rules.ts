@@ -59,6 +59,9 @@ function argumentTable(call: Json, kind: string): { [apiName: string]: string } 
   return table
 }
 
+/** Les champs d'un message construit (`call.message`, règle 31) qui nomment un argument, dans l'ordre du message. */
+const MESSAGE_FIELDS = ["to", "cc", "bcc", "subject", "in_reply_to", "references", "text", "html", "attachments"] as const
+
 export const BODY_REFUSALS = [
   "body_argument_unknown",
   "body_argument_not_strict",
@@ -214,6 +217,9 @@ export function checkArguments(fn: Json, where: string): void {
   }
   for (const kind of PLACES)
     for (const [apiName, argument] of Object.entries(argumentTable(call, kind))) place(argument, `${kind} ${repr(apiName)}`)
+  // Les champs d'un message construit (`call.message`, règle 31) : leur place est le message.
+  for (const field of MESSAGE_FIELDS)
+    if (isObject(call.message) && field in call.message) place(call.message[field], `message ${repr(field)}`)
   const pagination = fn.pagination
   const unplaced = [...declared].filter((argument) => !placed.has(argument)).sort()
   if (unplaced.length) throw new DescriptionError(`${where}: function ${name}: argument(s) ${unplaced.join(", ")} go nowhere in call`)
@@ -223,10 +229,10 @@ export function checkArguments(fn: Json, where: string): void {
     )
   for (const argument of Object.keys(call.encode || {})) {
     const at = placed.get(argument)
-    if (at === undefined || at === "the path" || at.startsWith("files "))
+    if (at === undefined || at === "the path" || at.startsWith("files ") || at.startsWith("message "))
       throw new DescriptionError(
         `${where}: function ${name}: encode names ${repr(argument)}, which is not placed in query, body or headers` +
-          " (a file is never encoded)",
+          " (a file, or a field of a built message, is never encoded)",
       )
   }
 }

@@ -10,7 +10,7 @@ description déjà conforme au schéma.
 from __future__ import annotations
 
 from .body import (PATH_PARAM, PLACES, argument_table, body_argument, body_argument_refusal, body_list_refusal,
-                   body_table_refusal)
+                   body_table_refusal, message_arguments)
 
 # L'argument qui peut finir le gabarit du nom d'un fichier rendu (règle 17) : sa place est ce nom, pas la requête.
 FILE_NAME_ARGUMENT = "file_name"
@@ -33,7 +33,8 @@ def named_by_argument(function: dict) -> bool:
 
 def check_arguments(function: dict, where: str) -> None:
     """Règle 1 : un argument va à un seul endroit, et tout endroit nomme un argument. L'argument qui finit le gabarit
-    du nom d'un fichier rendu a pour place ce nom (règle 17)."""
+    du nom d'un fichier rendu a pour place ce nom (règle 17) ; celui d'un champ d'un message construit, ce message
+    (règle 31)."""
     call = function.get("call")
     if call is None:
         return
@@ -73,6 +74,8 @@ def check_arguments(function: dict, where: str) -> None:
     for kind in PLACES:
         for api_name, argument in argument_table(call, kind).items():
             place(argument, f"{kind} {api_name!r}")
+    for field, argument in message_arguments(call).items():
+        place(argument, f"message {field!r}")
     if named_by_argument(function):
         place(FILE_NAME_ARGUMENT, "the file name")
     pagination = function.get("pagination")
@@ -87,10 +90,10 @@ def check_arguments(function: dict, where: str) -> None:
         )
     for argument in call.get("encode") or {}:
         if (argument not in placed or placed[argument] in ("the path", "the file name")
-                or placed[argument].startswith("files ")):
+                or placed[argument].startswith(("files ", "message "))):
             raise DescriptionError(
                 f"{where}: function {name}: encode names {argument!r}, which is not placed in query, body or headers"
-                " (a file is never encoded)"
+                " (a file, or a field of a built message, is never encoded)"
             )
 
 

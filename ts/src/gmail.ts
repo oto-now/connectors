@@ -465,6 +465,181 @@ export const untrashMessage = defineFunction({
   cost: { per: "request" },
 })
 
+export const createDraft = defineFunction({
+  name: "gmail.create_draft",
+  connector: "gmail",
+  class: "write",
+  act: true,
+  scopes: ["https://www.googleapis.com/auth/gmail.modify"],
+  description: "Write a draft in the mailbox, new or a reply in a thread; nothing is sent: send_draft sends it, after a confirmation. To reply, read the message answered first with get_message, format metadata and metadata_headers [Message-ID, References, Subject, From]: pass its threadId as thread_id, its Message-ID as in_reply_to, its References followed by its Message-ID, separated by a space, as references (its Message-ID alone when it has no References), and its subject with \"Re: \" in front (Gmail keeps the draft in the thread only when the subject matches). Addresses are jane@example.test or Jane Doe <jane@example.test>. Attachments are file ids, 5 MB at most in all. Returns the draft id and its message id. In French: écrire un brouillon, préparer un email, répondre à un email, brouillon de réponse.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "to": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Recipients, each jane@example.test or Jane Doe <jane@example.test>."
+      },
+      "cc": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Copy recipients, as to."
+      },
+      "bcc": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Hidden copy recipients, as to."
+      },
+      "subject": {
+        "type": "string",
+        "maxLength": 900,
+        "description": "Subject. For a reply, the subject of the message answered with \"Re: \" in front."
+      },
+      "text": {
+        "type": "string",
+        "maxLength": 1000000,
+        "description": "Plain text body. With html too, mail clients show one of the two."
+      },
+      "html": {"type": "string", "maxLength": 1000000, "description": "HTML body."},
+      "thread_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "description": "For a reply: the threadId of the message answered, from get_message."
+      },
+      "in_reply_to": {
+        "type": "string",
+        "pattern": "^<[^<>\\s]+>$",
+        "description": "For a reply: the Message-ID header of the message answered, from get_message, as is, e.g. <CAB1x@mail.example.test>."
+      },
+      "references": {
+        "type": "string",
+        "maxLength": 16000,
+        "pattern": "^<[^<>\\s]+>( <[^<>\\s]+>)*$",
+        "description": "For a reply: the References header of the message answered followed by its Message-ID, separated by spaces; its Message-ID alone when it has no References."
+      },
+      "attachments": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 10,
+        "uniqueItems": true,
+        "items": {"type": "string", "minLength": 1},
+        "description": "Ids of files to attach, 5 MB at most in all: transit files of yours (from get_attachment or another function that returns a file), or files on a page you can read (from its link /f/<id>)."
+      }
+    }
+  },
+  examples: [
+    { title: "A new draft with an attachment", input: {"to": ["Jane Doe <jane@acme.example>"], "subject": "Contrat signé", "text": "Bonjour Jane,\n\nVoici le contrat signé.\n", "attachments": ["2f9c1e4a-7b3d-4c8e-9a51-0d6b8e2f3a17"]} },
+    { title: "A reply in a thread", input: {"thread_id": "18f2a3b4c5d6e7f8", "to": ["jane@acme.example"], "subject": "Re: Planning", "in_reply_to": "<CAB1x@mail.acme.example>", "references": "<CAA0y@mail.acme.example> <CAB1x@mail.acme.example>", "text": "Thursday suits me."} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/users/me/drafts",
+    pathParams: [],
+    query: {},
+    body: {"message": {"threadId": "thread_id"}},
+    headers: {},
+    message: {"at": "message.raw", "to": "to", "cc": "cc", "bcc": "bcc", "subject": "subject", "inReplyTo": "in_reply_to", "references": "references", "text": "text", "html": "html", "attachments": "attachments", "maxBytes": 5242880},
+  },
+  cost: { per: "request" },
+})
+
+export const updateDraft = defineFunction({
+  name: "gmail.update_draft",
+  connector: "gmail",
+  class: "write",
+  act: true,
+  scopes: ["https://www.googleapis.com/auth/gmail.modify"],
+  description: "Rewrite an existing draft: the message given replaces the whole draft, so recipients, subject, body or attachments left out are gone. Read the draft with get_draft first to carry over what stays (an attachment of the draft is passed again as a file: get_attachment gives it). For a draft that replies in a thread, pass thread_id, in_reply_to and references again, as for create_draft. Nothing is sent. Returns the draft id and its new message id. In French: modifier un brouillon, corriger un brouillon, réécrire un brouillon.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["draft_id"],
+    "properties": {
+      "draft_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "Draft id, from list_drafts."},
+      "to": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Recipients, each jane@example.test or Jane Doe <jane@example.test>."
+      },
+      "cc": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Copy recipients, as to."
+      },
+      "bcc": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {"type": "string", "minLength": 3, "maxLength": 320, "pattern": "@"},
+        "description": "Hidden copy recipients, as to."
+      },
+      "subject": {
+        "type": "string",
+        "maxLength": 900,
+        "description": "Subject. For a reply, the subject of the message answered with \"Re: \" in front."
+      },
+      "text": {
+        "type": "string",
+        "maxLength": 1000000,
+        "description": "Plain text body. With html too, mail clients show one of the two."
+      },
+      "html": {"type": "string", "maxLength": 1000000, "description": "HTML body."},
+      "thread_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "description": "For a reply: the threadId of the message answered, from get_message."
+      },
+      "in_reply_to": {
+        "type": "string",
+        "pattern": "^<[^<>\\s]+>$",
+        "description": "For a reply: the Message-ID header of the message answered, from get_message, as is, e.g. <CAB1x@mail.example.test>."
+      },
+      "references": {
+        "type": "string",
+        "maxLength": 16000,
+        "pattern": "^<[^<>\\s]+>( <[^<>\\s]+>)*$",
+        "description": "For a reply: the References header of the message answered followed by its Message-ID, separated by spaces; its Message-ID alone when it has no References."
+      },
+      "attachments": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 10,
+        "uniqueItems": true,
+        "items": {"type": "string", "minLength": 1},
+        "description": "Ids of files to attach, 5 MB at most in all: transit files of yours (from get_attachment or another function that returns a file), or files on a page you can read (from its link /f/<id>)."
+      }
+    }
+  },
+  examples: [
+    { title: "A corrected text", input: {"draft_id": "r-1234567890123456789", "to": ["jane@acme.example"], "subject": "Planning", "text": "Thursday at 10 suits me."} },
+  ],
+  refusals: [
+    { code: "draft_not_found", when: 404, message: "No draft with this id in this mailbox." },
+  ],
+  request: {
+    method: "PUT",
+    path: "/users/me/drafts/{draft_id}",
+    pathParams: ["draft_id"],
+    query: {},
+    body: {"message": {"threadId": "thread_id"}},
+    headers: {},
+    message: {"at": "message.raw", "to": "to", "cc": "cc", "bcc": "bcc", "subject": "subject", "inReplyTo": "in_reply_to", "references": "references", "text": "text", "html": "html", "attachments": "attachments", "maxBytes": 5242880},
+  },
+  cost: { per: "request" },
+})
+
 export const deleteDraft = defineFunction({
   name: "gmail.delete_draft",
   connector: "gmail",
@@ -535,7 +710,7 @@ export const connector = defineConnector({
   name: "gmail",
   label: "Gmail",
   namespace: "gmail",
-  version: "2.0.0",
+  version: "2.1.0",
   apiVersion: "v1",
   logoDomain: "mail.google.com",
   logo: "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",
@@ -582,6 +757,8 @@ export const connector = defineConnector({
     modifyMessageLabels,
     trashMessage,
     untrashMessage,
+    createDraft,
+    updateDraft,
     deleteDraft,
     sendDraft,
   ],

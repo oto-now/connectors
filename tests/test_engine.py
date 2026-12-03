@@ -99,6 +99,15 @@ def test_a_file_encoded_in_a_json_body_is_refused_before_anything_is_sent():
     assert vendor.requests == []
 
 
+def test_a_built_message_is_refused_before_anything_is_sent():
+    call = {"method": "POST", "path": "/drafts", "message": {"at": "message.raw", "subject": "subject"}}
+    vendor = engine_fake.Vendor()
+    with pytest.raises(engine.Unsupported, match=r"call\.message"):
+        engine.call(described(function("create_draft", call=call)), "create_draft", {"subject": "Hello"},
+                    credential={"api_key": KEY}, session=engine_fake.session(vendor))
+    assert vendor.requests == []
+
+
 def test_a_function_without_call_is_refused():
     with pytest.raises(engine.Unsupported, match="handwritten"):
         play(described({"name": "by_hand", "class": "read"}), "by_hand", {})

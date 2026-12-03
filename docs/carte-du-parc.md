@@ -36,7 +36,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `fod` | France Open Data | 3.0.1 | clé ou connexion d'une personne (OAuth) | oui | 103 | 103 | 0 | 0 | oui | 103 | non | 0 |
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 1.0.1 | clé | oui | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
-| `gmail` | Gmail | 2.0.0 | connexion d'une personne (OAuth) | non | 13 | 8 | 2 | 3 | non | 13 | oui | 0 |
+| `gmail` | Gmail | 2.1.0 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
 | `google_calendar` | Google Calendar | 1.0.1 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_drive` | Google Drive | 1.2.0 | connexion d'une personne (OAuth) | non | 15 | 7 | 5 | 3 | non | 15 | oui | 0 |
 | `google_search_console` | Google Search Console | 2.0.1 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
@@ -82,13 +82,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 65** |  |  |  |  | 1579 | 1013 | 347 | 219 |  | 1086 |  | 0 |
+| **total : 65** |  |  |  |  | 1581 | 1013 | 349 | 219 |  | 1088 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 9 | 179 |
+| connexion d'une personne (OAuth) | 9 | 181 |
 | application du client (OAuth entre machines) | 3 | 10 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |

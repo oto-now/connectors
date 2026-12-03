@@ -15,6 +15,8 @@ export class NotGenerated extends Error {}
 const DEFAULT_MAX_BYTES = 52_428_800
 const JSON_MAX_BYTES = 4_194_304
 const INLINE_FILE_MAX_BYTES = 4_194_304
+const MESSAGE_MAX_BYTES = 4_194_304
+const MESSAGE_FIELDS = ["to", "cc", "bcc", "subject", "in_reply_to", "references", "text", "html", "attachments"]
 const PAGINATION_ARGUMENTS = ["all_pages", "max_pages"]
 
 export function camel(name: string): string {
@@ -65,6 +67,14 @@ function inlineFiles(declared: Json): Json {
   )
 }
 
+/** Le message construit, défauts résolus (`maxBytes` avec des pièces jointes), comme `message_spec` côté fabrique. */
+function message(declared: Json): Json {
+  const out: Json = { at: declared.at }
+  for (const field of MESSAGE_FIELDS) if (field in declared) out[camel(field)] = declared[field]
+  if ("attachments" in declared) out.maxBytes = declared.max_bytes ?? MESSAGE_MAX_BYTES
+  return out
+}
+
 function request(call: Json): Json {
   const out: Json = {
     method: call.method,
@@ -78,6 +88,7 @@ function request(call: Json): Json {
   if ("files" in call) out.files = copy(call.files)
   if ("multipart" in call) out.multipart = call.multipart
   if ("inline_files" in call) out.inlineFiles = inlineFiles(call.inline_files)
+  if ("message" in call) out.message = message(call.message)
   for (const key of ["constants", "encode"]) if (key in call) out[key] = copy(call[key])
   return out
 }

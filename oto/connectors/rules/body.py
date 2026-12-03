@@ -32,6 +32,18 @@ def body_entries(table: dict, at: tuple[str, ...] = ()) -> list[tuple[tuple[str,
     return entries
 
 
+# Les champs d'un message construit (`call.message`, règle 31 de la fabrique) qui nomment un argument, dans l'ordre où le
+# message les écrit : les en-têtes, une liste fermée, puis le texte, le HTML et les pièces jointes.
+MESSAGE_FIELDS = ("to", "cc", "bcc", "subject", "in_reply_to", "references", "text", "html", "attachments")
+
+
+def message_arguments(call: dict) -> dict[str, str]:
+    """Les arguments d'un message construit (`call.message`), champ → argument, dans l'ordre de `MESSAGE_FIELDS` ; vide
+    sans message. Leur place est le message, que l'hôte compose et pose au corps en base64url (règle 31 de la fabrique)."""
+    message = call.get("message") or {}
+    return {field: message[field] for field in MESSAGE_FIELDS if field in message}
+
+
 def argument_table(call: dict, kind: str) -> dict:
     """La table d'une place de `call` (`query`, `body`, `headers`, `files`) : nom côté API → argument ; vide quand la place
     est absente, ou quand le corps est un argument entier (`body_argument`), qui n'a pas de nom côté API. Celle du corps
