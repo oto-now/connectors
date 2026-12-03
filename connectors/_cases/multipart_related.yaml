@@ -1,5 +1,5 @@
 # Common cases of a multipart/related body: `call.multipart: related` beside `call.files`, with the semantics of
-# docs/conception/fichiers.md, « Un corps multipart/related » (rule 30 of the fabrique, proposed 2026-12-03, issue #333).
+# docs/conception/fichiers.md, « Un corps multipart/related » (rule 30 of the fabrique, decided 2026-12-03, issue #333).
 # The body map and the body constants form the first part, in JSON; the one file of `files` forms the second part, with
 # its own type. The rest is the semantics of `call.files`: the file read under the caller's identity, a transit file
 # consumed after a successful send only, never a file on a page.

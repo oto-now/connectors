@@ -1,7 +1,7 @@
 # Le corps d'une requête
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-12-02
+- **Dernière révision** : 2026-12-03
 
 ## Résumé
 
@@ -167,4 +167,4 @@ call:
 - 2026-10-26 : le corps emboîté : dans un corps en table, la valeur d'une clé est un argument ou une table de même forme ; constante et table ne se rejoignent que par des objets (`body_key_twice`) ; règle 22 et cas communs `connectors/_cases/nested_body.yaml` — décidé par le mainteneur.
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-11-11 : le corps en liste : `call.body_list: true`, le corps construit seul élément d'une liste JSON ; jamais sans corps, en `GET` ni avec une partie fichier ; règle 23 de la fabrique et cas communs `connectors/_cases/list_body.yaml` — décidé par le responsable produit (source : demande de description de DataForSEO, « tout décrire »).
-- 2026-12-02 : renvoi au fichier dans un corps JSON (`call.inline_files`) ; l'argument du corps entier qui porte un fichier échappe à l'objet strict de la règle 20 — proposé (issue #327), à valider par le mainteneur.
+- 2026-12-02 : renvoi au fichier dans un corps JSON (`call.inline_files`) ; l'argument du corps entier qui porte un fichier échappe à l'objet strict de la règle 20 — décidé par le mainteneur (source : issue #327).

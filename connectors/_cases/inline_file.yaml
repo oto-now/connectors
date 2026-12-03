@@ -1,5 +1,5 @@
 # Common cases of a file encoded in a JSON body: `call.inline_files`, with the semantics of docs/conception/fichiers.md,
-# « Un fichier dans un corps JSON » (rule 29 of the fabrique, proposed 2026-12-02, issue #327). The argument is placed in
+# « Un fichier dans un corps JSON » (rule 29 of the fabrique, decided 2026-12-03, issue #327). The argument is placed in
 # the body like any argument (the body map, flat or nested, or the whole body); `inline_files` only changes its value:
 # each file id becomes the object built from `item`, a list of ids a list of objects, in the order given.
 #
