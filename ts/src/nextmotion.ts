@@ -6,7 +6,7 @@ export const listAppointments = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's calendar appointments. Each appointment embeds a full nested patient object (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous du jour.",
+  description: "List clinic's calendar appointments. Each appointment embeds a full nested patient object (personal data); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous du jour.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -51,6 +51,7 @@ export const listAppointments = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
 export const getAppointment = defineFunction({
@@ -58,7 +59,7 @@ export const getAppointment = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a calendar appointment. The appointment embeds a full nested patient object (personal data). In French: détail d'un rendez-vous, lire un rendez-vous.",
+  description: "Retrieve a calendar appointment. The appointment embeds a full nested patient object (personal data); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. In French: détail d'un rendez-vous, lire un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -85,6 +86,7 @@ export const getAppointment = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
 export const listAppointmentBilledCounts = defineFunction({
@@ -134,7 +136,7 @@ export const rescheduleAppointment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Move an appointment to a free slot. Both visit_type_opening_hour_id (the slot id) and time_slot come from search_time_slots. In French: déplacer un rendez-vous, reporter un rendez-vous.",
+  description: "Move an appointment to a free slot. Both visit_type_opening_hour_id (the slot id) and time_slot come from search_time_slots. The subject and the free texts of the event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. In French: déplacer un rendez-vous, reporter un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -172,6 +174,7 @@ export const rescheduleAppointment = defineFunction({
     body: {"visit_type_opening_hour": "visit_type_opening_hour_id", "time_slot": "time_slot"},
     headers: {},
   },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
 export const updateAppointment = defineFunction({
@@ -179,7 +182,7 @@ export const updateAppointment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Change an appointment: calendar_event (with start_time and end_time) is required. The API notifies the patient by email and SMS by default: set send_appointment_modified_email and send_appointment_modified_sms to false unless the patient must be told. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
+  description: "Change an appointment: calendar_event (with start_time and end_time) is required; the subject and the free texts of the event (title, notes) are not sent nor served, nor the texts of its SMS and WhatsApp messages; the visit type is chosen by its id. The API notifies the patient by email and SMS by default: set send_appointment_modified_email and send_appointment_modified_sms to false unless the patient must be told. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un rendez-vous, changer l'heure d'un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -193,17 +196,6 @@ export const updateAppointment = defineFunction({
       "calendar_event": {
         "type": "object",
         "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 256,
-            "default": "",
-            "description": "Title or label for the calendar event, usually it's the patient's or doctor's full name"
-          },
-          "notes": {
-            "type": "string",
-            "default": "",
-            "description": "Additional notes or comments about the calendar event"
-          },
           "color": {
             "type": "string",
             "maxLength": 8,
@@ -263,11 +255,6 @@ export const updateAppointment = defineFunction({
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Sub-visit type ID for the appointment related to the picked visit type ID"
-      },
-      "subject": {
-        "type": "string",
-        "maxLength": 100,
-        "description": "Appointment visit type subject, it's usually set to the sub-visit type or visit type subject"
       },
       "room": {
         "type": "string",
@@ -345,9 +332,10 @@ export const updateAppointment = defineFunction({
     path: "/v4/calendar_appointments/{appointment_id}",
     pathParams: ["appointment_id"],
     query: {},
-    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "subject": "subject", "room": "room", "device": "device", "status": "status", "statuses": "statuses", "send_appointment_modified_email": "send_appointment_modified_email", "send_appointment_modified_sms": "send_appointment_modified_sms", "custom_status": "custom_status"},
+    body: {"calendar_event": "calendar_event", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "room": "room", "device": "device", "status": "status", "statuses": "statuses", "send_appointment_modified_email": "send_appointment_modified_email", "send_appointment_modified_sms": "send_appointment_modified_sms", "custom_status": "custom_status"},
     headers: {},
   },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
 export const deleteAppointment = defineFunction({
@@ -590,7 +578,7 @@ export const listCalendarJourneys = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's calendar journeys. A patient's path through the clinic on an appointment (required / completed steps). Each journey embeds its patient (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: parcours patient, étapes du parcours en clinique.",
+  description: "List clinic's calendar journeys. A patient's path through the clinic on an appointment (required / completed steps). Each journey embeds its patient (personal data); the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: parcours patient, étapes du parcours en clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -682,6 +670,7 @@ export const listCalendarJourneys = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
 })
 
 export const listCalendarAbsences = defineFunction({
@@ -3851,7 +3840,7 @@ export const updatePostTreatmentConfig = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update a post-treatment config. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier les consignes post-soin, changer les réglages après traitement.",
+  description: "Update a post-treatment config: only the delay after which the deal is considered lost; the emails sent to the patient after the treatment are not set here (read them with get_post_treatment_config). Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier les consignes post-soin, changer les réglages après traitement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -3861,104 +3850,6 @@ export const updatePostTreatmentConfig = defineFunction({
         "type": "string",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the treatment type"
-      },
-      "post_follow_up_email": {
-        "type": "object",
-        "properties": {
-          "survey_form": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string", "description": "Display name"},
-              "fields_tmpl": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "custom_status": {
-                        "type": ["string", "null"],
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                        "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-                      }
-                    }
-                  }
-                ],
-                "description": "Questionnaire for the survey"
-              },
-              "note_tmpl": {
-                "type": "object",
-                "properties": {
-                  "template": {
-                    "type": "object",
-                    "properties": {
-                      "html": {"type": "string", "description": "HTML with actual template"},
-                      "subject": {"type": "string", "description": "Email subject in communication templates"}
-                    },
-                    "additionalProperties": false
-                  }
-                },
-                "additionalProperties": false,
-                "required": ["template"],
-                "description": "Template for the note/document body. Object with template JSON. No template is {}. Stored template is at least {\"html\": \"HTML\"}."
-              }
-            },
-            "additionalProperties": false,
-            "description": "Content of the email sent to the patient"
-          },
-          "delay_seconds": {"type": "integer", "minimum": 0, "description": "Seconds to wait before sending this email"},
-          "is_enabled": {"type": "boolean", "description": "Whether to send this email"}
-        },
-        "additionalProperties": false,
-        "description": "Post-treatment follow-up email configuration"
-      },
-      "reminder_email": {
-        "type": "object",
-        "properties": {
-          "survey_form": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string", "description": "Display name"},
-              "fields_tmpl": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "custom_status": {
-                        "type": ["string", "null"],
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                        "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-                      }
-                    }
-                  }
-                ],
-                "description": "Questionnaire for the survey"
-              },
-              "note_tmpl": {
-                "type": "object",
-                "properties": {
-                  "template": {
-                    "type": "object",
-                    "properties": {
-                      "html": {"type": "string", "description": "HTML with actual template"},
-                      "subject": {"type": "string", "description": "Email subject in communication templates"}
-                    },
-                    "additionalProperties": false
-                  }
-                },
-                "additionalProperties": false,
-                "required": ["template"],
-                "description": "Template for the note/document body. Object with template JSON. No template is {}. Stored template is at least {\"html\": \"HTML\"}."
-              }
-            },
-            "additionalProperties": false,
-            "description": "Content of the email sent to the patient"
-          },
-          "delay_seconds": {"type": "integer", "minimum": 0, "description": "Seconds to wait before sending this email"},
-          "is_enabled": {"type": "boolean", "description": "Whether to send this email"}
-        },
-        "additionalProperties": false,
-        "description": "Reminder email configuration"
       },
       "deal_lost_after_seconds": {
         "type": "integer",
@@ -3979,7 +3870,7 @@ export const updatePostTreatmentConfig = defineFunction({
     path: "/v4/treatment_types/{treatment_type_id}/post_treatment_config",
     pathParams: ["treatment_type_id"],
     query: {},
-    body: {"post_follow_up_email": "post_follow_up_email", "reminder_email": "reminder_email", "deal_lost_after_seconds": "deal_lost_after_seconds"},
+    body: {"deal_lost_after_seconds": "deal_lost_after_seconds"},
     headers: {},
   },
 })
@@ -4863,7 +4754,7 @@ export const listLeads = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's leads. Prospects (contact details, source, status, desired treatment, follow-up counters). Each lead carries a person's name, email, phone and free-text notes (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les prospects, leads de la clinique, demandes de contact.",
+  description: "List clinic's leads. Prospects (contact details, source, status, desired treatment, follow-up counters). Each lead carries a person's name, email and phone (personal data); its free-text notes are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les prospects, leads de la clinique, demandes de contact.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -4897,6 +4788,7 @@ export const listLeads = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.notes"] },
 })
 
 export const getLead = defineFunction({
@@ -4904,7 +4796,7 @@ export const getLead = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a lead. The lead carries a person's name, email, phone and free-text notes (personal data). In French: fiche d'un prospect, détail d'un lead.",
+  description: "Retrieve a lead. The lead carries a person's name, email and phone (personal data); its free-text notes are not served. In French: fiche d'un prospect, détail d'un lead.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -4931,6 +4823,7 @@ export const getLead = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.notes"] },
 })
 
 export const createLead = defineFunction({
@@ -4938,7 +4831,7 @@ export const createLead = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Create a lead. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un prospect, ajouter un lead.",
+  description: "Create a lead; free-text notes are not sent nor served. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un prospect, ajouter un lead.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -4953,7 +4846,6 @@ export const createLead = defineFunction({
       "last_name": {"type": "string", "maxLength": 128, "description": "Lead's last name"},
       "email": {"type": "string", "format": "email", "maxLength": 254, "description": "Lead's email address"},
       "phone_number": {"type": "string", "maxLength": 50, "description": "Lead's phone number"},
-      "notes": {"type": "string", "description": "Notes about the lead"},
       "source": {"type": "string", "description": "Lead source object label ID"},
       "is_done": {"type": "boolean", "description": "Whether the lead has been processed"},
       "desired_treatment": {"type": "string", "description": "Lead desired treatment object label ID"},
@@ -4997,9 +4889,10 @@ export const createLead = defineFunction({
     path: "/v4/clinics/{clinic_id}/leads",
     pathParams: ["clinic_id"],
     query: {},
-    body: {"first_name": "first_name", "last_name": "last_name", "email": "email", "phone_number": "phone_number", "notes": "notes", "source": "source", "is_done": "is_done", "desired_treatment": "desired_treatment", "treatment_zone": "treatment_zone", "status": "status", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "assigned_doctor": "assigned_doctor", "follow_up_count": "follow_up_count", "messages_sent_count": "messages_sent_count", "nurturing_time": "nurturing_time", "external_reference": "external_reference"},
+    body: {"first_name": "first_name", "last_name": "last_name", "email": "email", "phone_number": "phone_number", "source": "source", "is_done": "is_done", "desired_treatment": "desired_treatment", "treatment_zone": "treatment_zone", "status": "status", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "assigned_doctor": "assigned_doctor", "follow_up_count": "follow_up_count", "messages_sent_count": "messages_sent_count", "nurturing_time": "nurturing_time", "external_reference": "external_reference"},
     headers: {},
   },
+  output: { strip: ["data.notes"] },
 })
 
 export const updateLead = defineFunction({
@@ -5007,7 +4900,7 @@ export const updateLead = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update a lead. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un prospect, changer le statut d'un lead.",
+  description: "Update a lead; free-text notes are not sent nor served. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un prospect, changer le statut d'un lead.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -5022,7 +4915,6 @@ export const updateLead = defineFunction({
       "last_name": {"type": "string", "maxLength": 128, "description": "Lead's last name"},
       "email": {"type": "string", "format": "email", "maxLength": 254, "description": "Lead's email address"},
       "phone_number": {"type": "string", "maxLength": 50, "description": "Lead's phone number"},
-      "notes": {"type": "string", "description": "Notes about the lead"},
       "source": {"type": "string", "description": "Lead source object label ID"},
       "is_done": {"type": "boolean", "description": "Whether the lead has been processed"},
       "desired_treatment": {"type": "string", "description": "Lead desired treatment object label ID"},
@@ -5066,9 +4958,10 @@ export const updateLead = defineFunction({
     path: "/v4/leads/{lead_id}",
     pathParams: ["lead_id"],
     query: {},
-    body: {"first_name": "first_name", "last_name": "last_name", "email": "email", "phone_number": "phone_number", "notes": "notes", "source": "source", "is_done": "is_done", "desired_treatment": "desired_treatment", "treatment_zone": "treatment_zone", "status": "status", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "assigned_doctor": "assigned_doctor", "follow_up_count": "follow_up_count", "messages_sent_count": "messages_sent_count", "nurturing_time": "nurturing_time", "external_reference": "external_reference"},
+    body: {"first_name": "first_name", "last_name": "last_name", "email": "email", "phone_number": "phone_number", "source": "source", "is_done": "is_done", "desired_treatment": "desired_treatment", "treatment_zone": "treatment_zone", "status": "status", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "assigned_doctor": "assigned_doctor", "follow_up_count": "follow_up_count", "messages_sent_count": "messages_sent_count", "nurturing_time": "nurturing_time", "external_reference": "external_reference"},
     headers: {},
   },
+  output: { strip: ["data.notes"] },
 })
 
 export const deleteLead = defineFunction({
@@ -5198,65 +5091,6 @@ export const createCall = defineFunction({
     body: {"patient": "patient", "phone_number": "phone_number", "time": "time", "status": "status", "direction": "direction", "duration": "duration"},
     headers: {},
   },
-})
-
-export const createCommunicationRecord = defineFunction({
-  name: "nextmotion.create_communication_record",
-  connector: "nextmotion",
-  class: "sensitive",
-  act: true,
-  description: "SENDS a real email, SMS or WhatsApp message built from one of the clinic's communication templates, about one object (a quote, an invoice or an administrative document). Only the arguments given are sent; a top-level field cannot be set to null. In French: envoyer un devis par email, envoyer un sms au patient, envoyer une facture par email.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["clinic_id", "communication_template_kind", "communication_template_type", "object"],
-    "properties": {
-      "clinic_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Id of the clinic (UUID), from list_clinics."
-      },
-      "communication_template_kind": {
-        "enum": ["email", "sms", "whatsapp"],
-        "type": "string",
-        "description": "Communication record delivery method"
-      },
-      "communication_template_type": {
-        "enum": ["quote", "quote_checkout", "quote_info_documents", "invoice", "administrative_document"],
-        "type": "string",
-        "description": "Type of communication template to use for the record, must be compatible with `object_ids` picked"
-      },
-      "object": {
-        "type": "string",
-        "format": "uuid",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Object ID associated with this communication record, depending on `communication_template_type`, it could be: - `prescription` - Prescription ID - `quote` - Quote ID - `quote_checkout` - Quote ID - `quote_info_documents` - Quote ID - `treatment_info_documents` - Treatment ID - `consent_form` - Consent Form ID - `invoice` - Invoice ID - `administrative_document` - Administrative Document ID - `patient_document` - Patient Document ID - `prescription_group` - Prescription Group ID - `patient_free_text` - Patient ID"
-      },
-      "template": {
-        "type": "object",
-        "properties": {
-          "html": {"type": "string", "description": "HTML with actual template"},
-          "subject": {"type": "string", "description": "Email subject in communication templates"}
-        },
-        "additionalProperties": false
-      }
-    }
-  },
-  examples: [
-    { title: "Email a quote to its patient", input: {"clinic_id": "d4331aa8-ec2a-5227-ad64-762a043da25d", "communication_template_kind": "email", "communication_template_type": "quote", "object": "38936b3c-4c87-53f0-97ec-4b996cef19c1"} },
-  ],
-  refusals: [
-    { code: "non_employee_access_denied", when: "HTTP 403 with error code non_employee_access_denied", message: "The key's user is not an employee of this clinic." },
-  ],
-  request: {
-    method: "POST",
-    path: "/v4/clinics/{clinic_id}/communication_records",
-    pathParams: ["clinic_id"],
-    query: {},
-    body: {"communication_template_kind": "communication_template_kind", "communication_template_type": "communication_template_type", "object": "object", "template": "template"},
-    headers: {},
-  },
-  confirm: { summary: "Send a {communication_template_kind} message ({communication_template_type}) to a real person." },
 })
 
 export const listObjectLabels = defineFunction({
@@ -5398,58 +5232,6 @@ export const getCommunicationTemplate = defineFunction({
     pathParams: ["communication_template_id"],
     query: {},
     body: {},
-    headers: {},
-  },
-})
-
-export const updateCommunicationTemplate = defineFunction({
-  name: "nextmotion.update_communication_template",
-  connector: "nextmotion",
-  class: "write",
-  act: true,
-  description: "Update a communication template. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un modèle de message, changer un modèle de sms.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["communication_template_id", "template"],
-    "properties": {
-      "communication_template_id": {
-        "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Unique identifier of the communication template"
-      },
-      "sendgrid_template_id": {"type": "string", "maxLength": 255, "default": ""},
-      "brevo_template_id": {"type": "string", "maxLength": 255, "default": ""},
-      "template": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "custom_status": {
-                "type": ["string", "null"],
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-                "description": "Fire only when the appointment becomes this status, an ID from the clinic's object labels of type `calendar_appointment_status`; null fires on every update"
-              }
-            }
-          }
-        ]
-      },
-      "is_enabled": {"type": "boolean"}
-    }
-  },
-  examples: [
-    { title: "Update a communication template", input: {"communication_template_id": "7c25c5ef-8809-573b-aab7-f4002fb74911", "template": {}} },
-  ],
-  refusals: [
-    { code: "communication_template_not_found", when: 404, message: "No communication template with this id visible to the key's user." },
-  ],
-  request: {
-    method: "PUT",
-    path: "/v4/communication_templates/{communication_template_id}",
-    pathParams: ["communication_template_id"],
-    query: {},
-    body: {"sendgrid_template_id": "sendgrid_template_id", "brevo_template_id": "brevo_template_id", "template": "template", "is_enabled": "is_enabled"},
     headers: {},
   },
 })
@@ -6701,7 +6483,7 @@ export const listQuotes = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's quotes. Each quote embeds its patient, reduced to id and name. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les devis, devis de la clinique.",
+  description: "List clinic's quotes. Each quote embeds its patient, reduced to id and name; its free texts (title, notes, free text, rebate details, template text, line details) and the link to its document are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les devis, devis de la clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6741,7 +6523,7 @@ export const listQuotes = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.notes", "data.free_text", "data.rebate_details", "data.template_text", "data.quoted_treatments.details", "data.document"] },
 })
 
 export const getQuote = defineFunction({
@@ -6749,7 +6531,7 @@ export const getQuote = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a quote. The quote embeds its patient, reduced to id and name. In French: détail d'un devis, lire un devis.",
+  description: "Retrieve a quote. The quote embeds its patient, reduced to id and name; its free texts (title, notes, free text, rebate details, template text, line details) and the link to its document are not served. In French: détail d'un devis, lire un devis.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6776,7 +6558,7 @@ export const getQuote = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.notes", "data.free_text", "data.rebate_details", "data.template_text", "data.quoted_treatments.details", "data.document"] },
 })
 
 export const listInvoices = defineFunction({
@@ -6784,7 +6566,7 @@ export const listInvoices = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "The API accepts no filter on this list (no date, no patient), and its order is not documented. Each invoice embeds its patient, reduced to id and name. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les factures, factures de la clinique.",
+  description: "The API accepts no filter on this list (no date, no patient), and its order is not documented. Each invoice embeds its patient, reduced to id and name; its free texts (title, free text, rebate details, line details) and the link to its document are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les factures, factures de la clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6818,7 +6600,7 @@ export const listInvoices = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.free_text", "data.rebate_details", "data.invoiced_treatments.details", "data.document"] },
 })
 
 export const getInvoice = defineFunction({
@@ -6826,7 +6608,7 @@ export const getInvoice = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve an invoice. The invoice embeds its patient, reduced to id and name. In French: détail d'une facture, lire une facture.",
+  description: "Retrieve an invoice. The invoice embeds its patient, reduced to id and name; its free texts (title, free text, rebate details, line details) and the link to its document are not served. In French: détail d'une facture, lire une facture.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6853,7 +6635,7 @@ export const getInvoice = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.free_text", "data.rebate_details", "data.invoiced_treatments.details", "data.document"] },
 })
 
 export const updateQuote = defineFunction({
@@ -6861,7 +6643,7 @@ export const updateQuote = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update a quote. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un devis, corriger un devis.",
+  description: "Update a quote; free texts (title, notes, free text, rebate details, template text, line details) are not sent nor served, nor the link to its document, and the answers to the document's questionnaire are not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un devis, corriger un devis.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -6872,51 +6654,11 @@ export const updateQuote = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the quote"
       },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the document template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
-      },
       "document_template": {
         "type": "string",
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Document template ID to render the PDF document from; must match this document's type"
-      },
-      "title": {
-        "type": "string",
-        "default": "",
-        "description": "Short title for the quote displayed in events timeline"
       },
       "issued_time": {
         "type": "string",
@@ -6935,18 +6677,6 @@ export const updateQuote = defineFunction({
         "format": "decimal",
         "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
         "description": "Percentage rebate amount (0.00 to 100.00) to apply on the quote total, cannot be provided if the quote is being created using invoice ID"
-      },
-      "rebate_details": {
-        "type": "string",
-        "maxLength": 100,
-        "default": "",
-        "description": "Additional comments or notes regarding the applied rebate"
-      },
-      "free_text": {"type": "string", "default": "", "description": "Additional comments or notes to include on the quote"},
-      "template_text": {
-        "type": "string",
-        "default": "",
-        "description": "Another field with additional comments or notes to include on the quote, usually one of the defined template texts on the quote template"
       },
       "tag": {"type": "string", "description": "Tag object label ID associated with this quote"},
       "next_step_date": {
@@ -6976,10 +6706,10 @@ export const updateQuote = defineFunction({
     path: "/v4/quotes/{quote_id}",
     pathParams: ["quote_id"],
     query: {},
-    body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text", "template_text": "template_text", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time"},
+    body: {"document_template": "document_template", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.notes", "data.free_text", "data.rebate_details", "data.template_text", "data.quoted_treatments.details", "data.document"] },
 })
 
 export const deleteQuote = defineFunction({
@@ -7022,7 +6752,7 @@ export const validateQuote = defineFunction({
   connector: "nextmotion",
   class: "sensitive",
   act: true,
-  description: "Validate a draft quote, optionally updating it in the same request. Irreversible. Only the arguments given are sent; a top-level field cannot be set to null. In French: valider un devis, finaliser un devis.",
+  description: "Validate a draft quote, optionally updating it in the same request; free texts (title, notes, free text, rebate details, template text, line details) are not sent nor served, nor the link to its document, and the answers to the document's questionnaire are not sent. Irreversible. Only the arguments given are sent; a top-level field cannot be set to null. In French: valider un devis, finaliser un devis.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7033,51 +6763,11 @@ export const validateQuote = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the quote"
       },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the document template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
-      },
       "document_template": {
         "type": "string",
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Document template ID to render the PDF document from; must match this document's type"
-      },
-      "title": {
-        "type": "string",
-        "default": "",
-        "description": "Short title for the quote displayed in events timeline"
       },
       "issued_time": {
         "type": "string",
@@ -7096,18 +6786,6 @@ export const validateQuote = defineFunction({
         "format": "decimal",
         "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
         "description": "Percentage rebate amount (0.00 to 100.00) to apply on the quote total, cannot be provided if the quote is being created using invoice ID"
-      },
-      "rebate_details": {
-        "type": "string",
-        "maxLength": 100,
-        "default": "",
-        "description": "Additional comments or notes regarding the applied rebate"
-      },
-      "free_text": {"type": "string", "default": "", "description": "Additional comments or notes to include on the quote"},
-      "template_text": {
-        "type": "string",
-        "default": "",
-        "description": "Another field with additional comments or notes to include on the quote, usually one of the defined template texts on the quote template"
       },
       "tag": {"type": "string", "description": "Tag object label ID associated with this quote"},
       "next_step_date": {
@@ -7142,10 +6820,10 @@ export const validateQuote = defineFunction({
     path: "/v4/quotes/{quote_id}/validate",
     pathParams: ["quote_id"],
     query: {},
-    body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text", "template_text": "template_text", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "is_ordoclic_certified": "is_ordoclic_certified"},
+    body: {"document_template": "document_template", "issued_time": "issued_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "tag": "tag", "next_step_date": "next_step_date", "send_time": "send_time", "last_contact_time": "last_contact_time", "last_channel_used": "last_channel_used", "follow_up_count": "follow_up_count", "last_follow_up_time": "last_follow_up_time", "next_follow_up_time": "next_follow_up_time", "response_received": "response_received", "response_time": "response_time", "scheduled_appointment_time": "scheduled_appointment_time", "is_ordoclic_certified": "is_ordoclic_certified"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.notes", "data.free_text", "data.rebate_details", "data.template_text", "data.quoted_treatments.details", "data.document"] },
   confirm: { summary: "Validate quote {quote_id}: irreversible." },
 })
 
@@ -7154,7 +6832,7 @@ export const updateInvoice = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update an invoice. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier une facture, corriger une facture brouillon.",
+  description: "Update an invoice; free texts (title, free text, rebate details, line details) are not sent nor served, nor the link to its document, and the answers to the document's questionnaire are not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier une facture, corriger une facture brouillon.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7165,51 +6843,11 @@ export const updateInvoice = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the invoice"
       },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the document template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
-      },
       "document_template": {
         "type": "string",
         "format": "uuid",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Document template ID to render the PDF document from; must match this document's type"
-      },
-      "title": {
-        "type": "string",
-        "default": "",
-        "description": "Short title for the invoice displayed in events timeline"
       },
       "issued_time": {
         "type": "string",
@@ -7238,17 +6876,6 @@ export const updateInvoice = defineFunction({
         "format": "decimal",
         "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
         "description": "Percentage rebate amount (0.00 to 100.00) to apply on the invoice total, cannot be provided if the invoice is being created using quote ID"
-      },
-      "rebate_details": {
-        "type": "string",
-        "maxLength": 100,
-        "default": "",
-        "description": "Additional comments or notes regarding the applied rebate"
-      },
-      "free_text": {
-        "type": "string",
-        "default": "",
-        "description": "Additional comments or notes to include on the invoice"
       }
     }
   },
@@ -7263,10 +6890,10 @@ export const updateInvoice = defineFunction({
     path: "/v4/invoices/{invoice_id}",
     pathParams: ["invoice_id"],
     query: {},
-    body: {"autocomplete": "autocomplete", "document_template": "document_template", "title": "title", "issued_time": "issued_time", "overridden_created_time": "overridden_created_time", "invoiced_time": "invoiced_time", "rebate": "rebate", "rebate_percent": "rebate_percent", "rebate_details": "rebate_details", "free_text": "free_text"},
+    body: {"document_template": "document_template", "issued_time": "issued_time", "overridden_created_time": "overridden_created_time", "invoiced_time": "invoiced_time", "rebate": "rebate", "rebate_percent": "rebate_percent"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.free_text", "data.rebate_details", "data.invoiced_treatments.details", "data.document"] },
 })
 
 export const validateInvoice = defineFunction({
@@ -7274,7 +6901,7 @@ export const validateInvoice = defineFunction({
   connector: "nextmotion",
   class: "sensitive",
   act: true,
-  description: "Validate a draft invoice: it gets its number and can no longer be edited. issued_time and invoiced_time are optional. Only the arguments given are sent; a top-level field cannot be set to null. In French: valider une facture, émettre une facture.",
+  description: "Validate a draft invoice: it gets its number and can no longer be edited; its free texts (title, free text, rebate details, line details) and the link to its document are not served. issued_time and invoiced_time are optional. Only the arguments given are sent; a top-level field cannot be set to null. In French: valider une facture, émettre une facture.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7311,7 +6938,7 @@ export const validateInvoice = defineFunction({
     body: {"issued_time": "issued_time", "invoiced_time": "invoiced_time"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.free_text", "data.rebate_details", "data.invoiced_treatments.details", "data.document"] },
   confirm: { summary: "Validate invoice {invoice_id}: irreversible, the invoice gets its number." },
 })
 
@@ -7320,7 +6947,7 @@ export const payInvoice = defineFunction({
   connector: "nextmotion",
   class: "sensitive",
   act: true,
-  description: "Record a payment on an invoice: amounts per means, custom mediums, voucher, deferred date; do_validate also validates it. Only the arguments given are sent; a top-level field cannot be set to null. In French: enregistrer un paiement, encaisser une facture, régler une facture.",
+  description: "Record a payment on an invoice: amounts per means, custom mediums, voucher, deferred date; do_validate also validates it. The invoice's free texts (title, free text, rebate details, line details) and the link to its document are not served, and the answers to the document's questionnaire are not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French: enregistrer un paiement, encaisser une facture, régler une facture.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7391,41 +7018,6 @@ export const payInvoice = defineFunction({
         "type": "string",
         "format": "date-time",
         "description": "Date (YYYY-MM-DD) when the payment is deferred to, can be used only with check payments"
-      },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the deposit invoice template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
       },
       "voucher_code": {"type": "string", "description": "Gift card/voucher code applied to the payment"},
       "voucher_amount": {
@@ -7536,10 +7128,10 @@ export const payInvoice = defineFunction({
     path: "/v4/invoices/{invoice_id}/pay",
     pathParams: ["invoice_id"],
     query: {},
-    body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "custom_medium_list": "custom_medium_list", "deferred": "deferred", "autocomplete": "autocomplete", "voucher_code": "voucher_code", "voucher_amount": "voucher_amount", "subpayment": "subpayment", "do_validate": "do_validate"},
+    body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "custom_medium_list": "custom_medium_list", "deferred": "deferred", "voucher_code": "voucher_code", "voucher_amount": "voucher_amount", "subpayment": "subpayment", "do_validate": "do_validate"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.title", "data.free_text", "data.rebate_details", "data.invoiced_treatments.details", "data.document"] },
   confirm: { summary: "Record a payment on invoice {invoice_id}." },
 })
 
@@ -7548,7 +7140,7 @@ export const createCreditNote = defineFunction({
   connector: "nextmotion",
   class: "sensitive",
   act: true,
-  description: "Issue a credit note (accounting record) for a patient; items are required. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un avoir, émettre un avoir.",
+  description: "Issue a credit note (accounting record) for a patient; items are required, without per-subpricing amounts (subamount); free texts (details of the note and of its lines) are not sent nor served, nor the link to its document, and the answers to the document's questionnaire are not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French: créer un avoir, émettre un avoir.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7558,41 +7150,6 @@ export const createCreditNote = defineFunction({
         "type": "string",
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
-      },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the document template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
       },
       "document_template": {
         "type": "string",
@@ -7621,52 +7178,11 @@ export const createCreditNote = defineFunction({
               "type": "string",
               "description": "For invoiced treatment or package lines, optional; if omitted, copied from the invoice line; for custom lines (no treatment or package), display name for the line"
             },
-            "details": {
-              "type": "string",
-              "description": "For invoiced treatment or package lines, optional; if omitted, copied from the invoice line; for custom lines, details text for the line"
-            },
             "amount": {
               "type": "string",
               "format": "decimal",
               "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
               "description": "Credited amount for this line as a decimal string with 2 decimal places"
-            },
-            "subamount": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "price": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d)?(\\d)?$",
-                    "description": "Credited amount for this subpricing bucket as a decimal string with 2 decimal places"
-                  },
-                  "reimbursment": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d)?(\\d)?$",
-                    "description": "Reimbursment for this bucket as a decimal string with 2 decimal places"
-                  },
-                  "subreimbursment": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^\\d+(\\.\\d)?(\\d)?$",
-                      "description": "Reimbursment amount for one subpayment as a decimal string with 2 decimal places"
-                    },
-                    "description": "When accounting distribution is used, reimbursment per subpayment as decimal strings; same string format as check, cash, card, transfer, and other amounts on deposit payment subpayments; [clinic, provider]"
-                  },
-                  "details": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "description": "Description or label for this subpricing bucket (same role as invoice line bucket details)"
-                  }
-                },
-                "additionalProperties": false,
-                "required": ["price", "reimbursment", "details"],
-                "minProperties": 2,
-                "description": "One subpricing bucket: credited price, reimbursment, optional subreimbursment, and details text"
-              },
-              "description": "Per-subpricing bucket amounts and reimbursments when the invoiced treatment uses subpricing; bucket amounts must sum to amount if provided; if omitted and the invoice line has subpricing, the server fills this from the invoice line; when the line uses accounting distribution, subpayment_amounts must be provided if this is omitted"
             },
             "subpayment_amounts": {
               "type": ["array", "null"],
@@ -7875,10 +7391,10 @@ export const createCreditNote = defineFunction({
     path: "/v4/clinics/{clinic_id}/credit_notes",
     pathParams: ["clinic_id"],
     query: {},
-    body: {"autocomplete": "autocomplete", "document_template": "document_template", "patient": "patient", "invoice": "invoice", "items": "items", "payments": "payments", "do_validate": "do_validate", "issued_time": "issued_time"},
+    body: {"document_template": "document_template", "patient": "patient", "invoice": "invoice", "items": "items", "payments": "payments", "do_validate": "do_validate", "issued_time": "issued_time"},
     headers: {},
   },
-  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph"] },
+  output: { strip: ["data.patient.created_time", "data.patient.modified_time", "data.patient.doctor_comments", "data.patient.is_archived", "data.patient.patient_number", "data.patient.birth_date", "data.patient.age", "data.patient.gender", "data.patient.phone_number", "data.patient.postal_address", "data.patient.zip_code", "data.patient.city", "data.patient.country", "data.patient.latitude", "data.patient.longitude", "data.patient.has_email_contact_consent", "data.patient.has_phone_contact_consent", "data.patient.has_sms_contact_consent", "data.patient.has_post_contact_consent", "data.patient.email", "data.patient.preview_photograph", "data.patient.photograph", "data.details", "data.document", "data.credit_note_items.details", "data.credit_note_items.subamount.details"] },
   confirm: { summary: "Issue a credit note for patient {patient} in clinic {clinic_id}: an accounting record." },
 })
 
@@ -7887,7 +7403,7 @@ export const listPayments = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer, stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment); the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les paiements, encaissements du mois, règlements des patients.",
+  description: "List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer, stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment), without its free texts (title, free text, rebate details, line details) nor the link to its document; the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les paiements, encaissements du mois, règlements des patients.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7938,7 +7454,7 @@ export const listPayments = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph", "data.invoice.title", "data.invoice.free_text", "data.invoice.rebate_details", "data.invoice.invoiced_treatments.details", "data.invoice.document"] },
 })
 
 export const getPayment = defineFunction({
@@ -7946,7 +7462,7 @@ export const getPayment = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a payment. The payment embeds its patient, reduced to id and name. In French: détail d'un paiement, lire un règlement.",
+  description: "Retrieve a payment. The payment embeds its patient, reduced to id and name; the free texts of its invoice (title, free text, rebate details, line details) and the link to its document are not served. In French: détail d'un paiement, lire un règlement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -7973,7 +7489,7 @@ export const getPayment = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph", "data.invoice.title", "data.invoice.free_text", "data.invoice.rebate_details", "data.invoice.invoiced_treatments.details", "data.invoice.document"] },
 })
 
 export const updatePayment = defineFunction({
@@ -7981,7 +7497,7 @@ export const updatePayment = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "Update a payment. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un paiement, corriger un règlement.",
+  description: "Update a payment; the free texts of its invoice (title, free text, rebate details, line details) and the link to its document are not served, and the answers to the document's questionnaire are not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un paiement, corriger un règlement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -8142,41 +7658,6 @@ export const updatePayment = defineFunction({
         "type": "string",
         "format": "date-time",
         "description": "Date-time the payment is deferred to, in UTC; can be used only with check payments"
-      },
-      "autocomplete": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "q_id": {"type": "string", "description": "Question ID related to this answer"},
-                "val": {
-                  "anyOf": [
-                    {"type": "string", "description": "Free text, an id (UUID) or an ISO 8601 date-time"},
-                    {"type": "boolean"},
-                    {"type": "number"},
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                      }
-                    }
-                  ],
-                  "description": "The answer, of the type the question asks for"
-                }
-              },
-              "additionalProperties": false,
-              "required": ["q_id", "val"]
-            }
-          }
-        },
-        "additionalProperties": false,
-        "required": ["a"],
-        "description": "Answers to the deposit invoice template's `autocomplete_template` questionnaire, used for displaying dynamic answers in the document; the questionnaire is available in details responses only"
       }
     }
   },
@@ -8191,10 +7672,10 @@ export const updatePayment = defineFunction({
     path: "/v4/payments/{payment_id}",
     pathParams: ["payment_id"],
     query: {},
-    body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "voucher_code": "voucher_code", "custom_medium_list": "custom_medium_list", "subpayment": "subpayment", "payment_time": "payment_time", "deferred": "deferred", "autocomplete": "autocomplete"},
+    body: {"check": "check", "cash": "cash", "card": "card", "transfer": "transfer", "other": "other", "voucher_code": "voucher_code", "custom_medium_list": "custom_medium_list", "subpayment": "subpayment", "payment_time": "payment_time", "deferred": "deferred"},
     headers: {},
   },
-  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph"] },
+  output: { strip: ["data.invoice.patient.created_time", "data.invoice.patient.modified_time", "data.invoice.patient.doctor_comments", "data.invoice.patient.is_archived", "data.invoice.patient.patient_number", "data.invoice.patient.birth_date", "data.invoice.patient.age", "data.invoice.patient.gender", "data.invoice.patient.phone_number", "data.invoice.patient.postal_address", "data.invoice.patient.zip_code", "data.invoice.patient.city", "data.invoice.patient.country", "data.invoice.patient.latitude", "data.invoice.patient.longitude", "data.invoice.patient.has_email_contact_consent", "data.invoice.patient.has_phone_contact_consent", "data.invoice.patient.has_sms_contact_consent", "data.invoice.patient.has_post_contact_consent", "data.invoice.patient.email", "data.invoice.patient.preview_photograph", "data.invoice.patient.photograph", "data.invoice.title", "data.invoice.free_text", "data.invoice.rebate_details", "data.invoice.invoiced_treatments.details", "data.invoice.document"] },
 })
 
 export const listPaymentMediums = defineFunction({
@@ -8834,7 +8315,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "2.0.0",
+  version: "3.0.0",
   apiVersion: "v4",
   logoDomain: "nextmotion.net",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIc0lEQVR42uWbW2ycxRXHf2e++dbe9SUJAhLKpTcaKG2cNLSlpXloRUSASggBCyV9CFUvqC0UiOABXkheQCqlJiJ5KVW4PDSqDSFQtWm4SA1CpVBCEi4tUAglF9e5Ojjetb07M6cP3+7iJGsT2/FtfaTRJ3nlb77/f87Muc0RBhUVshjaxQNw22tnYOzlwCWotqDhTJAmRCwoEyMCqg70CCJ7MGY7qs9j4r/ym692ApDViHYCiA7yhipyjxpWSkiAb/0K1t6M6lVEdg4YCC4Zqkwc+AEQRMDYZGgAX+zEmA04t5oHv/b2cZiGJCDbFtF+nef2tjTR3JUQ/Yo4U0chB74YEFEUQbQ082QQVVQUQVEVotiQaoBivh/VVex8ZwXt1/VWsA1KQFYj2sXzy1fmUp9ZR13DQno/TtRMNJo8gE+IEI+IJT0D+ntep6/3BtZc9F4FY0nM0Ssvnlu3LiCT2YxNLSTf5SAogp064AFEkm8OSr7LYesWksls5tZXFtAunmxbdLQGlPfHna9/CY1fQqLTKeY9YiJqQVQdcdoS/F5CYRGtF75fxiyoCisQ2FJPd/QyqUwL/T0uOd1rSFQddY2WYn472vttdu8u0J4NhnaS1e+WlaRntNCfK9Yc+GRXWPpzRepnzIfUCtqv87RhBFRYvuU8JPUmGgQNZlDzWAN6gJiAmIDTeaxqec+AKEHuINVgCUFrGHxy5oWgpBpijFsOosIdb83B9f+LyM4iOJ1ap/0ITaSJwbuDeC4w+ML3SWVm4V2offAlE+mLSip9KlG4woBeiogiokwXqeCVSw3IfLwTVM20IUARvBNEWgzKZwgOZDqof+UoNAQPqmcahCY0MO1EA4hptExbUYDYjiIKPzGPQU9uxqDaRtVRTGBHYU0h6Al9cRQlX+3D6KlQX+UdRsaZAIW6WEjHUdWsStmdVKCnP+DyDkQw6ajkbI5QY1WZ1WCP0igBuvI+WZEREGGHq/aqkI6Ffy4/nzOa40HVMtESZX+PY1tHLw///QAvvPUxJh2VsZywGIHgAg8v/RzXzJ9JCIoxgpb81hc/6CG7dgdu4O4eCwIUMEboy3te3NHDzy8+9VP/55SM5bzT67l+wSxWbvofK57eQ5S2BNETIkGAECCKDYvnNjErfXyKYsn5zTRlIg71OCSSYTFghq+JCla4rX0X2zt6AXAhAVNtBE1+96rcs+QM7r36bHzeESHDdrxzhYAq+FB6d+lZ/vtIxIzk8DPWUCgEfrTuI3KFgBGpJGePHUbAGsGI4IJy1+LZ3Hvt2bicwzC86MMMMcdIZUTubwiK1Bm27srz0aFCklWosgIDzzshIcIF5a5LZvPr68/G9wbMBMefZjRmMLZDq7GR4y1lmYQ7vzebh5aeg++bWBJGFQBVs2hlTdjZVeAv/+7GSHIGHEeCV25edFqJBI9MEAlmTBzMEjnXrN3BH7d1YY1QPJaE6BMS1vzws4RCmBASxiwEjqNke/zg9zt4/LVDxKVVr0bCL75zGo8u+/yEkDBmBATVxAW2wrLHPmTtqwcrgKuRsOwbp/DojSUSxjE3NaZJkBBATFKq+/Fj/2X1S/sTwINsh2VfT0hQF2CcSDDjkIJEBaI6wy3rdtK6eV/FEuixJISEhPaffhETNCHBTHECyiQEgajesHzdTu57YS/WCP5YEkrEXNMyk7affAETFPVjS4IZx2Q0AbANlruf2MXKTZ2DklAMytXzSiSooi4JfqY0AWUSPIrNWFas383df+7AmqRWMZCEuKQJV8+byTM3nUt9JDgXiGSKE1AhQRXbZLnvTx3cvmEPkRGCHu1Ol7fDFV9uZsNN55KOhD6nU5+AsrPkgmIbLQ9u7OCWJ3dTjmKrkbDkvCae/tm51McGTnLtbkKToi4otilm9XOd5AqBtTeck7jXA5whW9KOxXObhswLTikNOI6ERssjf9vLjX/4qAJuoKtQDqoUamMLDKYJj23eT/aRDwlVIkkjY1O2njTlMBcU22x58h8HyD6yg4LXquH0pCMgDJEKGzYJXombY5569RBXPvwBfU4r4fRgKbeRznXSCGhIGUQgMhz1zMRmRHu26JW4ybJp22Gu/N0HdPd5rJHqqbDSXI0pM+L9YUZqxowB3x9Y/8ZhuvKeg3lHV+8nzye2H6av12HM8A+vok8OxufePMx3V/+HTe90s68nee/AcSifPJ95+2OO5BxiZNiTCbe/rqMy6EGZ2WgrhZDyQnTlXGmpRq5dkRF8f3KnsbkpriQ/5ZgCzLgVRqpe07XC4Zw7/icjozZbPigmlShpd959erp4IhwhVZJixEksWFbLO8oQgcCEFEfHAuxEzGFQXG3fjBuq1wBnkmYDMw3xG0CPGIQOTATK9LknowRMBEKHQc12Ips0G0wf7VciqyDbDPhnkzvCOn0OAlVBgwDPGiK7kULfQaJYxuc8nwRXZaNYKPQdwLHR8MCCfaDrSTUIKr728Ysn1SCIruehhfuTq/HqH6CQK5ZSr7WsBUl6uZArEuxvE1vQpoZV33wXX3yQ+uYo8QtqFr6jvjkiFFpZNf9d2rTUMJFtN5z1rRRy8GXizPyabpkp5LZB38WftMwgygVZpfWcXjRciyvsJU7bpCOzhsDHaYsr7AXN0npxLxdkFaR0Q3ylBLJtEa0Xvo/2Xg6+k7pGi1Kc2pZBtbLy+E5c/jJaL3yfbFtU7iKt/cbJ+mYo5LfQl186dOMkUGkqXHPRe4Qji+jrvp/I9pOeYTGxoBpIqlthcmmGasmV96gGTCykZ1gi20//kfs5cGBRAr7tKPDDa54O4Sqi1BxEJnfzNAqu0InIU3i/ZvjN04O1z9/x1hyCvwzRxai2EMJZSfv8xFaXErOtRzBmNyJvoPI8Jjrh9vn/A3BvdDbAf14mAAAAAElFTkSuQmCC",
@@ -8937,11 +8418,9 @@ export const connector = defineConnector({
     deleteLead,
     convertLeadToPatient,
     createCall,
-    createCommunicationRecord,
     listObjectLabels,
     listCommunicationTemplates,
     getCommunicationTemplate,
-    updateCommunicationTemplate,
     listCommunicationTemplatePlaceholders,
     listDocumentTemplates,
     getDocumentTemplate,
