@@ -190,11 +190,12 @@ def test_google_drive_update_file_content_destroys_and_is_confirmed():
 
 def test_every_sensitive_google_drive_function_says_its_effect():
     """Un hôte qui sert les fonctions sensibles par effet refuse celle qui ne le dit pas : partager envoie l'accès à
-    un tiers, la corbeille, le retrait d'un accès et le remplacement d'un contenu détruisent."""
+    un tiers, comme la réponse à un commentaire, qui notifie son auteur ; la corbeille, le retrait d'un accès et le
+    remplacement d'un contenu détruisent."""
     effects = {name: function.get("effect") for name, function in DRIVE_FUNCTIONS.items()
                if function["class"] == "sensitive"}
     assert effects == {"trash_file": "destroy", "share_file": "send", "delete_permission": "destroy",
-                       "update_file_content": "destroy"}
+                       "update_file_content": "destroy", "reply_comment": "send"}
     for name in effects:
         assert "summary" in DRIVE_FUNCTIONS[name]["confirm"], name
 

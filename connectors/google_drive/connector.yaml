@@ -27,14 +27,22 @@
 # with empty metadata: a new revision, same id. On a Google Docs, Sheets or
 # Slides file Google does not refuse, it replaces the whole document by the
 # file imported (Upload file data guide, "full contents ... are replaced").
-# Out of this file: the resumable upload, beyond 5 MB.
+# The comments of a file (a Google Doc, Sheet or Slides, or any file): Drive
+# answers only the fields that fields names, and requires it on every comments
+# call, a constant here. list_comments reads each comment with its replies and
+# its anchor (quotedFileContent, the text it was made on); reply_comment answers
+# one, which Google notifies to the author of the comment, and can resolve it
+# (action resolve). The comments endpoints take no supportsAllDrives. The author
+# of a comment or reply comes back by name only: no address, no photo link.
+# Out of this file: the resumable upload, beyond 5 MB; creating, editing or
+# deleting a comment, and reopening one.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_drive
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.3.0
+  version: 1.4.0
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -703,6 +711,101 @@ functions:
     cost: { per: request }
     confirm:
       summary: "Remove permission {permission_id} from file {file_id}."
+
+  - name: list_comments
+    class: read
+    scopes: ["https://www.googleapis.com/auth/drive.readonly"]
+    description: >-
+      List the comments of a file (a Google Doc, Sheet or Slides, or any
+      file): each with its id, content, author name, dates,
+      whether it is resolved, its anchor (quotedFileContent.value, the text it
+      was made on) and its replies (id, content, author name, action resolve or
+      reopen). A comment id is what reply_comment takes. Deleted comments are
+      left out unless include_deleted is true. In French: commentaires d'un
+      document, lire les commentaires d'un google doc, remarques sur un
+      fichier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+        include_deleted:
+          type: boolean
+          default: false
+          description: "true: deleted comments and replies too, without their content."
+        start_modified_time:
+          type: string
+          format: date-time
+          description: "Only comments modified at or after this instant (RFC 3339), e.g. 2026-12-01T00:00:00Z."
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          description: "Maximum number of comments in the page."
+        page_token: *page_token
+    examples:
+      - title: The comments of one document
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+      - title: Comments changed since the first of the month
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, start_modified_time: "2026-12-01T00:00:00Z", page_size: 100 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}/comments"
+      query: { includeDeleted: include_deleted, startModifiedTime: start_modified_time, pageSize: page_size, pageToken: page_token }
+      constants:
+        query:
+          fields: "nextPageToken,comments(id,content,createdTime,modifiedTime,resolved,deleted,author(displayName,me),quotedFileContent(mimeType,value),anchor,replies(id,content,action,createdTime,modifiedTime,deleted,author(displayName,me)))"
+    pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
+    output:
+      items: comments
+    cost: { per: page }
+
+  - name: reply_comment
+    class: sensitive
+    effect: send
+    scopes: ["https://www.googleapis.com/auth/drive"]
+    description: >-
+      Reply to a comment of a file, by comment id from list_comments, as the
+      signed-in person: Google notifies the author of the comment, and the
+      reply is visible to everyone who can see the file. With action resolve,
+      the reply also marks the comment resolved. Returns the reply id,
+      content, action and date. In French: répondre à un commentaire, résoudre
+      un commentaire, traiter les remarques d'un document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, comment_id, content]
+      properties:
+        file_id: *file_id
+        comment_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Comment id, from list_comments."
+        content:
+          type: string
+          minLength: 1
+          description: "Plain text of the reply."
+        action:
+          const: resolve
+          description: "resolve: the reply also marks the comment resolved."
+    examples:
+      - title: Answer and resolve one comment
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, comment_id: AAAAexampleCommentId01, content: "Done: the date is now 4 December.", action: resolve }
+    refusals:
+      - { code: comment_not_found, when: 404, message: "No such file that the signed-in person can see, or no comment with this id on it." }
+    call:
+      method: POST
+      path: "/drive/v3/files/{file_id}/comments/{comment_id}/replies"
+      body: { content: content, action: action }
+      constants:
+        query: { fields: "id,content,action,createdTime,author(displayName,me)" }
+    cost: { per: request }
+    confirm:
+      summary: "Reply to comment {comment_id} of file {file_id}, which notifies its author, and resolve it if the action says so: {content}"
 
 exposure:
   mode: per_connector
