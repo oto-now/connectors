@@ -13,8 +13,10 @@
 # and a billing address, the seller who took it (a person of the merchant: name, display name, email), the address of
 # its Alma page (a summary of the payment once paid) and, on each order, the customer's tracking page; custom_data and
 # cart are free-form data of the merchant, which often hold the customer's name or email. All are stripped
-# (output.strip). The order or invoice reference stays readable in orders.merchant_reference. The customer_email
-# filter of the payments list is not described, for the same reason: no function looks a person up.
+# (output.strip). The order or invoice reference stays readable in orders.merchant_reference. A balance transaction
+# carries only ids, amounts and dates, plus a free-text comment: its list keeps a whitelist (output.projection)
+# without the comment. The customer_email filter of the payments list is not described, for the same reason: no
+# function looks a person up.
 #
 # Account: the merchant's API key, in the header "Authorization: Alma-Auth <key>". Live keys are made in the Alma
 # dashboard, Settings, API configuration; the sandbox (api.sandbox.getalma.eu) has its own keys and its own data, and
@@ -40,7 +42,7 @@ connector:
     payouts. Read only; customer identity and addresses never reach the agent.
   logo_domain: almapay.com
   namespace: alma
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1
   base_url: https://api.getalma.eu/v1
   auth: { kind: api_key, in: header, name: Authorization, key: api_key, prefix: "Alma-Auth " }
@@ -155,7 +157,8 @@ functions:
     description: >-
       List the balance transactions of the merchant account, newest first: what a payment, a refund, an adjustment,
       a fee waiver or a payout moved on the balance. Each has amount, net_amount, merchant_fee (cents), kind,
-      payment_id, refund_id, payout_id, included_in_payout_id (the payout that settled it), available_on, created.
+      payment_id, refund_id, payout_id, included_in_payout_id (the payout that settled it), merchant_id,
+      available_on, created, updated; nothing else (the free-text comment is never given).
       merchant: a merchant id, or all to include the child accounts the key reaches (the key's own account by
       default). kind filters by type. Up to limit per page (100 at most); when has_more is true, pass the id of the
       last transaction as starting_after. In French: mouvements du solde alma, virements alma reçus, frais alma
@@ -182,5 +185,10 @@ functions:
         kind: kind
         limit: limit
         starting_after: starting_after
-    output: { items: data }
+    output:
+      items: data
+      # A whitelist: a key Alma adds later stays out. comment, the only free text, is left out (its content is not
+      # documented); merchant_id stays for merchant=all.
+      projection: [id, merchant_id, kind, amount, net_amount, merchant_fee, payment_id, refund_id, payout_id,
+                   included_in_payout_id, available_on, created, updated]
     cost: *request

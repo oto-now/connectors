@@ -1,10 +1,11 @@
-"""La description `alma` 1.0.0 : le paiement fractionné d'Alma, en lecture seule, sans client Python.
+"""La description `alma` 1.0.2 : le paiement fractionné d'Alma, en lecture seule, sans client Python.
 
 Gardes : chaque fonction est une lecture (`class: read`, jamais `act`) servie par un `GET`, et aucune route qui crée,
 annule, capture ou rembourse un paiement, ni n'envoie un lien de paiement, n'est décrite (la clé d'Alma n'a pas de
 portée : elle peut déplacer de l'argent) ; aucune fonction ne cherche une personne ; l'identité du client, ses
 adresses, le vendeur, les données libres du marchand (`custom_data`, `cart`) et les adresses ouvertes sans connexion (page du paiement, suivi de commande) ne
-sortent jamais vers l'agent, ce que prouve la sortie servie sur une réponse simulée.
+sortent jamais vers l'agent, ce que prouve la sortie servie sur une réponse simulée ; un mouvement du solde ne garde
+que sa liste blanche (`output.projection`), sans le commentaire libre.
 """
 from __future__ import annotations
 
@@ -101,3 +102,14 @@ def test_a_payment_never_serves_customer_data():
 def test_both_payment_readers_strip_the_same_keys():
     by_name = {f["name"]: f for f in _functions() if f["name"] in PAYMENT_READERS}
     assert by_name["list_payments"]["output"]["strip"] == by_name["get_payment"]["output"]["strip"]
+
+
+def test_the_balance_transactions_list_keeps_a_whitelist_without_the_comment():
+    fn = serve.function(_description(), "list_balance_transactions")
+    transaction = {"id": "balance_txn_0", "merchant_id": "merchant_0", "kind": "from_transaction", "amount": 120000,
+                   "net_amount": 118000, "merchant_fee": 2000, "payment_id": "payment_0", "refund_id": None,
+                   "payout_id": None, "included_in_payout_id": "payout_0", "available_on": 1790805600,
+                   "created": 1790805600, "updated": 1790805600, "comment": "Jane Doe, jane@example.test",
+                   "added_later": "x"}
+    served = serve.items_of(fn, [{"data": [transaction], "has_more": False}])
+    assert served == [{key: value for key, value in transaction.items() if key not in {"comment", "added_later"}}]

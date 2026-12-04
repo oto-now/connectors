@@ -96,7 +96,7 @@ export const listBalanceTransactions = defineFunction({
   connector: "alma",
   class: "read",
   act: false,
-  description: "List the balance transactions of the merchant account, newest first: what a payment, a refund, an adjustment, a fee waiver or a payout moved on the balance. Each has amount, net_amount, merchant_fee (cents), kind, payment_id, refund_id, payout_id, included_in_payout_id (the payout that settled it), available_on, created. merchant: a merchant id, or all to include the child accounts the key reaches (the key's own account by default). kind filters by type. Up to limit per page (100 at most); when has_more is true, pass the id of the last transaction as starting_after. In French: mouvements du solde alma, virements alma reçus, frais alma prélevés, transactions du solde marchand.",
+  description: "List the balance transactions of the merchant account, newest first: what a payment, a refund, an adjustment, a fee waiver or a payout moved on the balance. Each has amount, net_amount, merchant_fee (cents), kind, payment_id, refund_id, payout_id, included_in_payout_id (the payout that settled it), merchant_id, available_on, created, updated; nothing else (the free-text comment is never given). merchant: a merchant id, or all to include the child accounts the key reaches (the key's own account by default). kind filters by type. Up to limit per page (100 at most); when has_more is true, pass the id of the last transaction as starting_after. In French: mouvements du solde alma, virements alma reçus, frais alma prélevés, transactions du solde marchand.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -144,7 +144,7 @@ export const listBalanceTransactions = defineFunction({
     body: {},
     headers: {},
   },
-  output: { items: "data" },
+  output: { items: "data", projection: ["id", "merchant_id", "kind", "amount", "net_amount", "merchant_fee", "payment_id", "refund_id", "payout_id", "included_in_payout_id", "available_on", "created", "updated"] },
   cost: { per: "request" },
 })
 
@@ -152,7 +152,7 @@ export const connector = defineConnector({
   name: "alma",
   label: "Alma",
   namespace: "alma",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v1",
   description: "Alma, buy now pay later (split, deferred and credit payments) for merchants: read the payments of a merchant account with their installment plans, fees and refunds, and the balance transactions that settle them into payouts. Read only; customer identity and addresses never reach the agent.",
   logoDomain: "almapay.com",
