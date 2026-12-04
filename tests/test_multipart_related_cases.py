@@ -1,5 +1,6 @@
 """Les cas communs du corps multipart/related (`connectors/_cases/multipart_related.yaml`), côté Python, une ligne par cas ;
-puis la requête du dépôt d'un fichier dans Drive (`google_drive.upload_file`), au corps exact.
+puis les requêtes du dépôt d'un fichier dans Drive (`google_drive.upload_file`) et du remplacement de son contenu
+(`google_drive.update_file_content`), au corps exact.
 
 Le moteur de la lib n'exécute pas `call.multipart` : il refuse la fonction avant tout envoi (`Unsupported`). Les cas se
 vérifient ici contre une référence bâtie à côté du moteur : la même fonction sans `files` ni `multipart`, envoyée par le
@@ -150,25 +151,78 @@ def test_google_drive_upload_file_sends_the_exact_related_body():
         "--oto-drive-1--\r\n")
 
 
-def test_google_drive_upload_file_is_full_level_only():
+def test_google_drive_update_file_content_sends_the_exact_related_body():
+    """Le remplacement d'un contenu : l'adresse du fichier lui-même en PATCH, une nouvelle révision gardée, des
+    métadonnées vides (nom, dossier et partages restent), puis le fichier."""
+    store = {"t-contract": {"name": "contract.docx",
+                            "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            "text": "PK docx v2"}}
+    given = {"file_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz012345", "file": "t-contract"}
+    function = DRIVE_FUNCTIONS["update_file_content"]
+    assert Draft202012Validator(function["input"]).is_valid({**given, "file": "0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f"})
+    assert function["call"]["method"] == "PATCH"
+    assert multipart_refusal(function) is None
+    reference = _reference(DRIVE, function, given, store, "oto-drive-2")
+    assert reference["url"] == "https://www.googleapis.com/upload/drive/v3/files/1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+    assert reference["request"]["query"] == [["uploadType", "multipart"], ["supportsAllDrives", "true"],
+                                             ["keepRevisionForever", "true"],
+                                             ["fields", "id,name,mimeType,version,modifiedTime,webViewLink"]]
+    assert reference["request"]["content_type"] == 'multipart/related; boundary=oto-drive-2; type="application/json"'
+    assert multipart_related_cases.body_text(reference["request"]["body"]) == (
+        "--oto-drive-2\r\n"
+        "Content-Type: application/json; charset=UTF-8\r\n"
+        "\r\n"
+        "{}\r\n"
+        "--oto-drive-2\r\n"
+        "Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n"
+        "\r\n"
+        "PK docx v2\r\n"
+        "--oto-drive-2--\r\n")
+
+
+def test_google_drive_update_file_content_destroys_and_is_confirmed():
+    function = DRIVE_FUNCTIONS["update_file_content"]
+    assert (function["class"], function["effect"]) == ("sensitive", "destroy")
+    assert "{file_id}" in function["confirm"]["summary"]
+    assert "keeps its id" in function["description"]
+    assert "Google does not refuse a Google Docs, Sheets or Slides file" in function["description"]
+
+
+def test_every_sensitive_google_drive_function_says_its_effect():
+    """Un hôte qui sert les fonctions sensibles par effet refuse celle qui ne le dit pas : partager envoie l'accès à
+    un tiers, la corbeille, le retrait d'un accès et le remplacement d'un contenu détruisent."""
+    effects = {name: function.get("effect") for name, function in DRIVE_FUNCTIONS.items()
+               if function["class"] == "sensitive"}
+    assert effects == {"trash_file": "destroy", "share_file": "send", "delete_permission": "destroy",
+                       "update_file_content": "destroy"}
+    for name in effects:
+        assert "summary" in DRIVE_FUNCTIONS[name]["confirm"], name
+
+
+@pytest.mark.parametrize("name", ["upload_file", "update_file_content"])
+def test_google_drive_upload_functions_are_full_level_only(name):
     levels = DRIVE["connector"]["auth"]["access_levels"]
-    function = DRIVE_FUNCTIONS["upload_file"]
+    function = DRIVE_FUNCTIONS[name]
     assert function["scopes"] == levels["full"]["scopes"] == ["https://www.googleapis.com/auth/drive"]
     assert not set(function["scopes"]) <= set(levels["read"]["scopes"])
 
 
-def test_the_python_engine_refuses_google_drive_upload_file():
+@pytest.mark.parametrize("name,given", [
+    ("upload_file", {"file": "t-contract", "name": "contract.pdf"}),
+    ("update_file_content", {"file_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz012345", "file": "t-contract"}),
+])
+def test_the_python_engine_refuses_google_drive_uploads(name, given):
     vendor = engine_fake.Vendor()
     with pytest.raises(engine.Unsupported, match=r"call\.multipart"):
-        engine.call(DRIVE, "upload_file", {"file": "t-contract", "name": "contract.pdf"}, credential={},
+        engine.call(DRIVE, name, given, credential={},
                     token="test-token-not-real", access_level="full", session=engine_fake.session(vendor))
     assert vendor.requests == []
 
 
 def test_google_drive_paths_keep_their_address_under_the_host_alone():
-    """`base_url` est l'hôte seul : chaque fonction garde l'adresse qu'elle avait sous `/drive/v3`, le dépôt seul vit
-    sous `/upload/drive/v3`."""
+    """`base_url` est l'hôte seul : chaque fonction garde l'adresse qu'elle avait sous `/drive/v3`, le dépôt et le
+    remplacement d'un contenu seuls vivent sous `/upload/drive/v3`."""
     assert DRIVE["connector"]["base_url"] == "https://www.googleapis.com"
     for name, function in DRIVE_FUNCTIONS.items():
-        prefix = "/upload/drive/v3/" if name == "upload_file" else "/drive/v3/"
+        prefix = "/upload/drive/v3/" if name in ("upload_file", "update_file_content") else "/drive/v3/"
         assert function["call"]["path"].startswith(prefix), name

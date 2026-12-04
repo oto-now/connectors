@@ -93,6 +93,10 @@ describe("multipart related cases", () => {
   })
 })
 
+const update: ConnectorFunction | undefined = googleDrive.connector.functions.find(
+  (fn) => fn.name === "google_drive.update_file_content",
+)
+
 describe("google_drive.upload_file", () => {
   const upload: ConnectorFunction | undefined = googleDrive.connector.functions.find((fn) => fn.name === "google_drive.upload_file")
 
@@ -107,7 +111,28 @@ describe("google_drive.upload_file", () => {
 
   it("should keep every other function under /drive/v3", () => {
     for (const fn of googleDrive.connector.functions) {
-      if (fn !== upload) expect(fn.request.path.startsWith("/drive/v3/"), fn.name).toBe(true)
+      if (fn !== upload && fn !== update) expect(fn.request.path.startsWith("/drive/v3/"), fn.name).toBe(true)
     }
+  })
+})
+
+describe("google_drive.update_file_content", () => {
+  it("should send one required file related to the file's own upload address, a new revision kept", () => {
+    expect(update?.request.method).toBe("PATCH")
+    expect(update?.request.path).toBe("/upload/drive/v3/files/{file_id}")
+    expect(update?.request.multipart).toBe("related")
+    expect(update?.request.files).toEqual({ media: "file" })
+    expect(update?.request.body).toEqual({})
+    expect(update?.schema.required).toEqual(["file_id", "file"])
+    expect(update?.request.constants?.query).toMatchObject({
+      uploadType: "multipart",
+      supportsAllDrives: true,
+      keepRevisionForever: true,
+    })
+  })
+
+  it("should be confirmed before it replaces anything", () => {
+    expect(update?.class).toBe("sensitive")
+    expect(update?.confirm?.summary).toContain("{file_id}")
   })
 })
