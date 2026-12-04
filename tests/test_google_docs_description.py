@@ -68,6 +68,9 @@ def test_classes_sides_and_scopes(docs):
     assert auth["access_levels"]["read"]["scopes"] == [READ, "openid", "email"]
     assert auth["access_levels"]["full"]["scopes"] == [FULL, "openid", "email"]
     assert auth["scope_implies"] == {FULL: [READ]}
+    # Les commentaires sont l'affaire de l'API Drive, sur un autre hôte : la description y renvoie.
+    summary = docs["connector"]["description"]
+    assert "list_comments and reply_comment of google_drive" in summary
 
 
 def test_get_document_asks_for_the_fields_an_edit_needs(docs):

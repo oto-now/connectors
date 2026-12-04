@@ -40,13 +40,16 @@
 # insert_inline_image takes a public URI only (PNG, JPEG or GIF, 2 KB at most);
 # Google saves the URI with the image, readable as its content_uri. A file of
 # the caller is not a source in this version.
+# The comments of a document belong to the Drive API (comments.list,
+# replies.create), on www.googleapis.com/drive/v3, another host than this API,
+# and a description has one base_url for all its functions: they are
+# list_comments and reply_comment of google_drive, the document id being its
+# Drive file id. connector.description says so to the agent.
 # Out of this file:
-# - the comments of a document (Drive API, comments.list and replies.create):
-#   they live on www.googleapis.com/drive/v3, another host than this API, and a
-#   description has one base_url for all its functions;
 # - the drive scope as covering documents and documents.readonly: scope_implies
 #   only names a scope of an access level, and asking for drive at a level would
-#   ask the person for all of Drive;
+#   ask the person for all of Drive; a host that holds a drive consent maps it
+#   itself;
 # - headers, footers and footnotes (their segment ids), tabs other than the
 #   first, text and paragraph styles, tables, creating a document;
 # - the Python client oto.tools.google.docs (Markdown, sections by heading),
@@ -55,6 +58,15 @@
 connector:
   name: google_docs
   label: Google Docs
+  description: >-
+    Read and edit Google Docs in place: read the structure of a document with
+    the indices of each paragraph, insert text or an image, replace a text
+    everywhere, delete a range. The comments of a document are read and
+    answered with list_comments and reply_comment of google_drive, the
+    document id being its Drive file id. A Word file stored in Drive is not a
+    Google Doc: convert it to one (a new file, a new id), or edit the Word file
+    and replace the content of the Drive file with update_file_content of
+    google_drive (same id).
   logo_domain: docs.google.com
   namespace: google_docs
   version: 1.0.0

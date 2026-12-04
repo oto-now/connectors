@@ -2,6 +2,13 @@
 """The `google_docs` description as a host serves it: without `output.sample`, each `input` as served, `call` kept for the engine (`oto.connectors.descriptions.load`)."""
 DESCRIPTION = {'connector': {'name': 'google_docs',
                'label': 'Google Docs',
+               'description': 'Read and edit Google Docs in place: read the structure of a document with the '
+                              'indices of each paragraph, insert text or an image, replace a text '
+                              'everywhere, delete a range. The comments of a document are read and answered '
+                              'with list_comments and reply_comment of google_drive, the document id being '
+                              'its Drive file id. A Word file stored in Drive is not a Google Doc: convert '
+                              'it to one (a new file, a new id), or edit the Word file and replace the '
+                              'content of the Drive file with update_file_content of google_drive (same id).',
                'logo_domain': 'docs.google.com',
                'namespace': 'google_docs',
                'version': '1.0.0',
