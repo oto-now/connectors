@@ -25,6 +25,8 @@ jobs:
           cache: pip
       - run: pip install -e .
       - name: Schéma servi
-        run: curl -fsS --retry 3 -m 120 -H "Accept: application/json" -o "$RUNNER_TEMP/schema.json" "https://api.nextmotion.net/open_api/docs/schema?format=json"
+        run: |
+          curl -fsS --retry 3 -m 120 -H "Accept: application/json" \
+            -o "$RUNNER_TEMP/schema.json" "https://api.nextmotion.net/open_api/docs/schema?format=json"
       - name: L'extrait suit le schéma
         run: python tests/nextmotion_extrait.py "$RUNNER_TEMP/schema.json"
