@@ -23,6 +23,10 @@
 # one of that extension's types.
 # upload_file sends a multipart/related body (call.multipart, rule 30): the
 # metadata in JSON, then the file; uploadType=multipart takes 5 MB at most.
+# update_file_content sends the same body to the file's own address (PATCH),
+# with empty metadata: a new revision, same id. On a Google Docs, Sheets or
+# Slides file Google does not refuse, it replaces the whole document by the
+# file imported (Upload file data guide, "full contents ... are replaced").
 # Out of this file: the resumable upload, beyond 5 MB.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
@@ -30,7 +34,7 @@ connector:
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.2.0
+  version: 1.3.0
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -468,6 +472,49 @@ functions:
         query: { uploadType: multipart, supportsAllDrives: true, fields: "id,name,mimeType,parents,webViewLink" }
     cost: { per: request }
 
+  - name: update_file_content
+    class: sensitive
+    effect: destroy
+    scopes: ["https://www.googleapis.com/auth/drive"]
+    description: >-
+      Replace the content of an existing file with a file of yours, 5 MB at
+      most: a new version of the same file, which keeps its id, so its link,
+      its name, its folder and its sharing. The new version is kept forever
+      (200 such versions per file at most); the replaced one stays in the
+      file's version history, which Google purges after 30 days. For a file
+      with binary content only (Word, Excel, PDF, image): Google does not
+      refuse a Google Docs, Sheets or Slides file, it replaces the whole
+      document by the file imported, so check the type with get_file first. A
+      transit file is consumed once Google accepts it; a file on a page stays.
+      Returns its id, name, type, version and link. In French: remplacer le
+      contenu d'un fichier, mettre à jour un document sans changer son lien,
+      déposer une nouvelle version.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, file]
+      properties:
+        file_id: *file_id
+        file:
+          type: string
+          format: uuid
+          description: "Id of the new content, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+    examples:
+      - title: A new version of a Word document
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id that the signed-in person can see." }
+    call:
+      method: PATCH
+      path: "/upload/drive/v3/files/{file_id}"
+      files: { media: file }
+      multipart: related
+      constants:
+        query: { uploadType: multipart, supportsAllDrives: true, keepRevisionForever: true, fields: "id,name,mimeType,version,modifiedTime,webViewLink" }
+    cost: { per: request }
+    confirm:
+      summary: "Replace the content of file {file_id} with a new version: same id, name and sharing."
+
   - name: rename_file
     class: write
     scopes: ["https://www.googleapis.com/auth/drive"]
@@ -530,6 +577,7 @@ functions:
 
   - name: trash_file
     class: sensitive
+    effect: destroy
     scopes: ["https://www.googleapis.com/auth/drive"]
     description: >-
       Move a file or folder to the trash, for every person who has access.
@@ -584,6 +632,7 @@ functions:
 
   - name: share_file
     class: sensitive
+    effect: send
     scopes: ["https://www.googleapis.com/auth/drive"]
     description: >-
       Give one person access to a file or folder, by email address, as reader,
@@ -625,6 +674,7 @@ functions:
 
   - name: delete_permission
     class: sensitive
+    effect: destroy
     scopes: ["https://www.googleapis.com/auth/drive"]
     description: >-
       Remove one access to a file or folder, by permission id from
