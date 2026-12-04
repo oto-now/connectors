@@ -40,12 +40,20 @@ CREDIT_NOTE_ITEM_FIELDS = ("id", "type", "invoiced_treatment", "invoiced_treatme
 
 
 def _kept(row: Any, fields: tuple, what: str) -> Optional[Dict[str, Any]]:
-    """`row` cut down to `fields`; `None` stays `None`, anything but an object is refused."""
+    """`row` cut down to `fields`; `None` stays `None`, anything but an object is refused.
+
+    A kept field is a plain value: an object or a list in its place (a reference that
+    Nextmotion would expand, as it does for the patient) is refused, never passed whole."""
     if row is None:
         return None
     if not isinstance(row, dict):
         raise ValueError(f"unexpected Nextmotion answer: {what} is not an object.")
-    return {k: row.get(k) for k in fields}
+    kept = {k: row.get(k) for k in fields}
+    nested = sorted(k for k, v in kept.items() if isinstance(v, (dict, list)))
+    if nested:
+        raise ValueError(f"unexpected Nextmotion answer: {', '.join(nested)} of {what} "
+                         "is not a plain value.")
+    return kept
 
 
 def _credit_note(row: Any) -> Dict[str, Any]:

@@ -773,6 +773,18 @@ def test_credit_notes_refuse_an_unexpected_answer(calls, client, answer):
         client.list_credit_notes(A)
 
 
+@pytest.mark.parametrize("champ, valeur", [
+    ("invoiced_treatment", {"id": B, "notes": "SOIN"}),
+    ("invoiced_treatment_package", [{"id": B}]),
+])
+def test_a_kept_field_expanded_into_an_object_is_refused(calls, client, champ, valeur):
+    """A reference Nextmotion would expand (as it does for the patient) never goes out whole."""
+    ligne = {**_CREDIT_NOTE["credit_note_items"][0], champ: valeur}
+    calls.responses.append(_Resp({"data": [{**_CREDIT_NOTE, "credit_note_items": [ligne]}]}))
+    with pytest.raises(ValueError, match="not a plain value"):
+        client.list_credit_notes(A)
+
+
 def test_credit_notes_refuse_a_non_uuid_before_the_request(calls, client):
     with pytest.raises(ValueError, match="UUID"):
         client.list_credit_notes(A, invoice_id="../x")
