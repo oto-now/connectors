@@ -33,7 +33,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `dropcontact` | Dropcontact | 1.0.1 | clé | oui | 3 | 2 | 1 | 0 | oui, avec solde | 1 | non | 0 |
 | `elevenlabs` | ElevenLabs | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
 | `fillout` | Fillout | 1.0.1 | clé | non | 8 | 4 | 1 | 3 | oui | 8 | non | 0 |
-| `fod` | France Open Data | 3.0.1 | clé ou connexion d'une personne (OAuth) | oui | 103 | 103 | 0 | 0 | oui | 103 | non | 0 |
+| `fod` | France Open Data | 3.1.0 | clé ou connexion d'une personne (OAuth) | oui | 105 | 105 | 0 | 0 | oui | 105 | non | 0 |
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 1.0.1 | clé | oui | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gmail` | Gmail | 2.1.1 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
@@ -82,15 +82,15 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 65** |  |  |  |  | 1568 | 1013 | 341 | 214 |  | 1089 |  | 0 |
+| **total : 65** |  |  |  |  | 1570 | 1015 | 341 | 214 |  | 1091 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 9 | 182 |
+| connexion d'une personne (OAuth) | 9 | 184 |
 | application du client (OAuth entre machines) | 3 | 10 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 52 | 1449 |
+| clé | 52 | 1451 |

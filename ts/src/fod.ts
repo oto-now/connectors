@@ -4535,6 +4535,118 @@ export const fundingGetScheme = defineFunction({
   cost: { per: "request" },
 })
 
+export const ipSearchTrademarks = defineFunction({
+  name: "fod.ip_search_trademarks",
+  connector: "fod",
+  class: "read",
+  act: false,
+  description: "Search registered trademarks by the words of their name in the INPI databases: French (FR), European Union (EU) and international (WO) marks, read live. Returns {total, page, size, mots, resultats: [{office, numero, nom, classes, statut, en_vigueur, date_depot, date_expiration, titulaires}], source}, latest filing first; mots are the words searched. Not a legal opinion on availability: a conflict also turns on visual, phonetic and conceptual likeness, the goods and services covered and unregistered prior rights, the work of an IP attorney. INPI's quota is low and shared by every user (about a hundred requests per period, a search costs one): run one targeted search (classes, match), not a series of variants. Pass office and numero to ip_get_trademark for the goods and services. Quote INPI and source.mise_a_jour, the update date its licence asks to cite. In French: recherche de marques, marque déposée, recherche d'antériorité, nom de marque inpi.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["q"],
+    "properties": {
+      "q": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "The name sought, in words: letters, digits, spaces and - ' . , & only. Every word must appear in the mark's name, in any order; et, ou, sauf are dropped (INPI operators); 10 words at most."
+      },
+      "match": {
+        "type": "string",
+        "enum": ["exact", "prefixe", "approche"],
+        "default": "exact",
+        "description": "How each word appears in the name: exact, the whole word; prefixe, a word of the name starts with it (2 characters at least); approche, INPI's fuzzy search by stem and without accents, broad, to sort."
+      },
+      "offices": {
+        "type": "string",
+        "pattern": "^(FR|EU|WO)(,(FR|EU|WO)){0,2}$",
+        "description": "Offices, comma-separated: FR, EU, WO. Default: all three."
+      },
+      "classes": {
+        "type": "string",
+        "pattern": "^([1-9]|[1-3][0-9]|4[0-5])(,([1-9]|[1-3][0-9]|4[0-5]))*$",
+        "description": "Nice classes 1 to 45, comma-separated, such as 9,35,42: marks covering at least one. Default: all."
+      },
+      "statut": {
+        "type": "string",
+        "enum": ["en_vigueur", "expiree", "tous"],
+        "default": "en_vigueur",
+        "description": "en_vigueur: expiry date not passed, INPI's criterion, which lets a few rejected or withdrawn applications through (their en_vigueur is false); expiree; tous. EU and WO hold only marks in force: expiree finds nothing there."
+      },
+      "page": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 1,
+        "description": "Page from 1; total counts every match. Beyond page 100, narrow the search."
+      },
+      "size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}
+    }
+  },
+  examples: [
+    { title: "A name in force, in software and online services", input: {"q": "lumen", "classes": "9,42"} },
+    { title: "French marks starting with two words, expired ones included", input: {"q": "terra nova", "match": "prefixe", "offices": "FR", "statut": "tous"} },
+  ],
+  refusals: [
+    { code: "trademark_quota_exhausted", when: 429, message: "INPI's quota, shared by every user of the service, is spent: the Retry-After header says when it returns, possibly tens of minutes. Retrying sooner fails the same way." },
+    { code: "name_not_searchable", when: 422, message: "INPI cannot search this name: only letters, digits, spaces and - ' . , & are allowed, at most 10 words besides et, ou, sauf, and 2 characters per word in prefixe mode.", body: {"path": "detail.parametre", "equals": ["q"]} },
+  ],
+  request: {
+    method: "GET",
+    path: "/api/marques",
+    pathParams: [],
+    query: {"q": "q", "match": "match", "offices": "offices", "classes": "classes", "statut": "statut", "page": "page", "size": "size"},
+    body: {},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
+export const ipGetTrademark = defineFunction({
+  name: "fod.ip_get_trademark",
+  connector: "fod",
+  class: "read",
+  act: false,
+  description: "Get the record of one trademark by its office and filing number, as a trademark search returns them: the search fields plus nature (Word, Figurative, Combined…), date_enregistrement and produits_services [{classe, langue, libelle}], the goods and services covered by class, in French when the office gives them, else English. Goods and services bound the protection: two close names in distant fields can coexist. Not a legal opinion on availability. A record costs two requests of INPI's low quota shared by every user (about a hundred per period): read only the records that matter. Quote INPI and source.mise_a_jour, the update date its licence asks to cite. In French: fiche d'une marque, produits et services d'une marque, titulaire d'une marque.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["office", "numero"],
+    "properties": {
+      "office": {
+        "type": "string",
+        "enum": ["FR", "EU", "WO"],
+        "description": "Office of the mark, as a search result gives it."
+      },
+      "numero": {
+        "type": "string",
+        "pattern": "^[0-9]{1,12}$",
+        "description": "Filing number, digits only, as a search result gives it; leading zeros ignored."
+      }
+    }
+  },
+  examples: [
+    { title: "One French mark", input: {"office": "FR", "numero": "5316524"} },
+  ],
+  refusals: [
+    { code: "trademark_quota_exhausted", when: 429, message: "INPI's quota, shared by every user of the service, is spent: the Retry-After header says when it returns, possibly tens of minutes. Retrying sooner fails the same way." },
+    { code: "trademark_not_found", when: "the response is null", message: "No trademark with this filing number at this office: take both from a trademark search." },
+  ],
+  expect: [
+    { kind: "non_empty", refusal: "trademark_not_found", path: "numero" },
+  ],
+  request: {
+    method: "GET",
+    path: "/api/marques/{office}/{numero}",
+    pathParams: ["office", "numero"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
 export const ecosystemSearchDirectory = defineFunction({
   name: "fod.ecosystem_search_directory",
   connector: "fod",
@@ -4819,8 +4931,8 @@ export const connector = defineConnector({
   name: "fod",
   label: "France Open Data",
   namespace: "fod",
-  version: "3.0.1",
-  apiVersion: "france-opendata-service 4d9f735 (routes unversioned)",
+  version: "3.1.0",
+  apiVersion: "france-opendata-service b2f88d1 (routes unversioned)",
   logo: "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",
   baseUrl: "https://data.oto.zone",
   accesses: [
@@ -4960,6 +5072,8 @@ export const connector = defineConnector({
     procurementSearchAwardedContracts,
     fundingSearchSchemes,
     fundingGetScheme,
+    ipSearchTrademarks,
+    ipGetTrademark,
     ecosystemSearchDirectory,
     ecosystemGetDirectoryEntry,
     ecosystemListMembers,

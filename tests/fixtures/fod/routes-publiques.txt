@@ -35,6 +35,8 @@ GET /api/loi/article
 GET /api/loi/codes
 GET /api/loi/search
 GET /api/loi/versions
+GET /api/marques
+GET /api/marques/{office}/{numero}
 GET /api/moi
 GET /api/osm/pois
 GET /api/reglement
