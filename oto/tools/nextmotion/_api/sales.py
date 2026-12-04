@@ -21,6 +21,47 @@ _PERIOD_TYPES = ("year", "month", "week", "day")
 #: photo, the permissions or the clinic.
 PROVIDER_FIELDS = ("id", "first_name", "last_name")
 
+#: What `list_credit_notes` keeps of a credit note: its numbers, dates, status and
+#: totals. Never its free text (`details`) nor its document (a signed link).
+CREDIT_NOTE_FIELDS = ("id", "created_time", "modified_time", "issued_time", "number",
+                      "number_id", "status", "void_time", "payment_time", "total_amount",
+                      "total_vat_amount", "total_net_amount", "total_reimbursments",
+                      "total_payments")
+#: Of the credited invoice: its reference.
+CREDIT_NOTE_INVOICE_FIELDS = ("id", "issued_time", "number", "number_id", "status")
+#: Of the patient: the id and the name, never the practitioner's comments, the contact
+#: details, the photographs or the address.
+CREDIT_NOTE_PATIENT_FIELDS = ("id", "first_name", "last_name")
+#: Of each line: what was credited (by id) and for how much, never its free texts (the
+#: label `name`, `details`).
+CREDIT_NOTE_ITEM_FIELDS = ("id", "type", "invoiced_treatment", "invoiced_treatment_package",
+                           "position", "vat_rate", "amount", "vat_amount", "vat_excl_amount",
+                           "reimbursment")
+
+
+def _kept(row: Any, fields: tuple, what: str) -> Optional[Dict[str, Any]]:
+    """`row` cut down to `fields`; `None` stays `None`, anything but an object is refused."""
+    if row is None:
+        return None
+    if not isinstance(row, dict):
+        raise ValueError(f"unexpected Nextmotion answer: {what} is not an object.")
+    return {k: row.get(k) for k in fields}
+
+
+def _credit_note(row: Any) -> Dict[str, Any]:
+    kept = _kept(row, CREDIT_NOTE_FIELDS, "a credit note")
+    if kept is None:
+        raise ValueError("unexpected Nextmotion answer: a credit note is null.")
+    items = row.get("credit_note_items") or []
+    if not isinstance(items, list):
+        raise ValueError("unexpected Nextmotion answer: credit_note_items is not a list.")
+    kept["invoice"] = _kept(row.get("invoice"), CREDIT_NOTE_INVOICE_FIELDS, "an invoice")
+    kept["issuer"] = _kept(row.get("issuer"), PROVIDER_FIELDS, "an issuer")
+    kept["patient"] = _kept(row.get("patient"), CREDIT_NOTE_PATIENT_FIELDS, "a patient")
+    kept["credit_note_items"] = [_kept(i, CREDIT_NOTE_ITEM_FIELDS, "a credit note line")
+                                 for i in items]
+    return kept
+
 
 class _SalesMixin:
 
@@ -81,6 +122,37 @@ class _SalesMixin:
                           _body(body))
 
     # ---- payments ------------------------------------------------------------
+
+    def list_credit_notes(self, clinic_id: str, *, invoice_id: Optional[str] = None,
+                          issued_from: Optional[str] = None, issued_to: Optional[str] = None,
+                          modified_since: Optional[str] = None, limit: int = 50,
+                          offset: int = 0) -> Any:
+        """GET /v4/clinics/{clinic_id}/credit_notes, each credit note CUT DOWN here.
+
+        A credit note keeps `CREDIT_NOTE_FIELDS`, its invoice
+        `CREDIT_NOTE_INVOICE_FIELDS`, its issuer `PROVIDER_FIELDS`, its patient
+        `CREDIT_NOTE_PATIENT_FIELDS` and each line `CREDIT_NOTE_ITEM_FIELDS`. The API
+        also sends the full patient (the practitioner's comments, contact details,
+        photographs), free texts and a signed link to the document: none is kept, and
+        no caller can ask for them. An allow-list, so a field Nextmotion adds never
+        reaches the caller. The page envelope (`count`, `next`, `previous`) is kept.
+
+        Args:
+            invoice_id: credit notes of that invoice (sent as `invoice`).
+            issued_from / issued_to: `YYYY-MM-DD`, issue days, both inclusive (sent as
+                `issued_time__gte` / `issued_time__lte`).
+            modified_since: ISO 8601 date-time (sent as `modified_time__gte`).
+        """
+        answer = self._list(f"/v4/clinics/{_id(clinic_id, 'clinic_id')}/credit_notes",
+                            limit, offset, invoice=_opt_id(invoice_id, "invoice_id"),
+                            issued_time__gte=issued_from, issued_time__lte=issued_to,
+                            modified_time__gte=modified_since)
+        rows = answer.get("data") if isinstance(answer, dict) else None
+        if not isinstance(rows, list):
+            raise ValueError("unexpected Nextmotion answer: no `data` list.")
+        return {"count": answer.get("count"), "next": answer.get("next"),
+                "previous": answer.get("previous"),
+                "data": [_credit_note(r) for r in rows]}
 
     def list_payments(self, clinic_id: str, *, invoice_id: Optional[str] = None,
                       paid_from: Optional[str] = None, paid_to: Optional[str] = None,

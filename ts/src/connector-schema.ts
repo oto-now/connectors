@@ -143,6 +143,11 @@ export const connectorSchema: JsonSchema = {
       "type": "string",
       "pattern": "^[^.]+(\\.[^.]+)*$"
     },
+    "keep_key": {
+      "description": "A key kept in the object a path of keep designates: non-empty, without a dot (a key of that object, never a path).",
+      "type": "string",
+      "pattern": "^[^.]+$"
+    },
     "timeout_s": {
       "description": "A timeout in seconds: the connector's, or one function's. At most 300, the ceiling the host package of oto 2 runs.",
       "type": "integer",
@@ -1524,7 +1529,7 @@ export const connectorSchema: JsonSchema = {
       "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$"
     },
     "output_file": {
-      "description": "The output of the function is a file: the host keeps it as a transit file of the caller (24 hours, the same for every file) and returns its id; the bytes and the third party's address never reach the agent. Exclusive of items, strip, projection and schema; never on a paginated or asynchronous function nor on the collect of a job (rule 17 of the fabrique).",
+      "description": "The output of the function is a file: the host keeps it as a transit file of the caller (24 hours, the same for every file) and returns its id; the bytes and the third party's address never reach the agent. Exclusive of items, strip, keep, projection and schema; never on a paginated or asynchronous function nor on the collect of a job (rule 17 of the fabrique).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2029,7 +2034,7 @@ export const connectorSchema: JsonSchema = {
           "additionalProperties": false,
           "properties": {
             "schema": {
-              "description": "Shape of one record, after items/strip/projection are applied.",
+              "description": "Shape of one record, after items/strip/keep/projection are applied.",
               "$ref": "#/$defs/output_schema"
             },
             "items": {
@@ -2045,6 +2050,22 @@ export const connectorSchema: JsonSchema = {
                 "$ref": "#/$defs/strip_path"
               }
             },
+            "keep": {
+              "description": "Keys kept in an embedded object, the rest of the answer left as is: each path (strip_path) to an object, to the list of the keys that object keeps, in the order of the object received (a key listed and absent is not added). Applied after strip and before projection, relative to each element of items when it is declared, to the whole answer otherwise; a list met on the way, or at the place designated, is crossed, each of its elements reduced. An absent or null value stays as is; any other value that is not an object fails the call, never passed through (a guard of personal data). A path under another path of keep, or at or under a path of strip, is refused (rule 32 of the fabrique).",
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/strip_path"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/keep_key"
+                }
+              }
+            },
             "projection": {
               "description": "Keys kept.",
               "type": "array",
@@ -2053,7 +2074,7 @@ export const connectorSchema: JsonSchema = {
               }
             },
             "sample": {
-              "description": "A made-up raw answer of the API, a guard of the fabrique only: required when a path of strip holds a dot, refused otherwise; each path of strip must reach a key in it (rule 19). Made-up values only, addresses in domains reserved for tests (example.test). Never a contract of the answer: not validated at run time, not documentation, not a source of types, never in the generated output."
+              "description": "A made-up raw answer of the API, a guard of the fabrique only: required when a path of strip holds a dot or keep is declared, refused otherwise; each path of strip must reach a key in it (rule 19), each path of keep an object holding each key it keeps (rule 32). Made-up values only, addresses in domains reserved for tests (example.test). Never a contract of the answer: not validated at run time, not documentation, not a source of types, never in the generated output."
             },
             "file": {
               "$ref": "#/$defs/output_file"

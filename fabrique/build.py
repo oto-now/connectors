@@ -6,8 +6,8 @@ import pathlib
 from dataclasses import dataclass
 
 from . import (auth_cases, background_cases, body_cases, carte, cases, error_cases, file_cases, inline_file_cases,
-               jwt_bearer_cases, list_body_cases, message_cases, multipart_related_cases, nested_body_cases, python,
-               served, strip_cases)
+               jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases, nested_body_cases,
+               python, served, strip_cases)
 from .descriptions import CONNECTORS, REPO, SCHEMA_PATH, load_all
 from .typescript import GENERATED_MARK, SCHEMA_OUTPUT_NAME, Module, connector_module, index_source, schema_source
 
@@ -29,9 +29,10 @@ class Result:
 
 
 def generate(root: pathlib.Path = CONNECTORS) -> Result:
-    """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, authentification, compte de
-    service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps en liste, fichier dans un corps JSON,
-    corps multipart/related, message construit), contrôlés d'abord : un seul fautif, et rien n'est généré."""
+    """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, clés gardées d'un objet
+    embarqué, authentification, compte de service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
+    en liste, fichier dans un corps JSON, corps multipart/related, message construit), contrôlés d'abord : un seul
+    fautif, et rien n'est généré."""
     descriptions = load_all(root)
     modules = [connector_module(description) for description in descriptions]
     files = {f"{m.connector}.ts": m.source for m in modules}
@@ -41,6 +42,8 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
         file_cases.load(root / file_cases.CASES.relative_to(CONNECTORS)))
     files[strip_cases.OUTPUT_NAME] = strip_cases.typescript_source(
         strip_cases.load(root / strip_cases.CASES.relative_to(CONNECTORS)))
+    files[keep_cases.OUTPUT_NAME] = keep_cases.typescript_source(
+        keep_cases.load(root / keep_cases.CASES.relative_to(CONNECTORS)))
     files[auth_cases.OUTPUT_NAME] = auth_cases.typescript_source(auth_cases.load(root / auth_cases.CASES.relative_to(CONNECTORS)))
     files[jwt_bearer_cases.OUTPUT_NAME] = jwt_bearer_cases.typescript_source(
         jwt_bearer_cases.load(root / jwt_bearer_cases.CASES.relative_to(CONNECTORS)))

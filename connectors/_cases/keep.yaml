@@ -1,0 +1,324 @@
+# Common cases of output.keep: the keys an embedded object keeps before the answer reaches the agent, the rest of the
+# answer left as is, with the semantics of docs/conception/sortie.md (proposed on 2026-12-04, issue #350).
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique assembles `connector` and the functions the
+# cases carry into one description, checked with the schema and the rules of every description (rule 32 included), then
+# converts it as it converts a description: ts/src/keep-cases.ts for the host package
+# (`@otomata_tech/connectors/keep-cases`), whose engine shapes each answer. tests/test_keep_cases.py plays the cases
+# against the engine of the Python lib (oto.connectors.engine), a fake vendor giving the answer of each case. A function
+# shared by several cases is written once, with a YAML anchor; the same name is always the same function.
+#
+# A case:
+# - answer: the JSON answer of the call (one page);
+# - shaped: what the agent receives: the answer with `strip`, then `keep`, then `projection`, applied; with `items`, the
+#   list at that path, each element shaped;
+# - or refusal: keep_not_an_object, the call fails: a value at a path of keep is neither an object, nor a list, nor
+#   absent, nor null (or a list there holds such a value). Never passed through: a guard of personal data.
+#
+# Every function carries `output.sample`, a made-up raw answer the fabrique judges each path and each kept key against
+# (rule 32); the generated TypeScript does not carry it.
+#
+# A refused output (`refused`): an `output` block the fabrique refuses on any function, the path it names (null when the
+# refusal is on the sample itself) and the refusal. Rule 32, the same on both sides (ts/src/keep-cases.ts):
+# keep_path_malformed, keep_path_overlaps, keep_key_malformed. The sample, the fabrique's guard only (the host never sees
+# a sample, and these are not exported): keep_path_unsampled, keep_path_absent, keep_key_unsampled, and
+# strip_sample_foreign_address, judged as for strip.
+connector:
+  name: keep_cases
+  label: Keep cases
+  namespace: keep_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+cases:
+  # --- An embedded object ------------------------------------------------------------------------------------------
+  - name: embedded_object_reduced
+    function: &get_invoice
+      name: get_invoice
+      class: read
+      description: Get one invoice, its patient reduced to an id and a name.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/invoices/{id}" }
+      output:
+        keep: { patient: [id, first_name, last_name] }
+        sample: { id: i-0, total: 1, patient: { id: p-0, first_name: Someone, last_name: Made-up, birth_date: "2000-01-01" } }
+    answer:
+      id: i-1
+      total: 120
+      patient: { id: p-1, first_name: Ada, last_name: Example, birth_date: "1990-05-04", phone: "+33 0 00 00 00 00" }
+    shaped: { id: i-1, total: 120, patient: { id: p-1, first_name: Ada, last_name: Example } }
+
+  - name: field_added_by_the_vendor_does_not_come_out
+    function: *get_invoice
+    answer:
+      id: i-1
+      patient: { last_name: Example, insurance_number: n-1, id: p-1, first_name: Ada }
+    shaped: { id: i-1, patient: { last_name: Example, id: p-1, first_name: Ada } }
+
+  - name: kept_key_absent_is_not_added
+    function: *get_invoice
+    answer: { id: i-1, patient: { id: p-1, first_name: Ada, email: "ada@example.test" } }
+    shaped: { id: i-1, patient: { id: p-1, first_name: Ada } }
+
+  - name: empty_object_stays_empty
+    function: *get_invoice
+    answer: { id: i-1, patient: {} }
+    shaped: { id: i-1, patient: {} }
+
+  - name: value_absent
+    function: *get_invoice
+    answer: { id: i-1, total: 120 }
+    shaped: { id: i-1, total: 120 }
+
+  - name: value_null
+    function: *get_invoice
+    answer: { id: i-1, patient: null }
+    shaped: { id: i-1, patient: null }
+
+  - name: scalar_value_refused
+    function: *get_invoice
+    answer: { id: i-1, patient: "Ada Example, born 1990-05-04" }
+    refusal: keep_not_an_object
+
+  - name: number_value_refused
+    function: *get_invoice
+    answer: { id: i-1, patient: 42 }
+    refusal: keep_not_an_object
+
+  - name: answer_not_an_object
+    function: *get_invoice
+    answer: done
+    shaped: done
+
+  # --- A list of objects at the place ------------------------------------------------------------------------------
+  - name: list_of_objects_reduced
+    function: &get_appointment
+      name: get_appointment
+      class: read
+      description: Get one appointment, each attendee reduced to an id and a name.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One appointment, input: { id: a-1 } }]
+      call: { method: GET, path: "/appointments/{id}" }
+      output:
+        keep: { attendees: [id, name] }
+        sample: { id: a-0, attendees: [{ id: u-0, name: Someone, email: "someone@example.test" }] }
+    answer:
+      id: a-1
+      attendees:
+        - { id: u-1, name: Ada, email: "ada@example.test" }
+        - null
+        - { id: u-2, phone: "+33 0 00 00 00 00" }
+    shaped: { id: a-1, attendees: [{ id: u-1, name: Ada }, null, { id: u-2 }] }
+
+  - name: nested_lists_at_the_place
+    function: *get_appointment
+    answer: { id: a-1, attendees: [[{ id: u-1, name: Ada, email: "ada@example.test" }], []] }
+    shaped: { id: a-1, attendees: [[{ id: u-1, name: Ada }], []] }
+
+  - name: list_element_scalar_refused
+    function: *get_appointment
+    answer: { id: a-1, attendees: [{ id: u-1, name: Ada }, "Grace, guest"] }
+    refusal: keep_not_an_object
+
+  # --- A list on the way ---------------------------------------------------------------------------------------------
+  - name: list_traversed_on_the_way
+    function: &get_care_plan
+      name: get_care_plan
+      class: read
+      description: Get one care plan, the patient of each session reduced to an id.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One care plan, input: { id: c-1 } }]
+      call: { method: GET, path: "/care-plans/{id}" }
+      output:
+        keep: { sessions.patient: [id] }
+        sample: { id: c-0, sessions: [{ date: "2000-01-01", patient: { id: p-0, phone: "+33 0 00 00 00 00" } }] }
+    answer:
+      id: c-1
+      sessions:
+        - { date: "2026-01-05", patient: { id: p-1, phone: "+33 0 00 00 00 00" } }
+        - { date: "2026-01-12", patient: null }
+        - { date: "2026-01-19" }
+    shaped:
+      id: c-1
+      sessions:
+        - { date: "2026-01-05", patient: { id: p-1 } }
+        - { date: "2026-01-12", patient: null }
+        - { date: "2026-01-19" }
+
+  - name: scalar_on_the_way_leads_nowhere
+    function: *get_care_plan
+    answer: { id: c-1, sessions: [{ date: "2026-01-05", patient: { id: p-1, phone: "+33 0 00 00 00 00" } }, cancelled] }
+    shaped: { id: c-1, sessions: [{ date: "2026-01-05", patient: { id: p-1 } }, cancelled] }
+
+  - name: parent_absent_on_the_way
+    function: *get_care_plan
+    answer: { id: c-1 }
+    shaped: { id: c-1 }
+
+  # --- Relative to each element of `items` -------------------------------------------------------------------------
+  - name: relative_to_items
+    function:
+      name: list_invoices
+      class: read
+      description: List invoices, the patient of each reduced to an id and a last name.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All invoices, input: {} }]
+      call: { method: GET, path: "/invoices" }
+      output:
+        items: invoices
+        keep: { patient: [id, last_name] }
+        sample: { invoices: [{ id: i-0, patient: { id: p-0, last_name: Made-up, first_name: Someone } }] }
+    answer:
+      invoices:
+        - { id: i-1, patient: { id: p-1, first_name: Ada, last_name: Example } }
+        - { id: i-2, patient: null }
+        - { id: i-3 }
+      patient: { id: p-9, first_name: not an element }
+    shaped:
+      - { id: i-1, patient: { id: p-1, last_name: Example } }
+      - { id: i-2, patient: null }
+      - { id: i-3 }
+
+  # --- Several paths, and strip, keep, projection together -----------------------------------------------------------
+  - name: two_sibling_paths
+    function:
+      name: get_transfer
+      class: read
+      description: Get one transfer, its sender and its recipient reduced to an id and a name.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One transfer, input: { id: t-1 } }]
+      call: { method: GET, path: "/transfers/{id}" }
+      output:
+        keep: { sender: [id, name], recipient: [id, name] }
+        sample:
+          id: t-0
+          sender: { id: s-0, name: Someone, iban: FR00 0000 }
+          recipient: { id: r-0, name: Someone else, iban: FR00 0001 }
+    answer:
+      id: t-1
+      amount: 10
+      sender: { id: s-1, name: Ada, iban: FR00 1111 }
+      recipient: { id: r-1, name: Grace, iban: FR00 2222, address: { city: Paris } }
+    shaped: { id: t-1, amount: 10, sender: { id: s-1, name: Ada }, recipient: { id: r-1, name: Grace } }
+
+  - name: strip_then_keep_then_projection
+    function:
+      name: get_invoice_summary
+      class: read
+      description: Get one invoice, its id and patient only, without its download address, the patient reduced.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/invoices/{id}/summary" }
+      output:
+        strip: [download_url, patient.notes]
+        keep: { patient: [id, last_name, notes] }
+        projection: [id, patient]
+        sample:
+          id: i-0
+          download_url: "https://files.example.test/i.pdf"
+          patient: { id: p-0, last_name: Made-up, notes: none, phone: "+33 0 00 00 00 00" }
+    answer:
+      id: i-1
+      total: 120
+      download_url: "https://files.example.test/invoices/i-1.pdf"
+      patient: { id: p-1, last_name: Example, notes: allergic, phone: "+33 0 00 00 00 00" }
+    shaped: { id: i-1, patient: { id: p-1, last_name: Example } }
+
+refused:
+  # --- Rule 32, the same on both sides -------------------------------------------------------------------------------
+  - name: empty_segment
+    output: { keep: { patient..address: [city] } }
+    path: patient..address
+    refusal: keep_path_malformed
+
+  - name: leading_dot
+    output: { keep: { .patient: [id] } }
+    path: .patient
+    refusal: keep_path_malformed
+
+  - name: trailing_dot
+    output: { keep: { "patient.": [id] } }
+    path: patient.
+    refusal: keep_path_malformed
+
+  - name: path_under_another
+    output: { keep: { patient.address: [city], patient: [id, address] } }
+    path: patient.address
+    refusal: keep_path_overlaps
+
+  - name: path_equal_to_a_strip_path
+    output: { strip: [patient], keep: { patient: [id] } }
+    path: patient
+    refusal: keep_path_overlaps
+
+  - name: path_under_a_strip_path
+    output: { strip: [patient], keep: { patient.address: [city] } }
+    path: patient.address
+    refusal: keep_path_overlaps
+
+  - name: path_under_another_relative_to_items
+    output: { items: invoices, keep: { patient: [id], patient.address: [city] } }
+    path: patient.address
+    refusal: keep_path_overlaps
+
+  - name: kept_key_with_a_dot
+    output: { keep: { patient: [id, address.city] } }
+    path: patient
+    refusal: keep_key_malformed
+
+  - name: kept_key_empty
+    output: { keep: { patient: [id, ""] } }
+    path: patient
+    refusal: keep_key_malformed
+
+  # --- The sample, a guard of the fabrique only ----------------------------------------------------------------------
+  - name: keep_without_sample
+    output: { keep: { patient: [id] } }
+    path: patient
+    refusal: keep_path_unsampled
+
+  - name: path_absent_from_sample
+    output: { keep: { patient: [id] }, sample: { id: i-0, customer: { id: c-0 } } }
+    path: patient
+    refusal: keep_path_absent
+
+  - name: path_designates_a_scalar_in_sample
+    output: { keep: { patient: [id] }, sample: { id: i-0, patient: p-0 } }
+    path: patient
+    refusal: keep_path_absent
+
+  - name: path_designates_only_null_in_sample
+    output: { keep: { patient: [id] }, sample: { id: i-0, patient: null } }
+    path: patient
+    refusal: keep_path_absent
+
+  - name: items_not_a_list_in_sample
+    output: { items: invoices, keep: { patient: [id] }, sample: { data: [] } }
+    path: patient
+    refusal: keep_path_absent
+
+  - name: typo_on_a_kept_key
+    output: { keep: { patient: [id, frist_name] }, sample: { patient: { id: p-0, first_name: Someone } } }
+    path: patient
+    refusal: keep_key_unsampled
+
+  - name: kept_key_unsampled_relative_to_items
+    output:
+      items: invoices
+      keep: { patient: [id, last_name] }
+      sample: { invoices: [{ id: i-0, patient: { id: p-0 } }, { id: i-9, patient: null }] }
+    path: patient
+    refusal: keep_key_unsampled
+
+  - name: sample_with_a_foreign_address
+    output: { keep: { patient: [id] }, sample: { patient: { id: p-0, site: "https://files.not-reserved.zz/p" } } }
+    path: null
+    refusal: strip_sample_foreign_address

@@ -110,7 +110,7 @@ METHODS = _RECORDS | {
     "list_global_products",
     "list_quotes", "get_quote", "update_quote", "delete_quote", "validate_quote",
     "list_invoices", "get_invoice", "update_invoice", "validate_invoice", "pay_invoice",
-    "create_credit_note",
+    "create_credit_note", "list_credit_notes",
     "list_payments", "get_payment", "update_payment", "get_treatment_provider",
     "list_payment_mediums", "get_payment_medium", "create_payment_medium",
     "update_payment_medium", "delete_payment_medium",
@@ -674,10 +674,11 @@ def test_description_of_list_payments_follows_the_client(calls, client):
             "limit": 20, "offset": 40}
     client.list_payments(A, **args)
     assert calls[0]["params"] == {api: args[arg] for api, arg in fn["call"]["query"].items()}
-    # The answer of the API passes as it is, but for its embedded patient, reduced to id and
-    # name (test_nextmotion_patient_reduit): no other key is added nor removed.
+    # The answer of the API passes as it is, but for its embedded invoice: its patient reduced
+    # to id and name, its free texts removed (test_nextmotion_patient_reduit); nothing is
+    # removed from the payment itself, nothing is added.
     assert set(fn["output"]) == {"strip", "sample"}
-    assert all(p.startswith("data.invoice.patient.") for p in fn["output"]["strip"])
+    assert all(p.startswith("data.invoice.") for p in fn["output"]["strip"])
 
 
 def test_no_described_function_reads_a_treatment_record():
@@ -686,3 +687,93 @@ def test_no_described_function_reads_a_treatment_record():
     for fn in _description()["functions"]:
         path = fn.get("call", {}).get("path", "")
         assert not path.startswith("/v4/treatments/"), fn["name"]
+
+
+# --- avoirs : liste blanche ---------------------------------------------------------------
+
+_PATIENT_COMPLET = {
+    "id": B, "first_name": "Prenom", "last_name": "Fictif", "doctor_comments": "COMMENTAIRE",
+    "email": "p@example.test", "phone_number": "TELEPHONE", "postal_address": "ADRESSE",
+    "birth_date": "1990-01-01", "latitude": 1.5, "longitude": 2.5,
+    "photograph": {"id": A, "media_file": "https://files.example.test/p.jpg"},
+}
+_CREDIT_NOTE = {
+    "id": A, "created_time": "2026-11-01T10:00:00Z", "modified_time": "2026-11-01T10:00:00Z",
+    "issued_time": "2026-11-01T10:00:00Z", "number": 7, "number_id": "AV-7",
+    "status": "issued", "void_time": None, "payment_time": None, "total_amount": "-90.00",
+    "total_vat_amount": "0.00", "total_net_amount": "-90.00", "total_reimbursments": "0.00",
+    "total_payments": "0.00", "details": "TEXTE LIBRE",
+    "document": {"id": A, "media_file": "https://files.example.test/av.pdf"},
+    "invoice": {"id": B, "issued_time": "2026-10-01T10:00:00Z", "number": 3,
+                "number_id": "F-3", "status": "paid"},
+    "issuer": {"id": A, "first_name": "Praticien", "last_name": "Fictif",
+               "photograph": {"id": A, "media_file": "https://files.example.test/d.jpg"}},
+    "patient": _PATIENT_COMPLET,
+    "credit_note_items": [{
+        "id": A, "type": "treatment", "invoiced_treatment": B,
+        "invoiced_treatment_package": None, "position": 0, "name": "LIBELLE LIBRE",
+        "vat_rate": "0.000",
+        "amount": "-90.00", "vat_amount": "0.00", "vat_excl_amount": "-90.00",
+        "reimbursment": "0.00", "details": "LIGNE LIBRE", "subamount": [{"x": "SOUS"}],
+    }],
+}
+
+
+def test_credit_notes_path_and_filters(calls, client):
+    calls.responses.append(_Resp({"count": 0, "next": None, "previous": None, "data": []}))
+    client.list_credit_notes(A, invoice_id=B, issued_from="2026-11-01", issued_to="2026-11-30",
+                             modified_since="2026-11-01T00:00:00Z", limit=20, offset=40)
+    assert (calls[0]["method"], calls[0]["url"]) == ("GET", f"{BASE}/v4/clinics/{A}/credit_notes")
+    assert calls[0]["params"] == {"invoice": B, "issued_time__gte": "2026-11-01",
+                                  "issued_time__lte": "2026-11-30",
+                                  "modified_time__gte": "2026-11-01T00:00:00Z",
+                                  "limit": 20, "offset": 40}
+
+
+def test_credit_notes_keep_the_patient_id_and_name_only(calls, client):
+    calls.responses.append(_Resp({"count": 1, "next": None, "previous": None,
+                                  "data": [_CREDIT_NOTE]}))
+    out = client.list_credit_notes(A)
+    (note,) = out["data"]
+    assert note["patient"] == {"id": B, "first_name": "Prenom", "last_name": "Fictif"}
+    assert note["issuer"] == {"id": A, "first_name": "Praticien", "last_name": "Fictif"}
+    assert note["invoice"]["number_id"] == "F-3"
+    assert note["total_amount"] == "-90.00" and note["credit_note_items"][0]["amount"] == "-90.00"
+    assert (out["count"], out["next"], out["previous"]) == (1, None, None)
+    text = json.dumps(out)
+    for leaked in ("COMMENTAIRE", "example.test", "TELEPHONE", "ADRESSE", "1990-01-01",
+                   "TEXTE LIBRE", "LIGNE LIBRE", "LIBELLE LIBRE", "SOUS", "1.5"):
+        assert leaked not in text, leaked
+
+
+def test_credit_notes_are_an_allow_list(calls, client):
+    """A field Nextmotion would add, at any level, never goes out."""
+    added = {**_CREDIT_NOTE, "nouveau": "NOUVEAU",
+             "patient": {**_PATIENT_COMPLET, "nouveau": "NOUVEAU"},
+             "invoice": {**_CREDIT_NOTE["invoice"], "nouveau": "NOUVEAU"},
+             "issuer": {**_CREDIT_NOTE["issuer"], "nouveau": "NOUVEAU"},
+             "credit_note_items": [{**_CREDIT_NOTE["credit_note_items"][0], "nouveau": "NOUVEAU"}]}
+    calls.responses.append(_Resp({"count": 1, "data": [added], "nouveau": "NOUVEAU"}))
+    assert "NOUVEAU" not in json.dumps(client.list_credit_notes(A))
+
+
+def test_credit_note_without_patient_nor_invoice_says_none(calls, client):
+    calls.responses.append(_Resp({"data": [{**_CREDIT_NOTE, "patient": None, "invoice": None,
+                                            "issuer": None}]}))
+    (note,) = client.list_credit_notes(A)["data"]
+    assert (note["patient"], note["invoice"], note["issuer"]) == (None, None, None)
+
+
+@pytest.mark.parametrize("answer", [{"detail": "x"}, {"data": _CREDIT_NOTE},
+                                    {"data": [None]}, {"data": [{**_CREDIT_NOTE, "patient": "x"}]},
+                                    {"data": [{**_CREDIT_NOTE, "credit_note_items": "x"}]}])
+def test_credit_notes_refuse_an_unexpected_answer(calls, client, answer):
+    calls.responses.append(_Resp(answer))
+    with pytest.raises(ValueError, match="unexpected"):
+        client.list_credit_notes(A)
+
+
+def test_credit_notes_refuse_a_non_uuid_before_the_request(calls, client):
+    with pytest.raises(ValueError, match="UUID"):
+        client.list_credit_notes(A, invoice_id="../x")
+    assert not calls

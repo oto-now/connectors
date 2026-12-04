@@ -1,7 +1,7 @@
 # Format de description d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026
-- **Dernière révision** : 2026-12-03
+- **Dernière révision** : 2026-12-04
 
 ## Résumé
 
@@ -33,7 +33,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | Document | Ce qu'il dit |
 |---|---|
 | Ce document | Le fichier, le bloc `connector`, le bloc `functions` (classe, côté d'action, donnée personnelle, délai, pagination), le bloc `exposure`, les contrôles. |
-| [Sortie d'une fonction](sortie.md) | `output.items`, `strip`, `projection`, `sample`. |
+| [Sortie d'une fonction](sortie.md) | `output.items`, `strip`, `keep`, `projection`, `sample`. |
 | [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
 | [Niveaux d'accès](niveaux-d-acces.md) | `access_levels`, `scope_implies`, `default_level` (compte de service), `scopes` d'une fonction. |
 | [Corps d'une requête](corps-de-requete.md) | Corps en table, emboîté, entier, et ses clés libres. |
@@ -100,7 +100,7 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 | `call` | sauf `handwritten` | `method`, `path` relatif avec `{param}`, puis `query`, `body` (envoyé quelle que soit la méthode, `DELETE` compris), `headers` qui associent un nom côté API à un argument ; dans `body`, la valeur d'une clé peut aussi être une table de même forme, emboîtée ; `body` peut aussi nommer un seul argument, un objet strict, qui forme le corps entier ([corps d'une requête](corps-de-requete.md)) ; `constants` (`query`, `body`, `headers`) : des valeurs envoyées à chaque appel, hors du schéma, comme `{ body: { draft: true } }` ; `encode` : `{ filter: json }` sérialise un argument structuré en une chaîne ; `files` : les parties fichier d'un corps multipart, et `multipart: related` pour l'envoyer en multipart/related, les métadonnées en JSON puis un seul fichier ([fichiers](fichiers.md)) ; `inline_files` : un argument placé au corps dont chaque identifiant de fichier devient l'objet d'un gabarit, ses octets en base64 dans le corps JSON ([fichiers](fichiers.md), « Un fichier dans un corps JSON ») ; `message` : un courriel RFC 5322 que l'hôte compose à partir d'arguments (une liste fermée de champs : destinataires, sujet, en-têtes d'une réponse, texte, HTML, pièces jointes) et pose en base64url au chemin `at` du corps ([corps d'une requête](corps-de-requete.md), « Un message construit ») ; `body_list: true` : le corps construit part seul élément d'une liste JSON ([corps d'une requête](corps-de-requete.md)). Chaque argument va à un seul endroit, chaque nom côté API reçoit une seule valeur ; `file_name`, quand il finit le gabarit du nom d'un fichier rendu, a pour seul endroit ce nom ([fichiers](fichiers.md), « Un nom recopié par l'agent »). |
 | `handwritten` | exclusif de `call` | `python` (`module`, `function`) et `typescript` (`file`, `export`). |
 | `pagination` | non | `kind` (`cursor` ou `page`), `request_param` (l'argument qui porte le curseur, placé en query ou au corps, emboîté ou non), `next`, `more` facultatif (booléen de la réponse, `false` à la dernière page : `has_more`), `total` facultatif, `max_pages`. Présente, elle ajoute `all_pages` et `max_pages` au schéma servi. |
-| `output` | non | `items` (chemin de la liste), `strip` (clés retirées, chacune par son chemin), `projection` (clés de premier niveau gardées), `schema` (schéma de sortie, fermé et à propriétés), `sample` (exemple de réponse) : [sortie d'une fonction](sortie.md), `file` ([fichiers](fichiers.md)). |
+| `output` | non | `items` (chemin de la liste), `strip` (clés retirées, chacune par son chemin), `keep` (clés gardées d'un objet embarqué, table chemin → clés ; proposé le 2026-12-04, issue #350), `projection` (clés de premier niveau gardées), `schema` (schéma de sortie, fermé et à propriétés), `sample` (exemple de réponse) : [sortie d'une fonction](sortie.md), `file` ([fichiers](fichiers.md)). |
 | `timeout_s` | non (celui du connecteur) | Délai propre à la fonction, en secondes, de même type et mêmes bornes que celui du connecteur, qu'il remplace pour chacun de ses appels (chaque page d'une lecture paginée) : plus court (une page qui peut rester pendue) ou plus long (une réponse d'IA synchrone de plusieurs minutes), jamais égal (la fabrique refuse, règle 11) : « Délai par fonction ». |
 | `async` | non | La fonction soumet un travail relevé plus tard : `collect` (la relève), `job_id` (`from`, `to`), `within_s` ou `no_deadline` ; voir [travaux longs](travaux-longs.md). |
 | `background` | non | `true` : le tiers répond en minutes, l'hôte exécute la fonction en tâche de fond et rend aussitôt un identifiant de travail ; exige un `timeout_s` propre ; voir [travaux longs](travaux-longs.md). |
@@ -162,7 +162,7 @@ functions:
     timeout_s: 60
 ```
 
-**La sortie** (`output.items`, `strip`, `projection`, `sample`) : ce que l'agent reçoit de la réponse, et ce qu'elle perd avant de l'atteindre, est dit dans [sortie d'une fonction](sortie.md).
+**La sortie** (`output.items`, `strip`, `keep`, `projection`, `sample`) : ce que l'agent reçoit de la réponse, et ce qu'elle perd avant de l'atteindre, est dit dans [sortie d'une fonction](sortie.md).
 
 **Décrire un client existant.** Une description qui suit un client de la lib en prend une fonction par méthode, sous son nom, avec les arguments que la méthode nomme, sa query et son corps ; un test `tests/test_<nom>_description.py` lit le client et garde les deux égaux, pour chaque argument donné ou absent, et la classe de chaque fonction. Écart admis et nommé dans l'en-tête : une méthode qui choisit sa route ou son verbe par un argument devient une fonction par route ou par verbe, l'argument fixé par la fonction et jamais pris. Une méthode que le format ne sait pas dire reste hors du fichier plutôt que d'y être approchée, nommée dans l'en-tête.
 

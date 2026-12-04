@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                'logo_domain': 'nextmotion.net',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIc0lEQVR42uWbW2ycxRXHf2e++dbe9SUJAhLKpTcaKG2cNLSlpXloRUSASggBCyV9CFUvqC0UiOABXkheQCqlJiJ5KVW4PDSqDSFQtWm4SA1CpVBCEi4tUAglF9e5Ojjetb07M6cP3+7iJGsT2/FtfaTRJ3nlb77/f87Muc0RBhUVshjaxQNw22tnYOzlwCWotqDhTJAmRCwoEyMCqg70CCJ7MGY7qs9j4r/ym692ApDViHYCiA7yhipyjxpWSkiAb/0K1t6M6lVEdg4YCC4Zqkwc+AEQRMDYZGgAX+zEmA04t5oHv/b2cZiGJCDbFtF+nef2tjTR3JUQ/Yo4U0chB74YEFEUQbQ082QQVVQUQVEVotiQaoBivh/VVex8ZwXt1/VWsA1KQFYj2sXzy1fmUp9ZR13DQno/TtRMNJo8gE+IEI+IJT0D+ntep6/3BtZc9F4FY0nM0Ssvnlu3LiCT2YxNLSTf5SAogp064AFEkm8OSr7LYesWksls5tZXFtAunmxbdLQGlPfHna9/CY1fQqLTKeY9YiJqQVQdcdoS/F5CYRGtF75fxiyoCisQ2FJPd/QyqUwL/T0uOd1rSFQddY2WYn472vttdu8u0J4NhnaS1e+WlaRntNCfK9Yc+GRXWPpzRepnzIfUCtqv87RhBFRYvuU8JPUmGgQNZlDzWAN6gJiAmIDTeaxqec+AKEHuINVgCUFrGHxy5oWgpBpijFsOosIdb83B9f+LyM4iOJ1ap/0ITaSJwbuDeC4w+ML3SWVm4V2offAlE+mLSip9KlG4woBeiogiokwXqeCVSw3IfLwTVM20IUARvBNEWgzKZwgOZDqof+UoNAQPqmcahCY0MO1EA4hptExbUYDYjiIKPzGPQU9uxqDaRtVRTGBHYU0h6Al9cRQlX+3D6KlQX+UdRsaZAIW6WEjHUdWsStmdVKCnP+DyDkQw6ajkbI5QY1WZ1WCP0igBuvI+WZEREGGHq/aqkI6Ffy4/nzOa40HVMtESZX+PY1tHLw///QAvvPUxJh2VsZywGIHgAg8v/RzXzJ9JCIoxgpb81hc/6CG7dgdu4O4eCwIUMEboy3te3NHDzy8+9VP/55SM5bzT67l+wSxWbvofK57eQ5S2BNETIkGAECCKDYvnNjErfXyKYsn5zTRlIg71OCSSYTFghq+JCla4rX0X2zt6AXAhAVNtBE1+96rcs+QM7r36bHzeESHDdrxzhYAq+FB6d+lZ/vtIxIzk8DPWUCgEfrTuI3KFgBGpJGePHUbAGsGI4IJy1+LZ3Hvt2bicwzC86MMMMcdIZUTubwiK1Bm27srz0aFCklWosgIDzzshIcIF5a5LZvPr68/G9wbMBMefZjRmMLZDq7GR4y1lmYQ7vzebh5aeg++bWBJGFQBVs2hlTdjZVeAv/+7GSHIGHEeCV25edFqJBI9MEAlmTBzMEjnXrN3BH7d1YY1QPJaE6BMS1vzws4RCmBASxiwEjqNke/zg9zt4/LVDxKVVr0bCL75zGo8u+/yEkDBmBATVxAW2wrLHPmTtqwcrgKuRsOwbp/DojSUSxjE3NaZJkBBATFKq+/Fj/2X1S/sTwINsh2VfT0hQF2CcSDDjkIJEBaI6wy3rdtK6eV/FEuixJISEhPaffhETNCHBTHECyiQEgajesHzdTu57YS/WCP5YEkrEXNMyk7affAETFPVjS4IZx2Q0AbANlruf2MXKTZ2DklAMytXzSiSooi4JfqY0AWUSPIrNWFas383df+7AmqRWMZCEuKQJV8+byTM3nUt9JDgXiGSKE1AhQRXbZLnvTx3cvmEPkRGCHu1Ol7fDFV9uZsNN55KOhD6nU5+AsrPkgmIbLQ9u7OCWJ3dTjmKrkbDkvCae/tm51McGTnLtbkKToi4otilm9XOd5AqBtTeck7jXA5whW9KOxXObhswLTikNOI6ERssjf9vLjX/4qAJuoKtQDqoUamMLDKYJj23eT/aRDwlVIkkjY1O2njTlMBcU22x58h8HyD6yg4LXquH0pCMgDJEKGzYJXombY5569RBXPvwBfU4r4fRgKbeRznXSCGhIGUQgMhz1zMRmRHu26JW4ybJp22Gu/N0HdPd5rJHqqbDSXI0pM+L9YUZqxowB3x9Y/8ZhuvKeg3lHV+8nzye2H6av12HM8A+vok8OxufePMx3V/+HTe90s68nee/AcSifPJ95+2OO5BxiZNiTCbe/rqMy6EGZ2WgrhZDyQnTlXGmpRq5dkRF8f3KnsbkpriQ/5ZgCzLgVRqpe07XC4Zw7/icjozZbPigmlShpd959erp4IhwhVZJixEksWFbLO8oQgcCEFEfHAuxEzGFQXG3fjBuq1wBnkmYDMw3xG0CPGIQOTATK9LknowRMBEKHQc12Ips0G0wf7VciqyDbDPhnkzvCOn0OAlVBgwDPGiK7kULfQaJYxuc8nwRXZaNYKPQdwLHR8MCCfaDrSTUIKr728Ysn1SCIruehhfuTq/HqH6CQK5ZSr7WsBUl6uZArEuxvE1vQpoZV33wXX3yQ+uYo8QtqFr6jvjkiFFpZNf9d2rTUMJFtN5z1rRRy8GXizPyabpkp5LZB38WftMwgygVZpfWcXjRciyvsJU7bpCOzhsDHaYsr7AXN0npxLxdkFaR0Q3ylBLJtEa0Xvo/2Xg6+k7pGi1Kc2pZBtbLy+E5c/jJaL3yfbFtU7iKt/cbJ+mYo5LfQl186dOMkUGkqXHPRe4Qji+jrvp/I9pOeYTGxoBpIqlthcmmGasmV96gGTCykZ1gi20//kfs5cGBRAr7tKPDDa54O4Sqi1BxEJnfzNAqu0InIU3i/ZvjN04O1z9/x1hyCvwzRxai2EMJZSfv8xFaXErOtRzBmNyJvoPI8Jjrh9vn/A3BvdDbAf14mAAAAAElFTkSuQmCC',
                'namespace': 'nextmotion',
-               'version': '2.0.0',
+               'version': '3.1.0',
                'api_version': 'v4',
                'base_url': 'https://api.nextmotion.net/open_api',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -43,9 +43,11 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
  'functions': [{'name': 'list_appointments',
                 'class': 'read',
                 'description': "List clinic's calendar appointments. Each appointment embeds a full nested "
-                               'patient object (personal data). Paginated by limit and offset; the answer is '
-                               '{count, next, previous, data}. In French: lister les rendez-vous, agenda de '
-                               'la clinique, rendez-vous du jour.',
+                               'patient object (personal data); its subject and the free texts of its event '
+                               '(title, subtitle, notes, texts of the SMS and WhatsApp messages) are not '
+                               'served. Paginated by limit and offset; the answer is {count, next, previous, '
+                               'data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous '
+                               'du jour.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -86,12 +88,23 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                          'query': {'date': 'date',
                                    'patient': 'patient_id',
                                    'limit': 'limit',
-                                   'offset': 'offset'}}},
+                                   'offset': 'offset'}},
+                'output': {'strip': ['data.calendar_event.title',
+                                     'data.calendar_event.subtitle',
+                                     'data.calendar_event.notes',
+                                     'data.subject',
+                                     'data.calendar_event.appointment_scheduled_sms',
+                                     'data.calendar_event.appointment_scheduled_whatsapp_msg',
+                                     'data.calendar_event.appointment_reminder_sms',
+                                     'data.calendar_event.appointment_reminder_whatsapp_msg',
+                                     'data.calendar_event.appointment_canceled_sms',
+                                     'data.calendar_event.appointment_canceled_whatsapp_msg']}},
                {'name': 'get_appointment',
                 'class': 'read',
                 'description': 'Retrieve a calendar appointment. The appointment embeds a full nested '
-                               "patient object (personal data). In French: détail d'un rendez-vous, lire un "
-                               'rendez-vous.',
+                               'patient object (personal data); its subject and the free texts of its event '
+                               '(title, subtitle, notes, texts of the SMS and WhatsApp messages) are not '
+                               "served. In French: détail d'un rendez-vous, lire un rendez-vous.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['appointment_id'],
@@ -104,7 +117,17 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'refusals': [{'code': 'appointment_not_found',
                               'when': 404,
                               'message': "No appointment with this id visible to the key's user."}],
-                'call': {'method': 'GET', 'path': '/v4/calendar_appointments/{appointment_id}'}},
+                'call': {'method': 'GET', 'path': '/v4/calendar_appointments/{appointment_id}'},
+                'output': {'strip': ['data.calendar_event.title',
+                                     'data.calendar_event.subtitle',
+                                     'data.calendar_event.notes',
+                                     'data.subject',
+                                     'data.calendar_event.appointment_scheduled_sms',
+                                     'data.calendar_event.appointment_scheduled_whatsapp_msg',
+                                     'data.calendar_event.appointment_reminder_sms',
+                                     'data.calendar_event.appointment_reminder_whatsapp_msg',
+                                     'data.calendar_event.appointment_canceled_sms',
+                                     'data.calendar_event.appointment_canceled_whatsapp_msg']}},
                {'name': 'list_appointment_billed_counts',
                 'class': 'read',
                 'description': 'The sessions an appointment counted against a quote or an invoice, reduced '
@@ -147,48 +170,15 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                           'treatment_time',
                                           'quote',
                                           'invoice']}},
-               {'name': 'reschedule_appointment',
-                'class': 'write',
-                'description': 'Move an appointment to a free slot. Both visit_type_opening_hour_id (the '
-                               'slot id) and time_slot come from search_time_slots. In French: déplacer un '
-                               'rendez-vous, reporter un rendez-vous.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['appointment_id', 'visit_type_opening_hour_id', 'time_slot'],
-                          'properties': {'appointment_id': {'type': 'string',
-                                                            'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                            'description': 'Unique identifier of the '
-                                                                           'calendar appointment'},
-                                         'visit_type_opening_hour_id': {'type': 'string',
-                                                                        'format': 'uuid',
-                                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                        'description': 'Id of the free slot, '
-                                                                                       'from '
-                                                                                       'search_time_slots '
-                                                                                       '(sent as '
-                                                                                       'visit_type_opening_hour).'},
-                                         'time_slot': {'type': 'string',
-                                                       'format': 'date-time',
-                                                       'description': 'Start of the free slot (ISO 8601 '
-                                                                      'date-time), from '
-                                                                      'search_time_slots.'}}},
-                'examples': [{'title': 'Move an appointment to a free slot',
-                              'input': {'appointment_id': '5aa32743-2311-5ee2-aab6-c2ac9ad81aad',
-                                        'visit_type_opening_hour_id': '7238c421-61c7-5a62-89e6-5d8067264768',
-                                        'time_slot': '2026-11-05T14:00:00+01:00'}}],
-                'refusals': [{'code': 'appointment_not_found',
-                              'when': 404,
-                              'message': "No appointment with this id visible to the key's user."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/calendar_appointments/{appointment_id}/reschedule',
-                         'body': {'visit_type_opening_hour': 'visit_type_opening_hour_id',
-                                  'time_slot': 'time_slot'}}},
                {'name': 'update_appointment',
                 'class': 'write',
                 'description': 'Change an appointment: calendar_event (with start_time and end_time) is '
-                               'required. The API notifies the patient by email and SMS by default: set '
-                               'send_appointment_modified_email and send_appointment_modified_sms to false '
-                               'unless the patient must be told. Only the arguments given are sent; a '
+                               'required; the subject and the free texts of the event (title, notes) are not '
+                               'sent nor served, nor the texts of its SMS and WhatsApp messages; the visit '
+                               "type is chosen by its id. The patient is never notified from here: the API's "
+                               'email and SMS notifications are always sent as false (the clinic tells the '
+                               'patient itself), and the appointment is not cancelled, marked absent nor '
+                               'confirmed from here (no such status). Only the arguments given are sent; a '
                                'top-level field cannot be set to null. In French: modifier un rendez-vous, '
                                "changer l'heure d'un rendez-vous.",
                 'input': {'type': 'object',
@@ -199,34 +189,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                             'description': 'Unique identifier of the '
                                                                            'calendar appointment'},
                                          'calendar_event': {'type': 'object',
-                                                            'properties': {'title': {'type': 'string',
-                                                                                     'maxLength': 256,
-                                                                                     'default': '',
-                                                                                     'description': 'Title '
-                                                                                                    'or '
-                                                                                                    'label '
-                                                                                                    'for the '
-                                                                                                    'calendar '
-                                                                                                    'event, '
-                                                                                                    'usually '
-                                                                                                    "it's "
-                                                                                                    'the '
-                                                                                                    "patient's "
-                                                                                                    'or '
-                                                                                                    "doctor's "
-                                                                                                    'full '
-                                                                                                    'name'},
-                                                                           'notes': {'type': 'string',
-                                                                                     'default': '',
-                                                                                     'description': 'Additional '
-                                                                                                    'notes '
-                                                                                                    'or '
-                                                                                                    'comments '
-                                                                                                    'about '
-                                                                                                    'the '
-                                                                                                    'calendar '
-                                                                                                    'event'},
-                                                                           'color': {'type': 'string',
+                                                            'properties': {'color': {'type': 'string',
                                                                                      'maxLength': 8,
                                                                                      'default': '',
                                                                                      'description': 'RGBA '
@@ -344,11 +307,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                             'description': 'Sub-visit type ID for the '
                                                                            'appointment related to the '
                                                                            'picked visit type ID'},
-                                         'subject': {'type': 'string',
-                                                     'maxLength': 100,
-                                                     'description': "Appointment visit type subject, it's "
-                                                                    'usually set to the sub-visit type or '
-                                                                    'visit type subject'},
                                          'room': {'type': 'string',
                                                   'format': 'uuid',
                                                   'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -363,72 +321,32 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                    'appointment'},
                                          'status': {'enum': ['none',
                                                              'waiting_room',
-                                                             'canceled_last_minute',
-                                                             'absent',
                                                              'with_provider',
-                                                             'seen_by_provider',
-                                                             'suspended',
-                                                             'deleted'],
+                                                             'seen_by_provider'],
                                                     'type': 'string',
                                                     'default': 'none',
-                                                    'description': 'Current status of the appointment, '
-                                                                   '"deleted" or "suspended" cannot be set '
-                                                                   'by the user'},
+                                                    'description': 'Current status of the appointment. '
+                                                                   'Cancelling it or marking it absent is '
+                                                                   'done in Nextmotion'},
                                          'statuses': {'type': 'array',
                                                       'items': {'enum': ['none',
-                                                                         'confirmed',
-                                                                         'waiting_for_confirmation',
                                                                          'waiting_room',
                                                                          'treatment_room',
                                                                          'paid',
-                                                                         'canceled_last_minute',
-                                                                         'absent',
                                                                          'late',
                                                                          'package',
                                                                          'with_provider',
                                                                          'seen_by_provider',
                                                                          'new_patient',
-                                                                         'internet_booking',
-                                                                         'suspended',
-                                                                         'deleted'],
+                                                                         'internet_booking'],
                                                                 'type': 'string'},
                                                       'maxItems': 16,
                                                       'uniqueItems': True,
-                                                      'description': 'Assigned appointment tags'},
-                                         'send_appointment_modified_email': {'type': 'boolean',
-                                                                             'description': 'Whether to send '
-                                                                                            'an appointment '
-                                                                                            'modified email '
-                                                                                            'notification to '
-                                                                                            'the patient. '
-                                                                                            'The API '
-                                                                                            'defaults to '
-                                                                                            'true when '
-                                                                                            'omitted: pass '
-                                                                                            'false not to '
-                                                                                            'notify the '
-                                                                                            'patient.'},
-                                         'send_appointment_modified_sms': {'type': 'boolean',
-                                                                           'description': 'Whether to send '
-                                                                                          'an appointment '
-                                                                                          'modified sms '
-                                                                                          'notification to '
-                                                                                          'the patient. The '
-                                                                                          'API defaults to '
-                                                                                          'true when '
-                                                                                          'omitted: pass '
-                                                                                          'false not to '
-                                                                                          'notify the '
-                                                                                          'patient.'},
-                                         'custom_status': {'type': 'string',
-                                                           'description': 'Appointment status object label '
-                                                                          'ID or name'}}},
-                'examples': [{'title': 'Move an appointment by half an hour, without notifying',
+                                                      'description': 'Assigned appointment tags'}}},
+                'examples': [{'title': 'Move an appointment by half an hour',
                               'input': {'appointment_id': '5aa32743-2311-5ee2-aab6-c2ac9ad81aad',
                                         'calendar_event': {'start_time': '2026-11-03T09:30:00+01:00',
-                                                           'end_time': '2026-11-03T10:00:00+01:00'},
-                                        'send_appointment_modified_email': False,
-                                        'send_appointment_modified_sms': False}}],
+                                                           'end_time': '2026-11-03T10:00:00+01:00'}}}],
                 'refusals': [{'code': 'appointment_not_found',
                               'when': 404,
                               'message': "No appointment with this id visible to the key's user."}],
@@ -437,40 +355,29 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                          'body': {'calendar_event': 'calendar_event',
                                   'visit_type': 'visit_type',
                                   'sub_visit_type': 'sub_visit_type',
-                                  'subject': 'subject',
                                   'room': 'room',
                                   'device': 'device',
                                   'status': 'status',
-                                  'statuses': 'statuses',
-                                  'send_appointment_modified_email': 'send_appointment_modified_email',
-                                  'send_appointment_modified_sms': 'send_appointment_modified_sms',
-                                  'custom_status': 'custom_status'}}},
-               {'name': 'delete_appointment',
-                'class': 'sensitive',
-                'description': 'Delete a calendar appointment. Answers 204 when done; permanent. In French: '
-                               'supprimer un rendez-vous, annuler un rendez-vous.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['appointment_id'],
-                          'properties': {'appointment_id': {'type': 'string',
-                                                            'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                            'description': 'Unique identifier of the '
-                                                                           'calendar appointment'}}},
-                'examples': [{'title': 'Delete an appointment',
-                              'input': {'appointment_id': '5aa32743-2311-5ee2-aab6-c2ac9ad81aad'}}],
-                'refusals': [{'code': 'appointment_not_found',
-                              'when': 404,
-                              'message': "No appointment with this id visible to the key's user."}],
-                'call': {'method': 'DELETE', 'path': '/v4/calendar_appointments/{appointment_id}'},
-                'confirm': {'summary': 'Delete appointment {appointment_id}: permanent.'}},
+                                  'statuses': 'statuses'},
+                         'constants': {'body': {'send_appointment_modified_email': False,
+                                                'send_appointment_modified_sms': False}}},
+                'output': {'strip': ['data.calendar_event.title',
+                                     'data.calendar_event.subtitle',
+                                     'data.calendar_event.notes',
+                                     'data.subject',
+                                     'data.calendar_event.appointment_scheduled_sms',
+                                     'data.calendar_event.appointment_scheduled_whatsapp_msg',
+                                     'data.calendar_event.appointment_reminder_sms',
+                                     'data.calendar_event.appointment_reminder_whatsapp_msg',
+                                     'data.calendar_event.appointment_canceled_sms',
+                                     'data.calendar_event.appointment_canceled_whatsapp_msg']}},
                {'name': 'search_time_slots',
                 'class': 'read',
                 'description': 'A read despite the POST verb. Free online-booking slots of the clinic, '
                                'unpaginated: {data: [{id, type, time_slot, utc_offset}]}. Without dates the '
-                               'search spans the current month. The slot id and time_slot feed '
-                               'reschedule_appointment and create_appointment_request. In French: créneaux '
-                               'disponibles, trouver un créneau libre, disponibilités de prise de '
-                               'rendez-vous.',
+                               'search spans the current month. Booking or moving an appointment is done in '
+                               'Nextmotion. In French: créneaux disponibles, trouver un créneau libre, '
+                               'disponibilités de prise de rendez-vous.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -581,85 +488,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'when': 404,
                               'message': "No appointment request with this id visible to the key's user."}],
                 'call': {'method': 'GET', 'path': '/v4/appointment_requests/{appointment_request_id}'}},
-               {'name': 'create_appointment_request',
-                'class': 'write',
-                'description': 'Request an appointment. An online booking request on a free slot '
-                               '(`visit_type_opening_hour`, `time_slot` from `search_time_slots`) for a '
-                               'person (`first_name`, `last_name`, `email`, `phone_number`, `birth_date`). '
-                               "The clinic is the slot's: the path carries none. Only the arguments given "
-                               'are sent; a top-level field cannot be set to null. In French: demander un '
-                               'rendez-vous, réserver un créneau en ligne.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['visit_type_opening_hour',
-                                       'time_slot',
-                                       'email',
-                                       'first_name',
-                                       'last_name',
-                                       'birth_date',
-                                       'phone_number'],
-                          'properties': {'doctor': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'ID of the doctor to book the appointment '
-                                                                   'with, an available doctor will be chosen '
-                                                                   'automatically if empty'},
-                                         'visit_type_opening_hour': {'type': 'string',
-                                                                     'format': 'uuid',
-                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                     'description': 'ID of a time slot'},
-                                         'time_slot': {'type': 'string',
-                                                       'format': 'date-time',
-                                                       'description': 'Exact date and time for the '
-                                                                      'appointment'},
-                                         'email': {'type': 'string',
-                                                   'format': 'email',
-                                                   'description': "Patient's email address"},
-                                         'first_name': {'type': 'string',
-                                                        'maxLength': 128,
-                                                        'description': "Patient's first name"},
-                                         'last_name': {'type': 'string',
-                                                       'maxLength': 128,
-                                                       'description': "Patient's last name"},
-                                         'birth_date': {'type': 'string',
-                                                        'format': 'date',
-                                                        'description': "Patient's birth date (YYYY-MM-DD)"},
-                                         'phone_number': {'type': 'string',
-                                                          'maxLength': 50,
-                                                          'description': "Patient's phone number"},
-                                         'gender': {'oneOf': [{'enum': [0, 1, 2],
-                                                               'type': 'integer',
-                                                               'description': '* `0` - FEMALE * `1` - MALE * '
-                                                                              '`2` - OTHER (0 = female, 1 = '
-                                                                              'male, 2 = other).'}],
-                                                    'description': "Patient's gender (0 = female, 1 = male, "
-                                                                   '2 = other).'}}},
-                'examples': [{'title': 'Create an appointment request',
-                              'input': {'visit_type_opening_hour': '7238c421-61c7-5a62-89e6-5d8067264768',
-                                        'time_slot': '2026-11-03T09:00:00+01:00',
-                                        'email': 'jane.doe@acme.example',
-                                        'first_name': 'Jane',
-                                        'last_name': 'Doe',
-                                        'birth_date': '2026-11-03',
-                                        'phone_number': '+33600000000'}}],
-                'call': {'method': 'POST',
-                         'path': '/v4/appointment_requests',
-                         'body': {'doctor': 'doctor',
-                                  'visit_type_opening_hour': 'visit_type_opening_hour',
-                                  'time_slot': 'time_slot',
-                                  'email': 'email',
-                                  'first_name': 'first_name',
-                                  'last_name': 'last_name',
-                                  'birth_date': 'birth_date',
-                                  'phone_number': 'phone_number',
-                                  'gender': 'gender'}}},
                {'name': 'list_calendar_journeys',
                 'class': 'read',
                 'description': "List clinic's calendar journeys. A patient's path through the clinic on an "
                                'appointment (required / completed steps). Each journey embeds its patient '
-                               '(personal data). Paginated by limit and offset; the answer is {count, next, '
-                               'previous, data}. In French: parcours patient, étapes du parcours en '
-                               'clinique.',
+                               '(personal data); the free texts of its event (title, subtitle, notes, texts '
+                               'of the SMS and WhatsApp messages) are not served. Paginated by limit and '
+                               'offset; the answer is {count, next, previous, data}. In French: parcours '
+                               'patient, étapes du parcours en clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -750,7 +586,16 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                    'patient': 'patient_id',
                                    'order': 'order',
                                    'limit': 'limit',
-                                   'offset': 'offset'}}},
+                                   'offset': 'offset'}},
+                'output': {'strip': ['data.calendar_event.title',
+                                     'data.calendar_event.subtitle',
+                                     'data.calendar_event.notes',
+                                     'data.calendar_event.appointment_scheduled_sms',
+                                     'data.calendar_event.appointment_scheduled_whatsapp_msg',
+                                     'data.calendar_event.appointment_reminder_sms',
+                                     'data.calendar_event.appointment_reminder_whatsapp_msg',
+                                     'data.calendar_event.appointment_canceled_sms',
+                                     'data.calendar_event.appointment_canceled_whatsapp_msg']}},
                {'name': 'list_calendar_absences',
                 'class': 'read',
                 'description': "List clinic's calendar absences. Paginated by limit and offset; the answer "
@@ -5076,9 +4921,11 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                          'path': '/v4/treatment_types/{treatment_type_id}/post_treatment_config'}},
                {'name': 'update_post_treatment_config',
                 'class': 'write',
-                'description': 'Update a post-treatment config. Only the arguments given are sent; a '
-                               'top-level field cannot be set to null. In French: modifier les consignes '
-                               'post-soin, changer les réglages après traitement.',
+                'description': 'Update a post-treatment config: only the delay after which the deal is '
+                               'considered lost; the emails sent to the patient after the treatment are not '
+                               'set here (read them with get_post_treatment_config). Only the arguments '
+                               'given are sent; a top-level field cannot be set to null. In French: modifier '
+                               'les consignes post-soin, changer les réglages après traitement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['treatment_type_id'],
@@ -5086,205 +4933,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                                'description': 'Unique identifier of the '
                                                                               'treatment type'},
-                                         'post_follow_up_email': {'type': 'object',
-                                                                  'properties': {'survey_form': {'type': 'object',
-                                                                                                 'properties': {'name': {'type': 'string',
-                                                                                                                         'description': 'Display '
-                                                                                                                                        'name'},
-                                                                                                                'fields_tmpl': {'oneOf': [{'type': 'object',
-                                                                                                                                           'properties': {'custom_status': {'type': ['string',
-                                                                                                                                                                                     'null'],
-                                                                                                                                                                            'format': 'uuid',
-                                                                                                                                                                            'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                                                                                            'description': 'Fire '
-                                                                                                                                                                                           'only '
-                                                                                                                                                                                           'when '
-                                                                                                                                                                                           'the '
-                                                                                                                                                                                           'appointment '
-                                                                                                                                                                                           'becomes '
-                                                                                                                                                                                           'this '
-                                                                                                                                                                                           'status, '
-                                                                                                                                                                                           'an '
-                                                                                                                                                                                           'ID '
-                                                                                                                                                                                           'from '
-                                                                                                                                                                                           'the '
-                                                                                                                                                                                           "clinic's "
-                                                                                                                                                                                           'object '
-                                                                                                                                                                                           'labels '
-                                                                                                                                                                                           'of '
-                                                                                                                                                                                           'type '
-                                                                                                                                                                                           '`calendar_appointment_status`; '
-                                                                                                                                                                                           'null '
-                                                                                                                                                                                           'fires '
-                                                                                                                                                                                           'on '
-                                                                                                                                                                                           'every '
-                                                                                                                                                                                           'update'}}}],
-                                                                                                                                'description': 'Questionnaire '
-                                                                                                                                               'for '
-                                                                                                                                               'the '
-                                                                                                                                               'survey'},
-                                                                                                                'note_tmpl': {'type': 'object',
-                                                                                                                              'properties': {'template': {'type': 'object',
-                                                                                                                                                          'properties': {'html': {'type': 'string',
-                                                                                                                                                                                  'description': 'HTML '
-                                                                                                                                                                                                 'with '
-                                                                                                                                                                                                 'actual '
-                                                                                                                                                                                                 'template'},
-                                                                                                                                                                         'subject': {'type': 'string',
-                                                                                                                                                                                     'description': 'Email '
-                                                                                                                                                                                                    'subject '
-                                                                                                                                                                                                    'in '
-                                                                                                                                                                                                    'communication '
-                                                                                                                                                                                                    'templates'}},
-                                                                                                                                                          'additionalProperties': False}},
-                                                                                                                              'additionalProperties': False,
-                                                                                                                              'required': ['template'],
-                                                                                                                              'description': 'Template '
-                                                                                                                                             'for '
-                                                                                                                                             'the '
-                                                                                                                                             'note/document '
-                                                                                                                                             'body. '
-                                                                                                                                             'Object '
-                                                                                                                                             'with '
-                                                                                                                                             'template '
-                                                                                                                                             'JSON. '
-                                                                                                                                             'No '
-                                                                                                                                             'template '
-                                                                                                                                             'is '
-                                                                                                                                             '{}. '
-                                                                                                                                             'Stored '
-                                                                                                                                             'template '
-                                                                                                                                             'is '
-                                                                                                                                             'at '
-                                                                                                                                             'least '
-                                                                                                                                             '{"html": '
-                                                                                                                                             '"HTML"}.'}},
-                                                                                                 'additionalProperties': False,
-                                                                                                 'description': 'Content '
-                                                                                                                'of '
-                                                                                                                'the '
-                                                                                                                'email '
-                                                                                                                'sent '
-                                                                                                                'to '
-                                                                                                                'the '
-                                                                                                                'patient'},
-                                                                                 'delay_seconds': {'type': 'integer',
-                                                                                                   'minimum': 0,
-                                                                                                   'description': 'Seconds '
-                                                                                                                  'to '
-                                                                                                                  'wait '
-                                                                                                                  'before '
-                                                                                                                  'sending '
-                                                                                                                  'this '
-                                                                                                                  'email'},
-                                                                                 'is_enabled': {'type': 'boolean',
-                                                                                                'description': 'Whether '
-                                                                                                               'to '
-                                                                                                               'send '
-                                                                                                               'this '
-                                                                                                               'email'}},
-                                                                  'additionalProperties': False,
-                                                                  'description': 'Post-treatment follow-up '
-                                                                                 'email configuration'},
-                                         'reminder_email': {'type': 'object',
-                                                            'properties': {'survey_form': {'type': 'object',
-                                                                                           'properties': {'name': {'type': 'string',
-                                                                                                                   'description': 'Display '
-                                                                                                                                  'name'},
-                                                                                                          'fields_tmpl': {'oneOf': [{'type': 'object',
-                                                                                                                                     'properties': {'custom_status': {'type': ['string',
-                                                                                                                                                                               'null'],
-                                                                                                                                                                      'format': 'uuid',
-                                                                                                                                                                      'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                                                                                      'description': 'Fire '
-                                                                                                                                                                                     'only '
-                                                                                                                                                                                     'when '
-                                                                                                                                                                                     'the '
-                                                                                                                                                                                     'appointment '
-                                                                                                                                                                                     'becomes '
-                                                                                                                                                                                     'this '
-                                                                                                                                                                                     'status, '
-                                                                                                                                                                                     'an '
-                                                                                                                                                                                     'ID '
-                                                                                                                                                                                     'from '
-                                                                                                                                                                                     'the '
-                                                                                                                                                                                     "clinic's "
-                                                                                                                                                                                     'object '
-                                                                                                                                                                                     'labels '
-                                                                                                                                                                                     'of '
-                                                                                                                                                                                     'type '
-                                                                                                                                                                                     '`calendar_appointment_status`; '
-                                                                                                                                                                                     'null '
-                                                                                                                                                                                     'fires '
-                                                                                                                                                                                     'on '
-                                                                                                                                                                                     'every '
-                                                                                                                                                                                     'update'}}}],
-                                                                                                                          'description': 'Questionnaire '
-                                                                                                                                         'for '
-                                                                                                                                         'the '
-                                                                                                                                         'survey'},
-                                                                                                          'note_tmpl': {'type': 'object',
-                                                                                                                        'properties': {'template': {'type': 'object',
-                                                                                                                                                    'properties': {'html': {'type': 'string',
-                                                                                                                                                                            'description': 'HTML '
-                                                                                                                                                                                           'with '
-                                                                                                                                                                                           'actual '
-                                                                                                                                                                                           'template'},
-                                                                                                                                                                   'subject': {'type': 'string',
-                                                                                                                                                                               'description': 'Email '
-                                                                                                                                                                                              'subject '
-                                                                                                                                                                                              'in '
-                                                                                                                                                                                              'communication '
-                                                                                                                                                                                              'templates'}},
-                                                                                                                                                    'additionalProperties': False}},
-                                                                                                                        'additionalProperties': False,
-                                                                                                                        'required': ['template'],
-                                                                                                                        'description': 'Template '
-                                                                                                                                       'for '
-                                                                                                                                       'the '
-                                                                                                                                       'note/document '
-                                                                                                                                       'body. '
-                                                                                                                                       'Object '
-                                                                                                                                       'with '
-                                                                                                                                       'template '
-                                                                                                                                       'JSON. '
-                                                                                                                                       'No '
-                                                                                                                                       'template '
-                                                                                                                                       'is '
-                                                                                                                                       '{}. '
-                                                                                                                                       'Stored '
-                                                                                                                                       'template '
-                                                                                                                                       'is '
-                                                                                                                                       'at '
-                                                                                                                                       'least '
-                                                                                                                                       '{"html": '
-                                                                                                                                       '"HTML"}.'}},
-                                                                                           'additionalProperties': False,
-                                                                                           'description': 'Content '
-                                                                                                          'of '
-                                                                                                          'the '
-                                                                                                          'email '
-                                                                                                          'sent '
-                                                                                                          'to '
-                                                                                                          'the '
-                                                                                                          'patient'},
-                                                                           'delay_seconds': {'type': 'integer',
-                                                                                             'minimum': 0,
-                                                                                             'description': 'Seconds '
-                                                                                                            'to '
-                                                                                                            'wait '
-                                                                                                            'before '
-                                                                                                            'sending '
-                                                                                                            'this '
-                                                                                                            'email'},
-                                                                           'is_enabled': {'type': 'boolean',
-                                                                                          'description': 'Whether '
-                                                                                                         'to '
-                                                                                                         'send '
-                                                                                                         'this '
-                                                                                                         'email'}},
-                                                            'additionalProperties': False,
-                                                            'description': 'Reminder email configuration'},
                                          'deal_lost_after_seconds': {'type': 'integer',
                                                                      'minimum': 0,
                                                                      'maximum': 2147483647,
@@ -5298,9 +4946,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "No treatment type with this id visible to the key's user."}],
                 'call': {'method': 'PUT',
                          'path': '/v4/treatment_types/{treatment_type_id}/post_treatment_config',
-                         'body': {'post_follow_up_email': 'post_follow_up_email',
-                                  'reminder_email': 'reminder_email',
-                                  'deal_lost_after_seconds': 'deal_lost_after_seconds'}}},
+                         'body': {'deal_lost_after_seconds': 'deal_lost_after_seconds'}}},
                {'name': 'create_treatment_package',
                 'class': 'write',
                 'description': 'Create a treatment package. Only the arguments given are sent; a top-level '
@@ -6083,10 +5729,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                {'name': 'list_leads',
                 'class': 'read',
                 'description': "List clinic's leads. Prospects (contact details, source, status, desired "
-                               "treatment, follow-up counters). Each lead carries a person's name, email, "
-                               'phone and free-text notes (personal data). Paginated by limit and offset; '
-                               'the answer is {count, next, previous, data}. In French: lister les '
-                               'prospects, leads de la clinique, demandes de contact.',
+                               "treatment, follow-up counters). Each lead carries a person's name, email and "
+                               'phone (personal data); its free-text notes are not served. Paginated by '
+                               'limit and offset; the answer is {count, next, previous, data}. In French: '
+                               'lister les prospects, leads de la clinique, demandes de contact.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -6111,12 +5757,13 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "The key's user is not an employee of this clinic."}],
                 'call': {'method': 'GET',
                          'path': '/v4/clinics/{clinic_id}/leads',
-                         'query': {'limit': 'limit', 'offset': 'offset'}}},
+                         'query': {'limit': 'limit', 'offset': 'offset'}},
+                'output': {'strip': ['data.notes']}},
                {'name': 'get_lead',
                 'class': 'read',
-                'description': "Retrieve a lead. The lead carries a person's name, email, phone and "
-                               "free-text notes (personal data). In French: fiche d'un prospect, détail d'un "
-                               'lead.',
+                'description': "Retrieve a lead. The lead carries a person's name, email and phone (personal "
+                               "data); its free-text notes are not served. In French: fiche d'un prospect, "
+                               "détail d'un lead.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['lead_id'],
@@ -6128,11 +5775,13 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'refusals': [{'code': 'lead_not_found',
                               'when': 404,
                               'message': "No lead with this id visible to the key's user."}],
-                'call': {'method': 'GET', 'path': '/v4/leads/{lead_id}'}},
+                'call': {'method': 'GET', 'path': '/v4/leads/{lead_id}'},
+                'output': {'strip': ['data.notes']}},
                {'name': 'create_lead',
                 'class': 'write',
-                'description': 'Create a lead. Only the arguments given are sent; a top-level field cannot '
-                               'be set to null. In French: créer un prospect, ajouter un lead.',
+                'description': 'Create a lead; free-text notes are not sent nor served. Only the arguments '
+                               'given are sent; a top-level field cannot be set to null. In French: créer un '
+                               'prospect, ajouter un lead.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id', 'first_name', 'last_name'],
@@ -6153,7 +5802,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                          'phone_number': {'type': 'string',
                                                           'maxLength': 50,
                                                           'description': "Lead's phone number"},
-                                         'notes': {'type': 'string', 'description': 'Notes about the lead'},
                                          'source': {'type': 'string',
                                                     'description': 'Lead source object label ID'},
                                          'is_done': {'type': 'boolean',
@@ -6215,7 +5863,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'last_name': 'last_name',
                                   'email': 'email',
                                   'phone_number': 'phone_number',
-                                  'notes': 'notes',
                                   'source': 'source',
                                   'is_done': 'is_done',
                                   'desired_treatment': 'desired_treatment',
@@ -6230,12 +5877,13 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'follow_up_count': 'follow_up_count',
                                   'messages_sent_count': 'messages_sent_count',
                                   'nurturing_time': 'nurturing_time',
-                                  'external_reference': 'external_reference'}}},
+                                  'external_reference': 'external_reference'}},
+                'output': {'strip': ['data.notes']}},
                {'name': 'update_lead',
                 'class': 'write',
-                'description': 'Update a lead. Only the arguments given are sent; a top-level field cannot '
-                               "be set to null. In French: modifier un prospect, changer le statut d'un "
-                               'lead.',
+                'description': 'Update a lead; free-text notes are not sent nor served. Only the arguments '
+                               'given are sent; a top-level field cannot be set to null. In French: modifier '
+                               "un prospect, changer le statut d'un lead.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['lead_id', 'first_name', 'last_name'],
@@ -6255,7 +5903,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                          'phone_number': {'type': 'string',
                                                           'maxLength': 50,
                                                           'description': "Lead's phone number"},
-                                         'notes': {'type': 'string', 'description': 'Notes about the lead'},
                                          'source': {'type': 'string',
                                                     'description': 'Lead source object label ID'},
                                          'is_done': {'type': 'boolean',
@@ -6317,7 +5964,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'last_name': 'last_name',
                                   'email': 'email',
                                   'phone_number': 'phone_number',
-                                  'notes': 'notes',
                                   'source': 'source',
                                   'is_done': 'is_done',
                                   'desired_treatment': 'desired_treatment',
@@ -6332,7 +5978,8 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'follow_up_count': 'follow_up_count',
                                   'messages_sent_count': 'messages_sent_count',
                                   'nurturing_time': 'nurturing_time',
-                                  'external_reference': 'external_reference'}}},
+                                  'external_reference': 'external_reference'}},
+                'output': {'strip': ['data.notes']}},
                {'name': 'delete_lead',
                 'class': 'sensitive',
                 'description': 'Delete a lead. Answers 204 when done; permanent. In French: supprimer un '
@@ -6420,86 +6067,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'status': 'status',
                                   'direction': 'direction',
                                   'duration': 'duration'}}},
-               {'name': 'create_communication_record',
-                'class': 'sensitive',
-                'description': "SENDS a real email, SMS or WhatsApp message built from one of the clinic's "
-                               'communication templates, about one object (a quote, an invoice or an '
-                               'administrative document). Only the arguments given are sent; a top-level '
-                               'field cannot be set to null. In French: envoyer un devis par email, envoyer '
-                               'un sms au patient, envoyer une facture par email.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['clinic_id',
-                                       'communication_template_kind',
-                                       'communication_template_type',
-                                       'object'],
-                          'properties': {'clinic_id': {'type': 'string',
-                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                       'description': 'Id of the clinic (UUID), from '
-                                                                      'list_clinics.'},
-                                         'communication_template_kind': {'enum': ['email', 'sms', 'whatsapp'],
-                                                                         'type': 'string',
-                                                                         'description': 'Communication '
-                                                                                        'record delivery '
-                                                                                        'method'},
-                                         'communication_template_type': {'enum': ['quote',
-                                                                                  'quote_checkout',
-                                                                                  'quote_info_documents',
-                                                                                  'invoice',
-                                                                                  'administrative_document'],
-                                                                         'type': 'string',
-                                                                         'description': 'Type of '
-                                                                                        'communication '
-                                                                                        'template to use for '
-                                                                                        'the record, must be '
-                                                                                        'compatible with '
-                                                                                        '`object_ids` '
-                                                                                        'picked'},
-                                         'object': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'Object ID associated with this '
-                                                                   'communication record, depending on '
-                                                                   '`communication_template_type`, it could '
-                                                                   'be: - `prescription` - Prescription ID - '
-                                                                   '`quote` - Quote ID - `quote_checkout` - '
-                                                                   'Quote ID - `quote_info_documents` - '
-                                                                   'Quote ID - `treatment_info_documents` - '
-                                                                   'Treatment ID - `consent_form` - Consent '
-                                                                   'Form ID - `invoice` - Invoice ID - '
-                                                                   '`administrative_document` - '
-                                                                   'Administrative Document ID - '
-                                                                   '`patient_document` - Patient Document ID '
-                                                                   '- `prescription_group` - Prescription '
-                                                                   'Group ID - `patient_free_text` - Patient '
-                                                                   'ID'},
-                                         'template': {'type': 'object',
-                                                      'properties': {'html': {'type': 'string',
-                                                                              'description': 'HTML with '
-                                                                                             'actual '
-                                                                                             'template'},
-                                                                     'subject': {'type': 'string',
-                                                                                 'description': 'Email '
-                                                                                                'subject in '
-                                                                                                'communication '
-                                                                                                'templates'}},
-                                                      'additionalProperties': False}}},
-                'examples': [{'title': 'Email a quote to its patient',
-                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
-                                        'communication_template_kind': 'email',
-                                        'communication_template_type': 'quote',
-                                        'object': '38936b3c-4c87-53f0-97ec-4b996cef19c1'}}],
-                'refusals': [{'code': 'non_employee_access_denied',
-                              'when': 'HTTP 403 with error code non_employee_access_denied',
-                              'message': "The key's user is not an employee of this clinic."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/clinics/{clinic_id}/communication_records',
-                         'body': {'communication_template_kind': 'communication_template_kind',
-                                  'communication_template_type': 'communication_template_type',
-                                  'object': 'object',
-                                  'template': 'template'}},
-                'confirm': {'summary': 'Send a {communication_template_kind} message '
-                                       '({communication_template_type}) to a real person.'}},
                {'name': 'list_object_labels',
                 'class': 'read',
                 'description': 'Labels used across the clinic: lead sources, statuses, channels, zones, '
@@ -6617,67 +6184,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "No communication template with this id visible to the key's "
                                          'user.'}],
                 'call': {'method': 'GET', 'path': '/v4/communication_templates/{communication_template_id}'}},
-               {'name': 'update_communication_template',
-                'class': 'write',
-                'description': 'Update a communication template. Only the arguments given are sent; a '
-                               'top-level field cannot be set to null. In French: modifier un modèle de '
-                               'message, changer un modèle de sms.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['communication_template_id', 'template'],
-                          'properties': {'communication_template_id': {'type': 'string',
-                                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                       'description': 'Unique identifier of '
-                                                                                      'the communication '
-                                                                                      'template'},
-                                         'sendgrid_template_id': {'type': 'string',
-                                                                  'maxLength': 255,
-                                                                  'default': ''},
-                                         'brevo_template_id': {'type': 'string',
-                                                               'maxLength': 255,
-                                                               'default': ''},
-                                         'template': {'oneOf': [{'type': 'object',
-                                                                 'properties': {'custom_status': {'type': ['string',
-                                                                                                           'null'],
-                                                                                                  'format': 'uuid',
-                                                                                                  'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                  'description': 'Fire '
-                                                                                                                 'only '
-                                                                                                                 'when '
-                                                                                                                 'the '
-                                                                                                                 'appointment '
-                                                                                                                 'becomes '
-                                                                                                                 'this '
-                                                                                                                 'status, '
-                                                                                                                 'an '
-                                                                                                                 'ID '
-                                                                                                                 'from '
-                                                                                                                 'the '
-                                                                                                                 "clinic's "
-                                                                                                                 'object '
-                                                                                                                 'labels '
-                                                                                                                 'of '
-                                                                                                                 'type '
-                                                                                                                 '`calendar_appointment_status`; '
-                                                                                                                 'null '
-                                                                                                                 'fires '
-                                                                                                                 'on '
-                                                                                                                 'every '
-                                                                                                                 'update'}}}]},
-                                         'is_enabled': {'type': 'boolean'}}},
-                'examples': [{'title': 'Update a communication template',
-                              'input': {'communication_template_id': '7c25c5ef-8809-573b-aab7-f4002fb74911',
-                                        'template': {}}}],
-                'refusals': [{'code': 'communication_template_not_found',
-                              'when': 404,
-                              'message': "No communication template with this id visible to the key's "
-                                         'user.'}],
-                'call': {'method': 'PUT',
-                         'path': '/v4/communication_templates/{communication_template_id}',
-                         'body': {'sendgrid_template_id': 'sendgrid_template_id',
-                                  'brevo_template_id': 'brevo_template_id',
-                                  'template': 'template',
-                                  'is_enabled': 'is_enabled'}}},
                {'name': 'list_communication_template_placeholders',
                 'class': 'read',
                 'description': 'List communication template autocomplete metadata. The placeholders a '
@@ -6788,275 +6294,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'when': 404,
                               'message': "No document template with this id visible to the key's user."}],
                 'call': {'method': 'GET', 'path': '/v4/document_templates/{document_template_id}'}},
-               {'name': 'create_document_template',
-                'class': 'write',
-                'description': 'Create a document template. Only the arguments given are sent; a top-level '
-                               'field cannot be set to null. In French: créer un modèle de document, nouveau '
-                               'modèle de document.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['clinic_id', 'type', 'name', 'template'],
-                          'properties': {'clinic_id': {'type': 'string',
-                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                       'description': 'Id of the clinic (UUID), from '
-                                                                      'list_clinics.'},
-                                         'master': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'Master invoice document template ID for '
-                                                                   'deposit invoice or credit note'},
-                                         'doctor': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'Doctor ID from the clinic; when set, '
-                                                                   'quotes, invoices and deposit invoices '
-                                                                   'created from this template are accounted '
-                                                                   "under that provider's own company"},
-                                         'type': {'enum': [0, 1, 2, 3, 4, 6, 7, 8],
-                                                  'type': 'integer',
-                                                  'minimum': -2147483648,
-                                                  'maximum': 2147483647,
-                                                  'description': 'Document type (e.g. prescription, invoice, '
-                                                                 'administrative) (0 = prescription, 1 = '
-                                                                 'quote, 2 = invoice, 3 = deposit_invoice, 4 '
-                                                                 '= credit_note, 6 = image_rights_consent, 7 '
-                                                                 '= administrative, 8 = visit).'},
-                                         'name': {'type': 'string',
-                                                  'maxLength': 128,
-                                                  'description': 'Display name of the template'},
-                                         'intro_text': {'type': 'string',
-                                                        'description': 'Optional introductory text for the '
-                                                                       'document'},
-                                         'template': {'type': 'object',
-                                                      'properties': {'html': {'type': 'string',
-                                                                              'description': 'HTML with '
-                                                                                             'actual '
-                                                                                             'template'},
-                                                                     'subject': {'type': 'string',
-                                                                                 'description': 'Email '
-                                                                                                'subject in '
-                                                                                                'communication '
-                                                                                                'templates'}},
-                                                      'additionalProperties': False,
-                                                      'description': 'Object with template JSON. No template '
-                                                                     'is {}. Stored HTML template is at '
-                                                                     'least {"html": "HTML"}'},
-                                         'autocomplete_template': {'oneOf': [{'type': 'object',
-                                                                              'properties': {'custom_status': {'type': ['string',
-                                                                                                                        'null'],
-                                                                                                               'format': 'uuid',
-                                                                                                               'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                               'description': 'Fire '
-                                                                                                                              'only '
-                                                                                                                              'when '
-                                                                                                                              'the '
-                                                                                                                              'appointment '
-                                                                                                                              'becomes '
-                                                                                                                              'this '
-                                                                                                                              'status, '
-                                                                                                                              'an '
-                                                                                                                              'ID '
-                                                                                                                              'from '
-                                                                                                                              'the '
-                                                                                                                              "clinic's "
-                                                                                                                              'object '
-                                                                                                                              'labels '
-                                                                                                                              'of '
-                                                                                                                              'type '
-                                                                                                                              '`calendar_appointment_status`; '
-                                                                                                                              'null '
-                                                                                                                              'fires '
-                                                                                                                              'on '
-                                                                                                                              'every '
-                                                                                                                              'update'}}}],
-                                                                   'description': 'Questionnaire form shown '
-                                                                                  'to the user when a '
-                                                                                  'document is being created '
-                                                                                  'with this document '
-                                                                                  'template'},
-                                         'template_texts': {'type': 'array',
-                                                            'items': {'type': 'object',
-                                                                      'properties': {'name': {'type': 'string',
-                                                                                              'minLength': 1,
-                                                                                              'maxLength': 256},
-                                                                                     'content': {'type': 'string',
-                                                                                                 'maxLength': 4096}},
-                                                                      'additionalProperties': False}},
-                                         'display_in_consultations': {'type': 'boolean',
-                                                                      'default': False,
-                                                                      'description': 'Show as a column in '
-                                                                                     'treatment group table '
-                                                                                     '(administrative only)'},
-                                         'autoshow': {'type': 'boolean',
-                                                      'default': False,
-                                                      'description': 'Auto-show in patient portal on the '
-                                                                     'first login (administrative only)'}}},
-                'examples': [{'title': 'Create a document template',
-                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
-                                        'type': 0,
-                                        'name': 'Acme',
-                                        'template': {}}}],
-                'refusals': [{'code': 'non_employee_access_denied',
-                              'when': 'HTTP 403 with error code non_employee_access_denied',
-                              'message': "The key's user is not an employee of this clinic."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/clinics/{clinic_id}/document_templates',
-                         'body': {'master': 'master',
-                                  'doctor': 'doctor',
-                                  'type': 'type',
-                                  'name': 'name',
-                                  'intro_text': 'intro_text',
-                                  'template': 'template',
-                                  'autocomplete_template': 'autocomplete_template',
-                                  'template_texts': 'template_texts',
-                                  'display_in_consultations': 'display_in_consultations',
-                                  'autoshow': 'autoshow'}}},
-               {'name': 'update_document_template',
-                'class': 'write',
-                'description': 'Update a document template. Only the arguments given are sent; a top-level '
-                               'field cannot be set to null. In French: modifier un modèle de document, '
-                               'changer un modèle de document.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['document_template_id', 'name', 'template'],
-                          'properties': {'document_template_id': {'type': 'string',
-                                                                  'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                  'description': 'Unique identifier of the '
-                                                                                 'document template'},
-                                         'master': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'Master invoice document template ID for '
-                                                                   'deposit invoice or credit note'},
-                                         'doctor': {'type': 'string',
-                                                    'format': 'uuid',
-                                                    'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                    'description': 'Doctor ID from the clinic; when set, '
-                                                                   'quotes, invoices and deposit invoices '
-                                                                   'created from this template are accounted '
-                                                                   'under that provider'},
-                                         'name': {'type': 'string',
-                                                  'maxLength': 128,
-                                                  'description': 'Display name of the template'},
-                                         'intro_text': {'type': 'string',
-                                                        'description': 'Optional introductory text for the '
-                                                                       'document'},
-                                         'template': {'type': 'object',
-                                                      'properties': {'html': {'type': 'string',
-                                                                              'description': 'HTML with '
-                                                                                             'actual '
-                                                                                             'template'},
-                                                                     'subject': {'type': 'string',
-                                                                                 'description': 'Email '
-                                                                                                'subject in '
-                                                                                                'communication '
-                                                                                                'templates'}},
-                                                      'additionalProperties': False,
-                                                      'description': 'Object with template JSON. No template '
-                                                                     'is {}. Stored HTML template is at '
-                                                                     'least {"html": "HTML"}'},
-                                         'autocomplete_template': {'oneOf': [{'type': 'object',
-                                                                              'properties': {'custom_status': {'type': ['string',
-                                                                                                                        'null'],
-                                                                                                               'format': 'uuid',
-                                                                                                               'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                               'description': 'Fire '
-                                                                                                                              'only '
-                                                                                                                              'when '
-                                                                                                                              'the '
-                                                                                                                              'appointment '
-                                                                                                                              'becomes '
-                                                                                                                              'this '
-                                                                                                                              'status, '
-                                                                                                                              'an '
-                                                                                                                              'ID '
-                                                                                                                              'from '
-                                                                                                                              'the '
-                                                                                                                              "clinic's "
-                                                                                                                              'object '
-                                                                                                                              'labels '
-                                                                                                                              'of '
-                                                                                                                              'type '
-                                                                                                                              '`calendar_appointment_status`; '
-                                                                                                                              'null '
-                                                                                                                              'fires '
-                                                                                                                              'on '
-                                                                                                                              'every '
-                                                                                                                              'update'}}}],
-                                                                   'description': 'Questionnaire form shown '
-                                                                                  'to the user when a '
-                                                                                  'document is being created '
-                                                                                  'with this document '
-                                                                                  'template'},
-                                         'template_texts': {'type': 'array',
-                                                            'items': {'type': 'object',
-                                                                      'properties': {'name': {'type': 'string',
-                                                                                              'minLength': 1,
-                                                                                              'maxLength': 256},
-                                                                                     'content': {'type': 'string',
-                                                                                                 'maxLength': 4096}},
-                                                                      'additionalProperties': False}},
-                                         'display_in_consultations': {'type': 'boolean',
-                                                                      'description': 'Show as a column in '
-                                                                                     'treatment group table '
-                                                                                     '(administrative only)'},
-                                         'autoshow': {'type': 'boolean',
-                                                      'description': 'Auto-show in patient portal on the '
-                                                                     'first login (administrative only)'}}},
-                'examples': [{'title': 'Update a document template',
-                              'input': {'document_template_id': '8f4205b5-fc89-5711-b8ec-1e9fceb30606',
-                                        'name': 'Acme',
-                                        'template': {}}}],
-                'refusals': [{'code': 'document_template_not_found',
-                              'when': 404,
-                              'message': "No document template with this id visible to the key's user."}],
-                'call': {'method': 'PUT',
-                         'path': '/v4/document_templates/{document_template_id}',
-                         'body': {'master': 'master',
-                                  'doctor': 'doctor',
-                                  'name': 'name',
-                                  'intro_text': 'intro_text',
-                                  'template': 'template',
-                                  'autocomplete_template': 'autocomplete_template',
-                                  'template_texts': 'template_texts',
-                                  'display_in_consultations': 'display_in_consultations',
-                                  'autoshow': 'autoshow'}}},
-               {'name': 'delete_document_template',
-                'class': 'sensitive',
-                'description': 'Delete a document template. Answers 204 when done; permanent. In French: '
-                               'supprimer un modèle de document, retirer un modèle de document.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['document_template_id'],
-                          'properties': {'document_template_id': {'type': 'string',
-                                                                  'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                  'description': 'Unique identifier of the '
-                                                                                 'document template'}}},
-                'examples': [{'title': 'Delete a document template',
-                              'input': {'document_template_id': '8f4205b5-fc89-5711-b8ec-1e9fceb30606'}}],
-                'refusals': [{'code': 'document_template_not_found',
-                              'when': 404,
-                              'message': "No document template with this id visible to the key's user."}],
-                'call': {'method': 'DELETE', 'path': '/v4/document_templates/{document_template_id}'},
-                'confirm': {'summary': 'Delete document template {document_template_id}: permanent.'}},
-               {'name': 'duplicate_document_template',
-                'class': 'write',
-                'description': 'Duplicate a document template. Answers the copy. In French: dupliquer un '
-                               'modèle de document, copier un modèle de document.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['document_template_id'],
-                          'properties': {'document_template_id': {'type': 'string',
-                                                                  'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                  'description': 'Unique identifier of the '
-                                                                                 'document template'}}},
-                'examples': [{'title': 'Duplicate document template',
-                              'input': {'document_template_id': '8f4205b5-fc89-5711-b8ec-1e9fceb30606'}}],
-                'refusals': [{'code': 'document_template_not_found',
-                              'when': 404,
-                              'message': "No document template with this id visible to the key's user."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/document_templates/{document_template_id}/duplicate'}},
                {'name': 'list_document_template_placeholders',
                 'class': 'read',
                 'description': 'List autofills / autocomplete options. Placeholders per document type (same '
@@ -7132,173 +6369,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'when': 404,
                               'message': "No survey form with this id visible to the key's user."}],
                 'call': {'method': 'GET', 'path': '/v4/survey_forms/{survey_form_id}'}},
-               {'name': 'create_survey_form',
-                'class': 'write',
-                'description': 'Create a survey form. Only the arguments given are sent; a top-level field '
-                               'cannot be set to null. In French: créer un formulaire, créer un '
-                               'questionnaire.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['clinic_id', 'type', 'name', 'fields_tmpl'],
-                          'properties': {'clinic_id': {'type': 'string',
-                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                       'description': 'Id of the clinic (UUID), from '
-                                                                      'list_clinics.'},
-                                         'type': {'enum': ['bolt_note', 'treatment_consent'],
-                                                  'type': 'string',
-                                                  'description': 'Kind of template'},
-                                         'name': {'type': 'string', 'description': 'Display name'},
-                                         'fields_tmpl': {'oneOf': [{'type': 'object',
-                                                                    'properties': {'custom_status': {'type': ['string',
-                                                                                                              'null'],
-                                                                                                     'format': 'uuid',
-                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                     'description': 'Fire '
-                                                                                                                    'only '
-                                                                                                                    'when '
-                                                                                                                    'the '
-                                                                                                                    'appointment '
-                                                                                                                    'becomes '
-                                                                                                                    'this '
-                                                                                                                    'status, '
-                                                                                                                    'an '
-                                                                                                                    'ID '
-                                                                                                                    'from '
-                                                                                                                    'the '
-                                                                                                                    "clinic's "
-                                                                                                                    'object '
-                                                                                                                    'labels '
-                                                                                                                    'of '
-                                                                                                                    'type '
-                                                                                                                    '`calendar_appointment_status`; '
-                                                                                                                    'null '
-                                                                                                                    'fires '
-                                                                                                                    'on '
-                                                                                                                    'every '
-                                                                                                                    'update'}}}],
-                                                         'description': 'Questionnaire for the survey'},
-                                         'note_tmpl': {'type': 'object',
-                                                       'properties': {'template': {'type': 'object',
-                                                                                   'properties': {'html': {'type': 'string',
-                                                                                                           'description': 'HTML '
-                                                                                                                          'with '
-                                                                                                                          'actual '
-                                                                                                                          'template'},
-                                                                                                  'subject': {'type': 'string',
-                                                                                                              'description': 'Email '
-                                                                                                                             'subject '
-                                                                                                                             'in '
-                                                                                                                             'communication '
-                                                                                                                             'templates'}},
-                                                                                   'additionalProperties': False}},
-                                                       'additionalProperties': False,
-                                                       'required': ['template'],
-                                                       'description': 'Template for the note/document body. '
-                                                                      'Object with template JSON. No '
-                                                                      'template is {}. Stored template is at '
-                                                                      'least {"html": "HTML"}.'}}},
-                'examples': [{'title': 'Create a survey form',
-                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
-                                        'type': 'bolt_note',
-                                        'name': 'Acme',
-                                        'fields_tmpl': {}}}],
-                'refusals': [{'code': 'non_employee_access_denied',
-                              'when': 'HTTP 403 with error code non_employee_access_denied',
-                              'message': "The key's user is not an employee of this clinic."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/clinics/{clinic_id}/survey_forms',
-                         'body': {'type': 'type',
-                                  'name': 'name',
-                                  'fields_tmpl': 'fields_tmpl',
-                                  'note_tmpl': 'note_tmpl'}}},
-               {'name': 'update_survey_form',
-                'class': 'write',
-                'description': 'Update a survey form. Only the arguments given are sent; a top-level field '
-                               'cannot be set to null. In French: modifier un formulaire, changer un '
-                               'questionnaire.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['survey_form_id'],
-                          'properties': {'survey_form_id': {'type': 'string',
-                                                            'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                            'description': 'Unique identifier of the survey '
-                                                                           'form'},
-                                         'name': {'type': 'string', 'description': 'Display name'},
-                                         'fields_tmpl': {'oneOf': [{'type': 'object',
-                                                                    'properties': {'custom_status': {'type': ['string',
-                                                                                                              'null'],
-                                                                                                     'format': 'uuid',
-                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                     'description': 'Fire '
-                                                                                                                    'only '
-                                                                                                                    'when '
-                                                                                                                    'the '
-                                                                                                                    'appointment '
-                                                                                                                    'becomes '
-                                                                                                                    'this '
-                                                                                                                    'status, '
-                                                                                                                    'an '
-                                                                                                                    'ID '
-                                                                                                                    'from '
-                                                                                                                    'the '
-                                                                                                                    "clinic's "
-                                                                                                                    'object '
-                                                                                                                    'labels '
-                                                                                                                    'of '
-                                                                                                                    'type '
-                                                                                                                    '`calendar_appointment_status`; '
-                                                                                                                    'null '
-                                                                                                                    'fires '
-                                                                                                                    'on '
-                                                                                                                    'every '
-                                                                                                                    'update'}}}],
-                                                         'description': 'Questionnaire for the survey'},
-                                         'note_tmpl': {'type': 'object',
-                                                       'properties': {'template': {'type': 'object',
-                                                                                   'properties': {'html': {'type': 'string',
-                                                                                                           'description': 'HTML '
-                                                                                                                          'with '
-                                                                                                                          'actual '
-                                                                                                                          'template'},
-                                                                                                  'subject': {'type': 'string',
-                                                                                                              'description': 'Email '
-                                                                                                                             'subject '
-                                                                                                                             'in '
-                                                                                                                             'communication '
-                                                                                                                             'templates'}},
-                                                                                   'additionalProperties': False}},
-                                                       'additionalProperties': False,
-                                                       'required': ['template'],
-                                                       'description': 'Template for the note/document body. '
-                                                                      'Object with template JSON. No '
-                                                                      'template is {}. Stored template is at '
-                                                                      'least {"html": "HTML"}.'}}},
-                'examples': [{'title': 'Update a survey form',
-                              'input': {'survey_form_id': 'bb13f6d1-1421-50a1-9b4d-40274e43e011'}}],
-                'refusals': [{'code': 'survey_form_not_found',
-                              'when': 404,
-                              'message': "No survey form with this id visible to the key's user."}],
-                'call': {'method': 'PUT',
-                         'path': '/v4/survey_forms/{survey_form_id}',
-                         'body': {'name': 'name', 'fields_tmpl': 'fields_tmpl', 'note_tmpl': 'note_tmpl'}}},
-               {'name': 'delete_survey_form',
-                'class': 'sensitive',
-                'description': 'Delete a survey form. Answers 204 when done; permanent. In French: supprimer '
-                               'un formulaire, supprimer un questionnaire.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['survey_form_id'],
-                          'properties': {'survey_form_id': {'type': 'string',
-                                                            'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                            'description': 'Unique identifier of the survey '
-                                                                           'form'}}},
-                'examples': [{'title': 'Delete a survey form',
-                              'input': {'survey_form_id': 'bb13f6d1-1421-50a1-9b4d-40274e43e011'}}],
-                'refusals': [{'code': 'survey_form_not_found',
-                              'when': 404,
-                              'message': "No survey form with this id visible to the key's user."}],
-                'call': {'method': 'DELETE', 'path': '/v4/survey_forms/{survey_form_id}'},
-                'confirm': {'summary': 'Delete survey form {survey_form_id}: permanent.'}},
                {'name': 'list_survey_form_placeholders',
                 'class': 'read',
                 'description': 'List autocomplete options. Placeholders of a survey-form type (`bolt_note` | '
@@ -7359,273 +6429,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'when': 404,
                               'message': "No webhook with this id visible to the key's user."}],
                 'call': {'method': 'GET', 'path': '/v4/webhooks/{webhook_id}'}},
-               {'name': 'create_webhook',
-                'class': 'sensitive',
-                'description': 'Register a webhook: Nextmotion will push the chosen events of this clinic, '
-                               'which may carry personal data, to the given URL. headers usually carry the '
-                               "receiver's secret. Only the arguments given are sent; a top-level field "
-                               "cannot be set to null. In French: créer un webhook, s'abonner aux événements "
-                               'de la clinique.',
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['clinic_id', 'action_type', 'url'],
-                          'properties': {'clinic_id': {'type': 'string',
-                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                       'description': 'Id of the clinic (UUID), from '
-                                                                      'list_clinics.'},
-                                         'action_type': {'enum': ['patient_create',
-                                                                  'patient_update',
-                                                                  'patient_delete',
-                                                                  'quote_create',
-                                                                  'quote_validate',
-                                                                  'quote_accept',
-                                                                  'quote_reject',
-                                                                  'quote_delete',
-                                                                  'invoice_create',
-                                                                  'invoice_validate',
-                                                                  'invoice_paid',
-                                                                  'payment_create',
-                                                                  'payment_update',
-                                                                  'payment_delete',
-                                                                  'appointment_request_create',
-                                                                  'calendar_appointment_create',
-                                                                  'calendar_appointment_next_visit_remind',
-                                                                  'calendar_appointment_update',
-                                                                  'calendar_appointment_delete',
-                                                                  'calendar_appointment_start',
-                                                                  'calendar_appointment_end',
-                                                                  'review_request_send',
-                                                                  'visit_create',
-                                                                  'visit_audio_attach',
-                                                                  'visit_update',
-                                                                  'visit_delete',
-                                                                  'calendar_appointment_absence_intersect',
-                                                                  'treatment_remind',
-                                                                  'lead_create',
-                                                                  'lead_update',
-                                                                  'lead_convert',
-                                                                  'lead_delete',
-                                                                  'communication_record_create',
-                                                                  'chat_message_send',
-                                                                  'chat_message_receive'],
-                                                         'type': 'string',
-                                                         'description': '* `patient_create` - PATIENT_CREATE '
-                                                                        '* `patient_update` - PATIENT_UPDATE '
-                                                                        '* `patient_delete` - PATIENT_DELETE '
-                                                                        '* `quote_create` - QUOTE_CREATE * '
-                                                                        '`quote_validate` - QUOTE_VALIDATE * '
-                                                                        '`quote_accept` - QUOTE_ACCEPT * '
-                                                                        '`quote_reject` - QUOTE_REJECT * '
-                                                                        '`quote_delete` - QUOTE_DELETE * '
-                                                                        '`invoice_create` - INVOICE_CREATE * '
-                                                                        '`invoice_validate` - '
-                                                                        'INVOICE_VALIDATE * `invoice_paid` - '
-                                                                        'INVOICE_PAID * `payment_create` - '
-                                                                        'PAYMENT_CREATE * `payment_update` - '
-                                                                        'PAYMENT_UPDATE * `payment_delete` - '
-                                                                        'PAYMENT_DELETE * '
-                                                                        '`appointment_request_create` - '
-                                                                        'APPOINTMENT_REQUEST_CREATE * '
-                                                                        '`calendar_appointment_create` - '
-                                                                        'CALENDAR_APPOINTMENT_CREATE * '
-                                                                        '`calendar_appointment_next_visit_remind` '
-                                                                        '- '
-                                                                        'CALENDAR_APPOINTMENT_NEXT_VISIT_REMIND '
-                                                                        '* `calendar_appointment_update` - '
-                                                                        'CALENDAR_APPOINTMENT_UPDATE * '
-                                                                        '`calendar_appointment_delete` - '
-                                                                        'CALENDAR_APPOINTMENT_DELETE * '
-                                                                        '`calendar_appointment_start` - '
-                                                                        'CALENDAR_APPOINTMENT_START * '
-                                                                        '`calendar_appointment_end` - '
-                                                                        'CALENDAR_APPOINTMENT_END * '
-                                                                        '`review_request_send` - '
-                                                                        'REVIEW_REQUEST_SEND * '
-                                                                        '`visit_create` - VISIT_CREATE * '
-                                                                        '`visit_audio_attach` - '
-                                                                        'VISIT_AUDIO_ATTACH * `visit_update` '
-                                                                        '- VISIT_UPDATE * `visit_delete` - '
-                                                                        'VISIT_DELETE * '
-                                                                        '`calendar_appointment_absence_intersect` '
-                                                                        '- '
-                                                                        'CALENDAR_APPOINTMENT_ABSENCE_INTERSECT '
-                                                                        '* `treatment_remind` - '
-                                                                        'TREATMENT_REMIND * `lead_create` - '
-                                                                        'LEAD_CREATE * `lead_update` - '
-                                                                        'LEAD_UPDATE * `lead_convert` - '
-                                                                        'LEAD_CONVERT * `lead_delete` - '
-                                                                        'LEAD_DELETE * '
-                                                                        '`communication_record_create` - '
-                                                                        'COMMUNICATION_RECORD_CREATE * '
-                                                                        '`chat_message_send` - '
-                                                                        'CHAT_MESSAGE_SEND * '
-                                                                        '`chat_message_receive` - '
-                                                                        'CHAT_MESSAGE_RECEIVE'},
-                                         'url': {'type': 'string', 'format': 'uri', 'maxLength': 200},
-                                         'target': {'enum': ['url', 'nextmotion_local'],
-                                                    'type': 'string',
-                                                    'description': '* `url` - URL * `nextmotion_local` - '
-                                                                   'NEXTMOTION_LOCAL'},
-                                         'headers': {'oneOf': [{'type': 'object',
-                                                                'properties': {'custom_status': {'type': ['string',
-                                                                                                          'null'],
-                                                                                                 'format': 'uuid',
-                                                                                                 'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                 'description': 'Fire '
-                                                                                                                'only '
-                                                                                                                'when '
-                                                                                                                'the '
-                                                                                                                'appointment '
-                                                                                                                'becomes '
-                                                                                                                'this '
-                                                                                                                'status, '
-                                                                                                                'an '
-                                                                                                                'ID '
-                                                                                                                'from '
-                                                                                                                'the '
-                                                                                                                "clinic's "
-                                                                                                                'object '
-                                                                                                                'labels '
-                                                                                                                'of '
-                                                                                                                'type '
-                                                                                                                '`calendar_appointment_status`; '
-                                                                                                                'null '
-                                                                                                                'fires '
-                                                                                                                'on '
-                                                                                                                'every '
-                                                                                                                'update'}}}]},
-                                         'input': {'oneOf': [{'type': 'object',
-                                                              'properties': {'custom_status': {'type': ['string',
-                                                                                                        'null'],
-                                                                                               'format': 'uuid',
-                                                                                               'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                               'description': 'Fire '
-                                                                                                              'only '
-                                                                                                              'when '
-                                                                                                              'the '
-                                                                                                              'appointment '
-                                                                                                              'becomes '
-                                                                                                              'this '
-                                                                                                              'status, '
-                                                                                                              'an '
-                                                                                                              'ID '
-                                                                                                              'from '
-                                                                                                              'the '
-                                                                                                              "clinic's "
-                                                                                                              'object '
-                                                                                                              'labels '
-                                                                                                              'of '
-                                                                                                              'type '
-                                                                                                              '`calendar_appointment_status`; '
-                                                                                                              'null '
-                                                                                                              'fires '
-                                                                                                              'on '
-                                                                                                              'every '
-                                                                                                              'update'}}}],
-                                                   'description': 'Conditions the webhook fires on, '
-                                                                  'depending on its action type'}}},
-                'examples': [{'title': 'Create a webhook',
-                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
-                                        'action_type': 'patient_create',
-                                        'url': 'https://hooks.acme.example/nextmotion'}}],
-                'refusals': [{'code': 'non_employee_access_denied',
-                              'when': 'HTTP 403 with error code non_employee_access_denied',
-                              'message': "The key's user is not an employee of this clinic."}],
-                'call': {'method': 'POST',
-                         'path': '/v4/clinics/{clinic_id}/webhooks',
-                         'body': {'action_type': 'action_type',
-                                  'url': 'url',
-                                  'target': 'target',
-                                  'headers': 'headers',
-                                  'input': 'input'}},
-                'confirm': {'summary': 'Push {action_type} events of clinic {clinic_id} to {url}.'}},
-               {'name': 'update_webhook',
-                'class': 'sensitive',
-                'description': "Change where and how a webhook pushes this clinic's events (url required). "
-                               'Only the arguments given are sent; a top-level field cannot be set to null. '
-                               "In French: modifier un webhook, changer l'adresse d'un webhook.",
-                'input': {'type': 'object',
-                          'additionalProperties': False,
-                          'required': ['webhook_id', 'url'],
-                          'properties': {'webhook_id': {'type': 'string',
-                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                        'description': 'Unique identifier of the webhook'},
-                                         'url': {'type': 'string', 'format': 'uri', 'maxLength': 200},
-                                         'target': {'enum': ['url', 'nextmotion_local'],
-                                                    'type': 'string',
-                                                    'description': '* `url` - URL * `nextmotion_local` - '
-                                                                   'NEXTMOTION_LOCAL'},
-                                         'headers': {'oneOf': [{'type': 'object',
-                                                                'properties': {'custom_status': {'type': ['string',
-                                                                                                          'null'],
-                                                                                                 'format': 'uuid',
-                                                                                                 'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                                 'description': 'Fire '
-                                                                                                                'only '
-                                                                                                                'when '
-                                                                                                                'the '
-                                                                                                                'appointment '
-                                                                                                                'becomes '
-                                                                                                                'this '
-                                                                                                                'status, '
-                                                                                                                'an '
-                                                                                                                'ID '
-                                                                                                                'from '
-                                                                                                                'the '
-                                                                                                                "clinic's "
-                                                                                                                'object '
-                                                                                                                'labels '
-                                                                                                                'of '
-                                                                                                                'type '
-                                                                                                                '`calendar_appointment_status`; '
-                                                                                                                'null '
-                                                                                                                'fires '
-                                                                                                                'on '
-                                                                                                                'every '
-                                                                                                                'update'}}}]},
-                                         'input': {'oneOf': [{'type': 'object',
-                                                              'properties': {'custom_status': {'type': ['string',
-                                                                                                        'null'],
-                                                                                               'format': 'uuid',
-                                                                                               'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                                                                                               'description': 'Fire '
-                                                                                                              'only '
-                                                                                                              'when '
-                                                                                                              'the '
-                                                                                                              'appointment '
-                                                                                                              'becomes '
-                                                                                                              'this '
-                                                                                                              'status, '
-                                                                                                              'an '
-                                                                                                              'ID '
-                                                                                                              'from '
-                                                                                                              'the '
-                                                                                                              "clinic's "
-                                                                                                              'object '
-                                                                                                              'labels '
-                                                                                                              'of '
-                                                                                                              'type '
-                                                                                                              '`calendar_appointment_status`; '
-                                                                                                              'null '
-                                                                                                              'fires '
-                                                                                                              'on '
-                                                                                                              'every '
-                                                                                                              'update'}}}],
-                                                   'description': 'Conditions the webhook fires on, '
-                                                                  'depending on its action type; sending '
-                                                                  '`input` replaces them (a missing or null '
-                                                                  'key removes it), omit `input` to keep '
-                                                                  'them'}}},
-                'examples': [{'title': 'Update a webhook',
-                              'input': {'webhook_id': '0272cb24-be05-5899-abbe-394541d25380',
-                                        'url': 'https://hooks.acme.example/nextmotion'}}],
-                'refusals': [{'code': 'webhook_not_found',
-                              'when': 404,
-                              'message': "No webhook with this id visible to the key's user."}],
-                'call': {'method': 'PUT',
-                         'path': '/v4/webhooks/{webhook_id}',
-                         'body': {'url': 'url', 'target': 'target', 'headers': 'headers', 'input': 'input'}},
-                'confirm': {'summary': 'Point webhook {webhook_id} to {url}.'}},
                {'name': 'delete_webhook',
                 'class': 'sensitive',
                 'description': 'Delete a webhook. Answers 204 when done; permanent. In French: supprimer un '
@@ -7732,9 +6535,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'output': {'strip': ['data.doctor_comments', 'data.photograph', 'data.preview_photograph']}},
                {'name': 'create_patient',
                 'class': 'write',
-                'description': 'Create a patient record (identity only). Only the arguments given are sent; '
-                               'a top-level field cannot be set to null. In French: créer un patient, '
-                               'ajouter un patient.',
+                'description': "Create a patient record (identity only). The patient's contact consents "
+                               '(email, phone, SMS, post) are not set from here: a consent comes from the '
+                               'patient. Only the arguments given are sent; a top-level field cannot be set '
+                               'to null. In French: créer un patient, ajouter un patient.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id', 'email', 'first_name', 'last_name', 'gender'],
@@ -7782,31 +6586,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                          'default': False,
                                                          'description': 'Whether the patient is archived '
                                                                         '(can be filtered out in the patient '
-                                                                        'list)'},
-                                         'has_email_contact_consent': {'type': 'boolean',
-                                                                       'description': 'Whether the patient '
-                                                                                      'consented to being '
-                                                                                      'contacted by email'},
-                                         'has_phone_contact_consent': {'type': 'boolean',
-                                                                       'description': 'Whether the patient '
-                                                                                      'consented to being '
-                                                                                      'contacted by phone'},
-                                         'has_sms_contact_consent': {'type': 'boolean',
-                                                                     'description': 'Whether the patient '
-                                                                                    'consented to being '
-                                                                                    'contacted by SMS'},
-                                         'has_post_contact_consent': {'type': 'boolean',
-                                                                      'description': 'Whether the patient '
-                                                                                     'consented to being '
-                                                                                     'contacted by post'}}},
+                                                                        'list)'}}},
                 'examples': [{'title': 'A new patient',
                               'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
                                         'email': 'jane.doe@acme.example',
                                         'first_name': 'Jane',
                                         'last_name': 'Doe',
                                         'gender': 0,
-                                        'birth_date': '1990-04-12',
-                                        'has_email_contact_consent': True}}],
+                                        'birth_date': '1990-04-12'}}],
                 'refusals': [{'code': 'non_employee_access_denied',
                               'when': 'HTTP 403 with error code non_employee_access_denied',
                               'message': "The key's user is not an employee of this clinic."}],
@@ -7823,17 +6610,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'phone_number': 'phone_number',
                                   'patient_number': 'patient_number',
                                   'doctor': 'doctor',
-                                  'is_archived': 'is_archived',
-                                  'has_email_contact_consent': 'has_email_contact_consent',
-                                  'has_phone_contact_consent': 'has_phone_contact_consent',
-                                  'has_sms_contact_consent': 'has_sms_contact_consent',
-                                  'has_post_contact_consent': 'has_post_contact_consent'}},
+                                  'is_archived': 'is_archived'}},
                 'output': {'strip': ['data.doctor_comments', 'data.photograph', 'data.preview_photograph']}},
                {'name': 'update_patient',
                 'class': 'write',
-                'description': "Update a patient's identity (same fields as create_patient). Only the "
-                               'arguments given are sent; a top-level field cannot be set to null. In '
-                               "French: modifier un patient, mettre à jour l'identité d'un patient.",
+                'description': "Update a patient's identity (same fields as create_patient; contact consents "
+                               'are not set from here). Only the arguments given are sent; a top-level field '
+                               'cannot be set to null. In French: modifier un patient, mettre à jour '
+                               "l'identité d'un patient.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['patient_id', 'email', 'first_name', 'last_name', 'gender'],
@@ -7880,23 +6664,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                          'default': False,
                                                          'description': 'Whether the patient is archived '
                                                                         '(can be filtered out in the patient '
-                                                                        'list)'},
-                                         'has_email_contact_consent': {'type': 'boolean',
-                                                                       'description': 'Whether the patient '
-                                                                                      'consented to being '
-                                                                                      'contacted by email'},
-                                         'has_phone_contact_consent': {'type': 'boolean',
-                                                                       'description': 'Whether the patient '
-                                                                                      'consented to being '
-                                                                                      'contacted by phone'},
-                                         'has_sms_contact_consent': {'type': 'boolean',
-                                                                     'description': 'Whether the patient '
-                                                                                    'consented to being '
-                                                                                    'contacted by SMS'},
-                                         'has_post_contact_consent': {'type': 'boolean',
-                                                                      'description': 'Whether the patient '
-                                                                                     'consented to being '
-                                                                                     'contacted by post'}}},
+                                                                        'list)'}}},
                 'examples': [{'title': 'Update a patient',
                               'input': {'patient_id': '9c5724c1-7944-56ab-8ecc-fd229a47663b',
                                         'email': 'jane.doe@acme.example',
@@ -7919,17 +6687,15 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'phone_number': 'phone_number',
                                   'patient_number': 'patient_number',
                                   'doctor': 'doctor',
-                                  'is_archived': 'is_archived',
-                                  'has_email_contact_consent': 'has_email_contact_consent',
-                                  'has_phone_contact_consent': 'has_phone_contact_consent',
-                                  'has_sms_contact_consent': 'has_sms_contact_consent',
-                                  'has_post_contact_consent': 'has_post_contact_consent'}},
+                                  'is_archived': 'is_archived'}},
                 'output': {'strip': ['data.doctor_comments', 'data.photograph', 'data.preview_photograph']}},
                {'name': 'list_quotes',
                 'class': 'read',
-                'description': "List clinic's quotes. Each quote embeds its patient, reduced to id and name. "
-                               'Paginated by limit and offset; the answer is {count, next, previous, data}. '
-                               'In French: lister les devis, devis de la clinique.',
+                'description': "List clinic's quotes. Each quote embeds its patient, reduced to id and name; "
+                               'its free texts (title, notes, free text, rebate details, template text, line '
+                               'details) and the link to its document are not served. Paginated by limit and '
+                               'offset; the answer is {count, next, previous, data}. In French: lister les '
+                               'devis, devis de la clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -7981,11 +6747,20 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.notes',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.template_text',
+                                     'data.quoted_treatments.details',
+                                     'data.document']}},
                {'name': 'get_quote',
                 'class': 'read',
-                'description': 'Retrieve a quote. The quote embeds its patient, reduced to id and name. In '
-                               "French: détail d'un devis, lire un devis.",
+                'description': 'Retrieve a quote. The quote embeds its patient, reduced to id and name; its '
+                               'free texts (title, notes, free text, rebate details, template text, line '
+                               "details) and the link to its document are not served. In French: détail d'un "
+                               'devis, lire un devis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
@@ -8019,13 +6794,22 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.notes',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.template_text',
+                                     'data.quoted_treatments.details',
+                                     'data.document']}},
                {'name': 'list_invoices',
                 'class': 'read',
                 'description': 'The API accepts no filter on this list (no date, no patient), and its order '
-                               'is not documented. Each invoice embeds its patient, reduced to id and name. '
-                               'Paginated by limit and offset; the answer is {count, next, previous, data}. '
-                               'In French: lister les factures, factures de la clinique.',
+                               'is not documented. Each invoice embeds its patient, reduced to id and name; '
+                               'its free texts (title, free text, rebate details, line details) and the link '
+                               'to its document are not served. Paginated by limit and offset; the answer is '
+                               '{count, next, previous, data}. In French: lister les factures, factures de '
+                               'la clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -8072,11 +6856,18 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.invoiced_treatments.details',
+                                     'data.document']}},
                {'name': 'get_invoice',
                 'class': 'read',
-                'description': 'Retrieve an invoice. The invoice embeds its patient, reduced to id and name. '
-                               "In French: détail d'une facture, lire une facture.",
+                'description': 'Retrieve an invoice. The invoice embeds its patient, reduced to id and name; '
+                               'its free texts (title, free text, rebate details, line details) and the link '
+                               "to its document are not served. In French: détail d'une facture, lire une "
+                               'facture.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -8110,64 +6901,25 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.invoiced_treatments.details',
+                                     'data.document']}},
                {'name': 'update_quote',
                 'class': 'write',
-                'description': 'Update a quote. Only the arguments given are sent; a top-level field cannot '
-                               'be set to null. In French: modifier un devis, corriger un devis.',
+                'description': 'Update a quote; free texts (title, notes, free text, rebate details, '
+                               'template text, line details) are not sent nor served, nor the link to its '
+                               "document, and the answers to the document's questionnaire are not sent. Only "
+                               'the arguments given are sent; a top-level field cannot be set to null. In '
+                               'French: modifier un devis, corriger un devis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
                           'properties': {'quote_id': {'type': 'string',
                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                       'description': 'Unique identifier of the quote'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': "Answers to the document template's "
-                                                                         '`autocomplete_template` '
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'},
                                          'document_template': {'type': 'string',
                                                                'format': 'uuid',
                                                                'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -8175,10 +6927,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                               'render the PDF document from; '
                                                                               "must match this document's "
                                                                               'type'},
-                                         'title': {'type': 'string',
-                                                   'default': '',
-                                                   'description': 'Short title for the quote displayed in '
-                                                                  'events timeline'},
                                          'issued_time': {'type': 'string',
                                                          'format': 'date-time',
                                                          'description': 'Quote issue date-time in UTC '
@@ -8200,22 +6948,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                            'total, cannot be provided if the '
                                                                            'quote is being created using '
                                                                            'invoice ID'},
-                                         'rebate_details': {'type': 'string',
-                                                            'maxLength': 100,
-                                                            'default': '',
-                                                            'description': 'Additional comments or notes '
-                                                                           'regarding the applied rebate'},
-                                         'free_text': {'type': 'string',
-                                                       'default': '',
-                                                       'description': 'Additional comments or notes to '
-                                                                      'include on the quote'},
-                                         'template_text': {'type': 'string',
-                                                           'default': '',
-                                                           'description': 'Another field with additional '
-                                                                          'comments or notes to include on '
-                                                                          'the quote, usually one of the '
-                                                                          'defined template texts on the '
-                                                                          'quote template'},
                                          'tag': {'type': 'string',
                                                  'description': 'Tag object label ID associated with this '
                                                                 'quote'},
@@ -8244,15 +6976,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "No quote with this id visible to the key's user."}],
                 'call': {'method': 'PUT',
                          'path': '/v4/quotes/{quote_id}',
-                         'body': {'autocomplete': 'autocomplete',
-                                  'document_template': 'document_template',
-                                  'title': 'title',
+                         'body': {'document_template': 'document_template',
                                   'issued_time': 'issued_time',
                                   'rebate': 'rebate',
                                   'rebate_percent': 'rebate_percent',
-                                  'rebate_details': 'rebate_details',
-                                  'free_text': 'free_text',
-                                  'template_text': 'template_text',
                                   'tag': 'tag',
                                   'next_step_date': 'next_step_date',
                                   'send_time': 'send_time',
@@ -8285,7 +7012,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.notes',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.template_text',
+                                     'data.quoted_treatments.details',
+                                     'data.document']}},
                {'name': 'delete_quote',
                 'class': 'sensitive',
                 'description': 'Delete a quote. Answers 204 when done; permanent. In French: supprimer un '
@@ -8305,62 +7039,18 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'confirm': {'summary': 'Delete quote {quote_id}: permanent.'}},
                {'name': 'validate_quote',
                 'class': 'sensitive',
-                'description': 'Validate a draft quote, optionally updating it in the same request. '
-                               'Irreversible. Only the arguments given are sent; a top-level field cannot be '
-                               'set to null. In French: valider un devis, finaliser un devis.',
+                'description': 'Validate a draft quote, optionally updating it in the same request; free '
+                               'texts (title, notes, free text, rebate details, template text, line details) '
+                               'are not sent nor served, nor the link to its document, and the answers to '
+                               "the document's questionnaire are not sent. Irreversible. Only the arguments "
+                               'given are sent; a top-level field cannot be set to null. In French: valider '
+                               'un devis, finaliser un devis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
                           'properties': {'quote_id': {'type': 'string',
                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                       'description': 'Unique identifier of the quote'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': "Answers to the document template's "
-                                                                         '`autocomplete_template` '
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'},
                                          'document_template': {'type': 'string',
                                                                'format': 'uuid',
                                                                'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -8368,10 +7058,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                               'render the PDF document from; '
                                                                               "must match this document's "
                                                                               'type'},
-                                         'title': {'type': 'string',
-                                                   'default': '',
-                                                   'description': 'Short title for the quote displayed in '
-                                                                  'events timeline'},
                                          'issued_time': {'type': 'string',
                                                          'format': 'date-time',
                                                          'description': 'Quote issue date-time in UTC '
@@ -8393,22 +7079,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                            'total, cannot be provided if the '
                                                                            'quote is being created using '
                                                                            'invoice ID'},
-                                         'rebate_details': {'type': 'string',
-                                                            'maxLength': 100,
-                                                            'default': '',
-                                                            'description': 'Additional comments or notes '
-                                                                           'regarding the applied rebate'},
-                                         'free_text': {'type': 'string',
-                                                       'default': '',
-                                                       'description': 'Additional comments or notes to '
-                                                                      'include on the quote'},
-                                         'template_text': {'type': 'string',
-                                                           'default': '',
-                                                           'description': 'Another field with additional '
-                                                                          'comments or notes to include on '
-                                                                          'the quote, usually one of the '
-                                                                          'defined template texts on the '
-                                                                          'quote template'},
                                          'tag': {'type': 'string',
                                                  'description': 'Tag object label ID associated with this '
                                                                 'quote'},
@@ -8445,15 +7115,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "No quote with this id visible to the key's user."}],
                 'call': {'method': 'POST',
                          'path': '/v4/quotes/{quote_id}/validate',
-                         'body': {'autocomplete': 'autocomplete',
-                                  'document_template': 'document_template',
-                                  'title': 'title',
+                         'body': {'document_template': 'document_template',
                                   'issued_time': 'issued_time',
                                   'rebate': 'rebate',
                                   'rebate_percent': 'rebate_percent',
-                                  'rebate_details': 'rebate_details',
-                                  'free_text': 'free_text',
-                                  'template_text': 'template_text',
                                   'tag': 'tag',
                                   'next_step_date': 'next_step_date',
                                   'send_time': 'send_time',
@@ -8488,65 +7153,27 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.notes',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.template_text',
+                                     'data.quoted_treatments.details',
+                                     'data.document']}},
                {'name': 'update_invoice',
                 'class': 'write',
-                'description': 'Update an invoice. Only the arguments given are sent; a top-level field '
-                               'cannot be set to null. In French: modifier une facture, corriger une facture '
-                               'brouillon.',
+                'description': 'Update an invoice; free texts (title, free text, rebate details, line '
+                               'details) are not sent nor served, nor the link to its document, and the '
+                               "answers to the document's questionnaire are not sent. Only the arguments "
+                               'given are sent; a top-level field cannot be set to null. In French: modifier '
+                               'une facture, corriger une facture brouillon.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
                           'properties': {'invoice_id': {'type': 'string',
                                                         'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                         'description': 'Unique identifier of the invoice'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': "Answers to the document template's "
-                                                                         '`autocomplete_template` '
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'},
                                          'document_template': {'type': 'string',
                                                                'format': 'uuid',
                                                                'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -8554,10 +7181,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                               'render the PDF document from; '
                                                                               "must match this document's "
                                                                               'type'},
-                                         'title': {'type': 'string',
-                                                   'default': '',
-                                                   'description': 'Short title for the invoice displayed in '
-                                                                  'events timeline'},
                                          'issued_time': {'type': 'string',
                                                          'format': 'date-time',
                                                          'description': 'Invoice issue date-time in UTC '
@@ -8589,16 +7212,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                            'to 100.00) to apply on the '
                                                                            'invoice total, cannot be '
                                                                            'provided if the invoice is being '
-                                                                           'created using quote ID'},
-                                         'rebate_details': {'type': 'string',
-                                                            'maxLength': 100,
-                                                            'default': '',
-                                                            'description': 'Additional comments or notes '
-                                                                           'regarding the applied rebate'},
-                                         'free_text': {'type': 'string',
-                                                       'default': '',
-                                                       'description': 'Additional comments or notes to '
-                                                                      'include on the invoice'}}},
+                                                                           'created using quote ID'}}},
                 'examples': [{'title': 'Update an invoice',
                               'input': {'invoice_id': '66abaa17-c1cc-5df1-8a61-b855ce8ad3c3'}}],
                 'refusals': [{'code': 'invoice_not_found',
@@ -8606,16 +7220,12 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "No invoice with this id visible to the key's user."}],
                 'call': {'method': 'PUT',
                          'path': '/v4/invoices/{invoice_id}',
-                         'body': {'autocomplete': 'autocomplete',
-                                  'document_template': 'document_template',
-                                  'title': 'title',
+                         'body': {'document_template': 'document_template',
                                   'issued_time': 'issued_time',
                                   'overridden_created_time': 'overridden_created_time',
                                   'invoiced_time': 'invoiced_time',
                                   'rebate': 'rebate',
-                                  'rebate_percent': 'rebate_percent',
-                                  'rebate_details': 'rebate_details',
-                                  'free_text': 'free_text'}},
+                                  'rebate_percent': 'rebate_percent'}},
                 'output': {'strip': ['data.patient.created_time',
                                      'data.patient.modified_time',
                                      'data.patient.doctor_comments',
@@ -8637,13 +7247,19 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.invoiced_treatments.details',
+                                     'data.document']}},
                {'name': 'validate_invoice',
                 'class': 'sensitive',
-                'description': 'Validate a draft invoice: it gets its number and can no longer be edited. '
-                               'issued_time and invoiced_time are optional. Only the arguments given are '
-                               'sent; a top-level field cannot be set to null. In French: valider une '
-                               'facture, émettre une facture.',
+                'description': 'Validate a draft invoice: it gets its number and can no longer be edited; '
+                               'its free texts (title, free text, rebate details, line details) and the link '
+                               'to its document are not served. issued_time and invoiced_time are optional. '
+                               'Only the arguments given are sent; a top-level field cannot be set to null. '
+                               'In French: valider une facture, émettre une facture.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -8693,13 +7309,21 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.invoiced_treatments.details',
+                                     'data.document']}},
                {'name': 'pay_invoice',
                 'class': 'sensitive',
                 'description': 'Record a payment on an invoice: amounts per means, custom mediums, voucher, '
-                               'deferred date; do_validate also validates it. Only the arguments given are '
-                               'sent; a top-level field cannot be set to null. In French: enregistrer un '
-                               'paiement, encaisser une facture, régler une facture.',
+                               "deferred date; do_validate also validates it. The invoice's free texts "
+                               '(title, free text, rebate details, line details) and the link to its '
+                               "document are not served, and the answers to the document's questionnaire are "
+                               'not sent. Only the arguments given are sent; a top-level field cannot be set '
+                               'to null. In French: enregistrer un paiement, encaisser une facture, régler '
+                               'une facture.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -8768,53 +7392,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                       'description': 'Date (YYYY-MM-DD) when the payment is '
                                                                      'deferred to, can be used only with '
                                                                      'check payments'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': 'Answers to the deposit invoice '
-                                                                         "template's `autocomplete_template` "
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'},
                                          'voucher_code': {'type': 'string',
                                                           'description': 'Gift card/voucher code applied to '
                                                                          'the payment'},
@@ -8997,7 +7574,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'other': 'other',
                                   'custom_medium_list': 'custom_medium_list',
                                   'deferred': 'deferred',
-                                  'autocomplete': 'autocomplete',
                                   'voucher_code': 'voucher_code',
                                   'voucher_amount': 'voucher_amount',
                                   'subpayment': 'subpayment',
@@ -9024,12 +7600,20 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.title',
+                                     'data.free_text',
+                                     'data.rebate_details',
+                                     'data.invoiced_treatments.details',
+                                     'data.document']}},
                {'name': 'create_credit_note',
                 'class': 'sensitive',
-                'description': 'Issue a credit note (accounting record) for a patient; items are required. '
-                               'Only the arguments given are sent; a top-level field cannot be set to null. '
-                               'In French: créer un avoir, émettre un avoir.',
+                'description': 'Issue a credit note (accounting record) for a patient; items are required, '
+                               'without per-subpricing amounts (subamount); free texts (details of the note '
+                               'and of its lines) are not sent nor served, nor the link to its document, and '
+                               "the answers to the document's questionnaire are not sent. Only the arguments "
+                               'given are sent; a top-level field cannot be set to null. In French: créer un '
+                               'avoir, émettre un avoir.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id', 'patient', 'items'],
@@ -9037,53 +7621,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': "Answers to the document template's "
-                                                                         '`autocomplete_template` '
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'},
                                          'document_template': {'type': 'string',
                                                                'format': 'uuid',
                                                                'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -9130,29 +7667,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                     'name '
                                                                                                     'for the '
                                                                                                     'line'},
-                                                                            'details': {'type': 'string',
-                                                                                        'description': 'For '
-                                                                                                       'invoiced '
-                                                                                                       'treatment '
-                                                                                                       'or '
-                                                                                                       'package '
-                                                                                                       'lines, '
-                                                                                                       'optional; '
-                                                                                                       'if '
-                                                                                                       'omitted, '
-                                                                                                       'copied '
-                                                                                                       'from '
-                                                                                                       'the '
-                                                                                                       'invoice '
-                                                                                                       'line; '
-                                                                                                       'for '
-                                                                                                       'custom '
-                                                                                                       'lines, '
-                                                                                                       'details '
-                                                                                                       'text '
-                                                                                                       'for '
-                                                                                                       'the '
-                                                                                                       'line'},
                                                                             'amount': {'type': 'string',
                                                                                        'format': 'decimal',
                                                                                        'pattern': '^-?\\d{0,10}(?:\\.\\d{0,2})?$',
@@ -9168,163 +7682,6 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                       '2 '
                                                                                                       'decimal '
                                                                                                       'places'},
-                                                                            'subamount': {'type': 'array',
-                                                                                          'items': {'type': 'object',
-                                                                                                    'properties': {'price': {'type': 'string',
-                                                                                                                             'pattern': '^\\d+(\\.\\d)?(\\d)?$',
-                                                                                                                             'description': 'Credited '
-                                                                                                                                            'amount '
-                                                                                                                                            'for '
-                                                                                                                                            'this '
-                                                                                                                                            'subpricing '
-                                                                                                                                            'bucket '
-                                                                                                                                            'as '
-                                                                                                                                            'a '
-                                                                                                                                            'decimal '
-                                                                                                                                            'string '
-                                                                                                                                            'with '
-                                                                                                                                            '2 '
-                                                                                                                                            'decimal '
-                                                                                                                                            'places'},
-                                                                                                                   'reimbursment': {'type': 'string',
-                                                                                                                                    'pattern': '^\\d+(\\.\\d)?(\\d)?$',
-                                                                                                                                    'description': 'Reimbursment '
-                                                                                                                                                   'for '
-                                                                                                                                                   'this '
-                                                                                                                                                   'bucket '
-                                                                                                                                                   'as '
-                                                                                                                                                   'a '
-                                                                                                                                                   'decimal '
-                                                                                                                                                   'string '
-                                                                                                                                                   'with '
-                                                                                                                                                   '2 '
-                                                                                                                                                   'decimal '
-                                                                                                                                                   'places'},
-                                                                                                                   'subreimbursment': {'type': 'array',
-                                                                                                                                       'items': {'type': 'string',
-                                                                                                                                                 'pattern': '^\\d+(\\.\\d)?(\\d)?$',
-                                                                                                                                                 'description': 'Reimbursment '
-                                                                                                                                                                'amount '
-                                                                                                                                                                'for '
-                                                                                                                                                                'one '
-                                                                                                                                                                'subpayment '
-                                                                                                                                                                'as '
-                                                                                                                                                                'a '
-                                                                                                                                                                'decimal '
-                                                                                                                                                                'string '
-                                                                                                                                                                'with '
-                                                                                                                                                                '2 '
-                                                                                                                                                                'decimal '
-                                                                                                                                                                'places'},
-                                                                                                                                       'description': 'When '
-                                                                                                                                                      'accounting '
-                                                                                                                                                      'distribution '
-                                                                                                                                                      'is '
-                                                                                                                                                      'used, '
-                                                                                                                                                      'reimbursment '
-                                                                                                                                                      'per '
-                                                                                                                                                      'subpayment '
-                                                                                                                                                      'as '
-                                                                                                                                                      'decimal '
-                                                                                                                                                      'strings; '
-                                                                                                                                                      'same '
-                                                                                                                                                      'string '
-                                                                                                                                                      'format '
-                                                                                                                                                      'as '
-                                                                                                                                                      'check, '
-                                                                                                                                                      'cash, '
-                                                                                                                                                      'card, '
-                                                                                                                                                      'transfer, '
-                                                                                                                                                      'and '
-                                                                                                                                                      'other '
-                                                                                                                                                      'amounts '
-                                                                                                                                                      'on '
-                                                                                                                                                      'deposit '
-                                                                                                                                                      'payment '
-                                                                                                                                                      'subpayments; '
-                                                                                                                                                      '[clinic, '
-                                                                                                                                                      'provider]'},
-                                                                                                                   'details': {'type': 'string',
-                                                                                                                               'maxLength': 2048,
-                                                                                                                               'description': 'Description '
-                                                                                                                                              'or '
-                                                                                                                                              'label '
-                                                                                                                                              'for '
-                                                                                                                                              'this '
-                                                                                                                                              'subpricing '
-                                                                                                                                              'bucket '
-                                                                                                                                              '(same '
-                                                                                                                                              'role '
-                                                                                                                                              'as '
-                                                                                                                                              'invoice '
-                                                                                                                                              'line '
-                                                                                                                                              'bucket '
-                                                                                                                                              'details)'}},
-                                                                                                    'additionalProperties': False,
-                                                                                                    'required': ['price',
-                                                                                                                 'reimbursment',
-                                                                                                                 'details'],
-                                                                                                    'minProperties': 2,
-                                                                                                    'description': 'One '
-                                                                                                                   'subpricing '
-                                                                                                                   'bucket: '
-                                                                                                                   'credited '
-                                                                                                                   'price, '
-                                                                                                                   'reimbursment, '
-                                                                                                                   'optional '
-                                                                                                                   'subreimbursment, '
-                                                                                                                   'and '
-                                                                                                                   'details '
-                                                                                                                   'text'},
-                                                                                          'description': 'Per-subpricing '
-                                                                                                         'bucket '
-                                                                                                         'amounts '
-                                                                                                         'and '
-                                                                                                         'reimbursments '
-                                                                                                         'when '
-                                                                                                         'the '
-                                                                                                         'invoiced '
-                                                                                                         'treatment '
-                                                                                                         'uses '
-                                                                                                         'subpricing; '
-                                                                                                         'bucket '
-                                                                                                         'amounts '
-                                                                                                         'must '
-                                                                                                         'sum '
-                                                                                                         'to '
-                                                                                                         'amount '
-                                                                                                         'if '
-                                                                                                         'provided; '
-                                                                                                         'if '
-                                                                                                         'omitted '
-                                                                                                         'and '
-                                                                                                         'the '
-                                                                                                         'invoice '
-                                                                                                         'line '
-                                                                                                         'has '
-                                                                                                         'subpricing, '
-                                                                                                         'the '
-                                                                                                         'server '
-                                                                                                         'fills '
-                                                                                                         'this '
-                                                                                                         'from '
-                                                                                                         'the '
-                                                                                                         'invoice '
-                                                                                                         'line; '
-                                                                                                         'when '
-                                                                                                         'the '
-                                                                                                         'line '
-                                                                                                         'uses '
-                                                                                                         'accounting '
-                                                                                                         'distribution, '
-                                                                                                         'subpayment_amounts '
-                                                                                                         'must '
-                                                                                                         'be '
-                                                                                                         'provided '
-                                                                                                         'if '
-                                                                                                         'this '
-                                                                                                         'is '
-                                                                                                         'omitted'},
                                                                             'subpayment_amounts': {'type': ['array',
                                                                                                             'null'],
                                                                                                    'items': {'type': 'string',
@@ -9783,8 +8140,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'message': "The key's user is not an employee of this clinic."}],
                 'call': {'method': 'POST',
                          'path': '/v4/clinics/{clinic_id}/credit_notes',
-                         'body': {'autocomplete': 'autocomplete',
-                                  'document_template': 'document_template',
+                         'body': {'document_template': 'document_template',
                                   'patient': 'patient',
                                   'invoice': 'invoice',
                                   'items': 'items',
@@ -9814,7 +8170,11 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.patient.has_post_contact_consent',
                                      'data.patient.email',
                                      'data.patient.preview_photograph',
-                                     'data.patient.photograph']}},
+                                     'data.patient.photograph',
+                                     'data.details',
+                                     'data.document',
+                                     'data.credit_note_items.details',
+                                     'data.credit_note_items.subamount.details']}},
                {'name': 'list_payments',
                 'class': 'read',
                 'description': "List clinic's payments, optionally of a period (paid_from, paid_to: payment "
@@ -9822,10 +8182,11 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                'per means of payment (cash, card, check, transfer, stripe, voucher, other, '
                                'custom_medium_list) and embeds its invoice. The embedded invoice carries its '
                                'patient (reduced to id and name) and its lines (invoiced_treatments, each '
-                               'with the id of its treatment); the practitioner of the act is not in the '
-                               'answer. Paginated by limit and offset; the answer is {count, next, previous, '
-                               'data}. In French: lister les paiements, encaissements du mois, règlements '
-                               'des patients.',
+                               'with the id of its treatment), without its free texts (title, free text, '
+                               'rebate details, line details) nor the link to its document; the practitioner '
+                               'of the act is not in the answer. Paginated by limit and offset; the answer '
+                               'is {count, next, previous, data}. In French: lister les paiements, '
+                               'encaissements du mois, règlements des patients.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -9900,11 +8261,18 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.patient.has_post_contact_consent',
                                      'data.invoice.patient.email',
                                      'data.invoice.patient.preview_photograph',
-                                     'data.invoice.patient.photograph']}},
+                                     'data.invoice.patient.photograph',
+                                     'data.invoice.title',
+                                     'data.invoice.free_text',
+                                     'data.invoice.rebate_details',
+                                     'data.invoice.invoiced_treatments.details',
+                                     'data.invoice.document']}},
                {'name': 'get_payment',
                 'class': 'read',
-                'description': 'Retrieve a payment. The payment embeds its patient, reduced to id and name. '
-                               "In French: détail d'un paiement, lire un règlement.",
+                'description': 'Retrieve a payment. The payment embeds its patient, reduced to id and name; '
+                               'the free texts of its invoice (title, free text, rebate details, line '
+                               "details) and the link to its document are not served. In French: détail d'un "
+                               'paiement, lire un règlement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payment_id'],
@@ -9938,12 +8306,19 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.patient.has_post_contact_consent',
                                      'data.invoice.patient.email',
                                      'data.invoice.patient.preview_photograph',
-                                     'data.invoice.patient.photograph']}},
+                                     'data.invoice.patient.photograph',
+                                     'data.invoice.title',
+                                     'data.invoice.free_text',
+                                     'data.invoice.rebate_details',
+                                     'data.invoice.invoiced_treatments.details',
+                                     'data.invoice.document']}},
                {'name': 'update_payment',
                 'class': 'write',
-                'description': 'Update a payment. Only the arguments given are sent; a top-level field '
-                               'cannot be set to null. In French: modifier un paiement, corriger un '
-                               'règlement.',
+                'description': 'Update a payment; the free texts of its invoice (title, free text, rebate '
+                               'details, line details) and the link to its document are not served, and the '
+                               "answers to the document's questionnaire are not sent. Only the arguments "
+                               'given are sent; a top-level field cannot be set to null. In French: modifier '
+                               'un paiement, corriger un règlement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payment_id'],
@@ -10170,54 +8545,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                       'format': 'date-time',
                                                       'description': 'Date-time the payment is deferred to, '
                                                                      'in UTC; can be used only with check '
-                                                                     'payments'},
-                                         'autocomplete': {'type': 'object',
-                                                          'properties': {'a': {'type': 'array',
-                                                                               'items': {'type': 'object',
-                                                                                         'properties': {'q_id': {'type': 'string',
-                                                                                                                 'description': 'Question '
-                                                                                                                                'ID '
-                                                                                                                                'related '
-                                                                                                                                'to '
-                                                                                                                                'this '
-                                                                                                                                'answer'},
-                                                                                                        'val': {'anyOf': [{'type': 'string',
-                                                                                                                           'description': 'Free '
-                                                                                                                                          'text, '
-                                                                                                                                          'an '
-                                                                                                                                          'id '
-                                                                                                                                          '(UUID) '
-                                                                                                                                          'or '
-                                                                                                                                          'an '
-                                                                                                                                          'ISO '
-                                                                                                                                          '8601 '
-                                                                                                                                          'date-time'},
-                                                                                                                          {'type': 'boolean'},
-                                                                                                                          {'type': 'number'},
-                                                                                                                          {'type': 'array',
-                                                                                                                           'items': {'type': 'string',
-                                                                                                                                     'format': 'uuid',
-                                                                                                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'}}],
-                                                                                                                'description': 'The '
-                                                                                                                               'answer, '
-                                                                                                                               'of '
-                                                                                                                               'the '
-                                                                                                                               'type '
-                                                                                                                               'the '
-                                                                                                                               'question '
-                                                                                                                               'asks '
-                                                                                                                               'for'}},
-                                                                                         'additionalProperties': False,
-                                                                                         'required': ['q_id',
-                                                                                                      'val']}}},
-                                                          'additionalProperties': False,
-                                                          'required': ['a'],
-                                                          'description': 'Answers to the deposit invoice '
-                                                                         "template's `autocomplete_template` "
-                                                                         'questionnaire, used for displaying '
-                                                                         'dynamic answers in the document; '
-                                                                         'the questionnaire is available in '
-                                                                         'details responses only'}}},
+                                                                     'payments'}}},
                 'examples': [{'title': 'Update a payment',
                               'input': {'payment_id': '762eda15-a26f-578e-aa63-d1311529ddcb'}}],
                 'refusals': [{'code': 'payment_not_found',
@@ -10234,8 +8562,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'custom_medium_list': 'custom_medium_list',
                                   'subpayment': 'subpayment',
                                   'payment_time': 'payment_time',
-                                  'deferred': 'deferred',
-                                  'autocomplete': 'autocomplete'}},
+                                  'deferred': 'deferred'}},
                 'output': {'strip': ['data.invoice.patient.created_time',
                                      'data.invoice.patient.modified_time',
                                      'data.invoice.patient.doctor_comments',
@@ -10257,7 +8584,12 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.patient.has_post_contact_consent',
                                      'data.invoice.patient.email',
                                      'data.invoice.patient.preview_photograph',
-                                     'data.invoice.patient.photograph']}},
+                                     'data.invoice.patient.photograph',
+                                     'data.invoice.title',
+                                     'data.invoice.free_text',
+                                     'data.invoice.rebate_details',
+                                     'data.invoice.invoiced_treatments.details',
+                                     'data.invoice.document']}},
                {'name': 'list_payment_mediums',
                 'class': 'read',
                 'description': "List clinic's custom payment mediums. Custom payment means. Paginated by "

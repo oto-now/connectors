@@ -44,7 +44,8 @@ Two administrative reads touch a care row and are cut down the same way:
 against which quote or invoice (ids, quantity, date), to count the sessions
 consumed from a sold package; `get_treatment_provider` keeps only an invoiced
 treatment's id, its invoice and its practitioner's id and name, to split the
-takings by practitioner.
+takings by practitioner. `list_credit_notes` reads the credit notes through an
+allow-list too: their embedded patient is cut down to its id and name.
 
 Out of scope: any write to a patient's file (prescriptions, consent uploads,
 media, medical history), the chat whose contacts are patients, the quotes or

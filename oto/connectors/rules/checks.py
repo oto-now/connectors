@@ -1,6 +1,6 @@
 """Les règles d'une description que le schéma JSON ne sait pas dire et dont le profil Custom API a besoin : les
 arguments (règle 1), l'authentification (2), un nom côté API, une valeur (3), les contrôles (4), la sonde (5), `act`
-(9), le signal de refus (10), le délai (11), `personal` (15) et `strip` (18). Le texte de chaque règle est dans
+(9), le signal de refus (10), le délai (11), `personal` (15), `strip` (18) et `keep` (32). Le texte de chaque règle est dans
 l'en-tête de `fabrique/descriptions.py`.
 
 Une seule copie : la fabrique les applique à chaque `connectors/<nom>/connector.yaml`, le profil Custom API
@@ -220,6 +220,34 @@ def strip_refusal(paths: list[str]) -> tuple[str, str, str] | None:
         above = next((other for other in paths if path.startswith(other + ".")), None)
         if above is not None:
             return ("strip_path_overlaps", path, f"lies under {above!r}, which is already removed whole")
+    return None
+
+
+# Les refus de la règle 32, les mêmes des deux côtés (cas communs `connectors/_cases/keep.yaml`), dans l'ordre où ils se
+# jugent.
+KEEP_REFUSALS = ("keep_path_malformed", "keep_path_overlaps", "keep_key_malformed")
+
+
+def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None) -> tuple[str, str, str] | None:
+    """Le premier défaut d'une table `keep`, `(code, chemin, raison)`, ou `None` : la règle 32 hors de toute description,
+    que les cas communs rejouent. `strip`, les chemins que la sortie retire avant : un objet retiré n'a rien à garder."""
+    paths = list(keep)
+    for path in paths:
+        if any(key == "" for key in path.split(".")):
+            return ("keep_path_malformed", path,
+                    "a path is keys separated by dots, each non-empty (no leading, trailing or doubled dot)")
+    for path in paths:
+        above = next((other for other in paths if path.startswith(other + ".")), None)
+        if above is not None:
+            return ("keep_path_overlaps", path,
+                    f"lies under {above!r}, another path of keep, which keeps only the keys it lists")
+        removed = next((other for other in strip or [] if path == other or path.startswith(other + ".")), None)
+        if removed is not None:
+            return ("keep_path_overlaps", path, f"is or lies under {removed!r} of strip, which is already removed whole")
+    for path in paths:
+        bad = next((key for key in keep[path] if key == "" or "." in key), None)
+        if bad is not None:
+            return ("keep_key_malformed", path, f"the kept key {bad!r} is not a key of the object: non-empty, without a dot")
     return None
 
 

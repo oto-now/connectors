@@ -39,7 +39,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `gmail` | Gmail | 2.1.1 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
 | `google_calendar` | Google Calendar | 1.0.1 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.0 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
-| `google_drive` | Google Drive | 1.2.0 | connexion d'une personne (OAuth) | non | 15 | 7 | 5 | 3 | non | 15 | oui | 0 |
+| `google_drive` | Google Drive | 1.3.0 | connexion d'une personne (OAuth) | non | 16 | 7 | 5 | 4 | non | 16 | oui | 0 |
 | `google_search_console` | Google Search Console | 2.0.1 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
 | `google_sheets` | Google Sheets | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
 | `granola` | Granola | 1.0.1 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |
@@ -62,7 +62,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `mistral` | Mistral AI | 1.0.2 | clé de l'hôte | oui | 1 | 1 | 0 | 0 | non | 1 | non | 0 |
 | `modjo` | Modjo | 2.0.1 | clé | non | 29 | 26 | 2 | 1 | oui | 29 | non | 0 |
 | `mux` | Mux | 1.0.1 | clé | non | 5 | 3 | 2 | 0 | oui | 5 | non | 0 |
-| `nextmotion` | Nextmotion | 2.0.0 | clé | non | 140 | 69 | 44 | 27 | non | 0 | non | 0 |
+| `nextmotion` | Nextmotion | 3.1.0 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |
 | `notion` | Notion | 1.1.1 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
 | `openai` | OpenAI Images | 1.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.1 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
@@ -83,15 +83,15 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 66** |  |  |  |  | 1586 | 1014 | 352 | 220 |  | 1093 |  | 0 |
+| **total : 66** |  |  |  |  | 1573 | 1014 | 344 | 215 |  | 1094 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 10 | 186 |
+| connexion d'une personne (OAuth) | 10 | 187 |
 | application du client (OAuth entre machines) | 3 | 10 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 52 | 1463 |
+| clé | 52 | 1449 |

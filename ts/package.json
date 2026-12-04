@@ -21,6 +21,7 @@
     "./cost-cases": "./src/cost-cases.ts",
     "./file-cases": "./src/file-cases.ts",
     "./strip-cases": "./src/strip-cases.ts",
+    "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",
     "./jwt-bearer-cases": "./src/jwt-bearer-cases.ts",
     "./error-cases": "./src/error-cases.ts",

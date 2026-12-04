@@ -6,8 +6,8 @@ package (`errorTable`, `shaped`, `itemsOf`, `pageCount`, `nextCursor`, `probeAcc
 
 - `refusal`: the named refusal an answer of the vendor selects, from the function's refusals under a status, then the
   connector's error table ;
-- `shaped`, `items_of`, `result`: what the caller receives of the answers, `output.strip` then `output.projection`, on
-  the answer or on each element of `output.items` ;
+- `shaped`, `items_of`, `result`: what the caller receives of the answers, `output.strip`, then `output.keep`, then
+  `output.projection`, on the answer or on each element of `output.items` ;
 - `page_count`, `next_cursor`, `call_arguments`: the pages a call reads and the arguments of each ;
 - `probe_health`: whether the answer of the probe says a healthy account.
 
@@ -24,7 +24,13 @@ PAGINATION_ARGUMENTS = ("all_pages", "max_pages")
 
 
 class ServeError(ValueError):
-    """An answer the description says cannot be: a list declared by `output.items` that is not a list."""
+    """An answer the description says cannot be: a list declared by `output.items` that is not a list, a value at a path
+    of `output.keep` that is not an object (`keep_not_an_object`)."""
+
+
+#: The refusal of an answer whose value at a path of `output.keep` is not an object, the same on both sides (common
+#: cases `connectors/_cases/keep.yaml`).
+KEEP_NOT_AN_OBJECT = "keep_not_an_object"
 
 
 class _Absent:
@@ -111,12 +117,34 @@ def _without(value: Any, keys: list[str]) -> Any:
     return {**value, keys[0]: _without(value[keys[0]], keys[1:])}
 
 
+def _kept(value: Any, keys: list[str], kept: list[str], path: str) -> Any:
+    """`value` with the object at the end of `keys` reduced to the keys of `kept`, in the order of the object, copied
+    where it changes, never modified in place. A list is traversed, on the way or at the place designated, each element
+    reduced; on the way, an absent, null or scalar value leads nowhere and stays as is. At the place: an absent or null
+    value stays as is, any other value that is not an object raises `ServeError` (`keep_not_an_object`), its value never
+    said: a guard of personal data fails closed. A segment is never an index."""
+    if isinstance(value, list):
+        return [_kept(element, keys, kept, path) for element in value]
+    if keys:
+        if not isinstance(value, dict) or keys[0] not in value:
+            return value
+        return {**value, keys[0]: _kept(value[keys[0]], keys[1:], kept, path)}
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ServeError(f"{KEEP_NOT_AN_OBJECT}: output.keep {path!r} designates a {type(value).__name__}, not an object")
+    return {key: inner for key, inner in value.items() if key in kept}
+
+
 def shaped(record: Any, output: Optional[dict]) -> Any:
-    """A record shaped by `output` (an element of `items`, or the whole answer): each path of `strip` removed, then only
-    the first-level keys of `projection` kept. The record received is not modified."""
+    """A record shaped by `output` (an element of `items`, or the whole answer): each path of `strip` removed, then the
+    object at each path of `keep` reduced to the keys it lists (`ServeError` for a value there that is not an object),
+    then only the first-level keys of `projection` kept. The record received is not modified."""
     output = output or {}
     for path in output.get("strip", []):
         record = _without(record, path.split("."))
+    for path, kept in (output.get("keep") or {}).items():
+        record = _kept(record, path.split("."), kept, path)
     projection = output.get("projection")
     if projection is None or not isinstance(record, dict):
         return record
