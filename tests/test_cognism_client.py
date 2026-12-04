@@ -334,3 +334,62 @@ def test_search_accounts_rejects_bad_enum_before_network_call(c, calls):
     with pytest.raises(ValueError):
         c.search_accounts({"types": ["Startup"]})
     assert calls == []
+
+
+# --- compliance (opt-out) -----------------------------------------------------
+
+def _answer(monkeypatch, status, payload=None):
+    seen = []
+
+    def fake_request(method, url, headers=None, json=None, params=None, timeout=None):
+        seen.append({"method": method, "url": url, "params": params})
+        return _Resp(payload, status_code=status)
+
+    monkeypatch.setattr(cognism_client.requests, "request", fake_request)
+    return seen
+
+
+def test_opt_out_list_paging(c, monkeypatch):
+    seen = _answer(monkeypatch, 200, {"results": [], "pageKey": "k2"})
+    assert c.opt_out_list(page_size=50, page_key="k1") == {"results": [], "pageKey": "k2"}
+    assert seen[0]["url"] == f"{BASE}/contact/optOut"
+    assert seen[0]["params"] == {"pageSize": 50, "pageKey": "k1"}
+
+
+def test_opt_out_list_first_page_has_no_key(c, monkeypatch):
+    seen = _answer(monkeypatch, 200, {"results": []})
+    c.opt_out_list()
+    assert seen[0]["params"] == {"pageSize": 100}
+
+
+def test_opt_out_by_email_200_means_opted_out(c, monkeypatch):
+    seen = _answer(monkeypatch, 200, {"email": "a@b.io"})
+    assert c.opt_out_by_email(" a@b.io ") == {"opted_out": True, "record": {"email": "a@b.io"}}
+    assert seen[0]["method"] == "GET"
+    assert seen[0]["url"] == f"{BASE}/contact/optOut/email/a@b.io"
+
+
+def test_opt_out_404_means_not_opted_out(c, monkeypatch):
+    _answer(monkeypatch, 404, {"message": "not found"})
+    assert c.opt_out_by_email("a@b.io") == {"opted_out": False}
+    assert c.opt_out_by_id("abc=") == {"opted_out": False}
+
+
+def test_opt_out_by_id_escapes_base64(c, monkeypatch):
+    seen = _answer(monkeypatch, 200, {})
+    c.opt_out_by_id("ab/c+d=")
+    assert seen[0]["url"] == f"{BASE}/contact/optOut/id/ab%2Fc%2Bd%3D"
+
+
+def test_opt_out_other_errors_propagate(c, monkeypatch):
+    from requests import HTTPError
+    _answer(monkeypatch, 401, {})
+    with pytest.raises(HTTPError):
+        c.opt_out_by_email("a@b.io")
+
+
+@pytest.mark.parametrize("fn", ["opt_out_by_email", "opt_out_by_id"])
+def test_opt_out_requires_value(c, calls, fn):
+    with pytest.raises(ValueError):
+        getattr(c, fn)("  ")
+    assert calls == []
