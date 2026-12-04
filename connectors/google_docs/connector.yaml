@@ -54,6 +54,9 @@
 #   first, text and paragraph styles, tables, creating a document;
 # - the Python client oto.tools.google.docs (Markdown, sections by heading),
 #   which this description does not follow nor cover.
+# Personal data (personal: true), never journaled by the host: the text inserted,
+# the text searched and the text put in its place, free text that can name a
+# person, like the body of an email. Ids, indices and an image address are not.
 # Values come from the public reference, not checked by a real call.
 connector:
   name: google_docs
@@ -69,7 +72,7 @@ connector:
     google_drive (same id).
   logo_domain: docs.google.com
   namespace: google_docs
-  version: 1.0.0
+  version: 1.0.1
   api_version: v1
   base_url: https://docs.googleapis.com/v1
   auth:
@@ -187,7 +190,7 @@ functions:
                 additionalProperties: false
                 required: [text]
                 properties:
-                  text: { type: string, minLength: 1, description: "Text to insert; a newline starts a new paragraph." }
+                  text: { type: string, minLength: 1, personal: true, description: "Text to insert; a newline starts a new paragraph." }
                   location: &location
                     type: object
                     additionalProperties: false
@@ -264,9 +267,9 @@ functions:
                     additionalProperties: false
                     required: [text, matchCase]
                     properties:
-                      text: { type: string, minLength: 1, description: "Text to find." }
+                      text: { type: string, minLength: 1, personal: true, description: "Text to find." }
                       matchCase: { type: boolean, description: "true: the case must match; false: it is ignored." }
-                  replaceText: { type: string, description: "Text put in place of each match; empty deletes them." }
+                  replaceText: { type: string, personal: true, description: "Text put in place of each match; empty deletes them." }
     examples:
       - title: Fill two placeholders
         input:

@@ -36,13 +36,18 @@
 # of a comment or reply comes back by name only: no address, no photo link.
 # Out of this file: the resumable upload, beyond 5 MB; creating, editing or
 # deleting a comment, and reopening one.
+# Personal data (personal: true), never journaled by the host: the email a file
+# is shared with, the text of a reply to a comment, the free description of an
+# uploaded file, and the files query, which can name an owner or a reader.
+# A file name names a document, not a person: not marked, it keeps a call
+# readable in the journal, like the ids.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_drive
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.4.0
+  version: 1.4.1
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -115,6 +120,7 @@ functions:
         query:
           type: string
           minLength: 1
+          personal: true
           description: "Drive query language, e.g. '1AbCdEf' in parents and trashed = false."
         corpora:
           enum: [user, drive, allDrives]
@@ -462,6 +468,7 @@ functions:
           type: string
           minLength: 1
           maxLength: 1000
+          personal: true
           description: "Short description of the file, shown in its details in Drive."
     examples:
       - title: A PDF inside a folder
@@ -656,6 +663,7 @@ functions:
         email:
           type: string
           format: email
+          personal: true
           description: "Email address of the person."
         role:
           enum: [reader, commenter, writer]
@@ -788,6 +796,7 @@ functions:
         content:
           type: string
           minLength: 1
+          personal: true
           description: "Plain text of the reply."
         action:
           const: resolve

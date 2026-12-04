@@ -11,7 +11,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                               'content of the Drive file with update_file_content of google_drive (same id).',
                'logo_domain': 'docs.google.com',
                'namespace': 'google_docs',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1',
                'base_url': 'https://docs.googleapis.com/v1',
                'auth': {'kind': 'oauth2_user',
@@ -144,6 +144,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                                                                                               'required': ['text'],
                                                                                               'properties': {'text': {'type': 'string',
                                                                                                                       'minLength': 1,
+                                                                                                                      'personal': True,
                                                                                                                       'description': 'Text '
                                                                                                                                      'to '
                                                                                                                                      'insert; '
@@ -251,6 +252,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                                                                                                                                                'matchCase'],
                                                                                                                                   'properties': {'text': {'type': 'string',
                                                                                                                                                           'minLength': 1,
+                                                                                                                                                          'personal': True,
                                                                                                                                                           'description': 'Text '
                                                                                                                                                                          'to '
                                                                                                                                                                          'find.'},
@@ -265,6 +267,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                                                                                                                                                                               'is '
                                                                                                                                                                               'ignored.'}}},
                                                                                                                  'replaceText': {'type': 'string',
+                                                                                                                                 'personal': True,
                                                                                                                                  'description': 'Text '
                                                                                                                                                 'put '
                                                                                                                                                 'in '

@@ -21,13 +21,16 @@
 # The scopes of each Sheets method were checked on 2026-10-16 against the public reference: the reads
 # (spreadsheets.get, values.batchGet) accept spreadsheets.readonly; the writes (values.batchUpdate, values.append,
 # values.batchClear) require spreadsheets.
+# Personal data (personal: true), never journaled by the host: the values written
+# or appended, cells that can hold names, emails or addresses. Ranges and ids
+# are not.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_sheets
   label: Google Sheets
   logo_domain: sheets.google.com
   namespace: google_sheets
-  version: 1.0.2
+  version: 1.0.3
   api_version: v4
   base_url: https://sheets.googleapis.com/v4
   auth:
@@ -162,6 +165,7 @@ functions:
               range: *range
               values: &values
                 type: array
+                personal: true
                 minItems: 1
                 items: { type: array, items: { type: [string, number, boolean] } }
                 description: "Rows of cells."

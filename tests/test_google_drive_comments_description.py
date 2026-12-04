@@ -50,7 +50,7 @@ def _comment(**extra) -> dict:
 
 
 def test_version_classes_and_scopes(drive):
-    assert drive["connector"]["version"] == "1.4.0"
+    assert drive["connector"]["version"] == "1.4.1"
     listing, reply = _fn(drive, "list_comments"), _fn(drive, "reply_comment")
     assert (listing["class"], listing["scopes"]) == ("read", ["https://www.googleapis.com/auth/drive.readonly"])
     assert (reply["class"], reply["effect"]) == ("sensitive", "send")

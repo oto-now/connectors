@@ -13,13 +13,17 @@
 # decided at each call, never left to a default.
 # Out of this file: a Google Meet link on a new event (its request needs a new
 # random id at each call, which a constant cannot carry).
+# Personal data (personal: true), never journaled by the host: the calendar id
+# (a person's calendar is named by their email), the guests, and the title,
+# description and place of an event, which Google sends to the guests; the
+# free-text query too, matched against guests. Event ids are not.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_calendar
   label: Google Calendar
   logo_domain: calendar.google.com
   namespace: google_calendar
-  version: 1.0.1
+  version: 1.0.2
   api_version: v3
   base_url: https://www.googleapis.com/calendar/v3
   auth:
@@ -117,6 +121,7 @@ functions:
       properties:
         calendar_id: &calendar_id
           type: string
+          personal: true
           pattern: "^[^\\s/?#]+$"
           description: "Calendar id from list_calendars, or primary."
         time_min:
@@ -130,6 +135,7 @@ functions:
         query:
           type: string
           minLength: 1
+          personal: true
           description: "Free text matched against summary, description, location and guests."
         max_results:
           type: integer
@@ -198,13 +204,16 @@ functions:
         calendar_id: *calendar_id
         summary: &summary
           type: string
+          personal: true
           minLength: 1
           description: "Title of the event."
         description: &event_description
           type: string
+          personal: true
           description: "Description of the event; HTML allowed."
         location: &location
           type: string
+          personal: true
           description: "Free-form place or address."
         start: &event_time
           type: object
@@ -217,6 +226,7 @@ functions:
         end: *event_time
         attendees: &attendees
           type: array
+          personal: true
           uniqueItems: true
           items:
             type: object

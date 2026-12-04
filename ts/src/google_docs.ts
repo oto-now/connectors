@@ -73,6 +73,7 @@ export const insertText = defineFunction({
                 "text": {
                   "type": "string",
                   "minLength": 1,
+                  "personal": true,
                   "description": "Text to insert; a newline starts a new paragraph."
                 },
                 "location": {
@@ -162,11 +163,15 @@ export const replaceAllText = defineFunction({
                   "additionalProperties": false,
                   "required": ["text", "matchCase"],
                   "properties": {
-                    "text": {"type": "string", "minLength": 1, "description": "Text to find."},
+                    "text": {"type": "string", "minLength": 1, "personal": true, "description": "Text to find."},
                     "matchCase": {"type": "boolean", "description": "true: the case must match; false: it is ignored."}
                   }
                 },
-                "replaceText": {"type": "string", "description": "Text put in place of each match; empty deletes them."}
+                "replaceText": {
+                  "type": "string",
+                  "personal": true,
+                  "description": "Text put in place of each match; empty deletes them."
+                }
               }
             }
           }
@@ -388,7 +393,7 @@ export const connector = defineConnector({
   name: "google_docs",
   label: "Google Docs",
   namespace: "google_docs",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1",
   description: "Read and edit Google Docs in place: read the structure of a document with the indices of each paragraph, insert text or an image, replace a text everywhere, delete a range. The comments of a document are read and answered with list_comments and reply_comment of google_drive, the document id being its Drive file id. A Word file stored in Drive is not a Google Doc: convert it to one (a new file, a new id), or edit the Word file and replace the content of the Drive file with update_file_content of google_drive (same id).",
   logoDomain: "docs.google.com",

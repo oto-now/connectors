@@ -23,13 +23,18 @@
 # filename from get_message (file_name, which ends the name template); its
 # extension decides the type, among a short list (documents, spreadsheets,
 # plain text, images, ZIP), any other refused (file_extension_refused).
+# Personal data (personal: true), never journaled by the host: the recipients,
+# subject and body of a draft, its In-Reply-To and References (ids of messages
+# of a correspondence), and the search query, which can name a correspondent.
+# Ids (message, thread, draft, attachment, file) and an attachment's file
+# name are not.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: gmail
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 2.1.1
+  version: 2.1.2
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -97,6 +102,7 @@ functions:
         query: &query
           type: string
           minLength: 1
+          personal: true
           description: "Gmail search syntax, as in the Gmail search box, e.g. from:jane@acme.example is:unread newer_than:7d."
         label_ids: &label_ids
           type: array
@@ -433,6 +439,7 @@ functions:
       properties:
         to: &to
           type: array
+          personal: true
           minItems: 1
           maxItems: 100
           items: &address
@@ -443,26 +450,31 @@ functions:
           description: "Recipients, each jane@example.test or Jane Doe <jane@example.test>."
         cc: &cc
           type: array
+          personal: true
           minItems: 1
           maxItems: 100
           items: *address
           description: "Copy recipients, as to."
         bcc: &bcc
           type: array
+          personal: true
           minItems: 1
           maxItems: 100
           items: *address
           description: "Hidden copy recipients, as to."
         subject: &subject
           type: string
+          personal: true
           maxLength: 900
           description: "Subject. For a reply, the subject of the message answered with \"Re: \" in front."
         text: &text
           type: string
+          personal: true
           maxLength: 1000000
           description: "Plain text body. With html too, mail clients show one of the two."
         html: &html
           type: string
+          personal: true
           maxLength: 1000000
           description: "HTML body."
         thread_id: &thread_id
@@ -471,10 +483,12 @@ functions:
           description: "For a reply: the threadId of the message answered, from get_message."
         in_reply_to: &in_reply_to
           type: string
+          personal: true
           pattern: "^<[^<>\\s]+>$"
           description: "For a reply: the Message-ID header of the message answered, from get_message, as is, e.g. <CAB1x@mail.example.test>."
         references: &references
           type: string
+          personal: true
           maxLength: 16000
           pattern: "^<[^<>\\s]+>( <[^<>\\s]+>)*$"
           description: "For a reply: the References header of the message answered followed by its Message-ID, separated by spaces; its Message-ID alone when it has no References."
