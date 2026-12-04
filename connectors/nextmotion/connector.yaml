@@ -43,12 +43,15 @@
 # format keeps first-level keys only (projection) or removes named keys (strip). Reducing
 # the treatment and its provider here would be a deny-list on a care record, letting any
 # field Nextmotion adds reach the agent; the client keeps an allow-list instead.
+# Credit notes are listed the same way (NextmotionClient.list_credit_notes, client only):
+# a credit note embeds the full patient, and the client keeps of it the id and the name;
+# a credit note line keeps what was credited and its amount, never its label nor details.
 connector:
   name: nextmotion
   label: Nextmotion
   logo_domain: nextmotion.net
   namespace: nextmotion
-  version: 3.0.0
+  version: 3.1.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
