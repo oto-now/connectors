@@ -24,8 +24,10 @@
 # merchant=all on the balance transactions; the payments list documents no such filter.
 #
 # Lists answer {data, has_more}, newest first. The next page is asked with starting_after = the id of the last item
-# of the page: the format does not describe a cursor taken from an item, so the agent passes it itself (the argument
-# says how). limit: 20 by default, 100 at most. Dates are POSIX timestamps in seconds; amounts are integers in euro
+# of the page: the format does not describe a cursor taken from an item, so no pagination is declared and the agent
+# passes it itself (the argument says how). The host serves the items only, so has_more never reaches the agent and
+# next_cursor stays null: the descriptions say a full page may have a next one, a shorter page is the last. limit: 20
+# by default, 100 at most. Dates are POSIX timestamps in seconds; amounts are integers in euro
 # cents.
 #
 # The state filter of the payments list takes the values its reference names (not_started, scored_no, scored_yes,
@@ -42,7 +44,7 @@ connector:
     payouts. Read only; customer identity and addresses never reach the agent.
   logo_domain: almapay.com
   namespace: alma
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://api.getalma.eu/v1
   auth: { kind: api_key, in: header, name: Authorization, key: api_key, prefix: "Alma-Auth " }
@@ -72,7 +74,9 @@ functions:
       purchase_amount (cents, without Alma fees), kind (P1X, P3X, P4X, P10X, P1X_D+30…), payment_plan (each
       installment: due_date, date_paid, state, amounts), orders (merchant_reference), origin, deferred_months,
       deferred_days, refunds. Filters: created_after, created_before (POSIX seconds, inclusive), state. Up to limit
-      payments per page (100 at most); when has_more is true, pass the id of the last payment as starting_after.
+      payments per page (20 by default, 100 at most). The answer does not say whether more remain (next_cursor stays
+      null): a full page may have a next one, read by passing the id of its last payment as starting_after; a
+      shorter page is the last.
       Customer identity, addresses, the seller and the merchant's free-form data are never given. In French: lister
       les paiements alma, paiements en plusieurs fois, paiements fractionnés des clients.
     input:
@@ -160,8 +164,9 @@ functions:
       payment_id, refund_id, payout_id, included_in_payout_id (the payout that settled it), merchant_id,
       available_on, created, updated; nothing else (the free-text comment is never given).
       merchant: a merchant id, or all to include the child accounts the key reaches (the key's own account by
-      default). kind filters by type. Up to limit per page (100 at most); when has_more is true, pass the id of the
-      last transaction as starting_after. In French: mouvements du solde alma, virements alma reçus, frais alma
+      default). kind filters by type. Up to limit per page (20 by default, 100 at most). The answer does not say
+      whether more remain (next_cursor stays null): a full page may have a next one, read by passing the id of its
+      last transaction as starting_after; a shorter page is the last. In French: mouvements du solde alma, virements alma reçus, frais alma
       prélevés, transactions du solde marchand.
     input:
       type: object

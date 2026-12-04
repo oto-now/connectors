@@ -1,4 +1,4 @@
-"""La description `alma` 1.0.2 : le paiement fractionné d'Alma, en lecture seule, sans client Python.
+"""La description `alma` 1.0.3 : le paiement fractionné d'Alma, en lecture seule, sans client Python.
 
 Gardes : chaque fonction est une lecture (`class: read`, jamais `act`) servie par un `GET`, et aucune route qui crée,
 annule, capture ou rembourse un paiement, ni n'envoie un lien de paiement, n'est décrite (la clé d'Alma n'a pas de
@@ -113,3 +113,12 @@ def test_the_balance_transactions_list_keeps_a_whitelist_without_the_comment():
                    "added_later": "x"}
     served = serve.items_of(fn, [{"data": [transaction], "has_more": False}])
     assert served == [{key: value for key, value in transaction.items() if key not in {"comment", "added_later"}}]
+
+
+def test_no_function_sends_the_agent_to_a_key_it_never_sees():
+    """La liste servie est `{items, next_cursor, pages}` : `has_more` n'atteint jamais l'agent, et sans pagination
+    déclarée `next_cursor` reste nul. La suite se lit à une page pleine."""
+    for function in _functions():
+        assert "has_more" not in function["description"], function["name"]
+        if "items" in function.get("output", {}):
+            assert "a shorter page is the last" in function["description"], function["name"]
