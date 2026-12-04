@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                'logo_domain': 'nextmotion.net',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIc0lEQVR42uWbW2ycxRXHf2e++dbe9SUJAhLKpTcaKG2cNLSlpXloRUSASggBCyV9CFUvqC0UiOABXkheQCqlJiJ5KVW4PDSqDSFQtWm4SA1CpVBCEi4tUAglF9e5Ojjetb07M6cP3+7iJGsT2/FtfaTRJ3nlb77/f87Muc0RBhUVshjaxQNw22tnYOzlwCWotqDhTJAmRCwoEyMCqg70CCJ7MGY7qs9j4r/ym692ApDViHYCiA7yhipyjxpWSkiAb/0K1t6M6lVEdg4YCC4Zqkwc+AEQRMDYZGgAX+zEmA04t5oHv/b2cZiGJCDbFtF+nef2tjTR3JUQ/Yo4U0chB74YEFEUQbQ082QQVVQUQVEVotiQaoBivh/VVex8ZwXt1/VWsA1KQFYj2sXzy1fmUp9ZR13DQno/TtRMNJo8gE+IEI+IJT0D+ntep6/3BtZc9F4FY0nM0Ssvnlu3LiCT2YxNLSTf5SAogp064AFEkm8OSr7LYesWksls5tZXFtAunmxbdLQGlPfHna9/CY1fQqLTKeY9YiJqQVQdcdoS/F5CYRGtF75fxiyoCisQ2FJPd/QyqUwL/T0uOd1rSFQddY2WYn472vttdu8u0J4NhnaS1e+WlaRntNCfK9Yc+GRXWPpzRepnzIfUCtqv87RhBFRYvuU8JPUmGgQNZlDzWAN6gJiAmIDTeaxqec+AKEHuINVgCUFrGHxy5oWgpBpijFsOosIdb83B9f+LyM4iOJ1ap/0ITaSJwbuDeC4w+ML3SWVm4V2offAlE+mLSip9KlG4woBeiogiokwXqeCVSw3IfLwTVM20IUARvBNEWgzKZwgOZDqof+UoNAQPqmcahCY0MO1EA4hptExbUYDYjiIKPzGPQU9uxqDaRtVRTGBHYU0h6Al9cRQlX+3D6KlQX+UdRsaZAIW6WEjHUdWsStmdVKCnP+DyDkQw6ajkbI5QY1WZ1WCP0igBuvI+WZEREGGHq/aqkI6Ffy4/nzOa40HVMtESZX+PY1tHLw///QAvvPUxJh2VsZywGIHgAg8v/RzXzJ9JCIoxgpb81hc/6CG7dgdu4O4eCwIUMEboy3te3NHDzy8+9VP/55SM5bzT67l+wSxWbvofK57eQ5S2BNETIkGAECCKDYvnNjErfXyKYsn5zTRlIg71OCSSYTFghq+JCla4rX0X2zt6AXAhAVNtBE1+96rcs+QM7r36bHzeESHDdrxzhYAq+FB6d+lZ/vtIxIzk8DPWUCgEfrTuI3KFgBGpJGePHUbAGsGI4IJy1+LZ3Hvt2bicwzC86MMMMcdIZUTubwiK1Bm27srz0aFCklWosgIDzzshIcIF5a5LZvPr68/G9wbMBMefZjRmMLZDq7GR4y1lmYQ7vzebh5aeg++bWBJGFQBVs2hlTdjZVeAv/+7GSHIGHEeCV25edFqJBI9MEAlmTBzMEjnXrN3BH7d1YY1QPJaE6BMS1vzws4RCmBASxiwEjqNke/zg9zt4/LVDxKVVr0bCL75zGo8u+/yEkDBmBATVxAW2wrLHPmTtqwcrgKuRsOwbp/DojSUSxjE3NaZJkBBATFKq+/Fj/2X1S/sTwINsh2VfT0hQF2CcSDDjkIJEBaI6wy3rdtK6eV/FEuixJISEhPaffhETNCHBTHECyiQEgajesHzdTu57YS/WCP5YEkrEXNMyk7affAETFPVjS4IZx2Q0AbANlruf2MXKTZ2DklAMytXzSiSooi4JfqY0AWUSPIrNWFas383df+7AmqRWMZCEuKQJV8+byTM3nUt9JDgXiGSKE1AhQRXbZLnvTx3cvmEPkRGCHu1Ol7fDFV9uZsNN55KOhD6nU5+AsrPkgmIbLQ9u7OCWJ3dTjmKrkbDkvCae/tm51McGTnLtbkKToi4otilm9XOd5AqBtTeck7jXA5whW9KOxXObhswLTikNOI6ERssjf9vLjX/4qAJuoKtQDqoUamMLDKYJj23eT/aRDwlVIkkjY1O2njTlMBcU22x58h8HyD6yg4LXquH0pCMgDJEKGzYJXombY5569RBXPvwBfU4r4fRgKbeRznXSCGhIGUQgMhz1zMRmRHu26JW4ybJp22Gu/N0HdPd5rJHqqbDSXI0pM+L9YUZqxowB3x9Y/8ZhuvKeg3lHV+8nzye2H6av12HM8A+vok8OxufePMx3V/+HTe90s68nee/AcSifPJ95+2OO5BxiZNiTCbe/rqMy6EGZ2WgrhZDyQnTlXGmpRq5dkRF8f3KnsbkpriQ/5ZgCzLgVRqpe07XC4Zw7/icjozZbPigmlShpd959erp4IhwhVZJixEksWFbLO8oQgcCEFEfHAuxEzGFQXG3fjBuq1wBnkmYDMw3xG0CPGIQOTATK9LknowRMBEKHQc12Ips0G0wf7VciqyDbDPhnkzvCOn0OAlVBgwDPGiK7kULfQaJYxuc8nwRXZaNYKPQdwLHR8MCCfaDrSTUIKr728Ysn1SCIruehhfuTq/HqH6CQK5ZSr7WsBUl6uZArEuxvE1vQpoZV33wXX3yQ+uYo8QtqFr6jvjkiFFpZNf9d2rTUMJFtN5z1rRRy8GXizPyabpkp5LZB38WftMwgygVZpfWcXjRciyvsJU7bpCOzhsDHaYsr7AXN0npxLxdkFaR0Q3ylBLJtEa0Xvo/2Xg6+k7pGi1Kc2pZBtbLy+E5c/jJaL3yfbFtU7iKt/cbJ+mYo5LfQl186dOMkUGkqXHPRe4Qji+jrvp/I9pOeYTGxoBpIqlthcmmGasmV96gGTCykZ1gi20//kfs5cGBRAr7tKPDDa54O4Sqi1BxEJnfzNAqu0InIU3i/ZvjN04O1z9/x1hyCvwzRxai2EMJZSfv8xFaXErOtRzBmNyJvoPI8Jjrh9vn/A3BvdDbAf14mAAAAAElFTkSuQmCC',
                'namespace': 'nextmotion',
-               'version': '3.1.0',
+               'version': '3.2.0',
                'api_version': 'v4',
                'base_url': 'https://api.nextmotion.net/open_api',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -493,9 +493,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'description': "List clinic's calendar journeys. A patient's path through the clinic on an "
                                'appointment (required / completed steps). Each journey embeds its patient '
                                '(personal data); the free texts of its event (title, subtitle, notes, texts '
-                               'of the SMS and WhatsApp messages) are not served. Paginated by limit and '
-                               'offset; the answer is {count, next, previous, data}. In French: parcours '
-                               'patient, étapes du parcours en clinique.',
+                               'of the SMS and WhatsApp messages), the labels of its steps and the name of '
+                               'its consultation are not served. Paginated by limit and offset; the answer '
+                               'is {count, next, previous, data}. In French: parcours patient, étapes du '
+                               'parcours en clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -595,7 +596,9 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.calendar_event.appointment_reminder_sms',
                                      'data.calendar_event.appointment_reminder_whatsapp_msg',
                                      'data.calendar_event.appointment_canceled_sms',
-                                     'data.calendar_event.appointment_canceled_whatsapp_msg']}},
+                                     'data.calendar_event.appointment_canceled_whatsapp_msg',
+                                     'data.step_links.label',
+                                     'data.consultation.name']}},
                {'name': 'list_calendar_absences',
                 'class': 'read',
                 'description': "List clinic's calendar absences. Paginated by limit and offset; the answer "
@@ -6019,9 +6022,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                {'name': 'create_call',
                 'class': 'write',
                 'description': 'Log a call: who, when, which direction, how long. No free text is sent '
-                               "(notes, summary, transcript) nor any recording: the patient's file stays "
-                               'read only. Only the arguments given are sent; a top-level field cannot be '
-                               'set to null. In French: enregistrer un appel, noter un appel téléphonique.',
+                               '(notes, summary, transcript) nor any recording, and none is served back: the '
+                               "patient's file stays read only. Only the arguments given are sent; a "
+                               'top-level field cannot be set to null. In French: enregistrer un appel, '
+                               'noter un appel téléphonique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -6066,7 +6070,13 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                   'time': 'time',
                                   'status': 'status',
                                   'direction': 'direction',
-                                  'duration': 'duration'}}},
+                                  'duration': 'duration'}},
+                'output': {'strip': ['data.notes',
+                                     'data.summary',
+                                     'data.transcript',
+                                     'data.transcript_insights',
+                                     'data.recording_url',
+                                     'data.play_recording_url']}},
                {'name': 'list_object_labels',
                 'class': 'read',
                 'description': 'Labels used across the clinic: lead sources, statuses, channels, zones, '
@@ -6693,9 +6703,9 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                 'class': 'read',
                 'description': "List clinic's quotes. Each quote embeds its patient, reduced to id and name; "
                                'its free texts (title, notes, free text, rebate details, template text, line '
-                               'details) and the link to its document are not served. Paginated by limit and '
-                               'offset; the answer is {count, next, previous, data}. In French: lister les '
-                               'devis, devis de la clinique.',
+                               'details, sub-price details) and the link to its document are not served. '
+                               'Paginated by limit and offset; the answer is {count, next, previous, data}. '
+                               'In French: lister les devis, devis de la clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -6754,13 +6764,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.rebate_details',
                                      'data.template_text',
                                      'data.quoted_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.quoted_treatments.subpricing.details']}},
                {'name': 'get_quote',
                 'class': 'read',
                 'description': 'Retrieve a quote. The quote embeds its patient, reduced to id and name; its '
                                'free texts (title, notes, free text, rebate details, template text, line '
-                               "details) and the link to its document are not served. In French: détail d'un "
-                               'devis, lire un devis.',
+                               'details, sub-price details) and the link to its document are not served. In '
+                               "French: détail d'un devis, lire un devis.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
@@ -6801,15 +6812,16 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.rebate_details',
                                      'data.template_text',
                                      'data.quoted_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.quoted_treatments.subpricing.details']}},
                {'name': 'list_invoices',
                 'class': 'read',
                 'description': 'The API accepts no filter on this list (no date, no patient), and its order '
                                'is not documented. Each invoice embeds its patient, reduced to id and name; '
-                               'its free texts (title, free text, rebate details, line details) and the link '
-                               'to its document are not served. Paginated by limit and offset; the answer is '
-                               '{count, next, previous, data}. In French: lister les factures, factures de '
-                               'la clinique.',
+                               'its free texts (title, free text, rebate details, line details, sub-price '
+                               'details) and the link to its document are not served. Paginated by limit and '
+                               'offset; the answer is {count, next, previous, data}. In French: lister les '
+                               'factures, factures de la clinique.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -6861,13 +6873,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.free_text',
                                      'data.rebate_details',
                                      'data.invoiced_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.invoiced_treatments.subpricing.details']}},
                {'name': 'get_invoice',
                 'class': 'read',
                 'description': 'Retrieve an invoice. The invoice embeds its patient, reduced to id and name; '
-                               'its free texts (title, free text, rebate details, line details) and the link '
-                               "to its document are not served. In French: détail d'une facture, lire une "
-                               'facture.',
+                               'its free texts (title, free text, rebate details, line details, sub-price '
+                               'details) and the link to its document are not served. In French: détail '
+                               "d'une facture, lire une facture.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -6906,14 +6919,15 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.free_text',
                                      'data.rebate_details',
                                      'data.invoiced_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.invoiced_treatments.subpricing.details']}},
                {'name': 'update_quote',
                 'class': 'write',
                 'description': 'Update a quote; free texts (title, notes, free text, rebate details, '
-                               'template text, line details) are not sent nor served, nor the link to its '
-                               "document, and the answers to the document's questionnaire are not sent. Only "
-                               'the arguments given are sent; a top-level field cannot be set to null. In '
-                               'French: modifier un devis, corriger un devis.',
+                               'template text, line details, sub-price details) are not sent nor served, nor '
+                               "the link to its document, and the answers to the document's questionnaire "
+                               'are not sent. Only the arguments given are sent; a top-level field cannot be '
+                               'set to null. In French: modifier un devis, corriger un devis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
@@ -7019,7 +7033,8 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.rebate_details',
                                      'data.template_text',
                                      'data.quoted_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.quoted_treatments.subpricing.details']}},
                {'name': 'delete_quote',
                 'class': 'sensitive',
                 'description': 'Delete a quote. Answers 204 when done; permanent. In French: supprimer un '
@@ -7040,11 +7055,11 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                {'name': 'validate_quote',
                 'class': 'sensitive',
                 'description': 'Validate a draft quote, optionally updating it in the same request; free '
-                               'texts (title, notes, free text, rebate details, template text, line details) '
-                               'are not sent nor served, nor the link to its document, and the answers to '
-                               "the document's questionnaire are not sent. Irreversible. Only the arguments "
-                               'given are sent; a top-level field cannot be set to null. In French: valider '
-                               'un devis, finaliser un devis.',
+                               'texts (title, notes, free text, rebate details, template text, line details, '
+                               'sub-price details) are not sent nor served, nor the link to its document, '
+                               "and the answers to the document's questionnaire are not sent. Irreversible. "
+                               'Only the arguments given are sent; a top-level field cannot be set to null. '
+                               'In French: valider un devis, finaliser un devis.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['quote_id'],
@@ -7160,14 +7175,15 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.rebate_details',
                                      'data.template_text',
                                      'data.quoted_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.quoted_treatments.subpricing.details']}},
                {'name': 'update_invoice',
                 'class': 'write',
                 'description': 'Update an invoice; free texts (title, free text, rebate details, line '
-                               'details) are not sent nor served, nor the link to its document, and the '
-                               "answers to the document's questionnaire are not sent. Only the arguments "
-                               'given are sent; a top-level field cannot be set to null. In French: modifier '
-                               'une facture, corriger une facture brouillon.',
+                               'details, sub-price details) are not sent nor served, nor the link to its '
+                               "document, and the answers to the document's questionnaire are not sent. Only "
+                               'the arguments given are sent; a top-level field cannot be set to null. In '
+                               'French: modifier une facture, corriger une facture brouillon.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -7252,14 +7268,16 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.free_text',
                                      'data.rebate_details',
                                      'data.invoiced_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.invoiced_treatments.subpricing.details']}},
                {'name': 'validate_invoice',
                 'class': 'sensitive',
                 'description': 'Validate a draft invoice: it gets its number and can no longer be edited; '
-                               'its free texts (title, free text, rebate details, line details) and the link '
-                               'to its document are not served. issued_time and invoiced_time are optional. '
-                               'Only the arguments given are sent; a top-level field cannot be set to null. '
-                               'In French: valider une facture, émettre une facture.',
+                               'its free texts (title, free text, rebate details, line details, sub-price '
+                               'details) and the link to its document are not served. issued_time and '
+                               'invoiced_time are optional. Only the arguments given are sent; a top-level '
+                               'field cannot be set to null. In French: valider une facture, émettre une '
+                               'facture.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -7314,16 +7332,17 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.free_text',
                                      'data.rebate_details',
                                      'data.invoiced_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.invoiced_treatments.subpricing.details']}},
                {'name': 'pay_invoice',
                 'class': 'sensitive',
                 'description': 'Record a payment on an invoice: amounts per means, custom mediums, voucher, '
                                "deferred date; do_validate also validates it. The invoice's free texts "
-                               '(title, free text, rebate details, line details) and the link to its '
-                               "document are not served, and the answers to the document's questionnaire are "
-                               'not sent. Only the arguments given are sent; a top-level field cannot be set '
-                               'to null. In French: enregistrer un paiement, encaisser une facture, régler '
-                               'une facture.',
+                               '(title, free text, rebate details, line details, sub-price details) and the '
+                               "link to its document are not served, and the answers to the document's "
+                               'questionnaire are not sent. Only the arguments given are sent; a top-level '
+                               'field cannot be set to null. In French: enregistrer un paiement, encaisser '
+                               'une facture, régler une facture.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['invoice_id'],
@@ -7605,15 +7624,16 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.free_text',
                                      'data.rebate_details',
                                      'data.invoiced_treatments.details',
-                                     'data.document']}},
+                                     'data.document',
+                                     'data.invoiced_treatments.subpricing.details']}},
                {'name': 'create_credit_note',
                 'class': 'sensitive',
                 'description': 'Issue a credit note (accounting record) for a patient; items are required, '
-                               'without per-subpricing amounts (subamount); free texts (details of the note '
-                               'and of its lines) are not sent nor served, nor the link to its document, and '
-                               "the answers to the document's questionnaire are not sent. Only the arguments "
-                               'given are sent; a top-level field cannot be set to null. In French: créer un '
-                               'avoir, émettre un avoir.',
+                               'without per-subpricing amounts (subamount); free texts (details of the note, '
+                               'label and details of its lines) are not sent nor served, nor the link to its '
+                               "document, and the answers to the document's questionnaire are not sent. Only "
+                               'the arguments given are sent; a top-level field cannot be set to null. In '
+                               'French: créer un avoir, émettre un avoir.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id', 'patient', 'items'],
@@ -7641,33 +7661,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                     'refund'},
                                          'items': {'type': 'array',
                                                    'items': {'type': 'object',
-                                                             'properties': {'name': {'type': 'string',
-                                                                                     'description': 'For '
-                                                                                                    'invoiced '
-                                                                                                    'treatment '
-                                                                                                    'or '
-                                                                                                    'package '
-                                                                                                    'lines, '
-                                                                                                    'optional; '
-                                                                                                    'if '
-                                                                                                    'omitted, '
-                                                                                                    'copied '
-                                                                                                    'from '
-                                                                                                    'the '
-                                                                                                    'invoice '
-                                                                                                    'line; '
-                                                                                                    'for '
-                                                                                                    'custom '
-                                                                                                    'lines '
-                                                                                                    '(no '
-                                                                                                    'treatment '
-                                                                                                    'or '
-                                                                                                    'package), '
-                                                                                                    'display '
-                                                                                                    'name '
-                                                                                                    'for the '
-                                                                                                    'line'},
-                                                                            'amount': {'type': 'string',
+                                                             'properties': {'amount': {'type': 'string',
                                                                                        'format': 'decimal',
                                                                                        'pattern': '^-?\\d{0,10}(?:\\.\\d{0,2})?$',
                                                                                        'description': 'Credited '
@@ -8134,7 +8128,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                               'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
                                         'patient': '9c5724c1-7944-56ab-8ecc-fd229a47663b',
                                         'invoice': '66abaa17-c1cc-5df1-8a61-b855ce8ad3c3',
-                                        'items': [{'name': 'Goodwill refund', 'amount': '50.00'}]}}],
+                                        'items': [{'amount': '50.00'}]}}],
                 'refusals': [{'code': 'non_employee_access_denied',
                               'when': 'HTTP 403 with error code non_employee_access_denied',
                               'message': "The key's user is not an employee of this clinic."}],
@@ -8174,7 +8168,8 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.details',
                                      'data.document',
                                      'data.credit_note_items.details',
-                                     'data.credit_note_items.subamount.details']}},
+                                     'data.credit_note_items.subamount.details',
+                                     'data.credit_note_items.name']}},
                {'name': 'list_payments',
                 'class': 'read',
                 'description': "List clinic's payments, optionally of a period (paid_from, paid_to: payment "
@@ -8183,10 +8178,10 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                'custom_medium_list) and embeds its invoice. The embedded invoice carries its '
                                'patient (reduced to id and name) and its lines (invoiced_treatments, each '
                                'with the id of its treatment), without its free texts (title, free text, '
-                               'rebate details, line details) nor the link to its document; the practitioner '
-                               'of the act is not in the answer. Paginated by limit and offset; the answer '
-                               'is {count, next, previous, data}. In French: lister les paiements, '
-                               'encaissements du mois, règlements des patients.',
+                               'rebate details, line details, sub-price details) nor the link to its '
+                               'document; the practitioner of the act is not in the answer. Paginated by '
+                               'limit and offset; the answer is {count, next, previous, data}. In French: '
+                               'lister les paiements, encaissements du mois, règlements des patients.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -8266,13 +8261,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.free_text',
                                      'data.invoice.rebate_details',
                                      'data.invoice.invoiced_treatments.details',
-                                     'data.invoice.document']}},
+                                     'data.invoice.document',
+                                     'data.invoice.invoiced_treatments.subpricing.details']}},
                {'name': 'get_payment',
                 'class': 'read',
                 'description': 'Retrieve a payment. The payment embeds its patient, reduced to id and name; '
                                'the free texts of its invoice (title, free text, rebate details, line '
-                               "details) and the link to its document are not served. In French: détail d'un "
-                               'paiement, lire un règlement.',
+                               'details, sub-price details) and the link to its document are not served. In '
+                               "French: détail d'un paiement, lire un règlement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payment_id'],
@@ -8311,14 +8307,15 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.free_text',
                                      'data.invoice.rebate_details',
                                      'data.invoice.invoiced_treatments.details',
-                                     'data.invoice.document']}},
+                                     'data.invoice.document',
+                                     'data.invoice.invoiced_treatments.subpricing.details']}},
                {'name': 'update_payment',
                 'class': 'write',
                 'description': 'Update a payment; the free texts of its invoice (title, free text, rebate '
-                               'details, line details) and the link to its document are not served, and the '
-                               "answers to the document's questionnaire are not sent. Only the arguments "
-                               'given are sent; a top-level field cannot be set to null. In French: modifier '
-                               'un paiement, corriger un règlement.',
+                               'details, line details, sub-price details) and the link to its document are '
+                               "not served, and the answers to the document's questionnaire are not sent. "
+                               'Only the arguments given are sent; a top-level field cannot be set to null. '
+                               'In French: modifier un paiement, corriger un règlement.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['payment_id'],
@@ -8589,7 +8586,8 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.invoice.free_text',
                                      'data.invoice.rebate_details',
                                      'data.invoice.invoiced_treatments.details',
-                                     'data.invoice.document']}},
+                                     'data.invoice.document',
+                                     'data.invoice.invoiced_treatments.subpricing.details']}},
                {'name': 'list_payment_mediums',
                 'class': 'read',
                 'description': "List clinic's custom payment mediums. Custom payment means. Paginated by "

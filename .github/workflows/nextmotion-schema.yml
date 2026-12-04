@@ -1,0 +1,30 @@
+name: Schéma public Nextmotion
+
+# Les tests du connecteur Nextmotion (`tests/test_nextmotion_patient_reduit.py`) sont tenus
+# contre un extrait figé du schéma public de l'éditeur (`tests/fixtures/
+# nextmotion_openapi_subset.json`). Un champ que l'éditeur ajoute (au patient, un texte libre
+# sur un devis…) ne fait échouer aucun test tant que l'extrait n'est pas relu. Chaque semaine,
+# ce job reconstruit l'extrait depuis le schéma servi (public, sans clé) et échoue sur tout
+# écart, en nommant les opérations et schémas changés.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  extrait:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Schéma servi
+        run: curl -fsS --retry 3 -m 120 -H "Accept: application/json" -o "$RUNNER_TEMP/schema.json" "https://api.nextmotion.net/open_api/docs/schema?format=json"
+      - name: L'extrait suit le schéma
+        run: python tests/nextmotion_extrait.py "$RUNNER_TEMP/schema.json"

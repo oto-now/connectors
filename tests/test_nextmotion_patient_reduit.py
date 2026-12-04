@@ -5,16 +5,21 @@ sortent par aucune fonction de la description ; un devis, une facture, un avoir 
 paiement ne garde de son patient que `id`, `first_name` et `last_name`. Les textes libres
 liés à un patient (titre, sous-titre et notes de l'événement d'un rendez-vous ou d'un
 parcours, et textes de ses SMS et WhatsApp ; objet d'un rendez-vous ; titre, notes, texte
-libre, détail de remise, texte de modèle, détail des lignes et lien vers le document d'un
-devis, d'une facture, d'un avoir ; notes d'un prospect) ne sortent pas et ne
+libre, détail de remise, texte de modèle, détail des lignes et de leurs sous-tarifs, libellé
+d'une ligne d'avoir et lien vers le document d'un devis, d'une facture, d'un avoir ; libellés
+des étapes et nom de la consultation d'un parcours ; notes, résumé, transcription et
+enregistrement d'un appel ; notes d'un prospect) ne sortent pas et ne
 s'envoient pas, ni les réponses au questionnaire d'un document (`autocomplete`). Aucune
 fonction n'envoie de message au patient (e-mail, SMS, WhatsApp) ni n'en écrit le contenu :
 modèles de messages et e-mails après soin se lisent seulement.
 
 Le retrait est une liste de chemins (`output.strip`) : ces tests la jouent sur une réponse
 construite depuis l'extrait du schéma public (`fixtures/nextmotion_openapi_subset.json`,
-servi à /open_api/docs/schema, relu le 2026-12-03 : pour chaque fonction décrite, son
-opération avec corps de requête et réponses 200/201, et les schémas qu'elles atteignent).
+servi à /open_api/docs/schema, relu le 2026-12-04 : pour chaque fonction décrite, son
+opération avec corps de requête et réponses 200/201/204, et les schémas qu'elles atteignent ;
+`nextmotion_extrait.py` l'écrit, et une CI hebdomadaire le confronte au schéma vivant). Un
+objet anonyme se nomme par son porteur et son champ ; chaque option d'un `oneOf` ou d'un
+`anyOf` est explorée.
 Les fonctions qui portent un patient ou un texte libre se DÉDUISENT de l'extrait : une
 fonction ajoutée qui renvoie un devis sans le retrait échoue ici. Un champ ajouté au
 patient par l'éditeur fait échouer la comparaison avec `CHAMPS_DU_PATIENT` : il s'ajoute au
@@ -34,6 +39,7 @@ from pathlib import Path
 
 import pytest
 
+import nextmotion_extrait
 from oto.connectors import descriptions, serve
 
 SPEC = json.loads(
@@ -66,8 +72,16 @@ TEXTES_LIBRES = {
     "OApiInvoice": {"title", "free_text", "rebate_details", "document"},
     "OApiInvoicedTreatment": {"details"},
     "OApiCreditNote": {"details", "document"},
-    "OApiCreditNoteItem": {"details"},
+    "OApiCreditNoteItem": {"name", "details"},
     "OApiCreditNoteSubamount": {"details"},
+    # Le détail d'un sous-tarif sur la ligne d'un devis ou d'une facture (objet anonyme,
+    # nommé par son porteur et son champ) ; celui d'un tarif de la clinique reste.
+    "OApiQuotedTreatment.subpricing": {"details"},
+    "OApiInvoicedTreatment.subpricing": {"details"},
+    "CalendarJourneyStepLink": {"label"},
+    "CalendarConsultation": {"name"},
+    "Call": {"notes", "summary", "transcript", "transcript_insights", "recording_url",
+             "play_recording_url"},
     "Lead": {"notes"},
     PATIENT: {"doctor_comments"},
 }
@@ -114,13 +128,26 @@ def _construit(schema, chemin=(), nom=None, parents=(), trouves=None, pile=()):
         return fusion
     for cle in ("oneOf", "anyOf"):
         if cle in schema:
+            # Chaque option est explorée : un champ de la seconde compte autant.
             options = [s for s in schema[cle] if s.get("$ref", "").rsplit("/", 1)[-1] != "NullEnum"]
-            return _construit(options[0], chemin, nom, parents, trouves, pile)
+            parts = [_construit(s, chemin, nom, parents, trouves, pile) for s in options]
+            objets = [p for p in parts if isinstance(p, dict)]
+            if not objets:
+                return parts[0]
+            fusion = {}
+            for p in objets:
+                fusion.update(p)
+            return fusion
     if "enum" in schema:
         return schema["enum"][0]
     if schema.get("type") == "array" or "items" in schema:
         return [_construit(schema.get("items", {}), chemin, nom, parents, trouves, pile)]
     if "properties" in schema:
+        if nom is None:
+            # Un objet anonyme se nomme par son porteur et son champ
+            # (`OApiQuotedTreatment.subpricing`) : ses textes libres se déclarent aussi.
+            englobant = next((p for p in reversed(parents) if p), None)
+            nom = f"{englobant}.{chemin[-1]}" if englobant and chemin else None
         valeur = {}
         for champ, sous in schema["properties"].items():
             trouves.append((chemin + (champ,), nom, parents))
@@ -134,7 +161,7 @@ def _lie_a_un_patient(schema, parents):
     if schema != EVENEMENT:
         return True
     englobant = next((p for p in reversed(parents) if p), None)
-    return englobant is not None and "patient" in SCHEMAS[englobant].get("properties", {})
+    return englobant is not None and "patient" in SCHEMAS.get(englobant, {}).get("properties", {})
 
 
 def _analyse(fn):
@@ -195,6 +222,12 @@ def _sous(sortie, items, chemin):
 def test_chaque_fonction_decrite_est_dans_l_extrait():
     absentes = [fn["name"] for fn in FONCTIONS if _operation(fn) is None]
     assert not absentes, f"à extraire du schéma public : {absentes}"
+
+
+def test_l_extrait_est_celui_des_fonctions_decrites():
+    """Ni plus ni moins que les opérations décrites et les schémas qu'elles atteignent :
+    la CI hebdomadaire le reconstruit pareil depuis le schéma public vivant."""
+    assert nextmotion_extrait.extrait(SPEC, FONCTIONS) == SPEC
 
 
 def test_le_patient_de_l_extrait_a_les_champs_du_test():

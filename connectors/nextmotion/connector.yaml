@@ -10,7 +10,9 @@
 # title, subtitle and notes of their event and the texts of its SMS and WhatsApp messages,
 # an appointment also its subject; a quote, an invoice (embedded in a payment too) and a
 # credit note lose their title, notes, free text, rebate details, template text, the
-# details of their lines and the link to their document; a lead loses its notes; the
+# details of their lines and sub-prices, a credit note line its label, and the link to their
+# document; a journey loses the labels of its steps and the name of its consultation, a logged
+# call its notes, summary, transcript and recording; a lead loses its notes; the
 # answers to a document's questionnaire are not sent. No function sends a message (email,
 # SMS, WhatsApp) to a patient nor sets the content of one: communication templates and
 # post-treatment emails are read only. Document templates (prescription, quote, invoice,
@@ -51,7 +53,7 @@ connector:
   label: Nextmotion
   logo_domain: nextmotion.net
   namespace: nextmotion
-  version: 3.1.0
+  version: 3.2.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -504,8 +506,9 @@ functions:
   description: >-
     List clinic's calendar journeys. A patient's path through the clinic on an appointment (required /
     completed steps). Each journey embeds its patient (personal data); the free texts of its event (title,
-    subtitle, notes, texts of the SMS and WhatsApp messages) are not served. Paginated by limit and offset;
-    the answer is {count, next, previous, data}. In French: parcours patient, étapes du parcours en
+    subtitle, notes, texts of the SMS and WhatsApp messages), the labels of its steps and the name of its
+    consultation are not served. Paginated by limit and offset; the answer is {count, next, previous, data}.
+    In French: parcours patient, étapes du parcours en
     clinique.
   input:
     type: object
@@ -613,7 +616,9 @@ functions:
     - data.calendar_event.appointment_reminder_whatsapp_msg
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}}}
+    - data.step_links.label
+    - data.consultation.name
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}}}
 - name: list_calendar_absences
   class: read
   description: >-
@@ -4296,8 +4301,8 @@ functions:
   class: write
   description: >-
     Log a call: who, when, which direction, how long. No free text is sent (notes, summary,
-    transcript) nor any recording: the patient's file stays read only. Only the arguments given are
-    sent; a top-level field cannot be set to null.
+    transcript) nor any recording, and none is served back: the patient's file stays read only. Only
+    the arguments given are sent; a top-level field cannot be set to null.
     In French: enregistrer un appel, noter un appel téléphonique.
   input:
     type: object
@@ -4344,6 +4349,15 @@ functions:
       status: status
       direction: direction
       duration: duration
+  output:
+    strip:
+    - data.notes
+    - data.summary
+    - data.transcript
+    - data.transcript_insights
+    - data.recording_url
+    - data.play_recording_url
+    sample: {"data": {"notes": "x-0", "summary": "x-1", "transcript": "x-2", "transcript_insights": "x-3", "recording_url": "https://files.example.test/r0.mp3", "play_recording_url": "https://files.example.test/r1.mp3"}}
 - name: list_object_labels
   class: read
   description: >-
@@ -5026,7 +5040,7 @@ functions:
   class: read
   description: >-
     List clinic's quotes. Each quote embeds its patient, reduced to id and name; its free texts (title,
-    notes, free text, rebate details, template text, line details) and the link to its document are not
+    notes, free text, rebate details, template text, line details, sub-price details) and the link to its document are not
     served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister
     les devis, devis de la clinique.
   input:
@@ -5096,12 +5110,13 @@ functions:
     - data.template_text
     - data.quoted_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.quoted_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: get_quote
   class: read
   description: >-
     Retrieve a quote. The quote embeds its patient, reduced to id and name; its free texts (title, notes,
-    free text, rebate details, template text, line details) and the link to its document are not served. In
+    free text, rebate details, template text, line details, sub-price details) and the link to its document are not served. In
     French: détail d'un devis, lire un devis.
   input:
     type: object
@@ -5149,13 +5164,14 @@ functions:
     - data.template_text
     - data.quoted_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.quoted_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: list_invoices
   class: read
   description: >-
     The API accepts no filter on this list (no date, no patient), and its order is not documented. Each
     invoice embeds its patient, reduced to id and name; its free texts (title, free text, rebate details,
-    line details) and the link to its document are not served. Paginated by limit and offset; the answer is
+    line details, sub-price details) and the link to its document are not served. Paginated by limit and offset; the answer is
     {count, next, previous, data}. In French: lister les factures, factures de la clinique.
   input:
     type: object
@@ -5217,12 +5233,13 @@ functions:
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.invoiced_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: get_invoice
   class: read
   description: >-
     Retrieve an invoice. The invoice embeds its patient, reduced to id and name; its free texts (title, free
-    text, rebate details, line details) and the link to its document are not served. In French: détail d'une
+    text, rebate details, line details, sub-price details) and the link to its document are not served. In French: détail d'une
     facture, lire une facture.
   input:
     type: object
@@ -5268,11 +5285,12 @@ functions:
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.invoiced_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: update_quote
   class: write
   description: >-
-    Update a quote; free texts (title, notes, free text, rebate details, template text, line details) are
+    Update a quote; free texts (title, notes, free text, rebate details, template text, line details, sub-price details) are
     not sent nor served, nor the link to its document, and the answers to the document's questionnaire are
     not sent. Only the arguments given are sent; a top-level field cannot be set to null. In French:
     modifier un devis, corriger un devis.
@@ -5382,7 +5400,8 @@ functions:
     - data.template_text
     - data.quoted_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.quoted_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: delete_quote
   class: sensitive
   description: "Delete a quote. Answers 204 when done; permanent. In French: supprimer un devis, effacer un devis."
@@ -5406,7 +5425,7 @@ functions:
   class: sensitive
   description: >-
     Validate a draft quote, optionally updating it in the same request; free texts (title, notes, free text,
-    rebate details, template text, line details) are not sent nor served, nor the link to its document, and
+    rebate details, template text, line details, sub-price details) are not sent nor served, nor the link to its document, and
     the answers to the document's questionnaire are not sent. Irreversible. Only the arguments given are
     sent; a top-level field cannot be set to null. In French: valider un devis, finaliser un devis.
   input:
@@ -5523,11 +5542,12 @@ functions:
     - data.template_text
     - data.quoted_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.quoted_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: update_invoice
   class: write
   description: >-
-    Update an invoice; free texts (title, free text, rebate details, line details) are not sent nor served,
+    Update an invoice; free texts (title, free text, rebate details, line details, sub-price details) are not sent nor served,
     nor the link to its document, and the answers to the document's questionnaire are not sent. Only the
     arguments given are sent; a top-level field cannot be set to null. In French: modifier une facture,
     corriger une facture brouillon.
@@ -5620,12 +5640,13 @@ functions:
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.invoiced_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: validate_invoice
   class: sensitive
   description: >-
     Validate a draft invoice: it gets its number and can no longer be edited; its free texts (title, free
-    text, rebate details, line details) and the link to its document are not served. issued_time and
+    text, rebate details, line details, sub-price details) and the link to its document are not served. issued_time and
     invoiced_time are optional. Only the arguments given are sent; a top-level field cannot be set to null.
     In French: valider une facture, émettre une facture.
   input:
@@ -5688,12 +5709,13 @@ functions:
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.invoiced_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: pay_invoice
   class: sensitive
   description: >-
     Record a payment on an invoice: amounts per means, custom mediums, voucher, deferred date; do_validate
-    also validates it. The invoice's free texts (title, free text, rebate details, line details) and the
+    also validates it. The invoice's free texts (title, free text, rebate details, line details, sub-price details) and the
     link to its document are not served, and the answers to the document's questionnaire are not sent. Only
     the arguments given are sent; a top-level field cannot be set to null. In French: enregistrer un
     paiement, encaisser une facture, régler une facture.
@@ -5890,12 +5912,13 @@ functions:
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    - data.invoiced_treatments.subpricing.details
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: create_credit_note
   class: sensitive
   description: >-
     Issue a credit note (accounting record) for a patient; items are required, without per-subpricing
-    amounts (subamount); free texts (details of the note and of its lines) are not sent nor served, nor the
+    amounts (subamount); free texts (details of the note, label and details of its lines) are not sent nor served, nor the
     link to its document, and the answers to the document's questionnaire are not sent. Only the arguments
     given are sent; a top-level field cannot be set to null. In French: créer un avoir, émettre un avoir.
   input:
@@ -5928,11 +5951,6 @@ functions:
         items:
           type: object
           properties:
-            name:
-              type: string
-              description: >-
-                For invoiced treatment or package lines, optional; if omitted, copied from the invoice
-                line; for custom lines (no treatment or package), display name for the line
             amount:
               type: string
               format: decimal
@@ -6122,7 +6140,7 @@ functions:
       patient: 9c5724c1-7944-56ab-8ecc-fd229a47663b
       invoice: 66abaa17-c1cc-5df1-8a61-b855ce8ad3c3
       items:
-      - {name: Goodwill refund, amount: '50.00'}
+      - {amount: '50.00'}
   refusals:
   - code: non_employee_access_denied
     when: HTTP 403 with error code non_employee_access_denied
@@ -6168,7 +6186,8 @@ functions:
     - data.document
     - data.credit_note_items.details
     - data.credit_note_items.subamount.details
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "details": "d-0", "document": {"id": "f-2", "media_file": "https://files.example.test/c0.pdf"}, "credit_note_items": [{"id": "c-0", "details": "d-1", "subamount": [{"amount": "0.00", "details": "d-2"}]}]}}
+    - data.credit_note_items.name
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "details": "d-0", "document": {"id": "f-2", "media_file": "https://files.example.test/c0.pdf"}, "credit_note_items": [{"id": "c-0", "details": "d-1", "subamount": [{"amount": "0.00", "details": "d-2"}], "name": "x-0"}]}}
 - name: list_payments
   class: read
   description: >-
@@ -6176,7 +6195,7 @@ functions:
     payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer,
     stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its
     patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment),
-    without its free texts (title, free text, rebate details, line details) nor the link to its document;
+    without its free texts (title, free text, rebate details, line details, sub-price details) nor the link to its document;
     the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count,
     next, previous, data}. In French: lister les paiements, encaissements du mois, règlements des patients.
   input:
@@ -6260,12 +6279,13 @@ functions:
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    - data.invoice.invoiced_treatments.subpricing.details
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: get_payment
   class: read
   description: >-
     Retrieve a payment. The payment embeds its patient, reduced to id and name; the free texts of its
-    invoice (title, free text, rebate details, line details) and the link to its document are not served. In
+    invoice (title, free text, rebate details, line details, sub-price details) and the link to its document are not served. In
     French: détail d'un paiement, lire un règlement.
   input:
     type: object
@@ -6311,11 +6331,12 @@ functions:
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    - data.invoice.invoiced_treatments.subpricing.details
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: update_payment
   class: write
   description: >-
-    Update a payment; the free texts of its invoice (title, free text, rebate details, line details) and the
+    Update a payment; the free texts of its invoice (title, free text, rebate details, line details, sub-price details) and the
     link to its document are not served, and the answers to the document's questionnaire are not sent. Only
     the arguments given are sent; a top-level field cannot be set to null. In French: modifier un paiement,
     corriger un règlement.
@@ -6505,7 +6526,8 @@ functions:
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0"}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    - data.invoice.invoiced_treatments.subpricing.details
+    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: list_payment_mediums
   class: read
   description: >-
