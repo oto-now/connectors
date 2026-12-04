@@ -20,6 +20,7 @@ import * as folk from "./folk"
 import * as fullenrich from "./fullenrich"
 import * as gmail from "./gmail"
 import * as googleCalendar from "./google_calendar"
+import * as googleDocs from "./google_docs"
 import * as googleDrive from "./google_drive"
 import * as googleSearchConsole from "./google_search_console"
 import * as googleSheets from "./google_sheets"
@@ -87,6 +88,7 @@ export { folk }
 export { fullenrich }
 export { gmail }
 export { googleCalendar }
+export { googleDocs }
 export { googleDrive }
 export { googleSearchConsole }
 export { googleSheets }
@@ -157,6 +159,7 @@ export const connectors: readonly Connector[] = [
   fullenrich.connector,
   gmail.connector,
   googleCalendar.connector,
+  googleDocs.connector,
   googleDrive.connector,
   googleSearchConsole.connector,
   googleSheets.connector,
