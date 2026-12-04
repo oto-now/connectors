@@ -23,8 +23,12 @@
 # uploads (customer invoices, purchase requests, appendices), and the writes on
 # billing subscriptions, commercial documents and SEPA mandates, which wait for
 # a need. Bank accounts are read only: creating one is left out too.
-# list_changes declares no pagination: Pennylane refuses start_date and cursor
-# together (400), and the format cannot drop an argument once the cursor is set.
+# list_changes declares its cursor pagination, though Pennylane refuses
+# start_date and cursor together (400) and the host sends each following page
+# with every argument of the call plus the cursor (the format cannot drop an
+# argument once the cursor is set). Its input therefore refuses all_pages (an
+# argument the pagination adds) with start_date: a call from start_date reads
+# one page and serves next_cursor; a call from cursor follows the pages.
 # The Python client's fetch_complete_data (several calls), the only_outstanding
 # option of the transactions (a local filter) and its two duplicate searches by
 # external_reference (served here by the filter of the list functions) stay out
@@ -57,7 +61,7 @@ connector:
   label: Pennylane
   logo_domain: pennylane.com
   namespace: pennylane
-  version: 2.4.0
+  version: 2.4.1
   api_version: v2
   base_url: https://app.pennylane.com/api/external/v2
   auth:
@@ -2371,13 +2375,15 @@ functions:
     description: >-
       List what changed on one kind of object ({id, operation, processed_at}),
       oldest first, to sync without reading everything again. Pennylane keeps
-      four weeks of changes: an older start_date is refused (422). Pass
-      start_date for the first page, then only cursor (next_cursor): both
-      together are refused (400). Scope: the read scope of the object
-      (transactions:readonly for transactions, ledger_entries:readonly for
-      the four ledger kinds...). In French: modifications récentes
-      pennylane, synchroniser les changements pennylane, ce qui a changé
-      dans pennylane.
+      four weeks of changes: an older start_date is refused (422). The first
+      call passes start_date and reads one page. When next_cursor is not
+      null, pass it as cursor, without start_date (both together are
+      refused), to read the following page, or with all_pages to read up to
+      10 pages at once; all_pages is refused with start_date. Scope: the
+      read scope of the object (transactions:readonly for transactions,
+      ledger_entries:readonly for the four ledger kinds...). In French:
+      modifications récentes pennylane, synchroniser les changements
+      pennylane, ce qui a changé dans pennylane.
     input:
       type: object
       additionalProperties: false
@@ -2391,14 +2397,20 @@ functions:
         start_date: { type: string, format: date-time, description: "RFC 3339, within the last four weeks; never with cursor." }
         limit: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
         cursor: { type: string, description: "next_cursor of the previous page; never with start_date." }
-      not: { required: [start_date, cursor] }
+      not:
+        anyOf:
+          - required: [start_date, cursor]
+          - { required: [start_date, all_pages], properties: { all_pages: { const: true } } }
     examples:
       - title: Transactions changed since the first of November
         input: { resource: transactions, start_date: "2026-11-01T00:00:00Z" }
+      - title: The following page of those changes
+        input: { resource: transactions, cursor: "eyJpZCI6MTIzfQ" }
     call:
       method: GET
       path: /changelogs/{resource}
       query: { start_date: start_date, limit: limit, cursor: cursor }
+    pagination: *pagination
     output: *list_output
     cost: { per: request }
 

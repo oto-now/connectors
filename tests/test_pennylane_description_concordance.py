@@ -25,6 +25,8 @@ MIXINS = (bank.BankMixin, invoicing.InvoicingMixin, reference.ReferenceMixin,
 SERVED = {name for mixin in MIXINS for name in vars(mixin) if not name.startswith("_")}
 FUNCTIONS = [f for f in DESCRIPTION["functions"] if f["name"] in SERVED]
 BASE = "https://app.pennylane.com/api/external/v2"
+#: Paginated functions whose method reads one page itself, without the page reader (no limit set).
+ONE_PAGE = {"list_changes"}
 
 
 class _Reponse:
@@ -55,7 +57,7 @@ def _attendu(fn: dict, arguments: dict):
     encode = call.get("encode", {})
     query = {api: (json.dumps(arguments[arg]) if encode.get(arg) == "json" else arguments[arg])
              for api, arg in (call.get("query") or {}).items() if arg in arguments}
-    if "pagination" in fn:
+    if "pagination" in fn and fn["name"] not in ONE_PAGE:
         query.setdefault("limit", 100)
     corps = {api: arguments[arg] for api, arg in (call.get("body") or {}).items()
              if arg in arguments}
