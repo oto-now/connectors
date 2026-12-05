@@ -429,10 +429,16 @@ def _values(name: str, function: dict) -> dict:
     return {argument: values[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_6_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_6_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.6.2"
+    assert description["connector"]["version"] == "1.6.3"
     check(description, LEMLIST)
+
+
+def test_create_lead_is_found_by_the_french_request_that_creates_a_lead():
+    # « crée un lead dans une campagne » trouvait create_campaign avant create_lead : la formule dit « créer un lead ».
+    description = " ".join(_functions()["create_lead"]["description"].split())
+    assert "créer un lead dans une campagne" in description
 
 
 def test_each_single_request_method_of_the_client_is_a_function_of_the_same_name_method_and_path():

@@ -50,7 +50,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `instantly` | Instantly | 1.0.2 | clé | non | 34 | 21 | 5 | 8 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.1 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.1 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
-| `lemlist` | lemlist | 1.6.2 | clé | non | 127 | 57 | 34 | 36 | oui | 127 | non | 0 |
+| `lemlist` | lemlist | 1.6.3 | clé | non | 127 | 57 | 34 | 36 | oui | 127 | non | 0 |
 | `linear` | Linear | 1.0.1 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.4.1 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.1 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |

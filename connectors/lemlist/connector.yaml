@@ -129,7 +129,7 @@ connector:
   label: lemlist
   logo_domain: lemlist.com
   namespace: lemlist
-  version: 1.6.2
+  version: 1.6.3
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:
@@ -1054,8 +1054,8 @@ functions:
       review, the lead is launched and sent to; otherwise it waits for
       launch_lead. lemlist refuses a lead already in this campaign or, with
       deduplicate, in another one. The enrichment flags spend lemlist
-      credits. In French: ajouter un lead à une campagne, ajouter un prospect à
-      une campagne.
+      credits. In French: ajouter un lead à une campagne, créer un lead dans une
+      campagne, ajouter un prospect à une campagne.
     input:
       type: object
       additionalProperties: false
