@@ -34,7 +34,7 @@ connector:
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 2.1.2
+  version: 2.1.3
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -602,7 +602,7 @@ functions:
       The draft leaves the drafts list and the message lands in SENT. Read it
       with get_draft first to check its recipients and content. Returns the
       sent message id and its thread id. In French: envoyer un brouillon,
-      expédier un brouillon gmail.
+      envoi d'un brouillon, expédier un brouillon gmail.
     input:
       type: object
       additionalProperties: false
