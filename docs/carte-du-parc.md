@@ -39,7 +39,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `gmail` | Gmail | 2.1.2 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
 | `google_calendar` | Google Calendar | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.1 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
-| `google_drive` | Google Drive | 1.4.1 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
+| `google_drive` | Google Drive | 1.4.2 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
 | `google_search_console` | Google Search Console | 2.0.1 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
 | `google_sheets` | Google Sheets | 1.0.3 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
 | `granola` | Granola | 1.0.1 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |

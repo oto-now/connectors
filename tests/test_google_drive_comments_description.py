@@ -50,7 +50,7 @@ def _comment(**extra) -> dict:
 
 
 def test_version_classes_and_scopes(drive):
-    assert drive["connector"]["version"] == "1.4.1"
+    assert drive["connector"]["version"] == "1.4.2"
     listing, reply = _fn(drive, "list_comments"), _fn(drive, "reply_comment")
     assert (listing["class"], listing["scopes"]) == ("read", ["https://www.googleapis.com/auth/drive.readonly"])
     assert (reply["class"], reply["effect"]) == ("sensitive", "send")
@@ -76,6 +76,18 @@ def test_list_comments_asks_for_replies_and_anchor_and_pages(drive):
     assert [c["id"] for c in result["items"]] == [COMMENT, "AAAAexampleCommentId02"]
     assert result["items"][0]["quotedFileContent"]["value"] == "the signing date"
     assert result["items"][0]["replies"][0]["content"] == "The 4th."
+
+
+def test_list_comments_projects_each_comment(drive):
+    """A key Drive would add to a comment beyond `fields` stays out of what the agent reads."""
+    listing = _fn(drive, "list_comments")
+    assert listing["output"]["projection"] == ["id", "content", "createdTime", "modifiedTime", "resolved", "deleted",
+                                               "author", "quotedFileContent", "anchor", "replies"]
+    result, _ = _call(drive, "list_comments", {"file_id": FILE},
+                      answer(200, {"comments": [_comment(kind="drive#comment", htmlContent="<b>Which date?</b>")]}))
+    item = result["items"][0]
+    assert "kind" not in item and "htmlContent" not in item
+    assert item["replies"][0]["content"] == "The 4th."
 
 
 def test_list_comments_is_served_at_level_read_and_reply_is_not(drive):

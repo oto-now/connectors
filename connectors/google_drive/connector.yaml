@@ -47,7 +47,7 @@ connector:
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.4.1
+  version: 1.4.2
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -770,6 +770,9 @@ functions:
     pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
     output:
       items: comments
+      # Drive already answers only the keys of `fields`; the projection says so to the host, and keeps a
+      # key Google would add to a comment from reaching the agent.
+      projection: [id, content, createdTime, modifiedTime, resolved, deleted, author, quotedFileContent, anchor, replies]
     cost: { per: page }
 
   - name: reply_comment
