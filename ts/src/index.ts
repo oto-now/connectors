@@ -24,6 +24,7 @@ import * as googleDocs from "./google_docs"
 import * as googleDrive from "./google_drive"
 import * as googleSearchConsole from "./google_search_console"
 import * as googleSheets from "./google_sheets"
+import * as googleSlides from "./google_slides"
 import * as granola from "./granola"
 import * as heyreach from "./heyreach"
 import * as higgsfield from "./higgsfield"
@@ -93,6 +94,7 @@ export { googleDocs }
 export { googleDrive }
 export { googleSearchConsole }
 export { googleSheets }
+export { googleSlides }
 export { granola }
 export { heyreach }
 export { higgsfield }
@@ -165,6 +167,7 @@ export const connectors: readonly Connector[] = [
   googleDrive.connector,
   googleSearchConsole.connector,
   googleSheets.connector,
+  googleSlides.connector,
   granola.connector,
   heyreach.connector,
   higgsfield.connector,

@@ -2,9 +2,10 @@
 
 Ce qui est marqué, l'hôte ne le journalise jamais : ce qui désigne une personne (une adresse, un invité, l'agenda d'une
 personne, nommé par son adresse) et ce qu'on lui écrit (destinataires, objet et corps d'un brouillon, titre, description
-et lieu d'un événement envoyés aux invités, réponse à un commentaire, texte d'un document, valeurs d'un tableur), ainsi
-que les recherches libres qui peuvent nommer un correspondant. Les identifiants, les index, les plages et les noms de
-fichier ne le sont pas : un nom de fichier nomme un document, et garde un appel lisible au journal.
+et lieu d'un événement envoyés aux invités, réponse à un commentaire, texte d'un document ou d'une présentation,
+valeurs d'un tableur), ainsi que les recherches libres qui peuvent nommer un correspondant. Les identifiants, les index,
+les plages et les noms de fichier ne le sont pas : un nom de fichier nomme un document, et garde un appel lisible au
+journal.
 """
 from __future__ import annotations
 
@@ -40,6 +41,10 @@ PERSONAL = {
     "google_sheets": {
         "write_ranges": {"data[].values"},
         "append_rows": {"values"},
+    },
+    "google_slides": {
+        "replace_all_text": {"requests[].replaceAllText.containsText.text", "requests[].replaceAllText.replaceText"},
+        "insert_text": {"requests[].insertText.text"},
     },
 }
 
