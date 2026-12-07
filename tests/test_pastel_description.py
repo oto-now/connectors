@@ -91,17 +91,19 @@ def test_a_canvas_loses_its_owner_and_billing_customer(pastel):
     served = repr(result)
     assert "example.test" not in served and "Customer" not in served and "CanvasUsers" not in served
     assert result["CanvasRevisions"][0]["id"] == 1000002
-    result, _ = _one(pastel, "list_canvases", {}, [canvas])
+    result, _ = _one(pastel, "list_canvases", {"limit": 20}, [canvas])
     assert "example.test" not in repr(result) and "ab12cd34" in repr(result)
 
 
 def test_listed_comments_lose_avatars_screenshots_and_browser_data(pastel):
     reply = {"id": 2100001, "comment": "Done.", "userName": "Someone", "avatarUrl": "https://avatars.example.test/b.png",
              "AccessToken": None}
-    result, parts = _one(pastel, "list_comments", {"canvas_id": 1000001}, [_comment(AnnotationReplies=[reply])])
+    result, parts = _one(pastel, "list_comments", {"canvas_id": 1000001},
+                         [_comment(AnnotationReplies=[reply], AccessToken={"id": 5, "name": "guest-link"})])
     assert (parts["method"], parts["path"]) == ("GET", "/canvases/1000001/annotations")
     served = repr(result)
     assert "example.test" not in served and "Made-up browser" not in served and "AccessToken" not in served
+    assert "guest-link" not in served
     assert "Shorten this sentence." in served and "Done." in served and "body h1" in served
 
 
@@ -121,6 +123,18 @@ def test_the_author_name_is_required_and_personal(pastel):
     (create,) = [f for f in pastel["functions"] if f["name"] == "create_comment"]
     assert "author_name" in create["input"]["required"]
     assert create["input"]["properties"]["author_name"]["personal"] is True
+
+
+def test_a_comment_text_is_personal_wherever_it_is_given(pastel):
+    for function in pastel["functions"]:
+        comment = function["input"]["properties"].get("comment")
+        if comment is not None:
+            assert comment["personal"] is True, function["name"]
+
+
+def test_the_canvases_page_size_is_required(pastel):
+    (canvases,) = [f for f in pastel["functions"] if f["name"] == "list_canvases"]
+    assert not jsonschema.Draft202012Validator(canvases["input"]).is_valid({"offset": 20})
 
 
 def test_a_status_change_sends_the_status_alone(pastel):

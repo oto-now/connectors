@@ -29,10 +29,11 @@ export const listCanvases = defineFunction({
   connector: "pastel",
   class: "read",
   act: false,
-  description: "List the Pastel canvases of the user and the user's team, newest first: [{id, subdomain, title, type, localUrl, initialPath, projectUrl, visibility, annotationsCount, annotationsCountBreakdown, FolderId, archiveDate}]. type is website, hosted-website, design, email or video. subdomain is the id in the canvas link (usepastel.com/link/<subdomain>). A full page means more: call again with offset. In French: lister les canvas pastel, mes projets pastel.",
+  description: "List the Pastel canvases of the user and the user's team, newest first: [{id, subdomain, title, type, localUrl, initialPath, projectUrl, visibility, annotationsCount, annotationsCountBreakdown, FolderId, archiveDate}]. type is website, hosted-website, design, email or video. subdomain is the id in the canvas link (usepastel.com/link/<subdomain>). A page as long as limit means more: call again with offset. In French: lister les canvas pastel, mes projets pastel.",
   schema: {
     "type": "object",
     "additionalProperties": false,
+    "required": ["limit"],
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Canvases per page."},
       "offset": {"type": "integer", "minimum": 0, "description": "Canvases to skip: the number already read."}
@@ -60,7 +61,7 @@ export const getCanvas = defineFunction({
   connector: "pastel",
   class: "read",
   act: false,
-  description: "Get a Pastel canvas from its link id (usepastel.com/link/<link_id>): {id, title, type, localUrl, initialPath, visibility, CanvasRevisions [{id, number, name}], CanvasAsset [...], ...}. id is the canvas_id of the comment functions; the last revision's id is the revision_id of a new comment. In French: ouvrir un canvas pastel, trouver un canvas pastel par son lien.",
+  description: "Get a Pastel canvas from its link id (usepastel.com/link/<link_id>): {id, title, type, localUrl, initialPath, visibility, CanvasRevisions [{id, number, name}], CanvasAsset [...], ...}. id is the canvas_id of the comment functions; the id of the revision with the highest number is the revision_id of a new comment. In French: ouvrir un canvas pastel, trouver un canvas pastel par son lien.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -115,7 +116,7 @@ export const listComments = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
 })
 
@@ -144,13 +145,19 @@ export const createComment = defineFunction({
       "revision_id": {
         "type": "integer",
         "minimum": 1,
-        "description": "The canvas revision commented (the last id of CanvasRevisions from get_canvas)."
+        "description": "The canvas revision commented: the id of the revision with the highest number in CanvasRevisions from get_canvas."
       },
       "path": {"type": "string", "pattern": "^/", "description": "Path of the page on the site: / or /pricing."},
-      "selector": {"type": "string", "minLength": 1, "description": "CSS selector of the element the pin sits on."},
+      "selector": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "description": "CSS selector of the element the pin sits on."
+      },
       "fallback_selector": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 2000,
         "description": "A second, shorter CSS selector of the same element, used when the first no longer matches."
       },
       "offset_x": {
@@ -165,7 +172,13 @@ export const createComment = defineFunction({
         "maximum": 100,
         "description": "Position of the pin in the element, in percent of its width (x) or height (y)."
       },
-      "comment": {"type": "string", "minLength": 1, "description": "The comment's text."},
+      "comment": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "personal": true,
+        "description": "The comment's text."
+      },
       "author_name": {
         "type": "string",
         "minLength": 1,
@@ -175,6 +188,8 @@ export const createComment = defineFunction({
       "private": {"type": "boolean", "description": "true: seen by the team only, not by guests."},
       "label_ids": {
         "type": "array",
+        "maxItems": 50,
+        "uniqueItems": true,
         "items": {"type": "integer", "minimum": 1},
         "description": "Labels to put on the comment (ids from list_labels)."
       }
@@ -192,9 +207,9 @@ export const createComment = defineFunction({
     body: {"CanvasId": "canvas_id", "CanvasRevisionId": "revision_id", "path": "path", "targetSelector": "selector", "fallbackTargetSelector": "fallback_selector", "targetOffsetX": "offset_x", "targetOffsetY": "offset_y", "comment": "comment", "userName": "author_name", "isPrivate": "private", "labelIds": "label_ids"},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
-  confirm: { summary: "Pin a comment on page {path} of canvas {canvas_id}, seen by everyone who can open the canvas." },
+  confirm: { summary: "Pin a comment signed {author_name} on page {path} of canvas {canvas_id}, seen by those who can open the canvas (the team only if private)." },
 })
 
 export const replyToComment = defineFunction({
@@ -209,7 +224,13 @@ export const replyToComment = defineFunction({
     "required": ["comment_id", "comment"],
     "properties": {
       "comment_id": {"type": "integer", "minimum": 1, "description": "The comment id (id from list_comments)."},
-      "comment": {"type": "string", "minLength": 1, "description": "The comment's text."},
+      "comment": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "personal": true,
+        "description": "The comment's text."
+      },
       "private": {"type": "boolean", "description": "true: seen by the team only, not by guests."}
     }
   },
@@ -227,7 +248,7 @@ export const replyToComment = defineFunction({
   },
   output: { strip: ["avatarUrl", "accessToken", "AccessToken"] },
   cost: { per: "request" },
-  confirm: { summary: "Reply to comment {comment_id}, seen by everyone who can open the canvas." },
+  confirm: { summary: "Reply to comment {comment_id}, seen by those who can open the canvas (the team only if private)." },
 })
 
 export const setCommentStatus = defineFunction({
@@ -261,7 +282,7 @@ export const setCommentStatus = defineFunction({
     body: {"status": "status"},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
 })
 
@@ -278,7 +299,13 @@ export const editComment = defineFunction({
     "minProperties": 2,
     "properties": {
       "comment_id": {"type": "integer", "minimum": 1, "description": "The comment id (id from list_comments)."},
-      "comment": {"type": "string", "minLength": 1, "description": "The comment's text."},
+      "comment": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "personal": true,
+        "description": "The comment's text."
+      },
       "private": {"type": "boolean", "description": "true: seen by the team only, not by guests."}
     }
   },
@@ -295,9 +322,9 @@ export const editComment = defineFunction({
     body: {"comment": "comment", "isPrivate": "private"},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
-  confirm: { summary: "Change the text or the visibility of comment {comment_id}, seen by everyone who can open the canvas." },
+  confirm: { summary: "Change the text or the visibility of comment {comment_id}: a public comment is seen by everyone who can open the canvas." },
 })
 
 export const deleteComment = defineFunction({
@@ -326,7 +353,7 @@ export const deleteComment = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
   confirm: { summary: "Delete comment {comment_id} and its replies, for everyone." },
 })
@@ -388,7 +415,7 @@ export const assignComment = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
+  output: { strip: ["avatarUrl", "metadata", "screenshotUrl", "afterScreenshotUrl", "Canvas", "AccessToken", "accessToken", "AnnotationReplies.avatarUrl", "AnnotationReplies.AccessToken"] },
   cost: { per: "request" },
   confirm: { summary: "Assign comment {comment_id} to user {user_id}, who may be notified." },
 })

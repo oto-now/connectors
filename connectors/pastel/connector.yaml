@@ -16,7 +16,9 @@
 #   (get_me keeps a projection); the e-mail addresses and settings of a
 #   canvas's users; a canvas's owner and billing customer, wherever a canvas
 #   is embedded; avatar, screenshot and thumbnail addresses, open without
-#   login; the browser data a comment was left with (metadata).
+#   login; the browser data a comment was left with (metadata); an access
+#   token object a comment or a reply may carry. username is not an e-mail
+#   (checked on real answers) and stays.
 # - Limits: none published.
 # - Address: one host for every account.
 # - Owner: a product sold to many companies.
@@ -42,9 +44,11 @@
 #
 # Verified by real calls on 2026-12-07: every read; a comment created with
 # the required fields only, a reply with its text only, a status changed
-# alone, the comment deleted with its reply. Not verified: the labels of a
-# new comment, assign_comment, and whether Pastel e-mails anyone on a
-# comment, a reply or an assignment.
+# alone (the text and visibility stayed), the comment deleted with its
+# reply. Not verified: edit_comment (a text alone, a visibility alone), the
+# labels of a new comment, assign_comment, the default page size of the
+# canvases (hence limit is required), and whether Pastel e-mails anyone on a
+# comment, a reply, a status change or an assignment.
 connector:
   name: pastel
   label: Pastel
@@ -107,11 +111,12 @@ functions:
       visibility, annotationsCount, annotationsCountBreakdown, FolderId,
       archiveDate}]. type is website, hosted-website, design, email or video.
       subdomain is the id in the canvas link (usepastel.com/link/<subdomain>).
-      A full page means more: call again with offset. In French: lister les
+      A page as long as limit means more: call again with offset. In French: lister les
       canvas pastel, mes projets pastel.
     input:
       type: object
       additionalProperties: false
+      required: [limit]
       properties:
         limit: { type: integer, minimum: 1, maximum: 100, description: "Canvases per page." }
         offset: { type: integer, minimum: 0, description: "Canvases to skip: the number already read." }
@@ -134,8 +139,8 @@ functions:
       Get a Pastel canvas from its link id (usepastel.com/link/<link_id>):
       {id, title, type, localUrl, initialPath, visibility, CanvasRevisions
       [{id, number, name}], CanvasAsset [...], ...}. id is the canvas_id of
-      the comment functions; the last revision's id is the revision_id of a
-      new comment. In French: ouvrir un canvas pastel, trouver un canvas
+      the comment functions; the id of the revision with the highest number
+      is the revision_id of a new comment. In French: ouvrir un canvas pastel, trouver un canvas
       pastel par son lien.
     input:
       type: object
@@ -171,8 +176,8 @@ functions:
         input: { canvas_id: 1000001 }
     call: { method: GET, path: "/canvases/{canvas_id}/annotations" }
     output:
-      strip: &comment_strip [avatarUrl, metadata, screenshotUrl, afterScreenshotUrl, Canvas, AnnotationReplies.avatarUrl,
-                             AnnotationReplies.AccessToken]
+      strip: &comment_strip [avatarUrl, metadata, screenshotUrl, afterScreenshotUrl, Canvas, AccessToken, accessToken,
+                             AnnotationReplies.avatarUrl, AnnotationReplies.AccessToken]
       sample: &comment_sample
         - id: 2000001
           number: 1
@@ -183,6 +188,8 @@ functions:
           metadata: { ua: Made-up browser, boundingBox: { top: 10, left: 10, width: 100, height: 20 } }
           screenshotUrl: "https://assets.example.test/s.jpg"
           afterScreenshotUrl: null
+          AccessToken: { id: 0 }
+          accessToken: { id: 0 }
           AnnotationReplies:
             - { id: 2100001, comment: Done., userName: Someone, avatarUrl: "https://avatars.example.test/b.png",
                 AccessToken: null }
@@ -205,16 +212,16 @@ functions:
       required: [canvas_id, revision_id, path, selector, fallback_selector, offset_x, offset_y, comment, author_name]
       properties:
         canvas_id: *canvas_id
-        revision_id: { type: integer, minimum: 1, description: "The canvas revision commented (the last id of CanvasRevisions from get_canvas)." }
+        revision_id: { type: integer, minimum: 1, description: "The canvas revision commented: the id of the revision with the highest number in CanvasRevisions from get_canvas." }
         path: { type: string, pattern: "^/", description: "Path of the page on the site: / or /pricing." }
-        selector: { type: string, minLength: 1, description: "CSS selector of the element the pin sits on." }
-        fallback_selector: { type: string, minLength: 1, description: "A second, shorter CSS selector of the same element, used when the first no longer matches." }
+        selector: { type: string, minLength: 1, maxLength: 2000, description: "CSS selector of the element the pin sits on." }
+        fallback_selector: { type: string, minLength: 1, maxLength: 2000, description: "A second, shorter CSS selector of the same element, used when the first no longer matches." }
         offset_x: &offset { type: number, minimum: 0, maximum: 100, description: "Position of the pin in the element, in percent of its width (x) or height (y)." }
         offset_y: *offset
-        comment: &comment { type: string, minLength: 1, description: "The comment's text." }
+        comment: &comment { type: string, minLength: 1, maxLength: 100000, personal: true, description: "The comment's text." }
         author_name: { type: string, minLength: 1, personal: true, description: "The name shown as the comment's author: name from get_me." }
         private: &private { type: boolean, description: "true: seen by the team only, not by guests." }
-        label_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Labels to put on the comment (ids from list_labels)." }
+        label_ids: { type: array, maxItems: 50, uniqueItems: true, items: { type: integer, minimum: 1 }, description: "Labels to put on the comment (ids from list_labels)." }
     examples:
       - title: Pin a comment on a paragraph of the home page
         input: { canvas_id: 1000001, revision_id: 1000002, path: /, selector: "main > section:nth-child(2) > p",
@@ -244,10 +251,12 @@ functions:
         metadata: { ua: Made-up browser }
         screenshotUrl: "https://assets.example.test/s.jpg"
         afterScreenshotUrl: null
+        AccessToken: { id: 0 }
+        accessToken: { id: 0 }
         Canvas: { id: 1000001, User: { id: 3000001, email: someone@example.test }, Customer: { id: 0 } }
         AnnotationReplies: [{ id: 2100001, avatarUrl: "https://avatars.example.test/b.png", AccessToken: null }]
     confirm:
-      summary: "Pin a comment on page {path} of canvas {canvas_id}, seen by everyone who can open the canvas."
+      summary: "Pin a comment signed {author_name} on page {path} of canvas {canvas_id}, seen by those who can open the canvas (the team only if private)."
     cost: { per: request }
 
   - name: reply_to_comment
@@ -276,7 +285,7 @@ functions:
     output:
       strip: [avatarUrl, accessToken, AccessToken]
     confirm:
-      summary: "Reply to comment {comment_id}, seen by everyone who can open the canvas."
+      summary: "Reply to comment {comment_id}, seen by those who can open the canvas (the team only if private)."
     cost: { per: request }
 
   - name: set_comment_status
@@ -336,7 +345,7 @@ functions:
       strip: *comment_strip
       sample: *one_comment_sample
     confirm:
-      summary: "Change the text or the visibility of comment {comment_id}, seen by everyone who can open the canvas."
+      summary: "Change the text or the visibility of comment {comment_id}: a public comment is seen by everyone who can open the canvas."
     cost: { per: request }
 
   - name: delete_comment

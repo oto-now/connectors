@@ -68,11 +68,12 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                '[{id, subdomain, title, type, localUrl, initialPath, projectUrl, visibility, '
                                'annotationsCount, annotationsCountBreakdown, FolderId, archiveDate}]. type '
                                'is website, hosted-website, design, email or video. subdomain is the id in '
-                               'the canvas link (usepastel.com/link/<subdomain>). A full page means more: '
-                               'call again with offset. In French: lister les canvas pastel, mes projets '
-                               'pastel.',
+                               'the canvas link (usepastel.com/link/<subdomain>). A page as long as limit '
+                               'means more: call again with offset. In French: lister les canvas pastel, mes '
+                               'projets pastel.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
+                          'required': ['limit'],
                           'properties': {'limit': {'type': 'integer',
                                                    'minimum': 1,
                                                    'maximum': 100,
@@ -99,8 +100,9 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                 'description': 'Get a Pastel canvas from its link id (usepastel.com/link/<link_id>): {id, '
                                'title, type, localUrl, initialPath, visibility, CanvasRevisions [{id, '
                                'number, name}], CanvasAsset [...], ...}. id is the canvas_id of the comment '
-                               "functions; the last revision's id is the revision_id of a new comment. In "
-                               'French: ouvrir un canvas pastel, trouver un canvas pastel par son lien.',
+                               'functions; the id of the revision with the highest number is the revision_id '
+                               'of a new comment. In French: ouvrir un canvas pastel, trouver un canvas '
+                               'pastel par son lien.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['link_id'],
@@ -139,6 +141,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
                 'cost': {'per': 'request'}},
@@ -168,19 +172,22 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                                                       'list_canvases).'},
                                          'revision_id': {'type': 'integer',
                                                          'minimum': 1,
-                                                         'description': 'The canvas revision commented (the '
-                                                                        'last id of CanvasRevisions from '
-                                                                        'get_canvas).'},
+                                                         'description': 'The canvas revision commented: the '
+                                                                        'id of the revision with the highest '
+                                                                        'number in CanvasRevisions from '
+                                                                        'get_canvas.'},
                                          'path': {'type': 'string',
                                                   'pattern': '^/',
                                                   'description': 'Path of the page on the site: / or '
                                                                  '/pricing.'},
                                          'selector': {'type': 'string',
                                                       'minLength': 1,
+                                                      'maxLength': 2000,
                                                       'description': 'CSS selector of the element the pin '
                                                                      'sits on.'},
                                          'fallback_selector': {'type': 'string',
                                                                'minLength': 1,
+                                                               'maxLength': 2000,
                                                                'description': 'A second, shorter CSS '
                                                                               'selector of the same element, '
                                                                               'used when the first no longer '
@@ -199,6 +206,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                                                      '(y).'},
                                          'comment': {'type': 'string',
                                                      'minLength': 1,
+                                                     'maxLength': 100000,
+                                                     'personal': True,
                                                      'description': "The comment's text."},
                                          'author_name': {'type': 'string',
                                                          'minLength': 1,
@@ -209,6 +218,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                                      'description': 'true: seen by the team only, not by '
                                                                     'guests.'},
                                          'label_ids': {'type': 'array',
+                                                       'maxItems': 50,
+                                                       'uniqueItems': True,
                                                        'items': {'type': 'integer', 'minimum': 1},
                                                        'description': 'Labels to put on the comment (ids '
                                                                       'from list_labels).'}}},
@@ -240,10 +251,13 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
-                'confirm': {'summary': 'Pin a comment on page {path} of canvas {canvas_id}, seen by everyone '
-                                       'who can open the canvas.'},
+                'confirm': {'summary': 'Pin a comment signed {author_name} on page {path} of canvas '
+                                       '{canvas_id}, seen by those who can open the canvas (the team only if '
+                                       'private).'},
                 'cost': {'per': 'request'}},
                {'name': 'reply_to_comment',
                 'class': 'sensitive',
@@ -261,6 +275,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                                                        'list_comments).'},
                                          'comment': {'type': 'string',
                                                      'minLength': 1,
+                                                     'maxLength': 100000,
+                                                     'personal': True,
                                                      'description': "The comment's text."},
                                          'private': {'type': 'boolean',
                                                      'description': 'true: seen by the team only, not by '
@@ -271,8 +287,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                          'path': '/annotations/{comment_id}/replies',
                          'body': {'comment': 'comment', 'isPrivate': 'private'}},
                 'output': {'strip': ['avatarUrl', 'accessToken', 'AccessToken']},
-                'confirm': {'summary': 'Reply to comment {comment_id}, seen by everyone who can open the '
-                                       'canvas.'},
+                'confirm': {'summary': 'Reply to comment {comment_id}, seen by those who can open the canvas '
+                                       '(the team only if private).'},
                 'cost': {'per': 'request'}},
                {'name': 'set_comment_status',
                 'class': 'write',
@@ -298,6 +314,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
                 'cost': {'per': 'request'}},
@@ -318,6 +336,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                                                        'list_comments).'},
                                          'comment': {'type': 'string',
                                                      'minLength': 1,
+                                                     'maxLength': 100000,
+                                                     'personal': True,
                                                      'description': "The comment's text."},
                                          'private': {'type': 'boolean',
                                                      'description': 'true: seen by the team only, not by '
@@ -335,10 +355,12 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
-                'confirm': {'summary': 'Change the text or the visibility of comment {comment_id}, seen by '
-                                       'everyone who can open the canvas.'},
+                'confirm': {'summary': 'Change the text or the visibility of comment {comment_id}: a public '
+                                       'comment is seen by everyone who can open the canvas.'},
                 'cost': {'per': 'request'}},
                {'name': 'delete_comment',
                 'class': 'sensitive',
@@ -359,6 +381,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
                 'confirm': {'summary': 'Delete comment {comment_id} and its replies, for everyone.'},
@@ -415,6 +439,8 @@ DESCRIPTION = {'connector': {'name': 'pastel',
                                      'screenshotUrl',
                                      'afterScreenshotUrl',
                                      'Canvas',
+                                     'AccessToken',
+                                     'accessToken',
                                      'AnnotationReplies.avatarUrl',
                                      'AnnotationReplies.AccessToken']},
                 'confirm': {'summary': 'Assign comment {comment_id} to user {user_id}, who may be notified.'},
