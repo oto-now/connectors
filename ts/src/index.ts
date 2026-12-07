@@ -49,6 +49,7 @@ import * as notion from "./notion"
 import * as openai from "./openai"
 import * as origami from "./origami"
 import * as pappers from "./pappers"
+import * as pastel from "./pastel"
 import * as pennylane from "./pennylane"
 import * as pennylaneFirm from "./pennylane_firm"
 import * as pipecorn from "./pipecorn"
@@ -117,6 +118,7 @@ export { notion }
 export { openai }
 export { origami }
 export { pappers }
+export { pastel }
 export { pennylane }
 export { pennylaneFirm }
 export { pipecorn }
@@ -188,6 +190,7 @@ export const connectors: readonly Connector[] = [
   openai.connector,
   origami.connector,
   pappers.connector,
+  pastel.connector,
   pennylane.connector,
   pennylaneFirm.connector,
   pipecorn.connector,

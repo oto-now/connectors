@@ -1,0 +1,427 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Pastel API v1 reference (OpenAPI 1.1.0, marked work-in-progress, read 2026-12-07): https://docs.usepastel.com
+#
+# Qualification
+# - Access: one personal access token per Pastel user (Settings > Integrations
+#   > Access Tokens, access "API", with an expiry date). It acts as that user
+#   on every canvas the user and the user's team can open; it cannot be
+#   narrowed. The reference says to use it from a server only.
+# - Auth: Authorization: Bearer <token>.
+# - Rights: those of the user on each canvas.
+# - Cost: included in the plan, per request.
+# - Commits: a comment or a reply is seen by everyone who can open the
+#   canvas, a canvas shared "anyone with the link" included, and Pastel may
+#   notify the canvas's users by e-mail; an assignment notifies the assignee.
+# - Hidden from the agent: the user's e-mail, settings and billing customer
+#   (get_me keeps a projection); the e-mail addresses and settings of a
+#   canvas's users; a canvas's owner and billing customer, wherever a canvas
+#   is embedded; avatar, screenshot and thumbnail addresses, open without
+#   login; the browser data a comment was left with (metadata).
+# - Limits: none published.
+# - Address: one host for every account.
+# - Owner: a product sold to many companies.
+#
+# Choices
+# - Comments are what Pastel calls annotations; the functions say comment.
+# - A website comment is pinned on an element of a page by a CSS selector,
+#   a fallback selector and an offset of the pin in percent of the element;
+#   the agent gives them, as the browser extension would.
+# - Only the endpoints around comments: the canvases to find one, its users
+#   to assign, the team's labels. Canvases, folders, assets, revisions,
+#   reviews, reminders and the exports are left out.
+# - The list of canvases is paged by limit and offset, not declared: the
+#   agent passes offset itself.
+#
+# - The reference marks every field of a new comment required; the API
+#   requires the author's name (userName), which the reference does not
+#   mark, and none of the PDF, file and label fields. An unknown or expired
+#   token is refused with a 400 naming the token parameter, not a 401.
+# - A change of a comment takes only the fields that change. The status is
+#   its own function, a plain write; a new text or visibility is sensitive,
+#   as it publishes.
+#
+# Verified by real calls on 2026-12-07: every read; a comment created with
+# the required fields only, a reply with its text only, a status changed
+# alone, the comment deleted with its reply. Not verified: the labels of a
+# new comment, assign_comment, and whether Pastel e-mails anyone on a
+# comment, a reply or an assignment.
+connector:
+  name: pastel
+  label: Pastel
+  description: >-
+    Pastel, a visual feedback tool for websites, designs and documents: the
+    canvases of the user and the user's team, their comments pinned on page
+    elements, replies, status, assignment and labels. A website comment is
+    pinned on an element by a CSS selector and an offset in percent.
+  logo_domain: usepastel.com
+  namespace: pastel
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.usepastel.com/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: "Personal access token (Settings > Integrations > Access Tokens, access API)", secret: true }
+  modes: [byo_user, byo_org]
+  probe: { function: get_me, non_empty: [id] }
+  errors:
+    - { status: 400, body: { path: meta.parameter, equals: [token] }, code: access_rejected, retryable: false,
+        marks_account: credential_rejected,
+        message: "Pastel rejected the access token: unknown, expired or revoked." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Pastel rejected the request: check the arguments and the ids." }
+    - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
+        message: "Pastel rejected the access token: unknown, expired or revoked." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Pastel refused the operation: the user cannot see or change this canvas or comment." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Pastel object not found: check the ids." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Pastel asks to slow down: retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,
+        message: "Pastel failed to answer: a change may still have been made, read before trying again." }
+
+functions:
+  - name: get_me
+    class: read
+    description: >-
+      Get the Pastel user the token belongs to: {id, username, name, role,
+      isGuest, TeamId}. TeamId is the team_id of list_labels. In French: mon
+      compte pastel, utilisateur pastel connecté.
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+      - title: The token's user
+        input: {}
+    call: { method: GET, path: /sessions/me }
+    output:
+      projection: [id, username, name, role, isGuest, TeamId]
+    cost: { per: request }
+
+  - name: list_canvases
+    class: read
+    description: >-
+      List the Pastel canvases of the user and the user's team, newest first:
+      [{id, subdomain, title, type, localUrl, initialPath, projectUrl,
+      visibility, annotationsCount, annotationsCountBreakdown, FolderId,
+      archiveDate}]. type is website, hosted-website, design, email or video.
+      subdomain is the id in the canvas link (usepastel.com/link/<subdomain>).
+      A full page means more: call again with offset. In French: lister les
+      canvas pastel, mes projets pastel.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 100, description: "Canvases per page." }
+        offset: { type: integer, minimum: 0, description: "Canvases to skip: the number already read." }
+    examples:
+      - title: First page
+        input: { limit: 20 }
+      - title: Next page
+        input: { limit: 20, offset: 20 }
+    call:
+      method: GET
+      path: /users/me/canvases
+      query: { limit: limit, offset: offset }
+    output:
+      strip: &canvas_strip [User, Customer, CanvasUsers, CanvasNudges, CanvasDeadlineReminders, exportSettings, thumbnailUrl]
+    cost: { per: request }
+
+  - name: get_canvas
+    class: read
+    description: >-
+      Get a Pastel canvas from its link id (usepastel.com/link/<link_id>):
+      {id, title, type, localUrl, initialPath, visibility, CanvasRevisions
+      [{id, number, name}], CanvasAsset [...], ...}. id is the canvas_id of
+      the comment functions; the last revision's id is the revision_id of a
+      new comment. In French: ouvrir un canvas pastel, trouver un canvas
+      pastel par son lien.
+    input:
+      type: object
+      additionalProperties: false
+      required: [link_id]
+      properties:
+        link_id: { type: string, pattern: "^[A-Za-z0-9_-]+$", description: "The id after /link/ in the canvas link." }
+    examples:
+      - title: A canvas from its link
+        input: { link_id: ab12cd34 }
+    call: { method: GET, path: "/canvases/{link_id}/subdomain" }
+    output:
+      strip: *canvas_strip
+    cost: { per: request }
+
+  - name: list_comments
+    class: read
+    description: >-
+      List the comments of a Pastel canvas: [{id, number, comment, status,
+      path, targetSelector, fallbackTargetSelector, targetOffsetX,
+      targetOffsetY, isPrivate, userName, UserId, assignedUserId,
+      CanvasRevisionId, createdAt, ...}]. status is active, in-progress or
+      resolved. In French: commentaires d'un canvas pastel, retours sur le
+      site, lire les annotations pastel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [canvas_id]
+      properties:
+        canvas_id: &canvas_id { type: integer, minimum: 1, description: "The canvas id (id from get_canvas or list_canvases)." }
+    examples:
+      - title: A canvas's comments
+        input: { canvas_id: 1000001 }
+    call: { method: GET, path: "/canvases/{canvas_id}/annotations" }
+    output:
+      strip: &comment_strip [avatarUrl, metadata, screenshotUrl, afterScreenshotUrl, Canvas, AnnotationReplies.avatarUrl,
+                             AnnotationReplies.AccessToken]
+      sample: &comment_sample
+        - id: 2000001
+          number: 1
+          comment: Shorten this sentence.
+          status: active
+          path: /
+          avatarUrl: "https://avatars.example.test/a.png"
+          metadata: { ua: Made-up browser, boundingBox: { top: 10, left: 10, width: 100, height: 20 } }
+          screenshotUrl: "https://assets.example.test/s.jpg"
+          afterScreenshotUrl: null
+          AnnotationReplies:
+            - { id: 2100001, comment: Done., userName: Someone, avatarUrl: "https://avatars.example.test/b.png",
+                AccessToken: null }
+          Canvas: { id: 1000001, User: { id: 3000001, email: someone@example.test }, Customer: { id: 0 } }
+    cost: { per: request }
+
+  - name: create_comment
+    class: sensitive
+    effect: send
+    description: >-
+      Pin a new comment on a page of a Pastel website canvas: {id, number,
+      comment, status, ...}. The pin sits on the element that selector
+      matches (fallback_selector if it no longer does), at offset_x and
+      offset_y percent of the element. Everyone who can open the canvas sees
+      it, and Pastel may notify its users. In French: épingler un commentaire
+      pastel, ajouter un retour sur une page, commenter un élément du site.
+    input:
+      type: object
+      additionalProperties: false
+      required: [canvas_id, revision_id, path, selector, fallback_selector, offset_x, offset_y, comment, author_name]
+      properties:
+        canvas_id: *canvas_id
+        revision_id: { type: integer, minimum: 1, description: "The canvas revision commented (the last id of CanvasRevisions from get_canvas)." }
+        path: { type: string, pattern: "^/", description: "Path of the page on the site: / or /pricing." }
+        selector: { type: string, minLength: 1, description: "CSS selector of the element the pin sits on." }
+        fallback_selector: { type: string, minLength: 1, description: "A second, shorter CSS selector of the same element, used when the first no longer matches." }
+        offset_x: &offset { type: number, minimum: 0, maximum: 100, description: "Position of the pin in the element, in percent of its width (x) or height (y)." }
+        offset_y: *offset
+        comment: &comment { type: string, minLength: 1, description: "The comment's text." }
+        author_name: { type: string, minLength: 1, personal: true, description: "The name shown as the comment's author: name from get_me." }
+        private: &private { type: boolean, description: "true: seen by the team only, not by guests." }
+        label_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Labels to put on the comment (ids from list_labels)." }
+    examples:
+      - title: Pin a comment on a paragraph of the home page
+        input: { canvas_id: 1000001, revision_id: 1000002, path: /, selector: "main > section:nth-child(2) > p",
+                 fallback_selector: ".hero > p", offset_x: 10, offset_y: 10, comment: "Shorten this sentence.",
+                 author_name: Someone }
+    call:
+      method: POST
+      path: /annotations
+      body:
+        CanvasId: canvas_id
+        CanvasRevisionId: revision_id
+        path: path
+        targetSelector: selector
+        fallbackTargetSelector: fallback_selector
+        targetOffsetX: offset_x
+        targetOffsetY: offset_y
+        comment: comment
+        userName: author_name
+        isPrivate: private
+        labelIds: label_ids
+    output:
+      strip: *comment_strip
+      sample: &one_comment_sample
+        id: 2000001
+        comment: Shorten this sentence.
+        avatarUrl: "https://avatars.example.test/a.png"
+        metadata: { ua: Made-up browser }
+        screenshotUrl: "https://assets.example.test/s.jpg"
+        afterScreenshotUrl: null
+        Canvas: { id: 1000001, User: { id: 3000001, email: someone@example.test }, Customer: { id: 0 } }
+        AnnotationReplies: [{ id: 2100001, avatarUrl: "https://avatars.example.test/b.png", AccessToken: null }]
+    confirm:
+      summary: "Pin a comment on page {path} of canvas {canvas_id}, seen by everyone who can open the canvas."
+    cost: { per: request }
+
+  - name: reply_to_comment
+    class: sensitive
+    effect: send
+    description: >-
+      Reply to a comment of a Pastel canvas: {id, comment, isPrivate,
+      AnnotationId, ...}. Everyone who can open the canvas sees the reply, and
+      Pastel may notify the comment's author. In French: répondre à un
+      commentaire pastel, répondre à un retour.
+    input:
+      type: object
+      additionalProperties: false
+      required: [comment_id, comment]
+      properties:
+        comment_id: &comment_id { type: integer, minimum: 1, description: "The comment id (id from list_comments)." }
+        comment: *comment
+        private: *private
+    examples:
+      - title: Reply to a comment
+        input: { comment_id: 2000001, comment: "Done in the new version." }
+    call:
+      method: POST
+      path: "/annotations/{comment_id}/replies"
+      body: { comment: comment, isPrivate: private }
+    output:
+      strip: [avatarUrl, accessToken, AccessToken]
+    confirm:
+      summary: "Reply to comment {comment_id}, seen by everyone who can open the canvas."
+    cost: { per: request }
+
+  - name: set_comment_status
+    class: write
+    description: >-
+      Set the status of a comment of a Pastel canvas: active, in-progress or
+      resolved. Its text and visibility stay as they are. Answers the
+      comment. In French: résoudre un commentaire pastel, passer un retour en
+      cours, rouvrir un commentaire pastel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [comment_id, status]
+      properties:
+        comment_id: *comment_id
+        status: { type: string, enum: [active, in-progress, resolved], description: "The comment's new status." }
+    examples:
+      - title: Resolve a comment
+        input: { comment_id: 2000001, status: resolved }
+    call:
+      method: PUT
+      path: "/annotations/{comment_id}"
+      body: { status: status }
+    output:
+      strip: *comment_strip
+      sample: *one_comment_sample
+    cost: { per: request }
+
+  - name: edit_comment
+    class: sensitive
+    effect: send
+    description: >-
+      Change the text of a comment of a Pastel canvas, or whether it is
+      private; give only what changes. A comment made public, or a new text,
+      is seen by everyone who can open the canvas. Answers the comment. In
+      French: modifier un commentaire pastel, rendre public un commentaire
+      pastel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [comment_id]
+      minProperties: 2
+      properties:
+        comment_id: *comment_id
+        comment: *comment
+        private: *private
+    examples:
+      - title: Change a comment's text
+        input: { comment_id: 2000001, comment: "Shorten this sentence, and the next one." }
+      - title: Make a comment private
+        input: { comment_id: 2000001, private: true }
+    call:
+      method: PUT
+      path: "/annotations/{comment_id}"
+      body: { comment: comment, isPrivate: private }
+    output:
+      strip: *comment_strip
+      sample: *one_comment_sample
+    confirm:
+      summary: "Change the text or the visibility of comment {comment_id}, seen by everyone who can open the canvas."
+    cost: { per: request }
+
+  - name: delete_comment
+    class: sensitive
+    effect: destroy
+    description: >-
+      Delete a comment of a Pastel canvas, with its replies. Answers the
+      deleted comment. In French: supprimer un commentaire pastel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [comment_id]
+      properties:
+        comment_id: *comment_id
+    examples:
+      - title: Delete a comment
+        input: { comment_id: 2000001 }
+    call: { method: DELETE, path: "/annotations/{comment_id}" }
+    output:
+      strip: *comment_strip
+      sample: *one_comment_sample
+    confirm:
+      summary: "Delete comment {comment_id} and its replies, for everyone."
+    cost: { per: request }
+
+  - name: list_canvas_users
+    class: read
+    description: >-
+      List the users who have seen a Pastel canvas and can be mentioned or
+      assigned: [{id, username, name, role, isGuest, TeamId}]. In French:
+      membres d'un canvas pastel, à qui assigner un retour.
+    input:
+      type: object
+      additionalProperties: false
+      required: [canvas_id]
+      properties:
+        canvas_id: *canvas_id
+    examples:
+      - title: A canvas's users
+        input: { canvas_id: 1000001 }
+    call: { method: GET, path: "/canvases/{canvas_id}/users" }
+    output:
+      strip: [email, avatarUrl, hasPassword, token, emailSettings, myEmailSettings, clientEmailSettings, initialVisitData,
+              signupSurvey, offboardingSurvey, Customer, Team]
+    cost: { per: request }
+
+  - name: assign_comment
+    class: sensitive
+    effect: send
+    description: >-
+      Assign a comment of a Pastel canvas to one of the canvas's users (id
+      from list_canvas_users); Pastel may notify the assignee. Answers the
+      comment. In French: assigner un commentaire pastel, attribuer un retour.
+    input:
+      type: object
+      additionalProperties: false
+      required: [comment_id, user_id]
+      properties:
+        comment_id: *comment_id
+        user_id: { type: integer, minimum: 1, description: "The assignee (id from list_canvas_users)." }
+    examples:
+      - title: Assign a comment
+        input: { comment_id: 2000001, user_id: 3000001 }
+    call: { method: POST, path: "/annotations/{comment_id}/assigned-user/{user_id}" }
+    output:
+      strip: *comment_strip
+      sample: *one_comment_sample
+    confirm:
+      summary: "Assign comment {comment_id} to user {user_id}, who may be notified."
+    cost: { per: request }
+
+  - name: list_labels
+    class: read
+    description: >-
+      List the labels of a Pastel team, to put on comments: [{id, name,
+      color}]. team_id is TeamId from get_me. In French: étiquettes pastel,
+      labels des commentaires pastel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [team_id]
+      properties:
+        team_id: { type: integer, minimum: 1, description: "The team id (TeamId from get_me)." }
+    examples:
+      - title: The team's labels
+        input: { team_id: 4000001 }
+    call: { method: GET, path: "/teams/{team_id}/labels" }
+    cost: { per: request }
