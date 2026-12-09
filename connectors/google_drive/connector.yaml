@@ -47,7 +47,7 @@ connector:
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.4.2
+  version: 1.4.3
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -72,8 +72,20 @@ connector:
         message: "Google Drive rejected the request as invalid: check the arguments, and the syntax of a query." }
     - { status: 401, code: authorization_expired, retryable: false,
         message: "Google no longer accepts this authorization (expired or revoked): the person must sign in again." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [accessNotConfigured] }, code: api_not_enabled, retryable: false,
+        message: "The Google Drive API is not enabled in the Google Cloud project of the OAuth application this connection uses: enable it in that project (APIs & Services > Library), then retry. The signed-in person cannot fix it." }
+    - { status: 403, body: { path: error.details.0.reason, equals: [SERVICE_DISABLED] }, code: api_not_enabled, retryable: false,
+        message: "The Google Drive API is not enabled in the Google Cloud project of the OAuth application this connection uses: enable it in that project (APIs & Services > Library), then retry. The signed-in person cannot fix it." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [insufficientPermissions] }, code: scope_missing, retryable: false,
+        message: "The consent of the signed-in person does not cover this call (a write under a read-only consent, or a scope withdrawn since): connect again at a level that covers it, then retry." }
+    - { status: 403, body: { path: error.details.0.reason, equals: [ACCESS_TOKEN_SCOPE_INSUFFICIENT] }, code: scope_missing, retryable: false,
+        message: "The consent of the signed-in person does not cover this call (a write under a read-only consent, or a scope withdrawn since): connect again at a level that covers it, then retry." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [userRateLimitExceeded, rateLimitExceeded, sharingRateLimitExceeded] }, code: rate_limited, retryable: true,
+        message: "Google Drive is throttling these requests (a per-user or per-project rate limit): retry after a delay." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [dailyLimitExceeded] }, code: quota_exhausted, retryable: false,
+        message: "The daily Google Drive quota of the OAuth application this connection uses is spent: retry tomorrow, or raise the quota in its Google Cloud project." }
     - { status: 403, code: permission_missing, retryable: false,
-        message: "Google refused the call: the signed-in person lacks access to this item, a scope is missing, or a per-user rate limit was hit; the reason in the response tells which." }
+        message: "Google refused the call: the signed-in person cannot open this item, may only view or comment on it and this function edits it, or a policy of their organization forbids it. Its owner must share it with them, with edit rights for a write." }
     - { status: 404, code: not_found, retryable: false,
         message: "Google Drive item not found, or not visible to the signed-in person: check the id." }
     - { status: 429, code: rate_limited, retryable: true,
