@@ -8,11 +8,12 @@ DESCRIPTION = {'connector': {'name': 'google_slides',
                               'duplicate or delete a slide. The comments of a presentation are read and '
                               'answered with list_comments and reply_comment of google_drive, the '
                               'presentation id being its Drive file id. A PowerPoint file stored in Drive is '
-                              'not a Google Slides presentation: convert it to one (a new file, a new id) '
-                              'first.',
-               'logo_domain': 'slides.google.com',
+                              'not a Google Slides presentation: convert it to one (a new file, a new id), '
+                              'or edit the PowerPoint file and replace the content of the Drive file with '
+                              'update_file_content of google_drive (same id).',
+               'logo_domain': 'slides.new',
                'namespace': 'google_slides',
-               'version': '1.0.1',
+               'version': '1.0.2',
                'api_version': 'v1',
                'base_url': 'https://slides.googleapis.com/v1',
                'auth': {'kind': 'oauth2_user',
@@ -36,13 +37,21 @@ DESCRIPTION = {'connector': {'name': 'google_slides',
                                      'scopes': ['openid', 'email']}},
                'modes': ['byo_user'],
                'errors': [{'status': 400,
+                           'body': {'path': 'error.message',
+                                    'contains': ['not supported for this document', 'office file']},
+                           'code': 'office_file_not_supported',
+                           'retryable': False,
+                           'message': 'This file is a PowerPoint presentation stored in Drive, not a Google '
+                                      'Slides presentation: the Slides API cannot read or edit it. Either '
+                                      'convert it to Google Slides, which makes a new file with a new id, or '
+                                      'edit the PowerPoint file itself and replace the content of the Drive '
+                                      'file, which keeps its id.'},
+                          {'status': 400,
                            'code': 'invalid_request',
                            'retryable': False,
                            'message': 'Google Slides rejected the request as invalid: check the arguments, '
                                       'the object ids and the indices (read again from the presentation, an '
-                                      'earlier edit shifts them), and the revision id if one was given. A '
-                                      'PowerPoint file stored in Drive is refused too: it must be converted '
-                                      'to Google Slides first.'},
+                                      'earlier edit shifts them), and the revision id if one was given.'},
                           {'status': 401,
                            'code': 'authorization_expired',
                            'retryable': False,

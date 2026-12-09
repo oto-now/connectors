@@ -547,10 +547,10 @@ export const connector = defineConnector({
   name: "google_slides",
   label: "Google Slides",
   namespace: "google_slides",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v1",
-  description: "Read and edit Google Slides presentations in place: read each slide with the object ids and the text of its shapes, tables and speaker notes, replace a text everywhere or on some slides, insert or delete text in a shape, add, duplicate or delete a slide. The comments of a presentation are read and answered with list_comments and reply_comment of google_drive, the presentation id being its Drive file id. A PowerPoint file stored in Drive is not a Google Slides presentation: convert it to one (a new file, a new id) first.",
-  logoDomain: "slides.google.com",
+  description: "Read and edit Google Slides presentations in place: read each slide with the object ids and the text of its shapes, tables and speaker notes, replace a text everywhere or on some slides, insert or delete text in a shape, add, duplicate or delete a slide. The comments of a presentation are read and answered with list_comments and reply_comment of google_drive, the presentation id being its Drive file id. A PowerPoint file stored in Drive is not a Google Slides presentation: convert it to one (a new file, a new id), or edit the PowerPoint file and replace the content of the Drive file with update_file_content of google_drive (same id).",
+  logoDomain: "slides.new",
   baseUrl: "https://slides.googleapis.com/v1",
   auth: {
     "kind": "oauth2_user",
@@ -579,7 +579,8 @@ export const connector = defineConnector({
   modes: ["byo_user"],
   timeoutMs: 30000,
   errors: [
-    { status: 400, code: "invalid_request", message: "Google Slides rejected the request as invalid: check the arguments, the object ids and the indices (read again from the presentation, an earlier edit shifts them), and the revision id if one was given. A PowerPoint file stored in Drive is refused too: it must be converted to Google Slides first.", retryable: false },
+    { status: 400, code: "office_file_not_supported", message: "This file is a PowerPoint presentation stored in Drive, not a Google Slides presentation: the Slides API cannot read or edit it. Either convert it to Google Slides, which makes a new file with a new id, or edit the PowerPoint file itself and replace the content of the Drive file, which keeps its id.", retryable: false, body: {"path": "error.message", "contains": ["not supported for this document", "office file"]} },
+    { status: 400, code: "invalid_request", message: "Google Slides rejected the request as invalid: check the arguments, the object ids and the indices (read again from the presentation, an earlier edit shifts them), and the revision id if one was given.", retryable: false },
     { status: 401, code: "authorization_expired", message: "Google no longer accepts this authorization (expired or revoked): the person must sign in again.", retryable: false },
     { status: 403, code: "api_not_enabled", message: "The Google Slides API is not enabled in the Google Cloud project of the OAuth application this connection uses: enable it in that project (APIs & Services > Library), then retry. The signed-in person cannot fix it.", retryable: false, body: {"path": "error.details.0.reason", "equals": ["SERVICE_DISABLED"]} },
     { status: 403, code: "scope_missing", message: "The consent of the signed-in person does not cover this call (a write under a read-only consent, or a scope withdrawn since): connect again at level full, then retry.", retryable: false, body: {"path": "error.details.0.reason", "equals": ["ACCESS_TOKEN_SCOPE_INSUFFICIENT"]} },

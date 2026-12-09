@@ -158,7 +158,22 @@ def test_delete_object_sends_the_ids_and_the_required_revision(slides):
     assert parts["body"] == {"requests": requests, "writeControl": {"requiredRevisionId": REVISION}}
 
 
-def test_a_bad_request_is_invalid_request_and_names_the_powerpoint_file(slides):
+@pytest.mark.parametrize("message", [
+    "This operation is not supported for this document",
+    "The presentation must not be an Office file.",
+])
+def test_a_powerpoint_file_not_converted_is_named_with_both_ways_out(slides, message):
+    with pytest.raises(engine.Refused) as raised:
+        _call(slides, "get_presentation", {"presentation_id": DECK},
+              answer(400, {"error": {"code": 400, "message": message, "status": "FAILED_PRECONDITION"}}))
+    refused = raised.value
+    assert refused.code == "office_file_not_supported"
+    assert refused.retryable is False and refused.marks_account is None
+    text = str(refused)
+    assert "convert it to Google Slides" in text and "new id" in text and "keeps its id" in text
+
+
+def test_another_bad_request_stays_invalid_request(slides):
     requests = [{"insertText": {"objectId": SHAPE, "text": "x", "insertionIndex": 999}}]
     with pytest.raises(engine.Refused) as raised:
         _call(slides, "insert_text", {"presentation_id": DECK, "requests": requests}, answer(400, {"error": {
@@ -166,7 +181,6 @@ def test_a_bad_request_is_invalid_request_and_names_the_powerpoint_file(slides):
             "message": "Invalid requests[0].insertText: The insertion index must be inside the bounds of an existing text."}}))
     refused = raised.value
     assert refused.code == "invalid_request" and refused.retryable is False
-    assert "PowerPoint" in str(refused)
 
 
 def test_a_write_is_not_served_at_level_read(slides):
