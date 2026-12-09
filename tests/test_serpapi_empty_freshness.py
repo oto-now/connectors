@@ -1,6 +1,6 @@
 """Un résultat VIDE ne doit jamais sortir d'un cache — il doit être constaté frais.
 
-Signal d'usage #456 (mission Audiens, 2026-08-27), qui clôt et corrige #454 et #455 :
+Signal d'usage #456 (2026-08-27), qui clôt et corrige #454 et #455 :
 la même requête rendait 0 offre puis 1 offre avec `no_cache=True`, à quelques
 secondes d'intervalle. Un zéro s'était installé en cache. Or ce connecteur sert
 d'INDICATEUR D'ACTIVITÉ (« une maison qui recrute se développe ») : un zéro

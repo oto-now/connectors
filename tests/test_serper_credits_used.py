@@ -1,9 +1,9 @@
 """Ce qu'une méthode qui PAGINE a coûté chez Serper.
 
-`census_maps` et `reviews_all` enchaînent plusieurs requêtes. Tulina facture au crédit
-Serper consommé (0,1 crédit Tulina par crédit Serper, 10/09/2026) : le consommateur a
-besoin de la somme des crédits que Serper a DÉDUITS, pas du nombre de pages — une page
-Maps à 100 résultats ou un scrape difficile ne coûtent pas un crédit.
+`census_maps` et `reviews_all` enchaînent plusieurs requêtes. Un consommateur qui facture
+au crédit Serper consommé a besoin de la somme des crédits que Serper a DÉDUITS, pas du
+nombre de pages — une page Maps à 100 résultats ou un scrape difficile ne coûtent pas un
+crédit.
 """
 from __future__ import annotations
 

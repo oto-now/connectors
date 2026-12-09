@@ -73,10 +73,10 @@ def test_add_prospects_body(capture):
 
 
 def test_add_prospects_omits_campaign_when_absent(capture):
-    _client().add_prospects([{"url": "https://www.linkedin.com/in/x"}], "list_1", origin="tulina")
+    _client().add_prospects([{"url": "https://www.linkedin.com/in/x"}], "list_1", origin="demo")
     body = capture["kwargs"]["json"]
     assert "campaignId" not in body
-    assert body["origin"] == {"name": "tulina"}
+    assert body["origin"] == {"name": "demo"}
 
 
 @pytest.mark.parametrize("prospects,list_id,msg", [

@@ -66,9 +66,9 @@ def test_none_params_are_dropped_and_timeout_is_set(capture):
 # --- workspaces / upload -------------------------------------------------------
 
 def test_workspaces(capture):
-    _client().list_workspaces(search="tulina")
+    _client().list_workspaces(search="demo")
     assert capture["url"].endswith("/workspaces")
-    assert capture["kwargs"]["params"] == {"search": "tulina"}
+    assert capture["kwargs"]["params"] == {"search": "demo"}
 
     _client().create_workspace("Pilote")
     assert capture["method"] == "POST"

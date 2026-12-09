@@ -41,7 +41,7 @@ def test_list_orgs_omits_the_org_header(c, monkeypatch):
     def fake_request(method, url, headers=None, **kwargs):
         captured.update(method=method, url=url, headers=headers)
         return _Resp({"data": {"orgs": [
-            {"orgId": "20068608403", "orgName": "movinmotion", "role": "Organization Admin"},
+            {"orgId": "10000000001", "orgName": "Example Org", "role": "Organization Admin"},
         ]}})
 
     monkeypatch.setattr(za_client.requests, "request", fake_request)
@@ -50,7 +50,7 @@ def test_list_orgs_omits_the_org_header(c, monkeypatch):
     assert captured["url"] == "https://analyticsapi.zoho.eu/restapi/v2/orgs"
     assert "ZANALYTICS-ORGID" not in captured["headers"]
     assert captured["headers"]["Authorization"] == "Zoho-oauthtoken tok"
-    assert orgs == [{"org_id": "20068608403", "name": "movinmotion",
+    assert orgs == [{"org_id": "10000000001", "name": "Example Org",
                      "role": "Organization Admin"}]
 
 
@@ -59,10 +59,10 @@ def test_list_orgs_returns_every_org(c, monkeypatch):
     désigne aucune par défaut : au-delà d'une seule, l'appelant doit faire CHOISIR.
     Cas réel — le premier compte testé en rendait deux."""
     monkeypatch.setattr(za_client.requests, "request", lambda *a, **k: _Resp({"data": {"orgs": [
-        {"orgId": "20072252845", "orgName": "Marvin", "role": "Account Admin"},
-        {"orgId": "20068608403", "orgName": "movinmotion", "role": "Organization Admin"},
+        {"orgId": "10000000002", "orgName": "Another Org", "role": "Account Admin"},
+        {"orgId": "10000000001", "orgName": "Example Org", "role": "Organization Admin"},
     ]}}))
-    assert [o["name"] for o in c.list_orgs()] == ["Marvin", "movinmotion"]
+    assert [o["name"] for o in c.list_orgs()] == ["Another Org", "Example Org"]
 
 
 def test_list_orgs_tolerates_an_empty_payload(c, monkeypatch):
@@ -83,7 +83,7 @@ def test_other_calls_still_demand_the_org(c, monkeypatch):
 def test_org_header_is_sent_when_known(monkeypatch):
     monkeypatch.setattr(ZohoAnalyticsClient, "_get_access_token", lambda self: "tok")
     client = ZohoAnalyticsClient(client_id="cid", client_secret="sec", refresh_token="rt",
-                                 org_id="20068608403",
+                                 org_id="10000000001",
                                  api_domain="https://analyticsapi.zoho.eu",
                                  accounts_url="https://accounts.zoho.eu")
     captured = {}
@@ -91,4 +91,4 @@ def test_org_header_is_sent_when_known(monkeypatch):
                         lambda method, url, headers=None, **k: (
                             captured.update(headers=headers), _Resp({"data": {}}))[1])
     client.list_workspaces()
-    assert captured["headers"]["ZANALYTICS-ORGID"] == "20068608403"
+    assert captured["headers"]["ZANALYTICS-ORGID"] == "10000000001"
