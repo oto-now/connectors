@@ -212,3 +212,26 @@ def test_the_served_schemas_hold_each_request_to_its_own_kind(slides):
     assert not created({"objectId": "abc"}), "an objectId has 5 characters at least"
     assert not created({"slideLayoutReference": {"layoutId": "p1", "predefinedLayout": "BLANK"}})
     assert not created({"slideLayoutReference": {"predefinedLayout": "TWO_COLUMNS"}})
+
+
+def _forbidden(reason: str | None, message: str) -> dict:
+    error = {"code": 403, "message": message, "status": "PERMISSION_DENIED"}
+    if reason:
+        error["details"] = [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": reason,
+                             "domain": "googleapis.com"}]
+    return {"error": error}
+
+
+@pytest.mark.parametrize("reason, message, code, says", [
+    ("SERVICE_DISABLED", "Google Slides API has not been used in project 123 before or it is disabled.",
+     "api_not_enabled", "not enabled in the Google Cloud project"),
+    ("ACCESS_TOKEN_SCOPE_INSUFFICIENT", "Request had insufficient authentication scopes.",
+     "scope_missing", "connect again at level full"),
+    (None, "The caller does not have permission", "permission_missing", "must share it"),
+])
+def test_a_403_is_named_by_the_reason_google_gives(slides, reason, message, code, says):
+    with pytest.raises(engine.Refused) as raised:
+        _call(slides, "get_presentation", {"presentation_id": DECK}, answer(403, _forbidden(reason, message)))
+    refused = raised.value
+    assert refused.code == code and refused.retryable is False
+    assert says in str(refused) and "the reason in the response" not in str(refused)

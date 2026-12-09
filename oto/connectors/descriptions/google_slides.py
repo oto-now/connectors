@@ -12,7 +12,7 @@ DESCRIPTION = {'connector': {'name': 'google_slides',
                               'first.',
                'logo_domain': 'slides.google.com',
                'namespace': 'google_slides',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1',
                'base_url': 'https://slides.googleapis.com/v1',
                'auth': {'kind': 'oauth2_user',
@@ -49,11 +49,28 @@ DESCRIPTION = {'connector': {'name': 'google_slides',
                            'message': 'Google no longer accepts this authorization (expired or revoked): the '
                                       'person must sign in again.'},
                           {'status': 403,
+                           'body': {'path': 'error.details.0.reason', 'equals': ['SERVICE_DISABLED']},
+                           'code': 'api_not_enabled',
+                           'retryable': False,
+                           'message': 'The Google Slides API is not enabled in the Google Cloud project of '
+                                      'the OAuth application this connection uses: enable it in that project '
+                                      '(APIs & Services > Library), then retry. The signed-in person cannot '
+                                      'fix it.'},
+                          {'status': 403,
+                           'body': {'path': 'error.details.0.reason',
+                                    'equals': ['ACCESS_TOKEN_SCOPE_INSUFFICIENT']},
+                           'code': 'scope_missing',
+                           'retryable': False,
+                           'message': 'The consent of the signed-in person does not cover this call (a write '
+                                      'under a read-only consent, or a scope withdrawn since): connect again '
+                                      'at level full, then retry.'},
+                          {'status': 403,
                            'code': 'permission_missing',
                            'retryable': False,
-                           'message': 'Google refused the call: the signed-in person cannot open or edit '
-                                      'this presentation, a scope is missing, or a per-user rate limit was '
-                                      'hit; the reason in the response tells which.'},
+                           'message': 'Google refused the call: the signed-in person cannot open this '
+                                      'presentation, or may only view or comment on it and this function '
+                                      'edits it. Its owner must share it with them, with edit rights for a '
+                                      'write.'},
                           {'status': 404,
                            'code': 'not_found',
                            'retryable': False,

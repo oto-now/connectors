@@ -11,7 +11,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                               'content of the Drive file with update_file_content of google_drive (same id).',
                'logo_domain': 'docs.google.com',
                'namespace': 'google_docs',
-               'version': '1.0.1',
+               'version': '1.0.2',
                'api_version': 'v1',
                'base_url': 'https://docs.googleapis.com/v1',
                'auth': {'kind': 'oauth2_user',
@@ -55,11 +55,27 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                            'message': 'Google no longer accepts this authorization (expired or revoked): the '
                                       'person must sign in again.'},
                           {'status': 403,
+                           'body': {'path': 'error.details.0.reason', 'equals': ['SERVICE_DISABLED']},
+                           'code': 'api_not_enabled',
+                           'retryable': False,
+                           'message': 'The Google Docs API is not enabled in the Google Cloud project of the '
+                                      'OAuth application this connection uses: enable it in that project '
+                                      '(APIs & Services > Library), then retry. The signed-in person cannot '
+                                      'fix it.'},
+                          {'status': 403,
+                           'body': {'path': 'error.details.0.reason',
+                                    'equals': ['ACCESS_TOKEN_SCOPE_INSUFFICIENT']},
+                           'code': 'scope_missing',
+                           'retryable': False,
+                           'message': 'The consent of the signed-in person does not cover this call (a write '
+                                      'under a read-only consent, or a scope withdrawn since): connect again '
+                                      'at level full, then retry.'},
+                          {'status': 403,
                            'code': 'permission_missing',
                            'retryable': False,
-                           'message': 'Google refused the call: the signed-in person cannot open or edit '
-                                      'this document, a scope is missing, or a per-user rate limit was hit; '
-                                      'the reason in the response tells which.'},
+                           'message': 'Google refused the call: the signed-in person cannot open this '
+                                      'document, or may only view or comment on it and this function edits '
+                                      'it. Its owner must share it with them, with edit rights for a write.'},
                           {'status': 404,
                            'code': 'not_found',
                            'retryable': False,
