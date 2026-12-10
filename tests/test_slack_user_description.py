@@ -1,11 +1,16 @@
-"""La description `slack_user` 1.1.0 : le client existant (`oto.tools.slack`) sur le jeton d'utilisateur, sans rien y changer ;
-depuis 1.1.0, les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`).
+"""La description `slack_user` 2.0.0 : le client existant (`oto.tools.slack`) sur le jeton d'utilisateur ;
+depuis 1.1.0, les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`) ; depuis 1.2.0,
+la gestion des canaux, par l'auteur choisi, sous le nom de la personne et avec ses propres appartenances ; depuis 2.0.0,
+deux accès : `key` (le jeton de la personne collé) et `oauth` (la personne autorise l'app distribuée de l'hôte pour
+elle-même, par le flux de Slack réservé à la personne), et `auth_test`, qui nomme la personne du compte (`user_id`) et
+sert de sonde.
 
 Un second connecteur plutôt qu'un second jeton dans le format (décidé par le mainteneur le 2026-10-22) : `slack` décrit le
 jeton du bot, `slack_user` celui de la personne. Le client garde les deux et choisit l'un par appel ; chaque fonction
 est décrite du côté du jeton que le client prend quand l'espace porte les deux :
 - par l'appel : la recherche, la lecture d'un DM (`D…`), la liste des seules conversations directes, `open_dm` ;
-- par l'auteur que choisit l'appelant (`default_as_user`) : publier, réécrire, supprimer, une réaction, un fichier.
+- par l'auteur que choisit l'appelant (`default_as_user`) : publier, réécrire, supprimer, une réaction, un fichier,
+  l'identité du jeton.
 Le reste part sur le bot ; le client n'y prend le jeton d'utilisateur qu'en repli, quand c'est le seul posé : c'est
 l'écart nommé (`LEFT_TO_SLACK`), figé ici. Les deux descriptions disent la même requête pour une même méthode, la même
 table d'erreurs et le même motif du texte. Les gardes ci-dessous lisent le client lui-même.
@@ -46,24 +51,30 @@ LEFT_TO_SLACK = {
     "post_ephemeral": "an ephemeral message is an app's notice; oto 1 does not send one",
 }
 _ONE_TOKEN = "one token, the user token: the bot token is connectors/slack"
+CHANNEL_MANAGEMENT = {"create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
+                      "rename_channel", "set_channel_topic", "set_channel_purpose"}
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
-    "post_message", "delete_message", "list_channels", "history", "replies", "open_dm")}
+    "auth_test", "post_message", "update_message", "delete_message", "list_channels", "history", "replies", "open_dm",
+    "unarchive_channel", *sorted(CHANNEL_MANAGEMENT))}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {"history": {"limit": 50}, "replies": {"limit": 50}, "search_messages": {"count": 20}}
 QUERY_FLAGS = {"history": {"inclusive"}, "replies": {"inclusive"}}
-# Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur ; par l'auteur choisi.
-BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm"}
-BY_THE_AUTHOR = {"post_message", "update_message", "delete_message", "add_reaction", "file_info"}
+# Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur (le désarchivage : Slack refuse le jeton du bot) ;
+# par l'auteur choisi.
+BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm", "unarchive_channel"}
+BY_THE_AUTHOR = {"auth_test", "post_message", "update_message", "delete_message", "add_reaction", "file_info"} | CHANNEL_MANAGEMENT
 CLASSES = {
-    "read": {"search_messages", "list_channels", "history", "replies", "file_info"},
-    "write": {"open_dm", "add_reaction"},
-    # Publié, réécrit ou supprimé sous le nom de la personne.
-    "sensitive": {"post_message", "update_message", "delete_message"},
+    "read": {"auth_test", "search_messages", "list_channels", "history", "replies", "file_info"},
+    "write": {"open_dm", "add_reaction", "create_channel", "invite_to_channel", "unarchive_channel",
+              "set_channel_topic", "set_channel_purpose"},
+    # Publié, réécrit ou supprimé sous le nom de la personne ; un membre retiré, un canal archivé ou renommé.
+    "sensitive": {"post_message", "update_message", "delete_message", "remove_from_channel", "archive_channel",
+                  "rename_channel"},
 }
 NOT_ACT = {"open_dm"}
 PERSONAL = {
     "search_messages": {"query"}, "open_dm": {"user"}, "post_message": {"text", "blocks"},
-    "update_message": {"text", "blocks"},
+    "update_message": {"text", "blocks"}, "invite_to_channel": {"users"}, "remove_from_channel": {"user"},
 }
 
 TS = "1767225600.000100"
@@ -73,6 +84,8 @@ VALUES = {
     "thread_ts": TS, "ts": TS, "text": "Thanks, I'll look at it.", "user": "U0000000001",
     "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Thanks*"}}], "name": "white_check_mark",
     "file_id": "F0000000001", "unfurl_links": False, "unfurl_media": False,
+    "users": "U0000000001,U0000000002", "is_private": True, "topic": "Launch on 2027-01-15",
+    "purpose": "Everything about the product launch.",
 }
 
 
@@ -167,9 +180,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _load(SLACK_USER)
-    assert description["connector"]["version"] == "1.1.1"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, SLACK_USER)
 
 
@@ -184,14 +197,16 @@ def test_each_method_of_the_client_is_on_one_side_or_named_with_its_reason():
 def test_the_connector_says_what_the_client_does():
     connector = _load(SLACK_USER)["connector"]
     assert connector["base_url"] == SlackClient.BASE_URL
-    assert connector["auth"] == {"kind": "bearer", "token": "user_token"}
-    assert connector["credential"] == [{"name": "user_token", "label": "User token (xoxp-)", "secret": True}]
+    key, = (a for a in connector["accesses"] if a["name"] == "key")
+    assert key["auth"] == {"kind": "bearer", "token": "user_token"}
+    assert key["credential"] == [{"name": "user_token", "label": "User token (xoxp-)", "secret": True}]
     assert _one("search_messages", {"query": "x"})["token"] == USER
     assert slack_client._HTTP_TIMEOUT == (10, 60) and connector["timeout_s"] == 60
-    assert connector["modes"] == ["byo_user"], "a user token speaks for one person"
+    assert all(a["modes"] == ["byo_user"] for a in connector["accesses"]), "a user token speaks for one person"
     assert "rate_limit" not in connector
-    assert "probe" not in connector, "every function needs an argument"
-    assert all(f["input"].get("required") for f in _functions().values())
+    # La sonde : auth_test, la seule fonction sans argument requis ; tout jeton vivant y répond, quels que soient ses droits.
+    assert connector["probe"] == {"function": "auth_test"}
+    assert [n for n, f in _functions().items() if not f["input"].get("required")] == ["auth_test"]
 
 
 def test_each_function_takes_the_arguments_of_its_client_method():
@@ -352,3 +367,36 @@ def test_the_typescript_output_and_the_python_table():
     table = python.declared([checked])["slack_user"]
     assert set(table) == set(_functions())
     assert DECLARED.get("slack_user") == table, "oto/connectors/declared.py is out of date: run `python -m fabrique`"
+
+
+def test_the_oauth_access_is_the_persons_own_consent_and_names_the_person():
+    """L'accès `oauth` : le flux de Slack réservé à la personne (`v2_user`), qui rend son jeton en `access_token`, au
+    premier niveau, sans rotation ; les droits sont ceux du jeton de la personne ; le compte se nomme par la personne
+    (`auth_test`, `user_id`), que le client lit sur le jeton de la personne quand elle est l'auteur."""
+    connector = _load(SLACK_USER)["connector"]
+    assert [a["name"] for a in connector["accesses"]] == ["key", "oauth"]
+    oauth, = (a for a in connector["accesses"] if a["name"] == "oauth")
+    auth = oauth["auth"]
+    assert auth["kind"] == "oauth2_user" and oauth["modes"] == ["byo_user"] and "credential" not in oauth
+    assert auth["authorize_url"] == "https://slack.com/oauth/v2_user/authorize"
+    assert auth["token_url"] == "https://slack.com/api/oauth.v2.user.access"
+    assert auth["client_auth"] == "basic" and auth["pkce"] == "S256" and auth["refresh"] == "none"
+    assert auth["identity"] == {"function": "auth_test", "path": "user_id"}
+    scopes = set(auth["scopes"])
+    assert {"chat:write", "search:read", "channels:write", "groups:write", "im:history"} <= scopes
+    assert "channels:manage" not in scopes, "a bot-token scope: connectors/slack"
+    # Le strict nécessaire des fonctions décrites : ni users:* ni usergroups:*, qu'aucune ne lit ni n'écrit.
+    assert scopes == {"channels:read", "groups:read", "im:read", "mpim:read", "channels:history", "groups:history",
+                      "im:history", "mpim:history", "chat:write", "channels:write", "groups:write", "im:write",
+                      "mpim:write", "reactions:write", "files:read", "search:read"}
+    sent = _one("auth_test", {})
+    assert (sent["method"], sent["url"], sent["token"]) == ("GET", SlackClient.BASE_URL + "/auth.test", USER)
+
+
+def test_update_message_takes_the_author_as_delete_message_does():
+    """Un message posté au nom de la personne se réécrit avec son jeton : `update_message` prend l'auteur (`as_user`)."""
+    both = SlackClient(bot_token=BOT, user_token=USER)
+    arguments = {"channel": "C0000000001", "ts": TS, "text": "Fixed."}
+    assert _one("update_message", {**arguments, "as_user": True}, both)["token"] == USER
+    assert _one("update_message", {**arguments, "as_user": False}, both)["token"] == BOT
+    assert _one("update_message", arguments, both)["token"] == BOT

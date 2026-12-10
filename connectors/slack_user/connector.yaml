@@ -11,7 +11,8 @@
 # - by the call: search (search:read is a user-token scope), a read of a DM (a channel id D…, history and replies), a
 #   listing of the direct conversations only (types im, mpim), and opening a DM (open_dm);
 # - by the author the caller chooses (as_user, the author oto 1 requires when both tokens are set): posting, rewriting
-#   and deleting a message, a reaction, and a file's metadata, under the person's name and with their reach.
+#   and deleting a message, a reaction, a file's metadata, and managing a channel (1.2.0), under the person's name and
+#   with their reach.
 # The bot's side, the same client, is connectors/slack. What the client sends on the bot token when both are set is not
 # here: channel reads (C…, G…), a channel's metadata, joining a channel, a person by id or email, user groups. When the
 # workspace holds only a user token, the client sends those on it too (it falls through to the only token): that
@@ -23,6 +24,13 @@
 # opens (or finds) a conversation, Slack tells no one: a write that stays on the read side (act: false). A reaction is
 # served on the act side (class write). Ask for a confirmation (class sensitive): posting, rewriting and deleting a
 # message, all under the person's own name.
+#
+# Channel management (1.2.0), by the author the caller chooses, as posting: create_channel, invite_to_channel,
+# remove_from_channel, archive_channel, unarchive_channel, rename_channel, set_channel_topic, set_channel_purpose, with
+# the person's own memberships: a private channel the person is in needs no app invited. unarchive_channel is here
+# only: Slack refuses a bot token on conversations.unarchive. Scopes of the user token:
+# channels:write (public channels) and groups:write (private ones). The same requests, classes and refusals as
+# connectors/slack: removing a member, archiving and renaming ask for a confirmation.
 #
 # post_message. The client preprocesses text (oto/tools/slack/text.py), as for the bot: it breaks every number between
 # two colons that Slack would read as an emoji code, except :100: and :1234:, and splits a text over 4,000 characters.
@@ -50,40 +58,80 @@
 # - fetch_file and download_file: the file is read on files.slack.com with the token, another origin than base_url;
 # - the five user group writes (form-encoded body), which the client sends on the chosen author's token;
 # - the as_user argument of every method that takes it (one token: the user token).
-# No probe: every function here needs an argument (oto 1 checks a user token with auth.test, not a client method). No
-# rate is declared: Slack limits each method by its own tier.
+# The probe is auth_test (2.0.0): the client method that oto 1 already called by hand to check a user token. No rate is
+# declared: Slack limits each method by its own tier.
+#
+# Two accesses (2.0.0, connectors #384). key: the user token of the workspace's own app, pasted, as before. oauth: the
+# person authorizes the host's distributed Slack app for themselves, by Slack's user-only flow
+# (https://slack.com/oauth/v2_user/authorize then oauth.v2.user.access, client id and secret as HTTP Basic, PKCE), which
+# Slack says follows RFC 6749: the user token comes back as access_token at the top level, unlike oauth.v2.access,
+# which nests it under authed_user. The app needs no invitation to a channel: the person reads and writes with their
+# own memberships. No token rotation (refresh: none: the host's app must keep token rotation off, or the token would
+# expire after 12 hours with nothing to renew it; without it, the token lives until the person revokes it). The
+# consent asks for what the described functions need, no more: no users:* nor usergroups:*. The scopes go in
+# scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account is
+# named by the person (auth_test, user_id): the only field of auth.test unique to one person, which the host needs, as
+# it names accounts uniquely in an organization: url (the workspace) is the same for two colleagues, and user (the
+# handle) the same for one person in two workspaces, whose reconnection would then take the other's account. Two gaps, not blocking: Slack lists the granted scopes joined by commas,
+# where the host splits on spaces; and Slack refuses at the token endpoint with HTTP 200 and {ok: false, error}, which
+# the host reads as an unreadable answer. A major version: an account opened before 2.0.0 retains no access, and the
+# host refuses it until it is given the access key (the host's migration when it takes this version). token_refused
+# and scope_missing say what to do for both accesses: connect again, or set a new token. update_message takes the author (as_user) since this version, as delete_message: a
+# message posted in the person's name is rewritten with their token.
 connector:
   name: slack_user
   label: Slack (personal token)
   logo_domain: slack.com
   namespace: slack_user
-  version: 1.1.1
+  version: 2.0.0
   api_version: Web API
   base_url: https://slack.com/api
-  auth: { kind: bearer, token: user_token }
-  credential:
-    - { name: user_token, label: User token (xoxp-), secret: true }
   # A user token speaks for one person: posts go out under their name, their DMs are read.
-  modes: [byo_user]
+  accesses:
+    - name: key
+      label: User token of the workspace's own Slack app
+      auth: { kind: bearer, token: user_token }
+      credential:
+        - { name: user_token, label: User token (xoxp-), secret: true }
+      modes: [byo_user]
+    # The person authorizes the host's distributed Slack app for themselves (Slack's user-only OAuth flow): the user
+    # token is the answer's access_token, at the top level.
+    - name: oauth
+      label: Authorize the host's Slack app to act in your name
+      auth:
+        kind: oauth2_user
+        authorize_url: https://slack.com/oauth/v2_user/authorize
+        token_url: https://slack.com/api/oauth.v2.user.access
+        client_auth: basic
+        scopes: [channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history,
+                 mpim:history, chat:write, channels:write, groups:write, im:write, mpim:write, reactions:write,
+                 files:read, search:read]
+        pkce: S256
+        refresh: none
+        identity: { function: auth_test, path: user_id }
+      modes: [byo_user]
   # The client waits 60 s for an answer (10 s to connect).
   timeout_s: 60
+  # Any live user token answers auth.test, whatever its scopes (2.0.0).
+  probe: { function: auth_test }
   errors:
     - { status: 200, body: { path: error, equals: [not_authed, invalid_auth, account_inactive, token_revoked, token_expired] },
         code: token_refused, retryable: false, marks_account: credential_rejected,
-        message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. Set a valid xoxp- token again." }
+        message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxp- token again." }
     - { status: 200, body: { path: error, equals: [missing_scope] }, code: scope_missing, retryable: false,
-        message: "The user token lacks a scope this method needs (Slack's reference names it): add it to the app's user scopes, reinstall the app, then set the new token." }
+        message: "The user token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add it to the app's user scopes, reinstall the app, then set the new token." }
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a user token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,
-        message: "The person is not a member of this channel." }
+        message: "The person is not a member of this channel. When removing a member, it is that member who is not in the channel." }
     - { status: 200, body: { path: error, equals: [is_archived] }, code: channel_archived, retryable: false,
         message: "This channel is archived: it cannot be posted to." }
     - { status: 200, body: { path: error, equals: [plan_upgrade_required, paid_teams_only] }, code: plan_required, retryable: false,
         message: "This Slack feature needs a paid plan of the workspace." }
-    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied] },
+    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied,
+                                               user_is_restricted, user_is_ultra_restricted, not_authorized] },
         code: forbidden, retryable: false,
-        message: "Slack refused this action for the person: a workspace setting or the channel's permissions forbid it." }
+        message: "Slack refused this action for the person: a workspace setting, the channel's permissions or a guest's limits forbid it. Renaming a channel is for its creator, an admin or a channel manager." }
     - { status: 200, body: { path: error, equals: [channel_not_found] }, code: channel_not_found, retryable: false,
         message: "No such channel or conversation for this person." }
     - { status: 200, body: { path: error, equals: [user_not_found, users_not_found] }, code: user_not_found, retryable: false,
@@ -94,8 +142,25 @@ connector:
         message: "No such file, or a file the person cannot see." }
     - { status: 200, body: { path: error, equals: [no_such_subteam] }, code: usergroup_not_found, retryable: false,
         message: "No such user group in this workspace." }
-    - { status: 200, body: { path: error, equals: [name_already_exists, handle_already_exists] }, code: name_taken, retryable: false,
+    - { status: 200, body: { path: error, equals: [name_already_exists, handle_already_exists, name_taken] }, code: name_taken, retryable: false,
         message: "This name or handle is already taken in the workspace." }
+    - { status: 200, body: { path: error, equals: [cant_invite] }, code: cant_invite, retryable: false,
+        message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it." }
+    - { status: 200, body: { path: error, equals: [cant_kick_from_general, cant_archive_general, cant_archive_required] }, code: general_channel, retryable: false,
+        message: "The workspace's general channel, or a channel the workspace requires, cannot be archived; no one can be removed from the general channel." }
+    - { status: 200, body: { path: error, equals: [method_not_supported_for_channel_type] }, code: channel_type_refused, retryable: false,
+        message: "This action does not apply to this kind of conversation: a DM or a group DM is not managed as a channel." }
+    - { status: 200, body: { path: error, equals: [invalid_name, invalid_name_required, invalid_name_punctuation, invalid_name_maxlength, invalid_name_specials] },
+        code: invalid_channel_name, retryable: false,
+        message: "Slack refused the channel name: lowercase letters, digits, hyphens and underscores only, no space nor period, 80 characters at most." }
+    - { status: 200, body: { path: error, equals: [cant_invite_self, cant_kick_self] }, code: cant_target_self, retryable: false,
+        message: "The person cannot add or remove themselves this way." }
+    - { status: 200, body: { path: error, equals: [too_long] }, code: too_long, retryable: false,
+        message: "The topic or purpose is too long: 250 characters at most." }
+    - { status: 200, body: { path: error, equals: [already_in_channel] }, code: already_in_channel, retryable: false,
+        message: "This person is already a member of the channel." }
+    - { status: 200, body: { path: error, equals: [already_archived, not_archived] }, code: already_in_state, retryable: false,
+        message: "The channel is already in that state: archived, or not archived." }
     - { status: 200, body: { path: error, equals: [ratelimited, rate_limited] }, code: rate_limited, retryable: true,
         message: "Slack rate limit reached for this method: wait, then retry." }
     - { status: 200, body: { path: error, equals: [internal_error, fatal_error, service_unavailable, request_timeout] },
@@ -109,6 +174,20 @@ connector:
         message: "Slack failed. A read can be retried; a post may have gone through: read the conversation back before posting again." }
 
 functions:
+  # --- Identity ------------------------------------------------------------------
+
+  - name: auth_test
+    class: read
+    description: >-
+      Say which Slack workspace and which person the token acts as: team (the
+      workspace's name), team_id, url, user (the person's handle) and user_id.
+      Needs no scope. In French: quel espace slack, qui suis-je sur slack.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: Who the token is, input: {} }
+    call: { method: GET, path: /auth.test }
+    cost: { per: request }
+
   # --- Search and direct messages ------------------------------------------------
 
   - name: search_messages
@@ -371,4 +450,155 @@ functions:
     examples:
       - { title: One file, input: { file_id: F0000000001 } }
     call: { method: GET, path: /files.info, query: { file: file_id } }
+    cost: *request
+
+  # --- Channel management ----------------------------------------------------------
+
+  - name: create_channel
+    class: write
+    description: >-
+      Create a channel, under the person's own name; the person becomes its first member. name is
+      lowercase, with no space nor period, 80 characters at most (Slack answers
+      name_taken when it exists). is_private true creates a private channel;
+      absent, a public one. The answer gives channel.id. In French: créer un
+      canal slack, nouvelle chaîne slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: &channel_name { type: string, minLength: 1, maxLength: 80, pattern: "^[^A-Z\\s.]+$", description: "Channel name: lowercase, no space nor period, at most 80 characters." }
+        is_private: { type: boolean, description: "true: a private channel. Absent: a public one." }
+    examples:
+      - { title: A public channel, input: { name: project-launch } }
+      - { title: A private channel, input: { name: board, is_private: true } }
+    call: { method: POST, path: /conversations.create, body: { name: name, is_private: is_private } }
+    cost: *request
+
+  - name: invite_to_channel
+    class: write
+    description: >-
+      Add members to a channel, under the person's own name. users is a comma-separated list of
+      user ids (U…), 100 at most. The person must be a member of the channel. A guest limited to other channels
+      cannot be added (cant_invite). In French: inviter dans un canal slack,
+      ajouter un membre à un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel, users]
+      properties:
+        channel: &managed_channel { type: string, minLength: 1, description: "Channel id (C…, G…)." }
+        users: { type: string, pattern: "^[UW][A-Z0-9]+(,[UW][A-Z0-9]+){0,99}$", personal: true, description: "Comma-separated user ids (U…), at most 100." }
+    examples:
+      - { title: Add two members, input: { channel: C0000000001, users: "U0000000001,U0000000002" } }
+    call: { method: POST, path: /conversations.invite, body: { channel: channel, users: users } }
+    cost: *request
+
+  - name: remove_from_channel
+    class: sensitive
+    description: >-
+      Remove one member (user, U…) from a channel, under the person's own name. The person must be a member of the channel. No one can
+      be removed from the workspace's general channel. In French: retirer un
+      membre d'un canal slack, exclure d'un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel, user]
+      properties:
+        channel: *managed_channel
+        user: { type: string, minLength: 1, personal: true, description: "Slack user id (U…) to remove." }
+    examples:
+      - { title: Remove one member, input: { channel: C0000000001, user: U0000000001 } }
+    call: { method: POST, path: /conversations.kick, body: { channel: channel, user: user } }
+    cost: *request
+    confirm: { summary: "Remove member {user} from Slack channel {channel}, under the person's own name." }
+
+  - name: archive_channel
+    class: sensitive
+    description: >-
+      Archive a channel, under the person's own name: it becomes read-only and leaves the channel
+      list; unarchive_channel brings it back. The person must be a member of the channel. The workspace's general
+      channel cannot be archived. In French: archiver un canal slack, fermer un
+      canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel: *managed_channel
+    examples:
+      - { title: Archive a channel, input: { channel: C0000000001 } }
+    call: { method: POST, path: /conversations.archive, body: { channel: channel } }
+    cost: *request
+    confirm: { summary: "Archive Slack channel {channel}, under the person's own name: it becomes read-only." }
+
+  - name: unarchive_channel
+    class: write
+    description: >-
+      Bring an archived channel back, under the person's own name. In French: désarchiver un canal
+      slack, rouvrir un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel: *managed_channel
+    examples:
+      - { title: Bring a channel back, input: { channel: C0000000001 } }
+    call: { method: POST, path: /conversations.unarchive, body: { channel: channel } }
+    cost: *request
+
+  - name: rename_channel
+    class: sensitive
+    description: >-
+      Give a channel a new name, under the person's own name: lowercase, no space nor period, 80
+      characters at most. The person must be a member of the channel. In French: renommer un canal slack, changer
+      le nom d'un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel, name]
+      properties:
+        channel: *managed_channel
+        name: *channel_name
+    examples:
+      - { title: Rename a channel, input: { channel: C0000000001, name: project-launch-2027 } }
+    call: { method: POST, path: /conversations.rename, body: { channel: channel, name: name } }
+    cost: *request
+    confirm: { summary: "Rename Slack channel {channel} to {name}, under the person's own name." }
+
+  - name: set_channel_topic
+    class: write
+    description: >-
+      Set the topic of a channel, the line shown under its name, under the person's own name: 250
+      characters at most, empty clears it. The person must be a member of the channel. In French: sujet d'un canal
+      slack, changer le sujet d'un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel, topic]
+      properties:
+        channel: *managed_channel
+        topic: { type: string, maxLength: 250, description: "New topic, at most 250 characters; empty clears it." }
+    examples:
+      - { title: Set a topic, input: { channel: C0000000001, topic: "Launch on 2027-01-15" } }
+    call: { method: POST, path: /conversations.setTopic, body: { channel: channel, topic: topic } }
+    cost: *request
+
+  - name: set_channel_purpose
+    class: write
+    description: >-
+      Set the purpose of a channel, what it is for, shown in its details,
+      under the person's own name: 250 characters at most, empty clears it. The person must be a member of the channel. In French:
+      objet d'un canal slack, description d'un canal slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [channel, purpose]
+      properties:
+        channel: *managed_channel
+        purpose: { type: string, maxLength: 250, description: "New purpose, at most 250 characters; empty clears it." }
+    examples:
+      - { title: Set a purpose, input: { channel: C0000000001, purpose: "Everything about the product launch." } }
+    call: { method: POST, path: /conversations.setPurpose, body: { channel: channel, purpose: purpose } }
     cost: *request

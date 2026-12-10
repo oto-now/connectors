@@ -26,7 +26,10 @@ EXPECTED_MEMBERS = {
     '_request': '(self, method: str, endpoint: str, as_user: Optional[bool] = None, **kwargs) -> Dict[str, Any]',
     '_resolve_token': '(self, as_user: Optional[bool]) -> str',
     'add_reaction': '(self, channel: str, ts: str, name: str) -> Dict[str, Any]',
+    'auth_test': "(self, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
+    'archive_channel': "(self, channel: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'channel_info': '(self, channel: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
+    'create_channel': "(self, name: 'str', is_private: 'Optional[bool]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'create_usergroup': "(self, name: 'str', handle: 'Optional[str]' = None, description: 'Optional[str]' = None, channels: 'Optional[Iterable[str]]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'delete_message': '(self, channel: str, ts: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'disable_usergroup': "(self, usergroup: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
@@ -37,16 +40,22 @@ EXPECTED_MEMBERS = {
     'find_user_by_email': '(self, email: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'get_user_info': '(self, user_id: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'history': '(self, channel: str, limit: int = 50, cursor: Optional[str] = None, oldest: Optional[str] = None, latest: Optional[str] = None, inclusive: bool = False, as_user: Optional[bool] = None) -> Dict[str, Any]',
+    'invite_to_channel': "(self, channel: 'str', users: 'Union[str, Iterable[str]]', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'join_channel': '(self, channel: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'list_channels': "(self, types: str = 'public_channel', as_user: Optional[bool] = None) -> List[Dict[str, Any]]",
     'list_usergroups': "(self, include_users: 'bool' = False, include_disabled: 'bool' = False, include_count: 'bool' = False, as_user: 'Optional[bool]' = None) -> 'List[Dict[str, Any]]'",
     'open_dm': '(self, user: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'post_ephemeral': '(self, channel: str, user: str, text: str = None, blocks: List[Dict] = None) -> Dict[str, Any]',
     'post_message': '(self, channel: str, text: str = None, blocks: List[Dict] = None, thread_ts: str = None, as_user: Optional[bool] = None, unfurl_links: Optional[bool] = None, unfurl_media: Optional[bool] = None) -> Dict[str, Any]',
+    'remove_from_channel': "(self, channel: 'str', user: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
+    'rename_channel': "(self, channel: 'str', name: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'replies': '(self, channel: str, thread_ts: str, limit: int = 50, cursor: Optional[str] = None, oldest: Optional[str] = None, latest: Optional[str] = None, inclusive: bool = False, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'search_messages': '(self, query: str, count: int = 20) -> Dict[str, Any]',
+    'set_channel_purpose': "(self, channel: 'str', purpose: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
+    'set_channel_topic': "(self, channel: 'str', topic: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'set_usergroup_users': "(self, usergroup: 'str', users: 'Iterable[str]', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
-    'update_message': '(self, channel: str, ts: str, text: str = None, blocks: List[Dict] = None) -> Dict[str, Any]',
+    'unarchive_channel': "(self, channel: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
+    'update_message': '(self, channel: str, ts: str, text: str = None, blocks: List[Dict] = None, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'update_usergroup': "(self, usergroup: 'str', name: 'Optional[str]' = None, handle: 'Optional[str]' = None, description: 'Optional[str]' = None, channels: 'Optional[Iterable[str]]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'usergroup_users': "(self, usergroup: 'str', include_disabled: 'bool' = False, as_user: 'Optional[bool]' = None) -> 'List[str]'",
 }
@@ -55,6 +64,7 @@ EXPECTED_MEMBERS = {
 OUTSIDE_DESCRIPTION = {
     "search_messages", "fetch_file", "download_file",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
+    "unarchive_channel",
 }
 #: Méthodes publiques que la description `slack_user` ne porte pas (motifs : `LEFT_OUT` et `LEFT_TO_SLACK` de
 #: `tests/test_slack_user_description.py`).
