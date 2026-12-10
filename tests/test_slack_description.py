@@ -1,5 +1,6 @@
-"""La description `slack` 1.1.0 : celle du client existant (`oto.tools.slack`), sans rien y changer ; depuis 1.1.0,
-les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`).
+"""La description `slack` 1.2.0 : celle du client existant (`oto.tools.slack`), sans rien y changer ; depuis 1.1.0,
+les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`) ; depuis 1.2.0, la gestion
+des canaux (créer, inviter, retirer, archiver, désarchiver, renommer, sujet, objet), par l'auteur que choisit l'appelant.
 
 Une fonction par méthode du client, sous son nom, avec ses noms d'arguments et les clés que le client envoie à Slack
 (query d'un GET, corps JSON d'un POST). Un seul jeton, celui du bot : le format signe chaque appel d'un connecteur par un
@@ -46,13 +47,17 @@ LEFT_OUT = {
     "set_usergroup_users": "form-encoded body",
     "disable_usergroup": "form-encoded body",
     "enable_usergroup": "form-encoded body",
+    "unarchive_channel": "Slack refuses a bot token on conversations.unarchive: a person brings a channel back "
+                         "(connectors/slack_user)",
 }
 FORM_ENCODED = {"create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup"}
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
 _ONE_TOKEN = "one token, the bot token: the user token is not described"
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
     "post_message", "delete_message", "get_user_info", "list_channels", "history", "replies", "channel_info",
-    "join_channel", "open_dm", "find_user_by_email", "list_usergroups", "usergroup_users")}
+    "join_channel", "open_dm", "find_user_by_email", "list_usergroups", "usergroup_users",
+    "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
+    "rename_channel", "set_channel_topic", "set_channel_purpose")}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {
     "list_channels": {"types": "public_channel"},
@@ -70,9 +75,12 @@ QUERY_FLAGS = {
 CLASSES = {
     "read": {"list_channels", "channel_info", "history", "replies", "get_user_info", "find_user_by_email", "file_info",
              "list_usergroups", "usergroup_users"},
-    "write": {"join_channel", "add_reaction", "open_dm"},
-    # Publié, réécrit ou supprimé sous le nom de l'application, lu par des personnes.
-    "sensitive": {"post_message", "update_message", "delete_message", "post_ephemeral"},
+    "write": {"join_channel", "add_reaction", "open_dm", "create_channel", "invite_to_channel",
+              "set_channel_topic", "set_channel_purpose"},
+    # Publié, réécrit ou supprimé sous le nom de l'application, lu par des personnes ; un membre retiré, un canal
+    # archivé ou renommé : ce que voient ou atteignent les membres change.
+    "sensitive": {"post_message", "update_message", "delete_message", "post_ephemeral", "remove_from_channel",
+                  "archive_channel", "rename_channel"},
 }
 # Une écriture qui ne fait que préparer : servie du côté lecture.
 NOT_ACT = {"open_dm"}
@@ -80,7 +88,7 @@ NOT_ACT = {"open_dm"}
 PERSONAL = {
     "post_message": {"text", "blocks"}, "update_message": {"text", "blocks"},
     "post_ephemeral": {"user", "text", "blocks"}, "get_user_info": {"user_id"}, "open_dm": {"user"},
-    "find_user_by_email": {"email"},
+    "find_user_by_email": {"email"}, "invite_to_channel": {"users"}, "remove_from_channel": {"user"},
 }
 # Ce que le client enverrait sur le jeton d'utilisateur, les deux jetons posés : ce que décrit `slack_user` (décidé par
 # le mainteneur le 2026-10-22), sauf `post_ephemeral`, laissé au bot (`LEFT_TO_SLACK` de `tests/test_slack_user_description.py`).
@@ -89,7 +97,9 @@ ROUTED_TO_THE_USER = {
     "by_reading": {("history", "D0000000001"), ("replies", "D0000000001"), ("list_channels", "im"),
                    ("list_channels", "mpim"), ("list_channels", "im,mpim"), ("open_dm", None)},
     # Écritures (et la fiche d'un fichier) : le jeton de `default_as_user`, l'auteur que choisit l'appelant.
-    "by_author": {"post_message", "update_message", "delete_message", "post_ephemeral", "add_reaction", "file_info"},
+    "by_author": {"post_message", "update_message", "delete_message", "post_ephemeral", "add_reaction", "file_info",
+                  "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
+                  "rename_channel", "set_channel_topic", "set_channel_purpose"},
 }
 
 TS = "1767225600.000100"
@@ -100,6 +110,8 @@ VALUES = {
     "user": "U0000000001", "user_id": "U0000000001", "name": "white_check_mark", "email": "marie@example.test",
     "file_id": "F0000000001", "include_users": True, "include_disabled": True, "include_count": True,
     "usergroup": "S0000000001", "unfurl_links": False, "unfurl_media": False,
+    "users": "U0000000001,U0000000002", "is_private": True, "topic": "Launch on 2027-01-15",
+    "purpose": "Everything about the product launch.",
 }
 
 
@@ -191,9 +203,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_2_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.1"
+    assert description["connector"]["version"] == "1.2.0"
     check(description, SLACK)
 
 
@@ -438,8 +450,8 @@ def test_the_bot_token_is_the_only_secret_and_no_function_names_a_token():
 
 def test_what_the_client_sends_on_the_user_token_is_described_by_slack_user():
     """Le côté de la personne, `slack_user`, porte ce que le client envoie sur son jeton, plus la recherche, que le
-    client n'envoie que là ; `post_ephemeral` reste au bot."""
+    client n'envoie que là, et le désarchivage, que Slack refuse au jeton du bot ; `post_ephemeral` reste au bot."""
     user_side = {f["name"] for f in yaml.safe_load((CONNECTORS / "slack_user" / "connector.yaml").read_text(
         encoding="utf-8"))["functions"]}
     routed = {name for name, _ in ROUTED_TO_THE_USER["by_reading"]} | ROUTED_TO_THE_USER["by_author"]
-    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages"}
+    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages", "unarchive_channel"}

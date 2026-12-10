@@ -11,7 +11,7 @@ from typing import Optional, Dict, Any, List
 import requests
 
 from ..common.credentials import MissingCredential
-from ._api import _UsergroupsMixin
+from ._api import _ChannelsMixin, _UsergroupsMixin
 from .text import MAX_TEXT_LEN as _MAX_TEXT_LEN
 from .text import chunk_text as _chunk_text
 from .text import escape_false_emoji_shortcodes as _escape_false_emoji_shortcodes
@@ -34,12 +34,22 @@ _SLACK_ERROR_STATUS = {
     "not_in_channel": 403, "is_archived": 403, "restricted_action": 403,
     "cant_post_message": 403, "no_permission": 403,
     "permission_denied": 403, "plan_upgrade_required": 403, "paid_teams_only": 403,
+    # 403 — a channel act Slack forbids on this target (`_api/channels.py`)
+    "cant_invite": 403, "user_is_restricted": 403, "user_is_ultra_restricted": 403,
+    "not_authorized": 403, "cant_kick_from_general": 403, "cant_archive_general": 403,
+    "cant_archive_required": 403,
     # 404 — target missing
     "channel_not_found": 404, "user_not_found": 404, "users_not_found": 404,
     "message_not_found": 404, "thread_not_found": 404, "file_not_found": 404,
     "no_such_subteam": 404,
-    # 409 — uniqueness conflict
-    "name_already_exists": 409, "handle_already_exists": 409,
+    # 400 — an argument Slack refuses on a channel act (named, not the generic 400)
+    "invalid_name": 400, "invalid_name_required": 400, "invalid_name_punctuation": 400,
+    "invalid_name_maxlength": 400, "invalid_name_specials": 400,
+    "cant_invite_self": 400, "cant_kick_self": 400, "too_long": 400,
+    "method_not_supported_for_channel_type": 400,
+    # 409 — uniqueness conflict, or the channel is already in the asked state
+    "name_already_exists": 409, "handle_already_exists": 409, "name_taken": 409,
+    "already_in_channel": 409, "already_archived": 409, "not_archived": 409,
     # 429 — quota
     "ratelimited": 429, "rate_limited": 429,
     # 5xx — incident on Slack's side (to report, real upstream bug)
@@ -99,7 +109,7 @@ def verify_slack_signature(
     return hmac.compare_digest(my_signature, signature)
 
 
-class SlackClient(_UsergroupsMixin):
+class SlackClient(_ChannelsMixin, _UsergroupsMixin):
     """
     Slack API client. Multi-workspace.
 
@@ -121,7 +131,9 @@ class SlackClient(_UsergroupsMixin):
     `as_user=True/False`; omitted → `default_as_user` (construction, default
     False = bot-style). Every read also accepts an explicit `as_user` override.
 
-    User groups (`usergroups.*`) live in the `_api/usergroups.py` mixin.
+    User groups (`usergroups.*`) live in the `_api/usergroups.py` mixin;
+    channel management (create, invite, remove, archive, rename, topic,
+    purpose) in `_api/channels.py`, under the author the caller chooses.
     """
 
     BASE_URL = "https://slack.com/api"

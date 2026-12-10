@@ -3,6 +3,7 @@
 One module per API domain. Transport and token routing: `../client.py`.
 """
 
+from .channels import _ChannelsMixin
 from .usergroups import _UsergroupsMixin
 
-__all__ = ["_UsergroupsMixin"]
+__all__ = ["_ChannelsMixin", "_UsergroupsMixin"]
