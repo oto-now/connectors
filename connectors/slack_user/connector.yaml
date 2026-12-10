@@ -27,7 +27,8 @@
 #
 # Channel management (1.2.0), by the author the caller chooses, as posting: create_channel, invite_to_channel,
 # remove_from_channel, archive_channel, unarchive_channel, rename_channel, set_channel_topic, set_channel_purpose, with
-# the person's own memberships: a private channel the person is in needs no app invited. Scopes of the user token:
+# the person's own memberships: a private channel the person is in needs no app invited. unarchive_channel is here
+# only: Slack refuses a bot token on conversations.unarchive. Scopes of the user token:
 # channels:write (public channels) and groups:write (private ones). The same requests, classes and refusals as
 # connectors/slack: removing a member, archiving and renaming ask for a confirmation.
 #
@@ -83,14 +84,15 @@ connector:
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a user token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,
-        message: "The person is not a member of this channel." }
+        message: "The person is not a member of this channel. When removing a member, it is that member who is not in the channel." }
     - { status: 200, body: { path: error, equals: [is_archived] }, code: channel_archived, retryable: false,
         message: "This channel is archived: it cannot be posted to." }
     - { status: 200, body: { path: error, equals: [plan_upgrade_required, paid_teams_only] }, code: plan_required, retryable: false,
         message: "This Slack feature needs a paid plan of the workspace." }
-    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied] },
+    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied,
+                                               user_is_restricted, user_is_ultra_restricted, not_authorized] },
         code: forbidden, retryable: false,
-        message: "Slack refused this action for the person: a workspace setting or the channel's permissions forbid it." }
+        message: "Slack refused this action for the person: a workspace setting, the channel's permissions or a guest's limits forbid it. Renaming a channel is for its creator, an admin or a channel manager." }
     - { status: 200, body: { path: error, equals: [channel_not_found] }, code: channel_not_found, retryable: false,
         message: "No such channel or conversation for this person." }
     - { status: 200, body: { path: error, equals: [user_not_found, users_not_found] }, code: user_not_found, retryable: false,
@@ -103,10 +105,12 @@ connector:
         message: "No such user group in this workspace." }
     - { status: 200, body: { path: error, equals: [name_already_exists, handle_already_exists, name_taken] }, code: name_taken, retryable: false,
         message: "This name or handle is already taken in the workspace." }
-    - { status: 200, body: { path: error, equals: [cant_invite, user_is_restricted, user_is_ultra_restricted] }, code: cant_invite, retryable: false,
+    - { status: 200, body: { path: error, equals: [cant_invite] }, code: cant_invite, retryable: false,
         message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it." }
-    - { status: 200, body: { path: error, equals: [cant_kick_from_general, cant_archive_general] }, code: general_channel, retryable: false,
-        message: "The workspace's general channel cannot be archived, and no one can be removed from it." }
+    - { status: 200, body: { path: error, equals: [cant_kick_from_general, cant_archive_general, cant_archive_required] }, code: general_channel, retryable: false,
+        message: "The workspace's general channel, or a channel the workspace requires, cannot be archived; no one can be removed from the general channel." }
+    - { status: 200, body: { path: error, equals: [method_not_supported_for_channel_type] }, code: channel_type_refused, retryable: false,
+        message: "This action does not apply to this kind of conversation: a DM or a group DM is not managed as a channel." }
     - { status: 200, body: { path: error, equals: [invalid_name, invalid_name_required, invalid_name_punctuation, invalid_name_maxlength, invalid_name_specials] },
         code: invalid_channel_name, retryable: false,
         message: "Slack refused the channel name: lowercase letters, digits, hyphens and underscores only, no space nor period, 80 characters at most." }

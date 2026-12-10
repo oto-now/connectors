@@ -63,6 +63,7 @@ EXPECTED_MEMBERS = {
 OUTSIDE_DESCRIPTION = {
     "search_messages", "fetch_file", "download_file",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
+    "unarchive_channel",
 }
 #: Méthodes publiques que la description `slack_user` ne porte pas (motifs : `LEFT_OUT` et `LEFT_TO_SLACK` de
 #: `tests/test_slack_user_description.py`).

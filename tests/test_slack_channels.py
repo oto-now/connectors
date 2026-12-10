@@ -30,7 +30,6 @@ CAS = [
      {"channel": "C1", "users": "U1,U2"}),
     ("remove_from_channel", {"channel": "C1", "user": "U1"}, "conversations.kick", {"channel": "C1", "user": "U1"}),
     ("archive_channel", {"channel": "C1"}, "conversations.archive", {"channel": "C1"}),
-    ("unarchive_channel", {"channel": "C1"}, "conversations.unarchive", {"channel": "C1"}),
     ("rename_channel", {"channel": "C1", "name": "launch-2"}, "conversations.rename",
      {"channel": "C1", "name": "launch-2"}),
     ("set_channel_topic", {"channel": "C1", "topic": ""}, "conversations.setTopic", {"channel": "C1", "topic": ""}),
@@ -86,10 +85,29 @@ def test_jeton_reellement_choisi_par_le_transport(monkeypatch):
         SlackClient(user_token="xoxp-1").archive_channel("C1")   # une écriture ne retombe pas
 
 
+def test_desarchiver_part_toujours_sur_le_jeton_de_la_personne():
+    """Slack refuse le jeton du bot sur `conversations.unarchive` : la personne seule, quel que soit le défaut."""
+    c = SlackClient(bot_token="xoxb-1", user_token="xoxp-1")
+    appels = _espion(c)
+    c.unarchive_channel("C1")
+    c.unarchive_channel("C1", as_user=True)
+    assert [(a["endpoint"], a["as_user"], a["json"]) for a in appels] == [
+        ("conversations.unarchive", True, {"channel": "C1"})] * 2
+    with pytest.raises(ValueError, match="acts as the person only"):
+        c.unarchive_channel("C1", as_user=False)
+    assert len(appels) == 2                         # rien n'est parti
+
+
+def test_desarchiver_sans_jeton_de_personne_est_refuse_avant_l_envoi():
+    with pytest.raises(ValueError, match="requires SLACK_USER_TOKEN"):
+        SlackClient(bot_token="xoxb-1").unarchive_channel("C1")
+
+
 @pytest.mark.parametrize("code, statut", [
     ("already_in_channel", 409), ("already_archived", 409), ("not_archived", 409), ("name_taken", 409),
     ("cant_invite", 403), ("user_is_restricted", 403), ("cant_archive_general", 403), ("cant_kick_from_general", 403),
     ("invalid_name_specials", 400), ("cant_kick_self", 400), ("too_long", 400),
+    ("not_authorized", 403), ("cant_archive_required", 403), ("method_not_supported_for_channel_type", 400),
 ])
 def test_refus_des_actes_de_canal(code, statut):
     assert SlackError(code).status == statut

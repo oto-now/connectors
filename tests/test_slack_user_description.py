@@ -48,14 +48,16 @@ LEFT_TO_SLACK = {
 }
 _ONE_TOKEN = "one token, the user token: the bot token is connectors/slack"
 CHANNEL_MANAGEMENT = {"create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
-                      "unarchive_channel", "rename_channel", "set_channel_topic", "set_channel_purpose"}
+                      "rename_channel", "set_channel_topic", "set_channel_purpose"}
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
-    "post_message", "delete_message", "list_channels", "history", "replies", "open_dm", *sorted(CHANNEL_MANAGEMENT))}
+    "post_message", "delete_message", "list_channels", "history", "replies", "open_dm", "unarchive_channel",
+    *sorted(CHANNEL_MANAGEMENT))}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {"history": {"limit": 50}, "replies": {"limit": 50}, "search_messages": {"count": 20}}
 QUERY_FLAGS = {"history": {"inclusive"}, "replies": {"inclusive"}}
-# Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur ; par l'auteur choisi.
-BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm"}
+# Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur (le désarchivage : Slack refuse le jeton du bot) ;
+# par l'auteur choisi.
+BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm", "unarchive_channel"}
 BY_THE_AUTHOR = {"post_message", "update_message", "delete_message", "add_reaction", "file_info"} | CHANNEL_MANAGEMENT
 CLASSES = {
     "read": {"search_messages", "list_channels", "history", "replies", "file_info"},

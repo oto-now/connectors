@@ -36,7 +36,8 @@ _SLACK_ERROR_STATUS = {
     "permission_denied": 403, "plan_upgrade_required": 403, "paid_teams_only": 403,
     # 403 — a channel act Slack forbids on this target (`_api/channels.py`)
     "cant_invite": 403, "user_is_restricted": 403, "user_is_ultra_restricted": 403,
-    "cant_kick_from_general": 403, "cant_archive_general": 403,
+    "not_authorized": 403, "cant_kick_from_general": 403, "cant_archive_general": 403,
+    "cant_archive_required": 403,
     # 404 — target missing
     "channel_not_found": 404, "user_not_found": 404, "users_not_found": 404,
     "message_not_found": 404, "thread_not_found": 404, "file_not_found": 404,
@@ -45,6 +46,7 @@ _SLACK_ERROR_STATUS = {
     "invalid_name": 400, "invalid_name_required": 400, "invalid_name_punctuation": 400,
     "invalid_name_maxlength": 400, "invalid_name_specials": 400,
     "cant_invite_self": 400, "cant_kick_self": 400, "too_long": 400,
+    "method_not_supported_for_channel_type": 400,
     # 409 — uniqueness conflict, or the channel is already in the asked state
     "name_already_exists": 409, "handle_already_exists": 409, "name_taken": 409,
     "already_in_channel": 409, "already_archived": 409, "not_archived": 409,
