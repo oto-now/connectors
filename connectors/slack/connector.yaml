@@ -21,14 +21,17 @@
 # message, all under the app's name, seen by people.
 #
 # Channel management (1.2.0): create_channel, invite_to_channel, remove_from_channel, archive_channel,
-# unarchive_channel, rename_channel, set_channel_topic, set_channel_purpose (conversations.create, invite, kick,
-# archive, unarchive, rename, setTopic, setPurpose), a JSON body each. The client sends them on the token of the author
+# rename_channel, set_channel_topic, set_channel_purpose (conversations.create, invite, kick, archive, rename,
+# setTopic, setPurpose), a JSON body each. Not unarchive_channel: Slack refuses a bot token on conversations.unarchive
+# ("Bot tokens (xoxb-) cannot currently be used to unarchive conversations"), so the app cannot bring back a channel
+# it archived; a person does (connectors/slack_user), and the client sends it on the user token only. The client sends them on the token of the author
 # the caller chose (as_user), as post_message; here, on the bot token. Scopes of the bot: channels:manage (public
 # channels) and groups:write (private ones); the app must be a member of the channel, except to create one. Served on the
-# act side: creating, inviting, unarchiving, a topic and a purpose are writes (class write); removing a member,
+# act side: creating, inviting, a topic and a purpose are writes (class write); removing a member,
 # archiving and renaming, which change what members see or reach, ask for a confirmation (class sensitive). Their
-# refusals have their entries (cant_invite, general_channel, invalid_channel_name, cant_target_self, too_long,
-# already_in_channel, already_in_state; name_taken also covers a channel name). A private channel or DM the app is not
+# refusals have their entries (cant_invite, general_channel, channel_type_refused, invalid_channel_name,
+# cant_target_self, too_long, already_in_channel, already_in_state; name_taken also covers a channel name; forbidden
+# also covers a guest acting and a rename by someone else than the creator, an admin or a channel manager). A private channel or DM the app is not
 # in answers channel_not_found: the refusal says it is reached on the person's own token (connectors/slack_user).
 #
 # post_message. The client preprocesses text (oto/tools/slack/text.py): it breaks every number between two colons
@@ -130,14 +133,15 @@ connector:
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a bot token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,
-        message: "The app is not a member of this channel: join it (public channels only), or have a member invite the app with /invite." }
+        message: "The app is not a member of this channel: join it (public channels only), or have a member invite the app with /invite. When removing a member, it is that member who is not in the channel." }
     - { status: 200, body: { path: error, equals: [is_archived] }, code: channel_archived, retryable: false,
         message: "This channel is archived: it can be neither joined nor posted to." }
     - { status: 200, body: { path: error, equals: [plan_upgrade_required, paid_teams_only] }, code: plan_required, retryable: false,
         message: "This Slack feature needs a paid plan of the workspace." }
-    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied] },
+    - { status: 200, body: { path: error, equals: [ekm_access_denied, restricted_action, cant_post_message, no_permission, permission_denied,
+                                               user_is_restricted, user_is_ultra_restricted, not_authorized] },
         code: forbidden, retryable: false,
-        message: "Slack refused this action for the app: a workspace setting or the channel's permissions forbid it." }
+        message: "Slack refused this action for the app: a workspace setting, the channel's permissions or a guest's limits forbid it. Renaming a channel is for its creator, an admin or a channel manager." }
     - { status: 200, body: { path: error, equals: [channel_not_found] }, code: channel_not_found, retryable: false,
         message: "No such channel, or a private channel or DM the app is not in: Slack answers the same for all. A conversation the person is in but not the app is reached on the person's own token." }
     - { status: 200, body: { path: error, equals: [user_not_found, users_not_found] }, code: user_not_found, retryable: false,
@@ -150,10 +154,12 @@ connector:
         message: "No such user group in this workspace." }
     - { status: 200, body: { path: error, equals: [name_already_exists, handle_already_exists, name_taken] }, code: name_taken, retryable: false,
         message: "This name or handle is already taken in the workspace." }
-    - { status: 200, body: { path: error, equals: [cant_invite, user_is_restricted, user_is_ultra_restricted] }, code: cant_invite, retryable: false,
+    - { status: 200, body: { path: error, equals: [cant_invite] }, code: cant_invite, retryable: false,
         message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it." }
-    - { status: 200, body: { path: error, equals: [cant_kick_from_general, cant_archive_general] }, code: general_channel, retryable: false,
-        message: "The workspace's general channel cannot be archived, and no one can be removed from it." }
+    - { status: 200, body: { path: error, equals: [cant_kick_from_general, cant_archive_general, cant_archive_required] }, code: general_channel, retryable: false,
+        message: "The workspace's general channel, or a channel the workspace requires, cannot be archived; no one can be removed from the general channel." }
+    - { status: 200, body: { path: error, equals: [method_not_supported_for_channel_type] }, code: channel_type_refused, retryable: false,
+        message: "This action does not apply to this kind of conversation: a DM or a group DM is not managed as a channel." }
     - { status: 200, body: { path: error, equals: [invalid_name, invalid_name_required, invalid_name_punctuation, invalid_name_maxlength, invalid_name_specials] },
         code: invalid_channel_name, retryable: false,
         message: "Slack refused the channel name: lowercase letters, digits, hyphens and underscores only, no space nor period, 80 characters at most." }
@@ -651,7 +657,8 @@ functions:
     class: sensitive
     description: >-
       Archive a channel, under the Slack app's name: it becomes read-only and leaves the channel
-      list; unarchive_channel brings it back. The app must be a member of the channel. The workspace's general
+      list. The app cannot bring it back: Slack lets only a person unarchive a channel (the person's own
+      Slack connection, unarchive_channel). The app must be a member of the channel. The workspace's general
       channel cannot be archived. In French: archiver un canal slack, fermer un
       canal slack.
     input:
@@ -664,23 +671,7 @@ functions:
       - { title: Archive a channel, input: { channel: C0000000001 } }
     call: { method: POST, path: /conversations.archive, body: { channel: channel } }
     cost: *request
-    confirm: { summary: "Archive Slack channel {channel}, under the app's name: it becomes read-only." }
-
-  - name: unarchive_channel
-    class: write
-    description: >-
-      Bring an archived channel back, under the Slack app's name. In French: désarchiver un canal
-      slack, rouvrir un canal slack.
-    input:
-      type: object
-      additionalProperties: false
-      required: [channel]
-      properties:
-        channel: *managed_channel
-    examples:
-      - { title: Bring a channel back, input: { channel: C0000000001 } }
-    call: { method: POST, path: /conversations.unarchive, body: { channel: channel } }
-    cost: *request
+    confirm: { summary: "Archive Slack channel {channel}, under the app's name: it becomes read-only, and only a person can bring it back." }
 
   - name: rename_channel
     class: sensitive

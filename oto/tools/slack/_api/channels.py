@@ -14,6 +14,10 @@ Contract (Slack reference, `docs.slack.dev/reference/methods/conversations.*`):
   (public channels) and `groups:write` (private channels); on a user token
   `channels:write` and `groups:write` (`im:write` / `mpim:write` for a group DM).
   The acting identity must be a member of the channel, except to create one;
+- ⚠️ `conversations.unarchive` refuses a bot token ("Bot tokens (xoxb-) cannot
+  currently be used to unarchive conversations"): `unarchive_channel` acts as
+  the person only, and refuses `as_user=False` before sending anything. An
+  app can archive a channel it cannot bring back;
 - ⚠️ a **private** channel the acting identity is not in answers
   `channel_not_found`, as for a wrong id;
 - ⚠️ the workspace's general channel can be neither archived nor left
@@ -98,13 +102,22 @@ class _ChannelsMixin:
                              json={"channel": channel})
 
     def unarchive_channel(self, channel: str, as_user: Optional[bool] = None) -> Dict[str, Any]:
-        """`conversations.unarchive` — bring an archived channel back.
+        """`conversations.unarchive` — bring an archived channel back, as the person.
+
+        Slack refuses a bot token on this method: the user token only, whatever
+        the client's default.
 
         Args:
             channel: Channel id (`C…`/`G…`).
-            as_user: Author; None → the client's default.
+            as_user: None or True (the person); False is refused.
+
+        Raises:
+            ValueError: as_user=False, or no user token.
         """
-        return self._request("POST", "conversations.unarchive", as_user=as_user,
+        if as_user is False:
+            raise ValueError("unarchive_channel acts as the person only: Slack refuses a bot token "
+                             "on conversations.unarchive")
+        return self._request("POST", "conversations.unarchive", as_user=True,
                              json={"channel": channel})
 
     def rename_channel(

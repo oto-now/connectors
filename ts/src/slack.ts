@@ -704,7 +704,7 @@ export const archiveChannel = defineFunction({
   connector: "slack",
   class: "sensitive",
   act: true,
-  description: "Archive a channel, under the Slack app's name: it becomes read-only and leaves the channel list; unarchive_channel brings it back. The app must be a member of the channel. The workspace's general channel cannot be archived. In French: archiver un canal slack, fermer un canal slack.",
+  description: "Archive a channel, under the Slack app's name: it becomes read-only and leaves the channel list. The app cannot bring it back: Slack lets only a person unarchive a channel (the person's own Slack connection, unarchive_channel). The app must be a member of the channel. The workspace's general channel cannot be archived. In French: archiver un canal slack, fermer un canal slack.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -724,34 +724,7 @@ export const archiveChannel = defineFunction({
     headers: {},
   },
   cost: { per: "request" },
-  confirm: { summary: "Archive Slack channel {channel}, under the app's name: it becomes read-only." },
-})
-
-export const unarchiveChannel = defineFunction({
-  name: "slack.unarchive_channel",
-  connector: "slack",
-  class: "write",
-  act: true,
-  description: "Bring an archived channel back, under the Slack app's name. In French: désarchiver un canal slack, rouvrir un canal slack.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["channel"],
-    "properties": {"channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."}}
-  },
-  examples: [
-    { title: "Bring a channel back", input: {"channel": "C0000000001"} },
-  ],
-  refusals: [],
-  request: {
-    method: "POST",
-    path: "/conversations.unarchive",
-    pathParams: [],
-    query: {},
-    body: {"channel": "channel"},
-    headers: {},
-  },
-  cost: { per: "request" },
+  confirm: { summary: "Archive Slack channel {channel}, under the app's name: it becomes read-only, and only a person can bring it back." },
 })
 
 export const renameChannel = defineFunction({
@@ -919,18 +892,19 @@ export const connector = defineConnector({
     { status: 200, code: "token_refused", message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. Set a valid xoxb- token again.", retryable: false, body: {"path": "error", "equals": ["not_authed", "invalid_auth", "account_inactive", "token_revoked", "token_expired"]}, marksAccount: "credential_rejected" },
     { status: 200, code: "scope_missing", message: "The bot token lacks a scope this method needs (Slack's reference names it): add it to the app, reinstall the app, then set the new token.", retryable: false, body: {"path": "error", "equals": ["missing_scope"]} },
     { status: 200, code: "token_type_refused", message: "This Slack method does not take a bot token.", retryable: false, body: {"path": "error", "equals": ["not_allowed_token_type"]} },
-    { status: 200, code: "not_in_channel", message: "The app is not a member of this channel: join it (public channels only), or have a member invite the app with /invite.", retryable: false, body: {"path": "error", "equals": ["not_in_channel"]} },
+    { status: 200, code: "not_in_channel", message: "The app is not a member of this channel: join it (public channels only), or have a member invite the app with /invite. When removing a member, it is that member who is not in the channel.", retryable: false, body: {"path": "error", "equals": ["not_in_channel"]} },
     { status: 200, code: "channel_archived", message: "This channel is archived: it can be neither joined nor posted to.", retryable: false, body: {"path": "error", "equals": ["is_archived"]} },
     { status: 200, code: "plan_required", message: "This Slack feature needs a paid plan of the workspace.", retryable: false, body: {"path": "error", "equals": ["plan_upgrade_required", "paid_teams_only"]} },
-    { status: 200, code: "forbidden", message: "Slack refused this action for the app: a workspace setting or the channel's permissions forbid it.", retryable: false, body: {"path": "error", "equals": ["ekm_access_denied", "restricted_action", "cant_post_message", "no_permission", "permission_denied"]} },
+    { status: 200, code: "forbidden", message: "Slack refused this action for the app: a workspace setting, the channel's permissions or a guest's limits forbid it. Renaming a channel is for its creator, an admin or a channel manager.", retryable: false, body: {"path": "error", "equals": ["ekm_access_denied", "restricted_action", "cant_post_message", "no_permission", "permission_denied", "user_is_restricted", "user_is_ultra_restricted", "not_authorized"]} },
     { status: 200, code: "channel_not_found", message: "No such channel, or a private channel or DM the app is not in: Slack answers the same for all. A conversation the person is in but not the app is reached on the person's own token.", retryable: false, body: {"path": "error", "equals": ["channel_not_found"]} },
     { status: 200, code: "user_not_found", message: "No such Slack user. A lookup by email needs the address the person signed up to Slack with.", retryable: false, body: {"path": "error", "equals": ["user_not_found", "users_not_found"]} },
     { status: 200, code: "message_not_found", message: "No such message or thread in this channel: check its ts.", retryable: false, body: {"path": "error", "equals": ["message_not_found", "thread_not_found"]} },
     { status: 200, code: "file_not_found", message: "No such file, or a file the app cannot see.", retryable: false, body: {"path": "error", "equals": ["file_not_found"]} },
     { status: 200, code: "usergroup_not_found", message: "No such user group in this workspace.", retryable: false, body: {"path": "error", "equals": ["no_such_subteam"]} },
     { status: 200, code: "name_taken", message: "This name or handle is already taken in the workspace.", retryable: false, body: {"path": "error", "equals": ["name_already_exists", "handle_already_exists", "name_taken"]} },
-    { status: 200, code: "cant_invite", message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it.", retryable: false, body: {"path": "error", "equals": ["cant_invite", "user_is_restricted", "user_is_ultra_restricted"]} },
-    { status: 200, code: "general_channel", message: "The workspace's general channel cannot be archived, and no one can be removed from it.", retryable: false, body: {"path": "error", "equals": ["cant_kick_from_general", "cant_archive_general"]} },
+    { status: 200, code: "cant_invite", message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it.", retryable: false, body: {"path": "error", "equals": ["cant_invite"]} },
+    { status: 200, code: "general_channel", message: "The workspace's general channel, or a channel the workspace requires, cannot be archived; no one can be removed from the general channel.", retryable: false, body: {"path": "error", "equals": ["cant_kick_from_general", "cant_archive_general", "cant_archive_required"]} },
+    { status: 200, code: "channel_type_refused", message: "This action does not apply to this kind of conversation: a DM or a group DM is not managed as a channel.", retryable: false, body: {"path": "error", "equals": ["method_not_supported_for_channel_type"]} },
     { status: 200, code: "invalid_channel_name", message: "Slack refused the channel name: lowercase letters, digits, hyphens and underscores only, no space nor period, 80 characters at most.", retryable: false, body: {"path": "error", "equals": ["invalid_name", "invalid_name_required", "invalid_name_punctuation", "invalid_name_maxlength", "invalid_name_specials"]} },
     { status: 200, code: "cant_target_self", message: "The app cannot add or remove itself this way.", retryable: false, body: {"path": "error", "equals": ["cant_invite_self", "cant_kick_self"]} },
     { status: 200, code: "too_long", message: "The topic or purpose is too long: 250 characters at most.", retryable: false, body: {"path": "error", "equals": ["too_long"]} },
@@ -965,7 +939,6 @@ export const connector = defineConnector({
     inviteToChannel,
     removeFromChannel,
     archiveChannel,
-    unarchiveChannel,
     renameChannel,
     setChannelTopic,
     setChannelPurpose,

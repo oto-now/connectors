@@ -49,6 +49,8 @@ LEFT_OUT = {
     "set_usergroup_users": "form-encoded body",
     "disable_usergroup": "form-encoded body",
     "enable_usergroup": "form-encoded body",
+    "unarchive_channel": "Slack refuses a bot token on conversations.unarchive: a person brings a channel back "
+                         "(connectors/slack_user)",
 }
 FORM_ENCODED = {"create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup"}
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
@@ -56,7 +58,7 @@ _ONE_TOKEN = "one token, the bot token: the user token is not described"
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
     "auth_test", "post_message", "update_message", "delete_message", "get_user_info", "list_channels", "history", "replies", "channel_info",
     "join_channel", "open_dm", "find_user_by_email", "list_usergroups", "usergroup_users",
-    "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel", "unarchive_channel",
+    "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
     "rename_channel", "set_channel_topic", "set_channel_purpose")}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {
@@ -75,7 +77,7 @@ QUERY_FLAGS = {
 CLASSES = {
     "read": {"auth_test", "list_channels", "channel_info", "history", "replies", "get_user_info", "find_user_by_email", "file_info",
              "list_usergroups", "usergroup_users"},
-    "write": {"join_channel", "add_reaction", "open_dm", "create_channel", "invite_to_channel", "unarchive_channel",
+    "write": {"join_channel", "add_reaction", "open_dm", "create_channel", "invite_to_channel",
               "set_channel_topic", "set_channel_purpose"},
     # Publié, réécrit ou supprimé sous le nom de l'application, lu par des personnes ; un membre retiré, un canal
     # archivé ou renommé : ce que voient ou atteignent les membres change.
@@ -99,7 +101,7 @@ ROUTED_TO_THE_USER = {
     # Écritures (et la fiche d'un fichier, et l'identité du jeton) : le jeton de `default_as_user`, l'auteur que choisit
     # l'appelant.
     "by_author": {"auth_test", "post_message", "update_message", "delete_message", "post_ephemeral", "add_reaction", "file_info",
-                  "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel", "unarchive_channel",
+                  "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
                   "rename_channel", "set_channel_topic", "set_channel_purpose"},
 }
 
@@ -452,11 +454,11 @@ def test_the_bot_token_is_the_only_secret_and_no_function_names_a_token():
 
 def test_what_the_client_sends_on_the_user_token_is_described_by_slack_user():
     """Le côté de la personne, `slack_user`, porte ce que le client envoie sur son jeton, plus la recherche, que le
-    client n'envoie que là ; `post_ephemeral` reste au bot."""
+    client n'envoie que là, et le désarchivage, que Slack refuse au jeton du bot ; `post_ephemeral` reste au bot."""
     user_side = {f["name"] for f in yaml.safe_load((CONNECTORS / "slack_user" / "connector.yaml").read_text(
         encoding="utf-8"))["functions"]}
     routed = {name for name, _ in ROUTED_TO_THE_USER["by_reading"]} | ROUTED_TO_THE_USER["by_author"]
-    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages"}
+    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages", "unarchive_channel"}
 
 
 def test_the_oauth_access_installs_the_hosts_app_and_names_the_workspace():
