@@ -671,7 +671,7 @@ export const listSenderEmails = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1, "description": "A search term (a name, an email)."},
+      "search": {"type": "string", "minLength": 1, "personal": true, "description": "A search term (a name, an email)."},
       "status": {"type": "string", "enum": ["connected", "not_connected", "pending_move", "pending_deletion"]},
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "excluded_tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
@@ -715,7 +715,12 @@ export const getSenderEmail = defineFunction({
     "additionalProperties": false,
     "required": ["sender_email_id"],
     "properties": {
-      "sender_email_id": {"type": "string", "pattern": "^([0-9]+|\\S+@\\S+)$", "description": "The account's id, or its email."}
+      "sender_email_id": {
+        "type": "string",
+        "pattern": "^([0-9]+|\\S+@\\S+)$",
+        "personal": true,
+        "description": "The account's id, or its email."
+      }
     }
   },
   examples: [
@@ -1139,9 +1144,9 @@ export const pauseCampaign = defineFunction({
 export const stopFutureEmails = defineFunction({
   name: "emailbison.stop_future_emails",
   connector: "emailbison",
-  class: "write",
+  class: "sensitive",
   act: true,
-  description: "Stop the future emails of some leads (lead_ids) in one campaign: their sequence ends there, the rest of the campaign goes on. Use it when a lead answered elsewhere or asked to stop.",
+  description: "Stop the future emails of some leads (lead_ids) in one campaign: their sequence ends there for good (the API has no route to resume them), the rest of the campaign goes on. Use it when a lead answered elsewhere or asked to stop.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1165,6 +1170,7 @@ export const stopFutureEmails = defineFunction({
     body: {"lead_ids": "lead_ids"},
     headers: {},
   },
+  confirm: { summary: "Stop the future emails of these leads in EmailBison campaign {campaign_id}: their sequence ends for good." },
 })
 
 export const blacklistEmail = defineFunction({
@@ -1199,9 +1205,9 @@ export const blacklistEmail = defineFunction({
 export const blacklistDomain = defineFunction({
   name: "emailbison.blacklist_domain",
   connector: "emailbison",
-  class: "write",
+  class: "sensitive",
   act: true,
-  description: "Add a domain to the workspace's blacklist: no campaign emails anyone at it again. skip_webhooks true fires no webhook for it.",
+  description: "Add a domain to the workspace's blacklist: no campaign emails anyone at it again, in every campaign. Never a shared mail provider's domain (gmail.com, outlook.com…) to stop one person: blacklist_email does that. skip_webhooks true fires no webhook for it.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -1223,6 +1229,7 @@ export const blacklistDomain = defineFunction({
     body: {"domain": "domain", "skip_webhooks": "skip_webhooks"},
     headers: {},
   },
+  confirm: { summary: "Blacklist the domain {domain} in EmailBison: no campaign of the workspace emails anyone at it again." },
 })
 
 export const addLeadsToCampaign = defineFunction({
@@ -1495,7 +1502,7 @@ export const connector = defineConnector({
   name: "emailbison",
   label: "EmailBison",
   namespace: "emailbison",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "1.0.0",
   description: "EmailBison, cold email outreach on your own instance: read campaigns and their stats, sequence steps, leads, the master inbox replies and conversation threads, sending accounts, tags and webhooks; create and update leads, tag them, add leads or a lead list to a campaign, pause or resume a campaign, reply to an email, mark a reply interested or read, blacklist an address or a domain, and register webhooks that wake agents on replies.",
   logoDomain: "emailbison.com",

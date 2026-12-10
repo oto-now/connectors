@@ -1,4 +1,4 @@
-"""La description `emailbison` 1.0.2 : la prospection par email à froid d'EmailBison, sans client Python.
+"""La description `emailbison` 1.0.3 : la prospection par email à froid d'EmailBison, sans client Python.
 
 Gardes : le compte est un jeton porteur et l'adresse de l'instance (un réglage `url`, gardé par le moteur à chaque
 requête) ; aucune route d'administration, de jeton ni de suppression n'est décrite, sauf la suppression d'un webhook ;
@@ -25,7 +25,7 @@ EMAILBISON = CONNECTORS / "emailbison" / "connector.yaml"
 INSTANCE = "https://send.example.test"
 SETTINGS = {"instance_url": INSTANCE}
 SENSITIVE = {"add_leads_to_campaign", "add_lead_list_to_campaign", "resume_campaign", "reply_to_email",
-             "create_webhook", "delete_webhook"}
+             "create_webhook", "delete_webhook", "stop_future_emails", "blacklist_domain"}
 NEVER_SERVED = ("password", "profile-picture", "headless-ui-token", "api-tokens", "oauth-access-token",
                 "oauth-sessions", "workspaces/v1.1/users", "invite-members", "switch-workspace", "test-email",
                 "replies/new", "forward", "bulk/csv")
@@ -95,7 +95,8 @@ def test_what_engages_is_sensitive_confirmed_and_says_its_effect():
     functions = _functions()
     assert {n for n, f in functions.items() if f["class"] == "sensitive"} == SENSITIVE
     for name in SENSITIVE:
-        assert functions[name]["effect"] == ("destroy" if name == "delete_webhook" else "send"), name
+        destroys = {"delete_webhook", "stop_future_emails", "blacklist_domain"}
+        assert functions[name]["effect"] == ("destroy" if name in destroys else "send"), name
         assert functions[name]["confirm"]["summary"], name
 
 
