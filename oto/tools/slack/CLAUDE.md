@@ -53,8 +53,10 @@ returns `users_not_found`. Lookup fails ⇒ check the target's sign-up email.
 `permission_denied`; a free plan answers `plan_upgrade_required` on every call. Verified by
 `tests/test_slack_usergroups.py`.
 
-⚠️ **No `whoami` method.** To know which workspace and under which identity we act, you have to call the
-`auth.test` API directly.
+**`auth_test()`** (`_api/identity.py`, `auth.test`) says which workspace and under which identity a token acts:
+`team`, `team_id`, `url`, `user`, `user_id` (`bot_id` for an app token). No scope needed. It takes the author's token
+(`as_user`, else `default_as_user`) and never falls through to the other one. It is the identity function of the
+OAuth consent of `connectors/slack` (`team_id`) and `connectors/slack_user` (`user_id`).
 
 ## 3. `post_message` — two guards on the text
 

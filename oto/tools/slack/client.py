@@ -11,7 +11,7 @@ from typing import Optional, Dict, Any, List
 import requests
 
 from ..common.credentials import MissingCredential
-from ._api import _ChannelsMixin, _UsergroupsMixin
+from ._api import _ChannelsMixin, _IdentityMixin, _UsergroupsMixin
 from .text import MAX_TEXT_LEN as _MAX_TEXT_LEN
 from .text import chunk_text as _chunk_text
 from .text import escape_false_emoji_shortcodes as _escape_false_emoji_shortcodes
@@ -107,7 +107,7 @@ def verify_slack_signature(
     return hmac.compare_digest(my_signature, signature)
 
 
-class SlackClient(_ChannelsMixin, _UsergroupsMixin):
+class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
     """
     Slack API client. Multi-workspace.
 
@@ -303,15 +303,18 @@ class SlackClient(_ChannelsMixin, _UsergroupsMixin):
         ts: str,
         text: str = None,
         blocks: List[Dict] = None,
+        as_user: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """
-        Update an existing message.
+        Update an existing message. Must be updated with the token that posted it
+        (user-posted → user token, bot-posted → bot token), as for delete_message.
 
         Args:
             channel: Channel ID
             ts: Message timestamp
             text: New text
             blocks: New blocks
+            as_user: Same conventions as post_message.
 
         Returns:
             Updated message data
@@ -322,7 +325,7 @@ class SlackClient(_ChannelsMixin, _UsergroupsMixin):
         if blocks:
             data["blocks"] = blocks
 
-        return self._request("POST", "chat.update", json=data)
+        return self._request("POST", "chat.update", as_user=as_user, json=data)
 
     def post_ephemeral(
         self,

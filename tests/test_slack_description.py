@@ -1,6 +1,8 @@
-"""La description `slack` 1.2.0 : celle du client existant (`oto.tools.slack`), sans rien y changer ; depuis 1.1.0,
+"""La description `slack` 2.0.0 : celle du client existant (`oto.tools.slack`) ; depuis 1.1.0,
 les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`) ; depuis 1.2.0, la gestion
-des canaux (créer, inviter, retirer, archiver, désarchiver, renommer, sujet, objet), par l'auteur que choisit l'appelant.
+des canaux (créer, inviter, retirer, archiver, désarchiver, renommer, sujet, objet), par l'auteur que choisit l'appelant ;
+depuis 2.0.0, deux accès : `key` (le jeton du bot collé) et `oauth` (l'app distribuée de l'hôte, installée par
+consentement, Slack OAuth v2), et `auth_test`, qui nomme l'espace du compte connecté (`team_id`).
 
 Une fonction par méthode du client, sous son nom, avec ses noms d'arguments et les clés que le client envoie à Slack
 (query d'un GET, corps JSON d'un POST). Un seul jeton, celui du bot : le format signe chaque appel d'un connecteur par un
@@ -52,7 +54,7 @@ FORM_ENCODED = {"create_usergroup", "update_usergroup", "set_usergroup_users", "
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
 _ONE_TOKEN = "one token, the bot token: the user token is not described"
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
-    "post_message", "delete_message", "get_user_info", "list_channels", "history", "replies", "channel_info",
+    "auth_test", "post_message", "update_message", "delete_message", "get_user_info", "list_channels", "history", "replies", "channel_info",
     "join_channel", "open_dm", "find_user_by_email", "list_usergroups", "usergroup_users",
     "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel", "unarchive_channel",
     "rename_channel", "set_channel_topic", "set_channel_purpose")}
@@ -71,7 +73,7 @@ QUERY_FLAGS = {
 }
 # Ce que fait chaque fonction : une écriture mal classée est un défaut grave.
 CLASSES = {
-    "read": {"list_channels", "channel_info", "history", "replies", "get_user_info", "find_user_by_email", "file_info",
+    "read": {"auth_test", "list_channels", "channel_info", "history", "replies", "get_user_info", "find_user_by_email", "file_info",
              "list_usergroups", "usergroup_users"},
     "write": {"join_channel", "add_reaction", "open_dm", "create_channel", "invite_to_channel", "unarchive_channel",
               "set_channel_topic", "set_channel_purpose"},
@@ -94,8 +96,9 @@ ROUTED_TO_THE_USER = {
     # Lecture d'un DM, liste des seules conversations directes, ouverture de son DM : le jeton d'utilisateur.
     "by_reading": {("history", "D0000000001"), ("replies", "D0000000001"), ("list_channels", "im"),
                    ("list_channels", "mpim"), ("list_channels", "im,mpim"), ("open_dm", None)},
-    # Écritures (et la fiche d'un fichier) : le jeton de `default_as_user`, l'auteur que choisit l'appelant.
-    "by_author": {"post_message", "update_message", "delete_message", "post_ephemeral", "add_reaction", "file_info",
+    # Écritures (et la fiche d'un fichier, et l'identité du jeton) : le jeton de `default_as_user`, l'auteur que choisit
+    # l'appelant.
+    "by_author": {"auth_test", "post_message", "update_message", "delete_message", "post_ephemeral", "add_reaction", "file_info",
                   "create_channel", "invite_to_channel", "remove_from_channel", "archive_channel", "unarchive_channel",
                   "rename_channel", "set_channel_topic", "set_channel_purpose"},
 }
@@ -201,9 +204,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_1_2_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.0"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, SLACK)
 
 
@@ -217,12 +220,13 @@ def test_the_connector_says_what_the_client_does():
     """Le jeton du bot en jeton porteur ; délai de 60 s ; aucun rythme déclaré (Slack limite par méthode)."""
     connector = _description()["connector"]
     assert connector["base_url"] == SlackClient.BASE_URL
-    assert connector["auth"] == {"kind": "bearer", "token": "bot_token"}
-    assert connector["credential"] == [{"name": "bot_token", "label": "Bot token (xoxb-)", "secret": True}]
+    key, = (a for a in connector["accesses"] if a["name"] == "key")
+    assert key["auth"] == {"kind": "bearer", "token": "bot_token"}
+    assert key["credential"] == [{"name": "bot_token", "label": "Bot token (xoxb-)", "secret": True}]
     assert _sent_by_the_client("list_channels", {})["headers"] == {"Authorization": f"Bearer {BOT}"}
     assert slack_client._HTTP_TIMEOUT == (10, 60) and connector["timeout_s"] == 60
     assert "rate_limit" not in connector
-    assert "platform" not in connector["modes"], "each workspace installs its own app"
+    assert all("platform" not in a["modes"] for a in connector["accesses"]), "each workspace installs an app"
     assert connector["probe"] == {"function": "list_channels"}
 
 
@@ -453,3 +457,24 @@ def test_what_the_client_sends_on_the_user_token_is_described_by_slack_user():
         encoding="utf-8"))["functions"]}
     routed = {name for name, _ in ROUTED_TO_THE_USER["by_reading"]} | ROUTED_TO_THE_USER["by_author"]
     assert user_side == (routed - {"post_ephemeral"}) | {"search_messages"}
+
+
+def test_the_oauth_access_installs_the_hosts_app_and_names_the_workspace():
+    """L'accès `oauth` : Slack OAuth v2 de l'app (jeton du bot en `access_token`, au premier niveau), sans rotation ; les
+    droits sont ceux que demande chaque fonction décrite, nommés par Slack ; le compte se nomme par l'espace
+    (`auth_test`, `team_id`), que le client lit sur le jeton du bot."""
+    connector = _description()["connector"]
+    assert [a["name"] for a in connector["accesses"]] == ["key", "oauth"]
+    oauth, = (a for a in connector["accesses"] if a["name"] == "oauth")
+    auth = oauth["auth"]
+    assert auth["kind"] == "oauth2_user" and oauth["modes"] == ["byo_user"]
+    assert auth["authorize_url"] == "https://slack.com/oauth/v2/authorize"
+    assert auth["token_url"] == "https://slack.com/api/oauth.v2.access"
+    assert auth["client_auth"] == "basic" and auth["pkce"] == "S256" and auth["refresh"] == "none"
+    assert auth["identity"] == {"function": "auth_test", "path": "team_id"}
+    assert "credential" not in oauth
+    scopes = set(auth["scopes"])
+    assert {"chat:write", "channels:history", "groups:history", "channels:manage", "groups:write"} <= scopes
+    assert not {"search:read", "channels:write"} & scopes, "user-token scopes: connectors/slack_user"
+    sent = _sent_by_the_client("auth_test", {})
+    assert sent["method"] == "GET" and sent["url"].endswith("/auth.test") and sent["headers"] == {"Authorization": f"Bearer {BOT}"}

@@ -57,23 +57,57 @@
 # - fetch_file and download_file: the file is read on files.slack.com with the token, another origin than base_url;
 # - the five user group writes (form-encoded body), which the client sends on the chosen author's token;
 # - the as_user argument of every method that takes it (one token: the user token).
-# No probe: every function here needs an argument (oto 1 checks a user token with auth.test, not a client method). No
-# rate is declared: Slack limits each method by its own tier.
+# The probe is auth_test (2.0.0): the client method that oto 1 already called by hand to check a user token. No rate is
+# declared: Slack limits each method by its own tier.
+#
+# Two accesses (2.0.0, connectors #384). key: the user token of the workspace's own app, pasted, as before. oauth: the
+# person authorizes the host's distributed Slack app for themselves, by Slack's user-only flow
+# (https://slack.com/oauth/v2_user/authorize then oauth.v2.user.access, client id and secret as HTTP Basic, PKCE), which
+# Slack says follows RFC 6749: the user token comes back as access_token at the top level, unlike oauth.v2.access,
+# which nests it under authed_user. The app needs no invitation to a channel: the person reads and writes with their
+# own memberships. No token rotation (refresh: none: the token lives until the person revokes it). The scopes go in
+# scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account is
+# named by the person (auth_test, user_id). Two gaps, not blocking: Slack lists the granted scopes joined by commas,
+# where the host splits on spaces; and Slack refuses at the token endpoint with HTTP 200 and {ok: false, error}, which
+# the host reads as an unreadable answer. A major version: an account opened before 2.0.0 retains no access and opens
+# by key once the host sets it. update_message takes the author (as_user) since this version, as delete_message: a
+# message posted in the person's name is rewritten with their token.
 connector:
   name: slack_user
   label: Slack (personal token)
   logo_domain: slack.com
   namespace: slack_user
-  version: 1.2.0
+  version: 2.0.0
   api_version: Web API
   base_url: https://slack.com/api
-  auth: { kind: bearer, token: user_token }
-  credential:
-    - { name: user_token, label: User token (xoxp-), secret: true }
   # A user token speaks for one person: posts go out under their name, their DMs are read.
-  modes: [byo_user]
+  accesses:
+    - name: key
+      label: User token of the workspace's own Slack app
+      auth: { kind: bearer, token: user_token }
+      credential:
+        - { name: user_token, label: User token (xoxp-), secret: true }
+      modes: [byo_user]
+    # The person authorizes the host's distributed Slack app for themselves (Slack's user-only OAuth flow): the user
+    # token is the answer's access_token, at the top level.
+    - name: oauth
+      label: Authorize the host's Slack app to act in your name
+      auth:
+        kind: oauth2_user
+        authorize_url: https://slack.com/oauth/v2_user/authorize
+        token_url: https://slack.com/api/oauth.v2.user.access
+        client_auth: basic
+        scopes: [channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history,
+                 mpim:history, chat:write, channels:write, groups:write, im:write, mpim:write, reactions:write,
+                 users:read, users:read.email, files:read, search:read, usergroups:read, usergroups:write]
+        pkce: S256
+        refresh: none
+        identity: { function: auth_test, path: user_id }
+      modes: [byo_user]
   # The client waits 60 s for an answer (10 s to connect).
   timeout_s: 60
+  # Any live user token answers auth.test, whatever its scopes (2.0.0).
+  probe: { function: auth_test }
   errors:
     - { status: 200, body: { path: error, equals: [not_authed, invalid_auth, account_inactive, token_revoked, token_expired] },
         code: token_refused, retryable: false, marks_account: credential_rejected,
@@ -131,6 +165,20 @@ connector:
         message: "Slack failed. A read can be retried; a post may have gone through: read the conversation back before posting again." }
 
 functions:
+  # --- Identity ------------------------------------------------------------------
+
+  - name: auth_test
+    class: read
+    description: >-
+      Say which Slack workspace and which person the token acts as: team (the
+      workspace's name), team_id, url, user (the person's handle) and user_id.
+      Needs no scope. In French: quel espace slack, qui suis-je sur slack.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: Who the token is, input: {} }
+    call: { method: GET, path: /auth.test }
+    cost: { per: request }
+
   # --- Search and direct messages ------------------------------------------------
 
   - name: search_messages
