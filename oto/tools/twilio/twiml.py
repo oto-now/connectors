@@ -38,14 +38,15 @@ def empty_twiml() -> str:
 
 
 def bridge_twiml(to: str, *, caller_id: str, announce: Optional[str] = None,
-                 language: Optional[str] = None, record: Optional[str] = "record-from-answer-dual",
+                 language: Optional[str] = None, record: Optional[str] = None,
                  recording_callback: Optional[str] = None, timeout: int = 30,
                  action: Optional[str] = None) -> str:
     """Dial `to` once the first leg has answered, showing `caller_id`.
 
     The document for a bridged call: the first leg (a person) answers, hears
-    `announce` if given, then Twilio dials `to` and joins both. `record` picks
-    the recording mode (`RECORD_MODES`, None for none); `recording_callback`
+    `announce` if given, then Twilio dials `to` and joins both. Nothing is
+    recorded unless `record` names a mode (`RECORD_MODES`): recording a call
+    needs the consent the law asks of both parties; `recording_callback`
     receives the recording once it is ready. `action` is called when the
     second leg ends.
     """

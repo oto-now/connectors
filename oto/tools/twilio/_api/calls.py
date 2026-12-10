@@ -81,12 +81,20 @@ class CallsMixin:
         """One recording's metadata."""
         return self._get(f"/Recordings/{sid(recording_sid, 'RE', 'recording_sid')}.json")
 
-    def recording_media(self, recording_sid: str, audio_format: str = "mp3") -> bytes:
+    def recording_media(self, recording_sid: str, audio_format: str = "mp3", *,
+                        max_bytes: Optional[int] = None) -> bytes:
         """The recording's audio bytes (`mp3` or `wav`), fetched with the
-        account's credentials."""
+        account's credentials, read as a stream and refused (`ValueError`) past
+        `max_bytes` (`RECORDING_MAX_BYTES` by default): a WAV is about ten times
+        the MP3."""
+        from ..client import RECORDING_MAX_BYTES
+
         fmt = choice("audio_format", audio_format, RECORDING_FORMATS)
         rid = sid(recording_sid, "RE", "recording_sid")
-        return self._send("GET", f"{self.account_path}/Recordings/{rid}.{fmt}", raw=True)
+        cap = RECORDING_MAX_BYTES if max_bytes is None else int(max_bytes)
+        if cap < 1:
+            raise ValueError("`max_bytes` must be a positive number of bytes.")
+        return self._send("GET", f"{self.account_path}/Recordings/{rid}.{fmt}", max_bytes=cap)
 
     def delete_recording(self, recording_sid: str) -> dict:
         """Delete a recording and its media. IRREVERSIBLE."""

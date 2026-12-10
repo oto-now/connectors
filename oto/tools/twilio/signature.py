@@ -4,7 +4,8 @@ Twilio signs every webhook it sends with HMAC-SHA1, keyed by the auth token of
 the account that owns the resource, over the full URL it called followed by
 each POST parameter, sorted by name, as `name` + `value` with no separator.
 The digest is base64-encoded. A parameter sent several times contributes each
-of its values, in the order received, under its name.
+of its distinct values, sorted, under its name (as Twilio's own helper does),
+so the order in which a framework hands them over does not matter.
 
 Reference: https://www.twilio.com/docs/usage/webhooks/webhooks-security
 """
@@ -38,8 +39,10 @@ def expected_signature(auth_token: str, url: str, params: Params = ()) -> str:
     """
     if not auth_token:
         raise ValueError("auth_token is required to compute a Twilio signature.")
-    pairs = sorted(_pairs(params), key=lambda kv: kv[0])
-    payload = url + "".join(k + v for k, v in pairs)
+    values: dict[str, set[str]] = {}
+    for key, value in _pairs(params):
+        values.setdefault(key, set()).add(value)
+    payload = url + "".join(key + value for key in sorted(values) for value in sorted(values[key]))
     digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
     return base64.b64encode(digest).decode("ascii")
 
@@ -47,8 +50,13 @@ def expected_signature(auth_token: str, url: str, params: Params = ()) -> str:
 def valid_signature(auth_token: str, url: str, params: Params, signature: str) -> bool:
     """True when `signature` (the `X-Twilio-Signature` header) matches.
 
-    Constant-time comparison. A missing header or token is never valid.
+    Constant-time comparison of bytes. A missing header or token, or a header
+    that is not ASCII (a base64 digest always is), is never valid.
     """
     if not signature or not auth_token:
         return False
-    return hmac.compare_digest(expected_signature(auth_token, url, params), signature.strip())
+    try:
+        given = signature.strip().encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    return hmac.compare_digest(expected_signature(auth_token, url, params).encode("ascii"), given)

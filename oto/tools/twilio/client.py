@@ -14,25 +14,32 @@ credentials works on these v2010 resources too).
   same name repeated. Reads answer JSON.
 - **Pagination**: `PageSize` (1-1000, default 50); each page carries
   `next_page_uri`, a path to GET as is, null on the last page. `next_page`
-  follows it, refusing any path outside this account.
+  follows it, refusing any path outside this account, encoded or not.
 - **Phone numbers are E.164** (`+33612345678`).
 - **Recording media needs the credentials**: `recording_media` returns the
-  audio bytes; the media URL is never handed out.
+  audio bytes, read as a stream and capped (`RECORDING_MAX_BYTES`); the media
+  URL is never handed out.
+- **The account's Auth Token never comes back**: Twilio puts `auth_token` in
+  an Account resource; it is removed from every object this client returns.
 - **A number is billed for the whole month at purchase**, without proration
   on release.
 - Errors carry `code` (a Twilio error number), `message` and `more_info`;
-  they surface as `UpstreamHTTPError`.
+  they surface as `UpstreamHTTPError`, whose body keeps those keys and
+  `status` only.
+- **Transport**: an optional `session` (`requests.Session`) carries every
+  request; the credentials travel in each request's headers, never on it.
 """
 from __future__ import annotations
 
 import base64
 import re
 from typing import Any, Optional
+from urllib.parse import unquote, urlsplit
 
 import requests
 
-from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.errors import UpstreamHTTPError
 from ._api._common import Form, form, page_size  # noqa: F401 — re-exported
 from ._api.calls import CallsMixin
 from ._api.messages import MessagesMixin
@@ -45,6 +52,53 @@ API_ROOT = "/2010-04-01"
 _ACCOUNT_SID = re.compile(r"^AC[0-9a-fA-F]{32}$")
 #: Keys of an Account resource that are credentials, removed from every return.
 SECRET_FIELDS = ("auth_token",)
+#: Keys of a Twilio error body kept in an `UpstreamHTTPError`; the rest is dropped.
+ERROR_FIELDS = ("code", "status", "message", "more_info")
+_ERROR_MESSAGE_MAX = 300
+#: Largest recording media read, in bytes (about 1 h of dual-channel MP3).
+RECORDING_MAX_BYTES = 64 * 1024 * 1024
+_CHUNK = 64 * 1024
+#: A path a list hands back as `next_page_uri`: resources of the account, `.json`.
+_PAGE_PATH = re.compile(r"^(?:/[A-Za-z0-9_]+)+\.json$")
+
+
+def _scrub(value: Any) -> Any:
+    """`value` without the credential keys (`SECRET_FIELDS`), at any depth."""
+    if isinstance(value, dict):
+        return {k: _scrub(v) for k, v in value.items() if k not in SECRET_FIELDS}
+    if isinstance(value, list):
+        return [_scrub(v) for v in value]
+    return value
+
+
+def _error_body(resp: Any) -> dict:
+    """The kept part of an error body: `ERROR_FIELDS` of a JSON object, nothing else."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return {}
+    if not isinstance(body, dict):
+        return {}
+    kept = {k: body[k] for k in ERROR_FIELDS if k in body}
+    if isinstance(kept.get("message"), str):
+        kept["message"] = kept["message"][:_ERROR_MESSAGE_MAX]
+    return kept
+
+
+def _read_capped(resp: Any, max_bytes: int) -> bytes:
+    """The body of a streamed response, refused past `max_bytes`."""
+    declared = str(resp.headers.get("Content-Length") or "")
+    if declared.isdigit() and int(declared) > max_bytes:
+        resp.close()
+        raise ValueError(f"The recording is {declared} bytes, over the {max_bytes} bytes read at most.")
+    body = bytearray()
+    for chunk in resp.iter_content(_CHUNK):
+        body += chunk
+        if len(body) > max_bytes:
+            resp.close()
+            raise ValueError(f"The recording is over the {max_bytes} bytes read at most.")
+    return bytes(body)
+
 
 def basic_signature(account_sid: str, auth_token: str) -> str:
     """`base64(account_sid:auth_token)` — the value that follows « Basic »."""
@@ -56,25 +110,29 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
 
     BASE_URL = BASE_URL
 
-    def __init__(self, account_sid: Optional[str] = None, auth_token: Optional[str] = None):
+    def __init__(self, account_sid: Optional[str] = None, auth_token: Optional[str] = None,
+                 session: Optional[requests.Session] = None):
         """
         Args:
             account_sid: the Account SID (`AC` + 32 hex), Basic auth user name
                 and the account acted on.
             auth_token: the account's Auth Token (Basic auth password). It also
                 signs the webhooks Twilio sends for this account.
+            session: the `requests.Session` every request goes through; a new
+                one when absent. The credentials are never set on it.
         """
         self.account_sid = require(account_sid, "TWILIO_ACCOUNT_SID").strip()
         self.auth_token = require(auth_token, "TWILIO_AUTH_TOKEN")
         if not _ACCOUNT_SID.match(self.account_sid):
             raise ValueError("`account_sid` must be `AC` followed by 32 hexadecimal characters.")
-        self.session = requests.Session()
-        # Credentials in the HEADER only — never in the URL, which ends up in
-        # exception messages, logs and error tracking.
-        self.session.headers.update({
+        self.session = session if session is not None else requests.Session()
+        # Credentials in the HEADER of each request only — never in the URL,
+        # which ends up in exception messages, logs and error tracking, nor on
+        # a session the consumer may share.
+        self._headers = {
             "Authorization": f"Basic {basic_signature(self.account_sid, self.auth_token)}",
             "Accept": "application/json",
-        })
+        }
 
     # --- transport ----------------------------------------------------------
 
@@ -83,15 +141,19 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
         return f"{API_ROOT}/Accounts/{self.account_sid}"
 
     def _send(self, method: str, path: str, *, params: Optional[dict] = None,
-              data: Optional[Form] = None, raw: bool = False) -> Any:
+              data: Optional[Form] = None, max_bytes: Optional[int] = None) -> Any:
+        """One request. With `max_bytes`, the body is read as a stream and returned
+        as bytes, refused past that size; otherwise as JSON without credentials."""
+        raw = max_bytes is not None
         resp = self.session.request(method, self.BASE_URL + path, params=params, data=data,
-                                    timeout=_HTTP_TIMEOUT)
-        raise_for_upstream(resp, service="twilio")
+                                    headers=self._headers, timeout=_HTTP_TIMEOUT, stream=raw)
+        if resp.status_code >= 400:
+            raise UpstreamHTTPError.from_response(resp, service="twilio", body=_error_body(resp))
         if raw:
-            return resp.content
+            return _read_capped(resp, max_bytes)
         if resp.status_code == 204 or not resp.content:
             return {"deleted": True} if method == "DELETE" else {}
-        return resp.json()
+        return _scrub(resp.json())
 
     def _get(self, path: str, params: Optional[dict] = None) -> Any:
         clean = {k: v for k, v in (params or {}).items() if v is not None}
@@ -108,12 +170,8 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
     def get_account(self) -> dict:
         """The account: `friendly_name`, `status` (active, suspended, closed),
         `type` (Trial or Full). Free; the connection probe. The resource carries the
-        account's `auth_token`: it is removed here, never returned."""
-        account = self._send("GET", self.account_path + ".json")
-        if isinstance(account, dict):
-            for key in SECRET_FIELDS:
-                account.pop(key, None)
-        return account
+        account's `auth_token`: it is removed, as from every return."""
+        return self._send("GET", self.account_path + ".json")
 
     def get_balance(self) -> dict:
         """The account balance: `balance` and `currency`. Subaccounts share
@@ -122,8 +180,15 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
 
     def next_page(self, next_page_uri: str) -> dict:
         """The next page of a list, from its `next_page_uri`. Refused when the
-        path leaves this account (the URI is data, never a free address)."""
-        uri = (next_page_uri or "").strip()
-        if not uri.startswith(self.account_path + "/") or "://" in uri or ".." in uri:
-            raise ValueError("`next_page_uri` must be a path of this account returned by a list.")
-        return self._send("GET", uri)
+        path leaves this account, encoded or not (the URI is data, never a free
+        address): no scheme, host or fragment, a path of letters, digits and `_`
+        segments under the account, ending in `.json`."""
+        refused = ValueError("`next_page_uri` must be a path of this account returned by a list.")
+        parts = urlsplit((next_page_uri or "").strip())
+        if parts.scheme or parts.netloc or parts.fragment or "%" in parts.path:
+            raise refused
+        path = unquote(parts.path)
+        prefix = self.account_path + "/"
+        if not path.startswith(prefix) or not _PAGE_PATH.match(path[len(self.account_path):]):
+            raise refused
+        return self._send("GET", path + (f"?{parts.query}" if parts.query else ""))

@@ -24,15 +24,25 @@ RE_ = "RE" + "3" * 32
 
 
 class _Resp:
-    def __init__(self, status_code=200, body=None, content=b"{}"):
+    def __init__(self, status_code=200, body=None, content=b"{}", headers=None):
         self.status_code = status_code
         self._body = {} if body is None else body
         self.content = content
         self.text = str(self._body)
-        self.headers = {}
+        self.headers = headers or {}
+        self.closed = False
 
     def json(self):
+        if isinstance(self._body, Exception):
+            raise self._body
         return self._body
+
+    def iter_content(self, size):
+        for start in range(0, len(self.content), 4):
+            yield self.content[start:start + 4]
+
+    def close(self):
+        self.closed = True
 
 
 @pytest.fixture()
@@ -41,7 +51,8 @@ def capture(monkeypatch):
 
     def fake_request(self, method, url, **kwargs):
         seen.update(method=method, url=url, params=kwargs.get("params"), data=kwargs.get("data"),
-                    headers=dict(self.headers))
+                    headers={**self.headers, **(kwargs.get("headers") or {})},
+                    session_headers=dict(self.headers), stream=kwargs.get("stream"))
         return seen["responses"].pop(0) if seen["responses"] else _Resp()
 
     monkeypatch.setattr(tc.requests.Session, "request", fake_request)
@@ -73,6 +84,7 @@ def test_basic_auth_en_entete(cli, capture):
     attendu = base64.b64encode(f"{SID}:TOKEN".encode()).decode()
     assert capture["headers"]["Authorization"] == f"Basic {attendu}"
     assert "TOKEN" not in capture["url"]
+    assert "Authorization" not in capture["session_headers"], "the credentials travel with each request only"
 
 
 def test_recherche_de_numeros(cli, capture):
@@ -163,18 +175,92 @@ def test_liste_de_messages_et_filtres(cli, capture):
 
 def test_page_suivante_bornee_au_compte(cli, capture):
     cli.next_page(f"/2010-04-01/Accounts/{SID}/Messages.json?Page=1&PageToken=PA")
-    assert capture["url"].startswith(ROOT + "/Messages.json")
+    assert capture["url"] == ROOT + "/Messages.json?Page=1&PageToken=PA"
     for mauvaise in ("https://evil/x", "/2010-04-01/Accounts/AC" + "9" * 32 + "/Calls.json",
-                     f"/2010-04-01/Accounts/{SID}/../x"):
+                     f"/2010-04-01/Accounts/{SID}/../x",
+                     f"/2010-04-01/Accounts/{SID}/%2e%2e/%2e%2e/AC{'9' * 32}/Calls.json",
+                     f"/2010-04-01/Accounts/{SID}/%2E%2E/x.json",
+                     f"/2010-04-01/Accounts/{SID}/Calls%2Fx.json",
+                     f"//evil.example/2010-04-01/Accounts/{SID}/Calls.json",
+                     f"/2010-04-01/Accounts/{SID}/Calls.json#x",
+                     f"/2010-04-01/Accounts/{SID}/Calls",
+                     f"/2010-04-01/Accounts/{SID}.json"):
         with pytest.raises(ValueError):
             cli.next_page(mauvaise)
 
 
 def test_erreur_amont(cli, capture):
-    capture["responses"].append(_Resp(400, body={"code": 21211, "message": "Invalid 'To'"}))
+    capture["responses"].append(_Resp(400, body={"code": 21211, "message": "Invalid 'To'", "status": 400,
+                                                 "more_info": "https://www.twilio.com/docs/errors/21211",
+                                                 "auth_token": "SECRET", "extra": "x"}))
     with pytest.raises(UpstreamHTTPError) as e:
         cli.get_call(CA)
     assert e.value.status_code == 400
+    assert e.value.body == {"code": 21211, "status": 400, "message": "Invalid 'To'",
+                            "more_info": "https://www.twilio.com/docs/errors/21211"}
+    capture["responses"].append(_Resp(502, body=ValueError("not json"), content=b"<html>proxy</html>"))
+    with pytest.raises(UpstreamHTTPError) as e:
+        cli.get_call(CA)
+    assert e.value.body == {} and "proxy" not in str(e.value)
+
+
+def test_le_jeton_ne_sort_d_aucun_objet(cli, capture):
+    capture["responses"].append(_Resp(body={"accounts": [{"sid": SID, "auth_token": "SECRET"}],
+                                            "next_page_uri": None}))
+    assert "SECRET" not in repr(cli.next_page(f"/2010-04-01/Accounts/{SID}/Calls.json"))
+
+
+def test_session_injectee_porte_chaque_requete():
+    import requests
+
+    class _Session(requests.Session):
+        def __init__(self):
+            super().__init__()
+            self.seen = []
+
+        def request(self, method, url, **kwargs):
+            self.seen.append((method, url, kwargs["headers"]["Authorization"][:6]))
+            return _Resp(body={"sid": SID})
+
+    session = _Session()
+    client = TwilioClient(account_sid=SID, auth_token="TOKEN", session=session)
+    client.get_account()
+    client.get_balance()
+    assert [u for _, u, _ in session.seen] == [ROOT + ".json", ROOT + "/Balance.json"]
+    assert all(a == "Basic " for _, _, a in session.seen)
+    assert "Authorization" not in session.headers
+
+
+def test_media_plafonnee(cli, capture):
+    capture["responses"].append(_Resp(content=b"ID3audio-long", headers={"Content-Length": "13"}))
+    with pytest.raises(ValueError, match="13 bytes"):
+        cli.recording_media(RE_, max_bytes=12)
+    assert capture["stream"] is True
+    flux = _Resp(content=b"ID3audio-long")
+    capture["responses"].append(flux)
+    with pytest.raises(ValueError):
+        cli.recording_media(RE_, max_bytes=8)
+    assert flux.closed
+    capture["responses"].append(_Resp(content=b"ID3audio"))
+    assert cli.recording_media(RE_, max_bytes=8) == b"ID3audio"
+    with pytest.raises(ValueError):
+        cli.recording_media(RE_, max_bytes=0)
+
+
+def test_signature_valeurs_repetees_dans_n_importe_quel_ordre():
+    url = "https://hooks.example.test/sms"
+    une = expected_signature("TOKEN", url, [("MediaUrl0", "b"), ("To", "+33600000001"), ("MediaUrl0", "a")])
+    autre = expected_signature("TOKEN", url, {"To": "+33600000001", "MediaUrl0": ["a", "b"]})
+    assert une == autre
+    assert valid_signature("TOKEN", url, {"To": "+33600000001", "MediaUrl0": ["b", "a"]}, une)
+    assert not valid_signature("TOKEN", url, {"To": "+33600000001"}, "sïgnature")
+
+
+def test_mise_en_relation_sans_enregistrement_par_defaut():
+    sans = bridge_twiml("+33600000002", caller_id="+33939030001")
+    assert "record=" not in sans and "recordingStatusCallback" not in sans
+    avec = bridge_twiml("+33600000002", caller_id="+33939030001", record="record-from-answer-dual")
+    assert 'record="record-from-answer-dual"' in avec
 
 
 def test_signature_exemple_de_la_documentation():

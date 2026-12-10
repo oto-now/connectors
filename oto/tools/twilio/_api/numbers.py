@@ -102,7 +102,11 @@ class NumbersMixin:
                       sms_url: Optional[str] = None, sms_method: Optional[str] = None,
                       sms_fallback_url: Optional[str] = None) -> dict:
         """Change an owned number's name or webhook URLs. Only the arguments
-        given are sent; an empty string clears that URL."""
+        given are sent; an empty string clears that URL. A URL given replaces
+        the inbound routing it names: the previous value is not kept anywhere,
+        read it first (`get_number`) to put it back. A number routed to a TwiML
+        App (`voice_application_sid`, `sms_application_sid`) keeps it: Twilio
+        ignores the URLs while an application is set."""
         data = form(FriendlyName=friendly_name) + _webhooks(
             voice_url, voice_method, voice_fallback_url, status_callback,
             sms_url, sms_method, sms_fallback_url)
