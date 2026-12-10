@@ -79,13 +79,17 @@
 # Two accesses (2.0.0, connectors #384). key: the bot token of the workspace's own app, pasted, as before. oauth: the
 # host's distributed Slack app, installed in one click (Slack OAuth v2, https://slack.com/oauth/v2/authorize then
 # oauth.v2.access, client id and secret as HTTP Basic, PKCE): Slack returns the bot token as access_token at the top
-# level, which the host keeps; no token rotation (refresh: none, the app does not enable it: the token lives until the
-# app is uninstalled). The scopes go in scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account
+# level, which the host keeps; no token rotation (refresh: none: the host's app must keep token rotation off, or the
+# token would expire after 12 hours with nothing to renew it; without it, the token lives until the app is
+# uninstalled). The scopes are what the described functions need, no more: not usergroups:write, whose writes the
+# client sends form-encoded and the description leaves out. The scopes go in scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account
 # is named by the workspace (auth_test, team_id). Two gaps, not blocking: Slack lists the granted scopes joined by
 # commas (a,b,c) where the host splits on spaces, so the account keeps one joined string; and Slack refuses at the token
 # endpoint with HTTP 200 and {ok: false, error} (invalid_code, bad_redirect_uri, bad_client_secret…), which the host
 # reads as an unreadable answer, not as a refused code or a refused application. A major version: an account opened
-# before 2.0.0 retains no access and opens by key once the host sets it.
+# before 2.0.0 retains no access, and the host refuses it until it is given the access key (the host's migration when
+# it takes this version). token_refused and scope_missing say what to do for both accesses: connect again, or set
+# a new token.
 # No rate is declared: Slack limits each method by its own tier (per minute, per workspace and app, chat.postMessage
 # about one message per second per channel), not one rate per token, and the client paces nothing.
 connector:
@@ -115,7 +119,7 @@ connector:
         client_auth: basic
         scopes: [channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history,
                  mpim:history, chat:write, channels:join, channels:manage, groups:write, im:write, mpim:write,
-                 reactions:write, users:read, users:read.email, files:read, usergroups:read, usergroups:write]
+                 reactions:write, users:read, users:read.email, files:read, usergroups:read]
         pkce: S256
         refresh: none
         identity: { function: auth_test, path: team_id }
@@ -127,9 +131,9 @@ connector:
   errors:
     - { status: 200, body: { path: error, equals: [not_authed, invalid_auth, account_inactive, token_revoked, token_expired] },
         code: token_refused, retryable: false, marks_account: credential_rejected,
-        message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. Set a valid xoxb- token again." }
+        message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxb- token again." }
     - { status: 200, body: { path: error, equals: [missing_scope] }, code: scope_missing, retryable: false,
-        message: "The bot token lacks a scope this method needs (Slack's reference names it): add it to the app, reinstall the app, then set the new token." }
+        message: "The bot token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add the scope to the app, reinstall the app, then set the new token." }
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a bot token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,

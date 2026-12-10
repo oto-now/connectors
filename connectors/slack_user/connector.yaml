@@ -66,12 +66,17 @@
 # (https://slack.com/oauth/v2_user/authorize then oauth.v2.user.access, client id and secret as HTTP Basic, PKCE), which
 # Slack says follows RFC 6749: the user token comes back as access_token at the top level, unlike oauth.v2.access,
 # which nests it under authed_user. The app needs no invitation to a channel: the person reads and writes with their
-# own memberships. No token rotation (refresh: none: the token lives until the person revokes it). The scopes go in
+# own memberships. No token rotation (refresh: none: the host's app must keep token rotation off, or the token would
+# expire after 12 hours with nothing to renew it; without it, the token lives until the person revokes it). The
+# consent asks for what the described functions need, no more: no users:* nor usergroups:*. The scopes go in
 # scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account is
-# named by the person (auth_test, user_id). Two gaps, not blocking: Slack lists the granted scopes joined by commas,
+# named by the person (auth_test, user_id): the only field of auth.test unique to one person, which the host needs, as
+# it names accounts uniquely in an organization: url (the workspace) is the same for two colleagues, and user (the
+# handle) the same for one person in two workspaces, whose reconnection would then take the other's account. Two gaps, not blocking: Slack lists the granted scopes joined by commas,
 # where the host splits on spaces; and Slack refuses at the token endpoint with HTTP 200 and {ok: false, error}, which
-# the host reads as an unreadable answer. A major version: an account opened before 2.0.0 retains no access and opens
-# by key once the host sets it. update_message takes the author (as_user) since this version, as delete_message: a
+# the host reads as an unreadable answer. A major version: an account opened before 2.0.0 retains no access, and the
+# host refuses it until it is given the access key (the host's migration when it takes this version). token_refused
+# and scope_missing say what to do for both accesses: connect again, or set a new token. update_message takes the author (as_user) since this version, as delete_message: a
 # message posted in the person's name is rewritten with their token.
 connector:
   name: slack_user
@@ -100,7 +105,7 @@ connector:
         client_auth: basic
         scopes: [channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history,
                  mpim:history, chat:write, channels:write, groups:write, im:write, mpim:write, reactions:write,
-                 users:read, users:read.email, files:read, search:read, usergroups:read, usergroups:write]
+                 files:read, search:read]
         pkce: S256
         refresh: none
         identity: { function: auth_test, path: user_id }
@@ -112,9 +117,9 @@ connector:
   errors:
     - { status: 200, body: { path: error, equals: [not_authed, invalid_auth, account_inactive, token_revoked, token_expired] },
         code: token_refused, retryable: false, marks_account: credential_rejected,
-        message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. Set a valid xoxp- token again." }
+        message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxp- token again." }
     - { status: 200, body: { path: error, equals: [missing_scope] }, code: scope_missing, retryable: false,
-        message: "The user token lacks a scope this method needs (Slack's reference names it): add it to the app's user scopes, reinstall the app, then set the new token." }
+        message: "The user token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add it to the app's user scopes, reinstall the app, then set the new token." }
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a user token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,

@@ -385,6 +385,10 @@ def test_the_oauth_access_is_the_persons_own_consent_and_names_the_person():
     scopes = set(auth["scopes"])
     assert {"chat:write", "search:read", "channels:write", "groups:write", "im:history"} <= scopes
     assert "channels:manage" not in scopes, "a bot-token scope: connectors/slack"
+    # Le strict nécessaire des fonctions décrites : ni users:* ni usergroups:*, qu'aucune ne lit ni n'écrit.
+    assert scopes == {"channels:read", "groups:read", "im:read", "mpim:read", "channels:history", "groups:history",
+                      "im:history", "mpim:history", "chat:write", "channels:write", "groups:write", "im:write",
+                      "mpim:write", "reactions:write", "files:read", "search:read"}
     sent = _one("auth_test", {})
     assert (sent["method"], sent["url"], sent["token"]) == ("GET", SlackClient.BASE_URL + "/auth.test", USER)
 

@@ -35,12 +35,8 @@ DESCRIPTION = {'connector': {'name': 'slack_user',
                                                  'im:write',
                                                  'mpim:write',
                                                  'reactions:write',
-                                                 'users:read',
-                                                 'users:read.email',
                                                  'files:read',
-                                                 'search:read',
-                                                 'usergroups:read',
-                                                 'usergroups:write'],
+                                                 'search:read'],
                                       'pkce': 'S256',
                                       'refresh': 'none',
                                       'identity': {'function': 'auth_test', 'path': 'user_id'}},
@@ -58,14 +54,17 @@ DESCRIPTION = {'connector': {'name': 'slack_user',
                            'retryable': False,
                            'marks_account': 'credential_rejected',
                            'message': 'Slack refused the user token: invalid, revoked or expired, the person '
-                                      'deactivated, or the app uninstalled. Set a valid xoxp- token again.'},
+                                      'deactivated, or the app uninstalled. An account connected through '
+                                      'Slack: connect it again. A pasted token: set a valid xoxp- token '
+                                      'again.'},
                           {'status': 200,
                            'body': {'path': 'error', 'equals': ['missing_scope']},
                            'code': 'scope_missing',
                            'retryable': False,
                            'message': "The user token lacks a scope this method needs (Slack's reference "
-                                      "names it): add it to the app's user scopes, reinstall the app, then "
-                                      'set the new token.'},
+                                      'names it). An account connected through Slack: connect it again. A '
+                                      "pasted token: add it to the app's user scopes, reinstall the app, "
+                                      'then set the new token.'},
                           {'status': 200,
                            'body': {'path': 'error', 'equals': ['not_allowed_token_type']},
                            'code': 'token_type_refused',

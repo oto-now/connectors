@@ -39,8 +39,7 @@ DESCRIPTION = {'connector': {'name': 'slack',
                                                  'users:read',
                                                  'users:read.email',
                                                  'files:read',
-                                                 'usergroups:read',
-                                                 'usergroups:write'],
+                                                 'usergroups:read'],
                                       'pkce': 'S256',
                                       'refresh': 'none',
                                       'identity': {'function': 'auth_test', 'path': 'team_id'}},
@@ -58,14 +57,16 @@ DESCRIPTION = {'connector': {'name': 'slack',
                            'retryable': False,
                            'marks_account': 'credential_rejected',
                            'message': 'Slack refused the bot token: invalid, revoked or expired, or the app '
-                                      'was uninstalled. Set a valid xoxb- token again.'},
+                                      'was uninstalled. An account connected through Slack: connect it '
+                                      'again. A pasted token: set a valid xoxb- token again.'},
                           {'status': 200,
                            'body': {'path': 'error', 'equals': ['missing_scope']},
                            'code': 'scope_missing',
                            'retryable': False,
                            'message': "The bot token lacks a scope this method needs (Slack's reference "
-                                      'names it): add it to the app, reinstall the app, then set the new '
-                                      'token.'},
+                                      'names it). An account connected through Slack: connect it again. A '
+                                      'pasted token: add the scope to the app, reinstall the app, then set '
+                                      'the new token.'},
                           {'status': 200,
                            'body': {'path': 'error', 'equals': ['not_allowed_token_type']},
                            'code': 'token_type_refused',

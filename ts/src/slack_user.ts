@@ -726,12 +726,8 @@ export const connector = defineConnector({
           "im:write",
           "mpim:write",
           "reactions:write",
-          "users:read",
-          "users:read.email",
           "files:read",
-          "search:read",
-          "usergroups:read",
-          "usergroups:write"
+          "search:read"
         ],
         "pkce": "S256",
         "refresh": "none",
@@ -743,8 +739,8 @@ export const connector = defineConnector({
   ],
   timeoutMs: 60000,
   errors: [
-    { status: 200, code: "token_refused", message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. Set a valid xoxp- token again.", retryable: false, body: {"path": "error", "equals": ["not_authed", "invalid_auth", "account_inactive", "token_revoked", "token_expired"]}, marksAccount: "credential_rejected" },
-    { status: 200, code: "scope_missing", message: "The user token lacks a scope this method needs (Slack's reference names it): add it to the app's user scopes, reinstall the app, then set the new token.", retryable: false, body: {"path": "error", "equals": ["missing_scope"]} },
+    { status: 200, code: "token_refused", message: "Slack refused the user token: invalid, revoked or expired, the person deactivated, or the app uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxp- token again.", retryable: false, body: {"path": "error", "equals": ["not_authed", "invalid_auth", "account_inactive", "token_revoked", "token_expired"]}, marksAccount: "credential_rejected" },
+    { status: 200, code: "scope_missing", message: "The user token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add it to the app's user scopes, reinstall the app, then set the new token.", retryable: false, body: {"path": "error", "equals": ["missing_scope"]} },
     { status: 200, code: "token_type_refused", message: "This Slack method does not take a user token.", retryable: false, body: {"path": "error", "equals": ["not_allowed_token_type"]} },
     { status: 200, code: "not_in_channel", message: "The person is not a member of this channel. When removing a member, it is that member who is not in the channel.", retryable: false, body: {"path": "error", "equals": ["not_in_channel"]} },
     { status: 200, code: "channel_archived", message: "This channel is archived: it cannot be posted to.", retryable: false, body: {"path": "error", "equals": ["is_archived"]} },

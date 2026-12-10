@@ -876,8 +876,7 @@ export const connector = defineConnector({
           "users:read",
           "users:read.email",
           "files:read",
-          "usergroups:read",
-          "usergroups:write"
+          "usergroups:read"
         ],
         "pkce": "S256",
         "refresh": "none",
@@ -889,8 +888,8 @@ export const connector = defineConnector({
   ],
   timeoutMs: 60000,
   errors: [
-    { status: 200, code: "token_refused", message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. Set a valid xoxb- token again.", retryable: false, body: {"path": "error", "equals": ["not_authed", "invalid_auth", "account_inactive", "token_revoked", "token_expired"]}, marksAccount: "credential_rejected" },
-    { status: 200, code: "scope_missing", message: "The bot token lacks a scope this method needs (Slack's reference names it): add it to the app, reinstall the app, then set the new token.", retryable: false, body: {"path": "error", "equals": ["missing_scope"]} },
+    { status: 200, code: "token_refused", message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxb- token again.", retryable: false, body: {"path": "error", "equals": ["not_authed", "invalid_auth", "account_inactive", "token_revoked", "token_expired"]}, marksAccount: "credential_rejected" },
+    { status: 200, code: "scope_missing", message: "The bot token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add the scope to the app, reinstall the app, then set the new token.", retryable: false, body: {"path": "error", "equals": ["missing_scope"]} },
     { status: 200, code: "token_type_refused", message: "This Slack method does not take a bot token.", retryable: false, body: {"path": "error", "equals": ["not_allowed_token_type"]} },
     { status: 200, code: "not_in_channel", message: "The app is not a member of this channel: join it (public channels only), or have a member invite the app with /invite. When removing a member, it is that member who is not in the channel.", retryable: false, body: {"path": "error", "equals": ["not_in_channel"]} },
     { status: 200, code: "channel_archived", message: "This channel is archived: it can be neither joined nor posted to.", retryable: false, body: {"path": "error", "equals": ["is_archived"]} },

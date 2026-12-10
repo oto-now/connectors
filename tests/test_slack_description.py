@@ -478,5 +478,6 @@ def test_the_oauth_access_installs_the_hosts_app_and_names_the_workspace():
     scopes = set(auth["scopes"])
     assert {"chat:write", "channels:history", "groups:history", "channels:manage", "groups:write"} <= scopes
     assert not {"search:read", "channels:write"} & scopes, "user-token scopes: connectors/slack_user"
+    assert "usergroups:write" not in scopes, "its writes are left to the client (form-encoded body)"
     sent = _sent_by_the_client("auth_test", {})
     assert sent["method"] == "GET" and sent["url"].endswith("/auth.test") and sent["headers"] == {"Authorization": f"Bearer {BOT}"}
