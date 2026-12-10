@@ -79,13 +79,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `serper` | Serper | 1.1.1 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |
 | `sirene` | INSEE Sirene | 1.0.1 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
-| `slack` | Slack | 1.1.1 | clé | non | 16 | 9 | 3 | 4 | oui | 16 | non | 0 |
-| `slack_user` | Slack (personal token) | 1.1.1 | clé | non | 10 | 5 | 2 | 3 | non | 10 | non | 0 |
+| `slack` | Slack | 1.2.0 | clé | non | 24 | 9 | 8 | 7 | oui | 24 | non | 0 |
+| `slack_user` | Slack (personal token) | 1.2.0 | clé | non | 18 | 5 | 7 | 6 | non | 18 | non | 0 |
 | `threecx` | 3CX | 1.1.1 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 68** |  |  |  |  | 1607 | 1029 | 354 | 224 |  | 1120 |  | 0 |
+| **total : 68** |  |  |  |  | 1623 | 1029 | 364 | 230 |  | 1136 |  | 0 |
 
 ## Par type
 
@@ -96,4 +96,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 53 | 1474 |
+| clé | 53 | 1490 |

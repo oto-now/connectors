@@ -1,5 +1,6 @@
-"""La description `slack_user` 1.1.0 : le client existant (`oto.tools.slack`) sur le jeton d'utilisateur, sans rien y changer ;
-depuis 1.1.0, les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`).
+"""La description `slack_user` 1.2.0 : le client existant (`oto.tools.slack`) sur le jeton d'utilisateur, sans rien y changer ;
+depuis 1.1.0, les deux drapeaux d'aperçu des liens de `post_message` (`unfurl_links`, `unfurl_media`) ; depuis 1.2.0,
+la gestion des canaux, par l'auteur choisi, sous le nom de la personne et avec ses propres appartenances.
 
 Un second connecteur plutôt qu'un second jeton dans le format (décidé par le mainteneur le 2026-10-22) : `slack` décrit le
 jeton du bot, `slack_user` celui de la personne. Le client garde les deux et choisit l'un par appel ; chaque fonction
@@ -46,24 +47,28 @@ LEFT_TO_SLACK = {
     "post_ephemeral": "an ephemeral message is an app's notice; oto 1 does not send one",
 }
 _ONE_TOKEN = "one token, the user token: the bot token is connectors/slack"
+CHANNEL_MANAGEMENT = {"create_channel", "invite_to_channel", "remove_from_channel", "archive_channel",
+                      "unarchive_channel", "rename_channel", "set_channel_topic", "set_channel_purpose"}
 ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
-    "post_message", "delete_message", "list_channels", "history", "replies", "open_dm")}
+    "post_message", "delete_message", "list_channels", "history", "replies", "open_dm", *sorted(CHANNEL_MANAGEMENT))}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {"history": {"limit": 50}, "replies": {"limit": 50}, "search_messages": {"count": 20}}
 QUERY_FLAGS = {"history": {"inclusive"}, "replies": {"inclusive"}}
 # Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur ; par l'auteur choisi.
 BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm"}
-BY_THE_AUTHOR = {"post_message", "update_message", "delete_message", "add_reaction", "file_info"}
+BY_THE_AUTHOR = {"post_message", "update_message", "delete_message", "add_reaction", "file_info"} | CHANNEL_MANAGEMENT
 CLASSES = {
     "read": {"search_messages", "list_channels", "history", "replies", "file_info"},
-    "write": {"open_dm", "add_reaction"},
-    # Publié, réécrit ou supprimé sous le nom de la personne.
-    "sensitive": {"post_message", "update_message", "delete_message"},
+    "write": {"open_dm", "add_reaction", "create_channel", "invite_to_channel", "unarchive_channel",
+              "set_channel_topic", "set_channel_purpose"},
+    # Publié, réécrit ou supprimé sous le nom de la personne ; un membre retiré, un canal archivé ou renommé.
+    "sensitive": {"post_message", "update_message", "delete_message", "remove_from_channel", "archive_channel",
+                  "rename_channel"},
 }
 NOT_ACT = {"open_dm"}
 PERSONAL = {
     "search_messages": {"query"}, "open_dm": {"user"}, "post_message": {"text", "blocks"},
-    "update_message": {"text", "blocks"},
+    "update_message": {"text", "blocks"}, "invite_to_channel": {"users"}, "remove_from_channel": {"user"},
 }
 
 TS = "1767225600.000100"
@@ -73,6 +78,8 @@ VALUES = {
     "thread_ts": TS, "ts": TS, "text": "Thanks, I'll look at it.", "user": "U0000000001",
     "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Thanks*"}}], "name": "white_check_mark",
     "file_id": "F0000000001", "unfurl_links": False, "unfurl_media": False,
+    "users": "U0000000001,U0000000002", "is_private": True, "topic": "Launch on 2027-01-15",
+    "purpose": "Everything about the product launch.",
 }
 
 
@@ -167,9 +174,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_2_0_and_passes_the_fabrique():
     description = _load(SLACK_USER)
-    assert description["connector"]["version"] == "1.1.1"
+    assert description["connector"]["version"] == "1.2.0"
     check(description, SLACK_USER)
 
 

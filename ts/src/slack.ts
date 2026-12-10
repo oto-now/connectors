@@ -574,11 +574,274 @@ export const usergroupUsers = defineFunction({
   cost: { per: "request" },
 })
 
+export const createChannel = defineFunction({
+  name: "slack.create_channel",
+  connector: "slack",
+  class: "write",
+  act: true,
+  description: "Create a channel, under the Slack app's name; the Slack app becomes its first member. name is lowercase, with no space nor period, 80 characters at most (Slack answers name_taken when it exists). is_private true creates a private channel; absent, a public one. The answer gives channel.id. In French: créer un canal slack, nouvelle chaîne slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name"],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[^A-Z\\s.]+$",
+        "description": "Channel name: lowercase, no space nor period, at most 80 characters."
+      },
+      "is_private": {"type": "boolean", "description": "true: a private channel. Absent: a public one."}
+    }
+  },
+  examples: [
+    { title: "A public channel", input: {"name": "project-launch"} },
+    { title: "A private channel", input: {"name": "board", "is_private": true} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.create",
+    pathParams: [],
+    query: {},
+    body: {"name": "name", "is_private": "is_private"},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
+export const inviteToChannel = defineFunction({
+  name: "slack.invite_to_channel",
+  connector: "slack",
+  class: "write",
+  act: true,
+  description: "Add members to a channel, under the Slack app's name. users is a comma-separated list of user ids (U…), 100 at most. The app must be a member of the channel. A guest limited to other channels cannot be added (cant_invite). In French: inviter dans un canal slack, ajouter un membre à un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel", "users"],
+    "properties": {
+      "channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."},
+      "users": {
+        "type": "string",
+        "pattern": "^[UW][A-Z0-9]+(,[UW][A-Z0-9]+){0,99}$",
+        "personal": true,
+        "description": "Comma-separated user ids (U…), at most 100."
+      }
+    }
+  },
+  examples: [
+    { title: "Add two members", input: {"channel": "C0000000001", "users": "U0000000001,U0000000002"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.invite",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel", "users": "users"},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
+export const removeFromChannel = defineFunction({
+  name: "slack.remove_from_channel",
+  connector: "slack",
+  class: "sensitive",
+  act: true,
+  description: "Remove one member (user, U…) from a channel, under the Slack app's name. The app must be a member of the channel. No one can be removed from the workspace's general channel. In French: retirer un membre d'un canal slack, exclure d'un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel", "user"],
+    "properties": {
+      "channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."},
+      "user": {"type": "string", "minLength": 1, "personal": true, "description": "Slack user id (U…) to remove."}
+    }
+  },
+  examples: [
+    { title: "Remove one member", input: {"channel": "C0000000001", "user": "U0000000001"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.kick",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel", "user": "user"},
+    headers: {},
+  },
+  cost: { per: "request" },
+  confirm: { summary: "Remove member {user} from Slack channel {channel}, under the app's name." },
+})
+
+export const archiveChannel = defineFunction({
+  name: "slack.archive_channel",
+  connector: "slack",
+  class: "sensitive",
+  act: true,
+  description: "Archive a channel, under the Slack app's name: it becomes read-only and leaves the channel list; unarchive_channel brings it back. The app must be a member of the channel. The workspace's general channel cannot be archived. In French: archiver un canal slack, fermer un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel"],
+    "properties": {"channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."}}
+  },
+  examples: [
+    { title: "Archive a channel", input: {"channel": "C0000000001"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.archive",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel"},
+    headers: {},
+  },
+  cost: { per: "request" },
+  confirm: { summary: "Archive Slack channel {channel}, under the app's name: it becomes read-only." },
+})
+
+export const unarchiveChannel = defineFunction({
+  name: "slack.unarchive_channel",
+  connector: "slack",
+  class: "write",
+  act: true,
+  description: "Bring an archived channel back, under the Slack app's name. In French: désarchiver un canal slack, rouvrir un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel"],
+    "properties": {"channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."}}
+  },
+  examples: [
+    { title: "Bring a channel back", input: {"channel": "C0000000001"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.unarchive",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel"},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
+export const renameChannel = defineFunction({
+  name: "slack.rename_channel",
+  connector: "slack",
+  class: "sensitive",
+  act: true,
+  description: "Give a channel a new name, under the Slack app's name: lowercase, no space nor period, 80 characters at most. The app must be a member of the channel. In French: renommer un canal slack, changer le nom d'un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel", "name"],
+    "properties": {
+      "channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."},
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[^A-Z\\s.]+$",
+        "description": "Channel name: lowercase, no space nor period, at most 80 characters."
+      }
+    }
+  },
+  examples: [
+    { title: "Rename a channel", input: {"channel": "C0000000001", "name": "project-launch-2027"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.rename",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel", "name": "name"},
+    headers: {},
+  },
+  cost: { per: "request" },
+  confirm: { summary: "Rename Slack channel {channel} to {name}, under the app's name." },
+})
+
+export const setChannelTopic = defineFunction({
+  name: "slack.set_channel_topic",
+  connector: "slack",
+  class: "write",
+  act: true,
+  description: "Set the topic of a channel, the line shown under its name, under the Slack app's name: 250 characters at most, empty clears it. The app must be a member of the channel. In French: sujet d'un canal slack, changer le sujet d'un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel", "topic"],
+    "properties": {
+      "channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."},
+      "topic": {
+        "type": "string",
+        "maxLength": 250,
+        "description": "New topic, at most 250 characters; empty clears it."
+      }
+    }
+  },
+  examples: [
+    { title: "Set a topic", input: {"channel": "C0000000001", "topic": "Launch on 2027-01-15"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.setTopic",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel", "topic": "topic"},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
+export const setChannelPurpose = defineFunction({
+  name: "slack.set_channel_purpose",
+  connector: "slack",
+  class: "write",
+  act: true,
+  description: "Set the purpose of a channel, what it is for, shown in its details, under the Slack app's name: 250 characters at most, empty clears it. The app must be a member of the channel. In French: objet d'un canal slack, description d'un canal slack.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["channel", "purpose"],
+    "properties": {
+      "channel": {"type": "string", "minLength": 1, "description": "Channel id (C…, G…)."},
+      "purpose": {
+        "type": "string",
+        "maxLength": 250,
+        "description": "New purpose, at most 250 characters; empty clears it."
+      }
+    }
+  },
+  examples: [
+    { title: "Set a purpose", input: {"channel": "C0000000001", "purpose": "Everything about the product launch."} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/conversations.setPurpose",
+    pathParams: [],
+    query: {},
+    body: {"channel": "channel", "purpose": "purpose"},
+    headers: {},
+  },
+  cost: { per: "request" },
+})
+
 export const connector = defineConnector({
   name: "slack",
   label: "Slack",
   namespace: "slack",
-  version: "1.1.1",
+  version: "1.2.0",
   apiVersion: "Web API",
   logoDomain: "slack.com",
   logo: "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",
@@ -595,12 +858,19 @@ export const connector = defineConnector({
     { status: 200, code: "channel_archived", message: "This channel is archived: it can be neither joined nor posted to.", retryable: false, body: {"path": "error", "equals": ["is_archived"]} },
     { status: 200, code: "plan_required", message: "This Slack feature needs a paid plan of the workspace.", retryable: false, body: {"path": "error", "equals": ["plan_upgrade_required", "paid_teams_only"]} },
     { status: 200, code: "forbidden", message: "Slack refused this action for the app: a workspace setting or the channel's permissions forbid it.", retryable: false, body: {"path": "error", "equals": ["ekm_access_denied", "restricted_action", "cant_post_message", "no_permission", "permission_denied"]} },
-    { status: 200, code: "channel_not_found", message: "No such channel, or a private channel the app is not in: Slack answers the same for both.", retryable: false, body: {"path": "error", "equals": ["channel_not_found"]} },
+    { status: 200, code: "channel_not_found", message: "No such channel, or a private channel or DM the app is not in: Slack answers the same for all. A conversation the person is in but not the app is reached on the person's own token.", retryable: false, body: {"path": "error", "equals": ["channel_not_found"]} },
     { status: 200, code: "user_not_found", message: "No such Slack user. A lookup by email needs the address the person signed up to Slack with.", retryable: false, body: {"path": "error", "equals": ["user_not_found", "users_not_found"]} },
     { status: 200, code: "message_not_found", message: "No such message or thread in this channel: check its ts.", retryable: false, body: {"path": "error", "equals": ["message_not_found", "thread_not_found"]} },
     { status: 200, code: "file_not_found", message: "No such file, or a file the app cannot see.", retryable: false, body: {"path": "error", "equals": ["file_not_found"]} },
     { status: 200, code: "usergroup_not_found", message: "No such user group in this workspace.", retryable: false, body: {"path": "error", "equals": ["no_such_subteam"]} },
-    { status: 200, code: "name_taken", message: "This name or handle is already taken in the workspace.", retryable: false, body: {"path": "error", "equals": ["name_already_exists", "handle_already_exists"]} },
+    { status: 200, code: "name_taken", message: "This name or handle is already taken in the workspace.", retryable: false, body: {"path": "error", "equals": ["name_already_exists", "handle_already_exists", "name_taken"]} },
+    { status: 200, code: "cant_invite", message: "This person cannot be added to this channel: a guest limited to other channels, or a workspace setting forbids it.", retryable: false, body: {"path": "error", "equals": ["cant_invite", "user_is_restricted", "user_is_ultra_restricted"]} },
+    { status: 200, code: "general_channel", message: "The workspace's general channel cannot be archived, and no one can be removed from it.", retryable: false, body: {"path": "error", "equals": ["cant_kick_from_general", "cant_archive_general"]} },
+    { status: 200, code: "invalid_channel_name", message: "Slack refused the channel name: lowercase letters, digits, hyphens and underscores only, no space nor period, 80 characters at most.", retryable: false, body: {"path": "error", "equals": ["invalid_name", "invalid_name_required", "invalid_name_punctuation", "invalid_name_maxlength", "invalid_name_specials"]} },
+    { status: 200, code: "cant_target_self", message: "The app cannot add or remove itself this way.", retryable: false, body: {"path": "error", "equals": ["cant_invite_self", "cant_kick_self"]} },
+    { status: 200, code: "too_long", message: "The topic or purpose is too long: 250 characters at most.", retryable: false, body: {"path": "error", "equals": ["too_long"]} },
+    { status: 200, code: "already_in_channel", message: "This person is already a member of the channel.", retryable: false, body: {"path": "error", "equals": ["already_in_channel"]} },
+    { status: 200, code: "already_in_state", message: "The channel is already in that state: archived, or not archived.", retryable: false, body: {"path": "error", "equals": ["already_archived", "not_archived"]} },
     { status: 200, code: "rate_limited", message: "Slack rate limit reached for this method: wait, then retry.", retryable: true, body: {"path": "error", "equals": ["ratelimited", "rate_limited"]} },
     { status: 200, code: "upstream_unavailable", message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again.", retryable: false, body: {"path": "error", "equals": ["internal_error", "fatal_error", "service_unavailable", "request_timeout"]} },
     { status: 200, code: "invalid_request", message: "Slack refused the request: check the arguments against the method's reference.", retryable: false, body: {"path": "ok", "equals": [false]} },
@@ -625,5 +895,13 @@ export const connector = defineConnector({
     fileInfo,
     listUsergroups,
     usergroupUsers,
+    createChannel,
+    inviteToChannel,
+    removeFromChannel,
+    archiveChannel,
+    unarchiveChannel,
+    renameChannel,
+    setChannelTopic,
+    setChannelPurpose,
   ],
 })
