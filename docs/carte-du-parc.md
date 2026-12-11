@@ -66,6 +66,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `mux` | Mux | 1.0.1 | clé | non | 5 | 3 | 2 | 0 | oui | 5 | non | 0 |
 | `nextmotion` | Nextmotion | 3.2.0 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |
 | `notion` | Notion | 1.1.1 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
+| `onoff` | Onoff Business | 1.0.0 | clé | non | 18 | 14 | 3 | 1 | oui | 0 | non | 0 |
 | `openai` | OpenAI Images | 1.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.1 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
 | `pappers` | Pappers | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
@@ -86,7 +87,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 69** |  |  |  |  | 1651 | 1054 | 365 | 232 |  | 1122 |  | 0 |
+| **total : 70** |  |  |  |  | 1669 | 1068 | 368 | 233 |  | 1122 |  | 0 |
 
 ## Par type
 
@@ -97,4 +98,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 54 | 1518 |
+| clé | 55 | 1536 |
