@@ -1,4 +1,5 @@
-"""Google Analytics 4 — read access via a service account key (Admin + Data v1beta).
+"""Google Analytics 4 — read access via a service account key or a Google user's
+access token (Admin + Data v1beta).
 
 `GA4Client` is the entry point; `auth` handles token issuance. Read-only:
 no method writes to GA4.

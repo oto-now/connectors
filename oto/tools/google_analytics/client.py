@@ -1,4 +1,5 @@
-"""Google Analytics 4 client — READ-ONLY, via a service account key.
+"""Google Analytics 4 client — READ-ONLY, via a service account key or a
+Google user's access token.
 
 Two Google REST APIs, a single credential:
 
@@ -9,14 +10,15 @@ Two Google REST APIs, a single credential:
   (`:runReport`), realtime (`:runRealtimeReport`), and the catalog of a
   property's dimensions and metrics (`/metadata`).
 
-**Why a service account.** A user's OAuth consent to the `analytics.readonly`
-scope can be blocked by Google for an unverified application. A service account
-added as **Viewer** of a GA4 property reads without anyone's Google account,
-and is cut off by removing its access in GA4.
+**Two credentials, exactly one per client.**
 
-**Credential** = the content of the service account's JSON key file
-(see `auth.parse_service_account_key`). The access token is issued and
-cached by `auth.access_token`.
+- A **service account key** — the content of its JSON key file (see
+  `auth.parse_service_account_key`). The access token is issued and cached by
+  `auth.access_token`. The service account reads what it was added to as a
+  **Viewer** in GA4, and is cut off by removing that access.
+- A **Google user's OAuth access token** (scope `analytics.readonly`), obtained and
+  refreshed by the CONSUMER: this client neither issues nor refreshes it. It reads
+  every account and property that Google user can open in GA4.
 
 **No writes.** The client exposes no method that creates, modifies or
 deletes anything in GA4 — and the requested scope (`analytics.readonly`)
@@ -28,11 +30,12 @@ of the Google error and from the `reason` of its details, never from the text):
 - `GA4InvalidArgument` — 400 `INVALID_ARGUMENT`: a dimension or metric name
   unknown to the property, an incompatible combination, a malformed
   date. Google's message names the offending field; it is rendered as is.
-- `GA4PermissionDenied` — 403 `PERMISSION_DENIED`: the service account has no
-  access to the property. Carries the service account's email, which must be added
-  as Viewer in GA4.
+- `GA4PermissionDenied` — 403 `PERMISSION_DENIED`: the credential has no access to
+  the property. Carries who was refused — the service account's email (to add as
+  Viewer in GA4), or the Google user's when the consumer names it.
 - `GA4ServiceDisabled` — 403 whose reason is `SERVICE_DISABLED`: the API is
-  not enabled in the service account's Google Cloud project.
+  not enabled in the Google Cloud project behind the credential (the service
+  account's, or the OAuth client's that issued the user's token).
 
 Requires: requests, google-auth (extra `google`)
 """
@@ -89,23 +92,46 @@ class GA4InvalidArgument(GA4Error):
 
 
 class GA4PermissionDenied(GA4Error):
-    """403 — the service account has no access to the requested resource."""
+    """403 — the credential has no access to the requested resource.
 
-    def __init__(self, *args, client_email: str = "", resource: str = "", **kw):
+    `client_email` = the service account refused (empty under a user token),
+    `user_email` = the Google user refused, when the consumer named them."""
+
+    def __init__(self, *args, client_email: str = "", resource: str = "",
+                 user_email: str = "", user_token: bool = False, **kw):
         self.client_email = client_email
+        self.user_email = user_email
         self.resource = resource
         super().__init__(*args, **kw)
-        qui = client_email or "the service account"
         quoi = resource or "this property"
-        self.args = (
-            f"google_analytics HTTP 403: {qui} has no access to {quoi}. Add this "
-            "email as a Viewer of the property in GA4 (Admin → Property access "
-            "management).",)
+        if user_token:
+            qui = f"the Google user {user_email}" if user_email else "this Google user"
+            self.args = (
+                f"google_analytics HTTP 403: {qui} has no access to {quoi}. An "
+                "administrator of the GA4 account or property must grant this user at "
+                "least the Viewer role (Admin → Access management).",)
+        else:
+            qui = client_email or "the service account"
+            self.args = (
+                f"google_analytics HTTP 403: {qui} has no access to {quoi}. Add this "
+                "email as a Viewer of the property in GA4 (Admin → Property access "
+                "management).",)
 
 
 class GA4ServiceDisabled(GA4Error):
-    """403 `SERVICE_DISABLED` — the API is not enabled in the service account's
-    Google Cloud project."""
+    """403 `SERVICE_DISABLED` — the API is not enabled in the Google Cloud project
+    behind the credential: the service account's, or, under a user token, that of
+    the OAuth client which issued it."""
+
+    def __init__(self, *args, user_token: bool = False, **kw):
+        super().__init__(*args, **kw)
+        projet = ("the Google Cloud project of the OAuth client that issued this "
+                  "user's token" if user_token
+                  else "the service account's Google Cloud project")
+        self.args = (
+            f"google_analytics HTTP 403: the Google Analytics API is not enabled in "
+            f"{projet}. Enable \"Google Analytics Data API\" and \"Google Analytics "
+            f"Admin API\" there. Google: {self.message or self.body}",)
 
 
 def property_name(prop: Union[str, int]) -> str:
@@ -233,26 +259,51 @@ def flatten_report(resp: dict) -> dict:
 
 
 class GA4Client:
-    """GA4 client (Admin + Data v1beta), auth via service account key."""
+    """GA4 client (Admin + Data v1beta), auth via a service account key OR a
+    Google user's access token — exactly one of the two."""
 
     def __init__(self, service_account_key: Union[str, bytes, dict, None] = None, *,
+                 access_token: Optional[str] = None, user_email: str = "",
                  session: Optional[requests.Session] = None):
         """
         Args:
             service_account_key: the JSON content of the service account key
-                (text or dict), supplied by the consumer (required).
+                (text or dict), supplied by the consumer.
+            access_token: a Google user's OAuth access token holding the
+                `analytics.readonly` scope, obtained and refreshed by the consumer.
+                Exclusive with `service_account_key`.
+            user_email: the Google user the token belongs to, named in a refusal
+                (optional, only with `access_token`).
             session: HTTP transport (default: a fresh `requests.Session`).
         """
-        raw = require(service_account_key, "GA4_SERVICE_ACCOUNT_JSON")
-        self._key = auth.parse_service_account_key(raw)
-        self.client_email: str = self._key["client_email"]
+        if service_account_key is not None and access_token is not None:
+            raise ValueError("GA4Client takes a service account key OR a user's access "
+                             "token, not both.")
+        self._key: Optional[dict] = None
+        self._user_token: Optional[str] = None
+        if access_token is not None:
+            if not isinstance(access_token, str) or not access_token.strip():
+                raise ValueError("GA4Client: the user's access token is empty.")
+            self._user_token = access_token.strip()
+            self.client_email = ""
+            self.user_email = user_email or ""
+        else:
+            raw = require(service_account_key, "GA4_SERVICE_ACCOUNT_JSON")
+            self._key = auth.parse_service_account_key(raw)
+            self.client_email = self._key["client_email"]
+            self.user_email = ""
         self.session = session or requests.Session()
 
     # --- transport ----------------------------------------------------------
 
+    def _bearer(self) -> str:
+        if self._user_token is not None:
+            return self._user_token
+        return auth.access_token(self._key, session=self.session)
+
     def _request(self, method: str, url: str, *, params: Optional[dict] = None,
                  json_body: Any = None, resource: str = "") -> Any:
-        token = auth.access_token(self._key, session=self.session)
+        token = self._bearer()
         clean = {k: v for k, v in (params or {}).items() if v is not None}
         resp = self.session.request(
             method, url, params=clean or None, json=json_body,
@@ -274,10 +325,12 @@ class GA4Client:
                    if isinstance(d, dict) and d.get("reason")]
         reason = reasons[0] if reasons else ""
         kw = dict(status=status, reason=reason, message=message)
+        user_token = self._user_token is not None
         if resp.status_code == 403 and reason == "SERVICE_DISABLED":
-            raise GA4ServiceDisabled(resp.status_code, body, **kw)
+            raise GA4ServiceDisabled(resp.status_code, body, user_token=user_token, **kw)
         if resp.status_code == 403 or status == "PERMISSION_DENIED":
             raise GA4PermissionDenied(resp.status_code, body, client_email=self.client_email,
+                                      user_email=self.user_email, user_token=user_token,
                                       resource=resource, **kw)
         if status == "INVALID_ARGUMENT":
             raise GA4InvalidArgument(resp.status_code, body, **kw)
