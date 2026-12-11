@@ -30,27 +30,22 @@ describe("createLink", () => {
     expect(seen[0]?.init.method).toBe("POST")
     expect(seen[0]?.init.redirect).toBe("manual")
     expect((seen[0]?.init.headers as Record<string, string>)["X-API-KEY"]).toBe(KEY)
+    // Le corps de création du schéma v2 de `createAuthLink`, fermé : aucun champ v1 (`type`, `api_url`, `name`).
     expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
-      type: "create",
       providers: ["linkedin"],
-      api_url: "https://api.unipile.com",
       expires_on: "2026-10-17T12:30:00.000Z",
       redirect_uri: "https://app.example/back",
-      name: "req-1",
     })
   })
 
   it("should post the exact body of a reconnect link", async () => {
     const { seen, links } = fake(() => ok({ link: "https://account.unipile.com/def" }))
     await links.createLink({ requestId: "req-2", kind: "reconnect", linkedId: "acc_9", returnUrl: "https://app.example/back", expiresAt })
+    // Le corps de reconnexion : `account_id`, sans `providers` (les deux ensemble font échouer le schéma).
     expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
-      type: "reconnect",
-      providers: ["linkedin"],
-      api_url: "https://api.unipile.com",
+      account_id: "acc_9",
       expires_on: "2026-10-17T12:30:00.000Z",
       redirect_uri: "https://app.example/back",
-      name: "req-2",
-      reconnect_account: "acc_9",
     })
   })
 

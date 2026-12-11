@@ -142,15 +142,15 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
         throw new UnipileHostedLinkError(operation, "invalid_input", "linkedId is only for a reconnect link")
       }
       if (Number.isNaN(input.expiresAt.getTime())) throw new UnipileHostedLinkError(operation, "invalid_input", "expiresAt is not a valid date")
+      // Le schéma v2 de `createAuthLink` : deux corps fermés (`additionalProperties: false`), choisis par leur clé, sans
+      // discriminant. Création : `providers` ; reconnexion : `account_id`, sans `providers`. Les champs v1 (`type`,
+      // `api_url`, `name`, `reconnect_account`) sont refusés en 400 ; aucune valeur de corrélation ne revient du tiers
+      // (le paquet retrouve le compte par la liste et la date), `requestId` ne part donc pas.
       const body: Record<string, unknown> = {
-        type: input.kind,
-        providers: [provider],
-        api_url: API_ROOT,
         expires_on: input.expiresAt.toISOString(),
         redirect_uri: input.returnUrl,
-        name: input.requestId,
+        ...(input.kind === "reconnect" ? { account_id: input.linkedId } : { providers: [provider] }),
       }
-      if (input.kind === "reconnect") body.reconnect_account = input.linkedId
       const data = record(await json(await call(fetcher, operation, apiKey, "/auth/link", { method: "POST", body }), operation))
       const url = data?.link ?? data?.url
       if (typeof url !== "string" || url === "") throw new UnipileHostedLinkError(operation, "empty_link", "no link in the response")
