@@ -1,47 +1,63 @@
 """Waalaxy REST API client — https://docs.waalaxy.com/api
 
 Waalaxy automates LinkedIn prospecting (invitations, messages, email
-sequences). Its public API (Advanced/Business plans) is deliberately small
-and **import-only** — four operations, all wrapped here, one method each:
-`test_connection`, `list_prospect_lists`, `list_campaigns` (running/paused
-only), `add_prospects` (create prospects in a list, optionally enrolling them
-in a campaign). There is NO read/search/delete of prospects, no campaign
-create/start, no inbox, no stats: everything else happens in the app, and
-outbound "CRM Sync" webhooks are a campaign-level feature, not an API one.
+sequences). Its public API has two generations, both wrapped here:
+
+- **`/v1`** (beta, Advanced plan): prospect lists CRUD, prospects (search,
+  filter values, get, update, prospection state, custom variables, move,
+  do-not-contact, delete, import by LinkedIn URL, email finder), campaigns
+  (list, create-and-launch, get, rename, pause, resume, archive, their
+  prospects, add prospects, change a step) and the sequence templates they
+  run, message templates CRUD, email accounts and signatures, dashboard
+  statistics (totals and per day), cloud imports from LinkedIn, working
+  settings, billing (next invoice, email finder credits). Methods live in the
+  `_api/*` mixins, one per business object.
+- **The four routes without `/v1`** (deprecated, no Advanced plan needed):
+  `test_connection`, `list_prospect_lists`, `list_campaigns` (running/paused
+  only), `add_prospects`. Kept as they are for keys below the Advanced plan.
 
 Auth: `Authorization: Bearer <key>` (app → Settings → CRM Sync → Generate
-API key, shown once). Real keys are Zuplo `zpka_…` ones — the docs' `wa_live_…`
-format is not what the app issues (observed 2026-08-26). Base URL `https://developers.waalaxy.com` —
-the prose docs say `api.waalaxy.com`, which does NOT resolve (checked
-2026-08-26); the OpenAPI `servers` block and the reference pages use
-`developers.waalaxy.com`. No pagination (lists return everything), no
-published numeric rate limit (429 = RFC-7807 problem+json). Methods return
-the parsed JSON body as-is.
+API key, shown once; `zpka_…`). One key = one Waalaxy user, hence one LinkedIn
+account. Base URL `https://developers.waalaxy.com` (the OpenAPI `servers`).
+Methods return the parsed JSON body as-is (`None` for an empty 204).
 
-⚠️ `add_prospects` answers **HTTP 200 even when every item failed** — the
-outcome is per item in `result[i].importCode` (`success`,
-`duplicated_prospect`, `prospect_successfully_moved_to_another_list`,
-`failed_to_change_prospect_list`, `max_limit_crm`,
-`custom_variable_exceeds_1000_chars`, `profile_deleted`, `server_error`,
-`unknown_error`) and, when a `campaign_id` was given,
-`result[i].addToCampaignCode` (`success`, `already_in_campaign`,
-`cant_add_prospect_campaign_not_exist`, `cant_add_prospect_campaign_is_archived`,
-`prospect_does_not_match_preconditions`, `unknown_error`). The client
-returns the body untouched; the MCP layer summarises it.
+## Protocol facts that shape a caller
 
-Built from the official reference pages + the OpenAPI schema embedded in
-them, then live-checked on 2026-08-26 (real `zpka_…` keys; see the notes
-above on what the live pass established).
+- **Plan**: every `/v1` route answers 403 with problem code
+  `PLAN_UPGRADE_REQUIRED` below the Advanced plan →
+  `WaalaxyPlanUpgradeRequired`. A 403 `FORBIDDEN` is a write with a read-only
+  key (`get_connection().canWrite` says which one the key is).
+- **Errors** are RFC 9457 problems `{type, title, status, code, detail,
+  errors?, requestId}`; `code` comes from a closed list (`problem_code`).
+- **Rate limits** (per account): 60 requests/min, bulk writes 30/hour,
+  20 campaigns and 20 cloud imports a day, one import at a time, email finder
+  20/min and 300/day. A 429 carries `Retry-After`: the client waits and
+  retries when the wait is short (`_RETRY_MAX_WAIT`, at most `_RETRY_MAX`
+  times — a 429 is refused before any effect, so a write is never doubled),
+  otherwise raises with `retry_after` set.
+- **Pagination**: `offset` + `limit` (1–100, default 50), answer `{items,
+  hasMore, total?}` — `iter_pages` walks it.
+- ⚠️ `add_prospects` (legacy) and `import_prospects_by_url` answer **HTTP 200
+  even when every item failed**: the outcome is per item (`importCode` /
+  `importStatus`, and the campaign code when a campaign was given).
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 import requests
 
 from ..common.credentials import require
-from ..common import raise_for_upstream
 from ..common.errors import UpstreamHTTPError
+from ._api.campaigns import CampaignsMixin
+from ._api.misc import MiscMixin
+from ._api.prospects import ProspectsMixin
+
+__all__ = ["WaalaxyClient", "WaalaxyPlanUpgradeRequired", "problem_code", "BASE_URL",
+           "IMPORT_CODES", "ADD_TO_CAMPAIGN_CODES", "CUSTOM_VARIABLE_MAX_LEN"]
+
+BASE_URL = "https://developers.waalaxy.com"
 
 IMPORT_CODES = (
     "success", "duplicated_prospect", "prospect_successfully_moved_to_another_list",
@@ -55,9 +71,37 @@ ADD_TO_CAMPAIGN_CODES = (
 )
 CUSTOM_VARIABLE_MAX_LEN = 1000
 
+PLAN_UPGRADE_REQUIRED = "PLAN_UPGRADE_REQUIRED"
 
-class WaalaxyClient:
-    BASE_URL = "https://developers.waalaxy.com"
+
+def problem_code(err: BaseException) -> Optional[str]:
+    """The problem `code` of a `/v1` error (`PLAN_UPGRADE_REQUIRED`, `FORBIDDEN`,
+    `RATE_LIMITED`, `NAME_TAKEN`…), `None` when the body carries none (legacy
+    routes, gateway pages)."""
+    body = getattr(err, "body", None)
+    code = body.get("code") if isinstance(body, dict) else None
+    return code if isinstance(code, str) else None
+
+
+class WaalaxyPlanUpgradeRequired(UpstreamHTTPError):
+    """403 `PLAN_UPGRADE_REQUIRED`: the key's Waalaxy plan is below Advanced, which
+    every `/v1` route needs. The four legacy routes still answer for it."""
+
+    def __init__(self, base: UpstreamHTTPError):
+        super().__init__(base.status_code, base.body, service=base.service,
+                         method=base.method, url=base.url, retry_after=base.retry_after)
+        self.args = ("waalaxy HTTP 403 PLAN_UPGRADE_REQUIRED: this operation needs the "
+                     "Waalaxy Advanced plan (or above) on the account of the API key",)
+
+
+class WaalaxyClient(CampaignsMixin, ProspectsMixin, MiscMixin):
+    BASE_URL = BASE_URL
+
+    _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
+    _RETRY_MAX = 2            # retries of a 429 whose Retry-After is short
+    _RETRY_MAX_WAIT = 10.0    # seconds: a longer Retry-After raises at once
+    _RETRY_DEFAULT_WAIT = 2.0  # a 429 without a readable Retry-After
+    _sleep: Callable[[float], None] = staticmethod(time.sleep)
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = require(api_key, "WAALAXY_API_KEY")
@@ -65,12 +109,26 @@ class WaalaxyClient:
     def _headers(self) -> Dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"}
 
-    _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
-
-    def _request(self, method: str, path: str, *, json: Any = None) -> Any:
-        resp = requests.request(method, f"{self.BASE_URL}{path}", headers=self._headers(),
-                                json=json, timeout=self._HTTP_TIMEOUT)
-        raise_for_upstream(resp, service="waalaxy")
+    def _request(self, method: str, path: str, *, json: Any = None,
+                 params: Optional[Dict[str, Any]] = None) -> Any:
+        query = {k: v for k, v in (params or {}).items() if v is not None} or None
+        attempt = 0
+        while True:
+            resp = requests.request(method, f"{self.BASE_URL}{path}", headers=self._headers(),
+                                    json=json, params=query, timeout=self._HTTP_TIMEOUT)
+            if resp.status_code < 400:
+                break
+            err = UpstreamHTTPError.from_response(resp, service="waalaxy", method=method,
+                                                  url=f"{self.BASE_URL}{path}")
+            if resp.status_code == 429 and attempt < self._RETRY_MAX:
+                wait = err.retry_after if err.retry_after is not None else self._RETRY_DEFAULT_WAIT
+                if wait <= self._RETRY_MAX_WAIT:
+                    attempt += 1
+                    self._sleep(wait)
+                    continue
+            if resp.status_code == 403 and problem_code(err) == PLAN_UPGRADE_REQUIRED:
+                raise WaalaxyPlanUpgradeRequired(err)
+            raise err
         if not resp.content:
             return None
         try:
@@ -80,8 +138,30 @@ class WaalaxyClient:
             # a caller error — keep it out of the ValueError → INVALID_PARAMS path.
             raise UpstreamHTTPError(resp.status_code, resp.text[:500], service="waalaxy")
 
+    @staticmethod
+    def iter_pages(fetch: Callable[..., Any], *, page_size: int = 100,
+                   max_items: Optional[int] = None, **kwargs: Any) -> Iterator[Dict[str, Any]]:
+        """Yield the `items` of every page of a paginated `/v1` method
+        (`fetch(offset=…, limit=…, **kwargs)` answering `{items, hasMore}`), until
+        `hasMore` is false or `max_items` items were yielded. Each page is one request:
+        mind the 60 requests/min of the account."""
+        offset, yielded = 0, 0
+        while True:
+            page = fetch(offset=offset, limit=page_size, **kwargs) or {}
+            items = page.get("items") or []
+            for item in items:
+                if max_items is not None and yielded >= max_items:
+                    return
+                yield item
+                yielded += 1
+            if not page.get("hasMore") or not items:
+                return
+            offset += len(items)
+
+    # --- legacy routes (deprecated, no Advanced plan needed) -----------------
+
     def test_connection(self) -> Any:
-        """`GET /integrations/test` — the verify probe. Returns the bare literal `true`."""
+        """`GET /integrations/test` — the legacy probe. Returns the bare literal `true`."""
         return self._request("GET", "/integrations/test")
 
     def list_prospect_lists(self) -> List[Dict[str, Any]]:
@@ -154,8 +234,8 @@ class WaalaxyClient:
         should_overwrite_custom_profile_data: Optional[bool] = None,
         add_existing_prospect_in_campaign: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        """`POST /prospects/addProspectFromIntegration` — import prospects into
-        `prospect_list_id`, optionally enrolling them in `campaign_id`.
+        """`POST /prospects/addProspectFromIntegration` (legacy) — import prospects
+        into `prospect_list_id`, optionally enrolling them in `campaign_id`.
 
         Each prospect: `{"url": "<linkedin profile url>", "customProfile": {...},
         "customVariables": [{"label", "value"}]}` — `customProfile` fields:
@@ -169,6 +249,9 @@ class WaalaxyClient:
         permission), `move_duplicates_to_other_list`,
         `should_overwrite_custom_profile_data` (else only fills blanks),
         `add_existing_prospect_in_campaign`.
+
+        Per-item codes: `result[i].importCode` ∈ `IMPORT_CODES` and, with a
+        campaign, `result[i].addToCampaignCode` ∈ `ADD_TO_CAMPAIGN_CODES`.
 
         Raises ValueError on an empty batch, a prospect without `url`, or a
         custom variable value over 1000 chars (the API would 200 with a
