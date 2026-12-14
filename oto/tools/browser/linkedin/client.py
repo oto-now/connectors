@@ -58,8 +58,6 @@ def get_worker_cookie(
 MAX_SESSIONS_PER_IDENTITY = 3
 SEMAPHORE_DIR = Path("/tmp/linkedin_sessions")
 
-_ACCOUNT_URL = "https://app.oto.ninja/connections"
-
 
 class LinkedInAuthWallError(RuntimeError):
     """LinkedIn served a login/auth-wall — the active session no longer authenticates.
@@ -75,13 +73,14 @@ class LinkedInAuthWallError(RuntimeError):
         if mode == "profile":
             msg = (
                 "LinkedIn browser profile is logged out — its stored session no longer "
-                f"authenticates. Re-pair the profile on {_ACCOUNT_URL} (LinkedIn → "
-                "browser session). The li_at cookie is ignored while a profile exists."
+                "authenticates. Re-pair the LinkedIn browser session in the connector settings "
+                "of your workspace. The li_at cookie is ignored while a profile exists."
             )
         else:
             msg = (
                 "LinkedIn session expired — cookie li_at is no longer valid. "
-                f"Update it on {_ACCOUNT_URL} or via the Oto Companion extension."
+                "Reconnect your LinkedIn account in the connector settings of your workspace, "
+                "or via the Oto Companion extension."
             )
         super().__init__(msg)
 

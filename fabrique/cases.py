@@ -47,6 +47,11 @@ def _or_error(schema: dict) -> dict:
     return {"oneOf": [schema, {"type": "null"}, {"const": ERROR}]}
 
 
+def _one_or_per_unit(schema: dict) -> dict:
+    """Une valeur, ou une par unité pour un coût à plusieurs unités (`cost.units`), dans leur ordre."""
+    return {"oneOf": [schema, {"type": "array", "minItems": 1, "items": schema}]}
+
+
 # La forme d'un fichier de cas ; `connector` et chaque fonction se valident ensuite comme une description.
 SCHEMA = {
     "type": "object",
@@ -68,8 +73,8 @@ SCHEMA = {
                     "args": {"type": "object"},
                     "answers": {"type": "array"},
                     "submission": {},
-                    "worst_case": _or_error(_QUANTITY),
-                    "settled": _or_error(_SETTLED),
+                    "worst_case": _or_error(_one_or_per_unit(_QUANTITY)),
+                    "settled": _or_error(_one_or_per_unit(_SETTLED)),
                     "collection": _or_error(_COLLECTION),
                 },
             },
@@ -110,11 +115,27 @@ def case_functions(cases: list[dict], where: str) -> list[dict]:
     return [copy.deepcopy(f) for f in functions.values()]
 
 
+def _check_units(case: dict, at: str) -> None:
+    """Un coût à plusieurs unités attend une liste, une valeur par unité, dans leur ordre ; un coût à une unité, une
+    valeur."""
+    units = [entry["unit"] for entry in case["function"].get("cost", {}).get("units", [])]
+    for key in ("worst_case", "settled"):
+        expected = case[key]
+        if expected is None or expected == ERROR:
+            continue
+        if isinstance(expected, list) != bool(units):
+            raise DescriptionError(f"{at}: {key} is a list exactly when the function declares cost.units")
+        if units and [e["unit"] for e in expected] != units:
+            raise DescriptionError(f"{at}: {key} lists the units of cost.units, in their order ({', '.join(units)})")
+
+
 def _check_case(case: dict, where: str) -> None:
-    """Un cas cohérent avec sa fonction : sa relève est celle qu'elle déclare, une soumission pour un travail asynchrone."""
+    """Un cas cohérent avec sa fonction : sa relève est celle qu'elle déclare, une soumission pour un travail asynchrone ;
+    une valeur par unité pour un coût à plusieurs unités."""
     function = case["function"]
     job = function.get("async")
     at = f"{where}: case {case['name']}"
+    _check_units(case, at)
     if job is None:
         if "collect" in case or "submission" in case or case["collection"] is not None:
             raise DescriptionError(f"{at}: a function that is not asynchronous has no collect, submission nor collection")
@@ -170,6 +191,15 @@ CASE_TYPE = '''
 /** What a pure cost function returns for the case: a value, `null` (no cost, not asynchronous), or `"error"` (it refuses). */
 export type CostCaseOutcome<T> = T | null | "error"
 
+/** A quantity, in the unit the cost of the function names. */
+export type CostCaseQuantity = { readonly quantity: number; readonly unit: string }
+
+/** The quantity to settle and where it comes from. */
+export type CostCaseSettlement = CostCaseQuantity & {
+  readonly from: "response" | "requests" | "worst_case" | "unreadable"
+  readonly exceeded: boolean
+}
+
 /** A common cost case (connectors/_cases/cost.yaml): a call of a function of `connector`, and what each pure function returns. */
 export type CostCase = {
   readonly name: string
@@ -177,13 +207,9 @@ export type CostCase = {
   readonly args: { readonly [argument: string]: unknown }
   readonly answers: readonly unknown[]
   readonly submission?: unknown
-  readonly worstCase: CostCaseOutcome<{ readonly quantity: number; readonly unit: string }>
-  readonly settled: CostCaseOutcome<{
-    readonly quantity: number
-    readonly unit: string
-    readonly from: "response" | "requests" | "worst_case" | "unreadable"
-    readonly exceeded: boolean
-  }>
+  /** One value; a list, one per unit in their order, when the function declares several units (`cost.units`). */
+  readonly worstCase: CostCaseOutcome<CostCaseQuantity | readonly CostCaseQuantity[]>
+  readonly settled: CostCaseOutcome<CostCaseSettlement | readonly CostCaseSettlement[]>
   readonly collection: CostCaseOutcome<{
     readonly function: string
     readonly args: { readonly [argument: string]: string | number }

@@ -30,27 +30,22 @@ describe("createLink", () => {
     expect(seen[0]?.init.method).toBe("POST")
     expect(seen[0]?.init.redirect).toBe("manual")
     expect((seen[0]?.init.headers as Record<string, string>)["X-API-KEY"]).toBe(KEY)
+    // Le corps de création du schéma v2 de `createAuthLink`, fermé : aucun champ v1 (`type`, `api_url`, `name`).
     expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
-      type: "create",
       providers: ["linkedin"],
-      api_url: "https://api.unipile.com",
       expires_on: "2026-10-17T12:30:00.000Z",
       redirect_uri: "https://app.example/back",
-      name: "req-1",
     })
   })
 
   it("should post the exact body of a reconnect link", async () => {
     const { seen, links } = fake(() => ok({ link: "https://account.unipile.com/def" }))
     await links.createLink({ requestId: "req-2", kind: "reconnect", linkedId: "acc_9", returnUrl: "https://app.example/back", expiresAt })
+    // Le corps de reconnexion : `account_id`, sans `providers` (les deux ensemble font échouer le schéma).
     expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
-      type: "reconnect",
-      providers: ["linkedin"],
-      api_url: "https://api.unipile.com",
+      account_id: "acc_9",
       expires_on: "2026-10-17T12:30:00.000Z",
       redirect_uri: "https://app.example/back",
-      name: "req-2",
-      reconnect_account: "acc_9",
     })
   })
 
@@ -157,6 +152,47 @@ describe("probe", () => {
     const { seen, links } = fake(() => ok({}))
     for (const id of ["", "../accounts", "a/b", "a".repeat(129), "acc 1"]) {
       await expect(links.probe(id)).rejects.toMatchObject({ code: "invalid_input" })
+    }
+    expect(seen).toHaveLength(0)
+  })
+})
+
+describe("release", () => {
+  it("should delete the account and resolve on 204 and 200", async () => {
+    const { seen, links } = fake(() => new Response(null, { status: 204 }))
+    await expect(links.release?.("acc_1")).resolves.toBeUndefined()
+    expect(seen).toHaveLength(1)
+    expect(seen[0]?.url).toBe("https://api.unipile.com/v2/accounts/acc_1")
+    expect(seen[0]?.init.method).toBe("DELETE")
+    expect(seen[0]?.init.redirect).toBe("manual")
+    expect((seen[0]?.init.headers as Record<string, string>)["X-API-KEY"]).toBe(KEY)
+    await expect(fake(() => ok({ object: "AccountDeleted" })).links.release?.("acc_1")).resolves.toBeUndefined()
+  })
+
+  it("should treat an account already gone (404) as released", async () => {
+    await expect(fake(() => new Response(null, { status: 404 })).links.release?.("acc_1")).resolves.toBeUndefined()
+  })
+
+  it("should raise a named error with the status, without the key nor the body, on any other answer", async () => {
+    for (const status of [401, 403, 500]) {
+      const error = await fake(() => new Response(`secret body ${KEY}`, { status })).links.release?.("acc_1").catch((e: unknown) => e)
+      expect(error).toMatchObject({ name: "UnipileHostedLinkError", operation: "release", code: "http_error", status })
+      expect(String((error as Error).message)).not.toContain(KEY)
+      expect(String((error as Error).message)).not.toContain("secret body")
+    }
+    const redirect = await fake(() => new Response(null, { status: 302, headers: { location: "https://elsewhere.example" } })).links.release?.("acc_1").catch((e: unknown) => e)
+    expect(redirect).toMatchObject({ code: "redirect_refused" })
+  })
+
+  it("should raise network_error on a timeout or a network failure, never resolve", async () => {
+    const down = fake(() => { throw new TypeError("fetch failed") })
+    await expect(down.links.release?.("acc_1")).rejects.toMatchObject({ code: "network_error", operation: "release" })
+  })
+
+  it("should refuse an invalid id without any call", async () => {
+    const { seen, links } = fake(() => new Response(null, { status: 204 }))
+    for (const id of ["", "../accounts", "a/b", "a".repeat(129), "acc 1"]) {
+      await expect(links.release?.(id)).rejects.toMatchObject({ code: "invalid_input" })
     }
     expect(seen).toHaveLength(0)
   })

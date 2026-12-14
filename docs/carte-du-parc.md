@@ -23,7 +23,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `alma` | Alma | 1.0.3 | clé | non | 3 | 3 | 0 | 0 | oui | 3 | non | 0 |
 | `amplemarket` | Amplemarket | 1.0.1 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.1 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
-| `apollo` | Apollo.io | 1.2.1 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
+| `apollo` | Apollo.io | 1.2.2 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
 | `attio` | Attio | 1.3.1 | clé | non | 47 | 28 | 11 | 8 | oui | 47 | non | 0 |
 | `brevo` | Brevo | 2.0.1 | clé | non | 62 | 36 | 16 | 10 | oui | 62 | non | 0 |
 | `claap` | Claap | 1.0.2 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
@@ -32,6 +32,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `demodesk` | Demodesk | 1.0.2 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `dropcontact` | Dropcontact | 1.0.1 | clé | oui | 3 | 2 | 1 | 0 | oui, avec solde | 1 | non | 0 |
 | `elevenlabs` | ElevenLabs | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
+| `emailbison` | EmailBison | 1.0.3 | clé | non | 42 | 23 | 11 | 8 | oui | 0 | non | 0 |
 | `fillout` | Fillout | 1.0.1 | clé | non | 8 | 4 | 1 | 3 | oui | 8 | non | 0 |
 | `fod` | France Open Data | 3.1.0 | clé ou connexion d'une personne (OAuth) | oui | 105 | 105 | 0 | 0 | oui | 105 | non | 0 |
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
@@ -51,7 +52,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `instantly` | Instantly | 1.1.1 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.1 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.1 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
-| `lemlist` | lemlist | 1.6.3 | clé | non | 127 | 57 | 34 | 36 | oui | 127 | non | 0 |
+| `lemlist` | lemlist | 1.7.1 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
 | `linear` | Linear | 1.0.1 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.5.0 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.1 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
@@ -67,7 +68,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `notion` | Notion | 1.1.1 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
 | `openai` | OpenAI Images | 1.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.1 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
-| `pappers` | Pappers | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
+| `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
 | `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
 | `pennylane` | Pennylane | 2.4.1 | clé | non | 123 | 78 | 31 | 14 | oui | 123 | non | 0 |
 | `pennylane_firm` | Pennylane (firm) | 1.1.2 | clé | non | 8 | 6 | 1 | 1 | oui | 8 | non | 0 |
@@ -85,7 +86,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 68** |  |  |  |  | 1624 | 1031 | 363 | 230 |  | 1137 |  | 0 |
+| **total : 69** |  |  |  |  | 1668 | 1056 | 374 | 238 |  | 1142 |  | 0 |
 
 ## Par type
 
@@ -96,4 +97,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 53 | 1491 |
+| clé | 54 | 1535 |

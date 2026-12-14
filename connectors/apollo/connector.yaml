@@ -19,7 +19,9 @@
 # steps, cc and bcc go to every recipient) and sending an email ask for a confirmation (class sensitive).
 #
 # Cost, in Apollo credits, as the client documents it: a page of organization search costs 1 credit, an
-# organization enrichment 1 per organization, a person match 1 per person (more with personal emails, depending on
+# organization enrichment 1 per organization, a page of job postings 1 credit (1.2.2; the reference, "consumes 1
+# Apollo credit per page", https://docs.apollo.io/reference/organization-jobs-postings, read on 2026-12-14: the
+# function sends no page, one call is one page), a person match 1 per person (more with personal emails, depending on
 # the plan: the real cost can exceed the declared worst case); the people search of api_search costs none. A
 # conversation costs 1 credit only when it has AI insights, which nothing says before the call: 1 is declared, a
 # worst case. bulk_match_people settles on credits_consumed, which oto 1 reads in its answer; match_person declares
@@ -55,6 +57,8 @@
 # contacts at most, a bound of ours, not Apollo's: Apollo does not deduplicate tasks and no function here deletes one,
 # so a wrong batch is cleaned by hand; its note is personal, as create_task's.
 #
+# 1.2.2: get_job_postings declares its cost, 1 Apollo credit per call (above). Nothing else changes.
+#
 # Not described here, left to the hand-written client:
 # - poll_webhook_result: a 404 result_pending read as "not ready yet", and an envelope (done, result) the client
 #   builds; it reads back the phone reveal, itself left out;
@@ -80,7 +84,7 @@ connector:
   label: Apollo.io
   logo_domain: apollo.io
   namespace: apollo
-  version: 1.2.1
+  version: 1.2.2
   api_version: v1
   base_url: https://api.apollo.io/api/v1
   auth:
@@ -230,8 +234,9 @@ functions:
     class: read
     description: >-
       List the job postings Apollo knows for one organization, by its Apollo
-      id (from search_organizations or enrich_organization). In French: offres
-      d'emploi d'une entreprise, annonces de recrutement d'une société.
+      id (from search_organizations or enrich_organization). Costs 1 Apollo
+      credit per call. In French: offres d'emploi d'une entreprise, annonces
+      de recrutement d'une société.
     input:
       type: object
       additionalProperties: false
@@ -242,7 +247,9 @@ functions:
       - title: The job postings of one company
         input: { org_id: 5f0c0d0e0a0b0c0d0e0f0a0b }
     call: { method: GET, path: "/organizations/{org_id}/job_postings" }
-    cost: &cost { per: request }
+    # "This endpoint consumes 1 Apollo credit per page" (https://docs.apollo.io/reference/organization-jobs-postings,
+    # read on 2026-12-14); no page is sent, one call is one page.
+    cost: { per: request, unit: credits }
 
   # --- Shared database: people ----------------------------------------------
 
@@ -288,7 +295,7 @@ functions:
         organization_locations: organization_locations
         per_page: per_page
         page: page
-    cost: *cost
+    cost: &cost { per: request }
 
   - name: match_person
     class: write

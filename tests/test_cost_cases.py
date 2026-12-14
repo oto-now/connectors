@@ -13,7 +13,7 @@ import yaml
 from fabrique import cases as cost_cases
 from fabrique.descriptions import DescriptionError
 from oto.connectors import cost
-from oto.connectors.cost import CostError, collection_of, settled_quantity, worst_case
+from oto.connectors.cost import CostError, collection_of, settled_quantities, settled_quantity, worst_case, worst_cases
 
 LOADED = cost_cases.load()
 CONNECTOR = LOADED.connector
@@ -32,11 +32,21 @@ def _outcome(expected, compute):
         assert compute() == expected
 
 
+def _per_unit(expected):
+    """Ce que rendent les fonctions de toutes les unités : la liste du cas, ou la valeur seule en liste d'une."""
+    return [expected] if isinstance(expected, dict) else expected
+
+
 @pytest.mark.parametrize("case", LOADED.cases, ids=[case["name"] for case in LOADED.cases])
 def test_cost_case(case):
     function = case["function"]["name"]
-    _outcome(case["worst_case"], lambda: worst_case(CONNECTOR, function, case["args"]))
-    _outcome(case["settled"], lambda: settled_quantity(CONNECTOR, function, case["args"], case["answers"]))
+    several = "units" in case["function"].get("cost", {})
+    # Un coût à plusieurs unités : les fonctions d'une unité le refusent, jamais gratuit ni à une seule unité.
+    _outcome(cost_cases.ERROR if several else case["worst_case"], lambda: worst_case(CONNECTOR, function, case["args"]))
+    _outcome(cost_cases.ERROR if several else case["settled"],
+             lambda: settled_quantity(CONNECTOR, function, case["args"], case["answers"]))
+    _outcome(_per_unit(case["worst_case"]), lambda: worst_cases(CONNECTOR, function, case["args"]))
+    _outcome(_per_unit(case["settled"]), lambda: settled_quantities(CONNECTOR, function, case["args"], case["answers"]))
     _outcome(cost_cases.python_collection(CONNECTOR, case["collection"]),
              lambda: collection_of(CONNECTOR, function, case.get("submission")))
 
@@ -51,6 +61,9 @@ def test_the_cases_cover_the_format():
     assert {c["per"] for c in costs if "quantity" in c} == {"request", "page"}
     assert any("quantity" in c and "settle" in c for c in costs)
     assert any("pagination" in f and "cost" in f for f in functions)
+    units = [u for c in costs for u in c.get("units", [])]
+    assert any(isinstance(u["worst"], int) for u in units) and any(isinstance(u["worst"], dict) for u in units)
+    assert any("settle" in u for u in units) and any("settle" not in u for u in units)
     jobs = [f["async"] for f in functions if "async" in f]
     assert any("within_s" in j for j in jobs) and any(j.get("no_deadline") for j in jobs)
     settled = [case["settled"] for case in LOADED.cases if isinstance(case["settled"], dict)]
@@ -79,7 +92,13 @@ def _case(data, name):
     (lambda d: _case(d, "no_cost_not_async").update(collection={"function": "ping", "args": {"a": 1}}), "not asynchronous"),
     (lambda d: _case(d, "settle_zero").update(settled={"quantity": 0, "unit": "fields", "from": "read", "exceeded": False}),
      "does not match the cost cases form"),
-], ids=["rule_12", "rule_13", "same_name", "collection_without_job", "unknown_from"])
+    (lambda d: _case(d, "units_tokens").update(worst_case={"quantity": 1, "unit": "input_tokens"}),
+     "is a list exactly when the function declares cost.units"),
+    (lambda d: _case(d, "units_tokens")["settled"].reverse(), "lists the units of cost.units, in their order"),
+    (lambda d: _case(d, "units_tokens")["function"]["cost"]["units"][1]["worst"].update(argument="prompt"),
+     "must be an integer argument bounded"),
+], ids=["rule_12", "rule_13", "same_name", "collection_without_job", "unknown_from", "units_not_a_list",
+        "units_out_of_order", "units_rule_12"])
 def test_a_case_is_checked_like_a_description(tmp_path, mutate, message):
     with pytest.raises(DescriptionError, match=message):
         cost_cases.load(_write(tmp_path, mutate))

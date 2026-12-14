@@ -343,3 +343,73 @@ def test_aucune_methode_d_ecriture():
     publiques = {n for n in dir(GA4Client) if not n.startswith("_")}
     assert publiques == {"account_summaries", "list_data_streams", "list_key_events",
                          "get_metadata", "run_report", "run_realtime_report"}
+
+
+# --- le jeton d'un utilisateur Google -----------------------------------------
+
+USER = "personne@exemple-factice.test"
+
+
+@pytest.fixture
+def user_transport():
+    return _Transport()
+
+
+@pytest.fixture
+def user_client(user_transport):
+    s = requests.Session()
+    s.mount("https://", user_transport)
+    return GA4Client(access_token="jeton-utilisateur", user_email=USER, session=s)
+
+
+def test_le_jeton_d_un_utilisateur_part_tel_quel_sans_echange(user_client, user_transport):
+    """Le consommateur obtient et rafraîchit le jeton : aucun appel au serveur de jetons."""
+    user_transport.on("GET", "/v1beta/accountSummaries", 200, {"accountSummaries": [
+        {"account": "accounts/1", "propertySummaries": [{"property": PROP}]}]})
+    assert user_client.account_summaries()[0]["account"] == "accounts/1"
+    assert [r.headers["Authorization"] for r in user_transport.sent] == [
+        "Bearer jeton-utilisateur"]
+    assert not any("oauth2.googleapis.com" in r.url for r in user_transport.sent)
+    assert user_client.client_email == "" and user_client.user_email == USER
+
+
+def test_cle_et_jeton_ensemble_sont_refuses(key):
+    with pytest.raises(ValueError, match="not both"):
+        GA4Client(json.dumps(key), access_token="jeton")
+
+
+@pytest.mark.parametrize("vide", ["", "   "])
+def test_un_jeton_vide_est_refuse(vide):
+    with pytest.raises(ValueError, match="empty"):
+        GA4Client(access_token=vide)
+
+
+def test_sans_cle_ni_jeton_le_refus_reste_celui_de_la_cle():
+    with pytest.raises(Exception, match="GA4_SERVICE_ACCOUNT_JSON"):
+        GA4Client()
+
+
+def test_sans_acces_sous_jeton_le_refus_nomme_l_utilisateur(user_client, user_transport):
+    user_transport.on("POST", f"/v1beta/{PROP}:runReport", 403, _google_error(
+        403, "PERMISSION_DENIED", "User does not have sufficient permissions for this property."))
+    with pytest.raises(GA4PermissionDenied) as ei:
+        user_client.run_report(PROP, metrics=["sessions"])
+    e = ei.value
+    assert e.user_email == USER and e.client_email == "" and e.resource == PROP
+    assert USER in str(e) and "Viewer" in str(e) and "service account" not in str(e)
+
+
+def test_api_non_activee_sous_jeton_vise_le_projet_du_client_oauth(user_client, user_transport):
+    user_transport.on("GET", "/v1beta/accountSummaries", 403, _google_error(
+        403, "PERMISSION_DENIED", "API has not been used in project", "SERVICE_DISABLED"))
+    with pytest.raises(GA4ServiceDisabled) as ei:
+        user_client.account_summaries()
+    assert "OAuth client" in str(ei.value)
+
+
+def test_api_non_activee_sous_cle_vise_le_projet_du_compte_de_service(client, transport):
+    transport.on("GET", "/v1beta/accountSummaries", 403, _google_error(
+        403, "PERMISSION_DENIED", "API has not been used in project", "SERVICE_DISABLED"))
+    with pytest.raises(GA4ServiceDisabled) as ei:
+        client.account_summaries()
+    assert "service account's Google Cloud project" in str(ei.value)

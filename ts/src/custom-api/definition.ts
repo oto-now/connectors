@@ -123,6 +123,13 @@ function cost(declared: Json): Json {
   if ("weights" in declared) out.weights = { field: declared.weights.field, values: copy(declared.weights.values) }
   if ("unit" in declared) out.unit = declared.unit
   if ("settle" in declared) out.settle = pick(declared.settle, ["path", "scale"])
+  if ("units" in declared) out.units = declared.units.map(costUnit)
+  return out
+}
+
+function costUnit(declared: Json): Json {
+  const out: Json = { unit: declared.unit, worst: copy(declared.worst) }
+  if ("settle" in declared) out.settle = pick(declared.settle, ["path", "scale"])
   return out
 }
 
