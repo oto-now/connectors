@@ -23,7 +23,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `alma` | Alma | 1.0.3 | clé | non | 3 | 3 | 0 | 0 | oui | 3 | non | 0 |
 | `amplemarket` | Amplemarket | 1.0.1 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.1 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
-| `apollo` | Apollo.io | 1.2.1 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
+| `apollo` | Apollo.io | 1.2.2 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
 | `attio` | Attio | 1.3.1 | clé | non | 47 | 28 | 11 | 8 | oui | 47 | non | 0 |
 | `brevo` | Brevo | 2.0.1 | clé | non | 62 | 36 | 16 | 10 | oui | 62 | non | 0 |
 | `claap` | Claap | 1.0.2 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
