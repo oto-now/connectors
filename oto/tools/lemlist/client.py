@@ -19,6 +19,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
+from ..common.url_guard import assert_public_https_url, refuse_redirect
 from . import activity_views, database_views
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
@@ -1633,17 +1634,24 @@ class LemlistClient:
         leave for another host. Its host comes from lemlist's answer, not from
         this client, so a consumer can pass the `session` to fetch it through
         (for instance one whose transport checks each destination); absent,
-        module-level `requests` is used. https only; a file over
-        `CALL_TRANSCRIPT_MAX_BYTES`, or one that is not JSON, raises
-        `ValueError`. An expired link answers an HTTP error, raised as
+        module-level `requests` is used. The link goes through the common URL
+        guard (`oto.tools.common.url_guard`) before the request: https, no
+        credentials, a host that resolves to public addresses only, else
+        `ValueError`; a redirect is not followed and raises
+        `UpstreamHTTPError`. lemlist's reference does not name the storage
+        host of these links (its examples use `storage.example.com`), so the
+        host is not pinned. A file over `CALL_TRANSCRIPT_MAX_BYTES`, or one
+        that is not JSON, raises `ValueError`. An expired link answers an HTTP error, raised as
         `UpstreamHTTPError` with the link cut to its path (the signature never
         reaches a message).
         """
         if not isinstance(transcript_url, str) or not transcript_url.lower().startswith("https://"):
             raise ValueError("a call transcript is read from its https transcriptUrl only")
+        assert_public_https_url(transcript_url)
         http = session if session is not None else requests
-        response = http.get(transcript_url, timeout=_HTTP_TIMEOUT, stream=True)
+        response = http.get(transcript_url, timeout=_HTTP_TIMEOUT, stream=True, allow_redirects=False)
         try:
+            refuse_redirect(response, service="lemlist")
             raise_for_upstream(response, service="lemlist")
             chunks, size = [], 0
             for chunk in response.iter_content(chunk_size=65536):
