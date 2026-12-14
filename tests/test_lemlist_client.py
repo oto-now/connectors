@@ -12,6 +12,7 @@ import requests
 
 from oto.tools.lemlist import client as lm
 from oto.tools.common.errors import UpstreamHTTPError
+from oto.tools.common import url_guard
 
 
 class _Resp:
@@ -1402,6 +1403,18 @@ class _Signed:
         self.closed = True
 
 
+def _resolve(address):
+    def getaddrinfo(host, port, *a, **k):
+        return [(2, 1, 6, "", (address, port))]
+    return getaddrinfo
+
+
+@pytest.fixture(autouse=True)
+def _public_dns(monkeypatch):
+    """Every host resolves to a public address unless a test says otherwise: the URL guard runs without DNS."""
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve("93.184.216.34"))
+
+
 def _signed_get(monkeypatch, answer):
     seen = []
 
@@ -1447,8 +1460,61 @@ def test_get_call_transcript_goes_through_the_given_session(monkeypatch):
     url = "https://files.example.test/t/act_1.json?X-Signature=abc"
     out = lm.LemlistClient(api_key="k").get_call_transcript(url, session=session)
     assert out == {"text": "Hello", "utterances": []}
-    assert session.seen == [{"url": url, "timeout": lm._HTTP_TIMEOUT, "stream": True}]
+    assert session.seen == [{"url": url, "timeout": lm._HTTP_TIMEOUT, "stream": True, "allow_redirects": False}]
     assert answer.closed
+
+
+def test_get_call_transcript_goes_through_the_common_url_guard(monkeypatch):
+    answer = _Signed()
+    seen = _signed_get(monkeypatch, answer)
+    url = "https://files.example.test/t/act_1.json?X-Signature=abc"
+    assert lm.LemlistClient(api_key="k").get_call_transcript(url) == {"text": "Hello", "utterances": []}
+    assert seen[0]["allow_redirects"] is False
+
+
+@pytest.mark.parametrize("address", ["10.0.0.7", "192.168.1.2", "169.254.169.254", "fd00::1"])
+def test_get_call_transcript_refuses_a_host_on_a_private_address(monkeypatch, address):
+    seen = _signed_get(monkeypatch, _Signed())
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve(address))
+    with pytest.raises(ValueError, match="non-public"):
+        lm.LemlistClient(api_key="k").get_call_transcript("https://files.example.test/t.json")
+    assert seen == []
+
+
+@pytest.mark.parametrize("url, address", [
+    ("https://files.example.test/t.json", "127.0.0.1"),
+    ("https://files.example.test/t.json", "::1"),
+    ("https://127.0.0.1/t.json", "127.0.0.1"),
+    ("https://localhost/t.json", "127.0.0.1"),
+])
+def test_get_call_transcript_refuses_a_loopback_address(monkeypatch, url, address):
+    seen = _signed_get(monkeypatch, _Signed())
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve(address))
+    with pytest.raises(ValueError, match="non-public"):
+        lm.LemlistClient(api_key="k").get_call_transcript(url)
+    assert seen == []
+
+
+def test_get_call_transcript_refuses_a_redirect(monkeypatch):
+    answer = _Signed(302, b"")
+    answer.headers = {"Location": "https://elsewhere.example.test/t.json"}
+    seen = _signed_get(monkeypatch, answer)
+    with pytest.raises(UpstreamHTTPError) as e:
+        lm.LemlistClient(api_key="k").get_call_transcript("https://files.example.test/t.json")
+    assert e.value.status_code == 502 and "redirect" in str(e.value)
+    assert len(seen) == 1 and seen[0]["allow_redirects"] is False
+    assert answer.closed
+
+
+def test_get_call_transcript_with_a_session_refuses_a_private_address(monkeypatch):
+    class _Never(requests.Session):
+        def get(self, *a, **k):
+            pytest.fail("a non-public host must not be fetched")
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve("10.0.0.7"))
+    with pytest.raises(ValueError, match="non-public"):
+        lm.LemlistClient(api_key="k").get_call_transcript(
+            "https://files.example.test/t.json", session=_Never())
 
 
 def test_get_call_transcript_with_a_session_keeps_the_https_check(monkeypatch):

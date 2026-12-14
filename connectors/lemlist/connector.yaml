@@ -5,6 +5,12 @@
 # The function names, the argument names and the keys sent to lemlist are the client's; the client is not changed
 # (tests/test_lemlist_description.py reads it to keep both equal).
 #
+# 1.7.2: the client's get_call_transcript, outside this file, fetches the transcript through the common URL guard
+# (oto.tools.common.url_guard): a public https address checked before the request, no redirect followed. lemlist's
+# reference does not name the storage host of these links (its examples use storage.example.com,
+# https://developer.lemlist.com/api-reference/endpoints/calls/get-call, read on 2026-12-14): the host is not pinned.
+# Nothing described changes.
+#
 # 1.7.1: search_people_database refuses, in its filters, the filterId linkedinPostEngagement. The people database
 # searches are free except that filter, at 50 credits a search ("This is the only People database filter that uses
 # credits. All other People database searches are free.", https://help.lemlist.com/en/articles/8944295, read on
@@ -145,7 +151,7 @@ connector:
   label: lemlist
   logo_domain: lemlist.com
   namespace: lemlist
-  version: 1.7.1
+  version: 1.7.2
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:
