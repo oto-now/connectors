@@ -5,9 +5,25 @@
 # representatives, beneficial owners, collective proceedings, BODACC
 # publications, accounts), and the search of legal representatives. Read only.
 # The key goes in the api-key header: the reference accepts it in the api_token
-# query parameter too, and advises against it. Credit costs quoted here are
-# those of the reference (v2.20.0, champs_supplementaires of /entreprise); it
-# states no base cost of a record or of a search.
+# query parameter too, and advises against it.
+#
+# Cost, in Pappers credits (the jetons of /suivi-jetons), read on 2026-12-14.
+# The table "Utilisation des crédits" of https://www.pappers.fr/api: a company
+# record costs 1 credit, a search 0.1 credit per result returned (companies or
+# legal representatives), the usage tracking nothing. The extra fields of a
+# record, per the reference (v2.20.0, champs_supplementaires of /entreprise):
+# sites_internet 1 and entreprises_dirigees 1 when available, observations
+# 0.5, deces 0.5, sanctions 1, personne_politiquement_exposee 1,
+# actif_net_inferieur_moitie_capital 1, decisions 5 when available. No answer
+# says the credits it consumed: no settle, each call is settled at its worst
+# case, which is never under the real cost:
+# - get_company: 1 + 11 for every paid extra field the schema admits, 12;
+# - search_representatives: per_page at most 100 results, 10 credits;
+# - search_companies: per_cursor at most 1,000 results, 100 credits per page
+#   (per_page, at most 100, stays under it).
+# get_credit_usage, the probe, declares no cost. It reads no balance: the
+# credits left are the plan's minus those used plus the prepaid ones, three
+# values that balance.path cannot sum.
 #
 # Not described here: documents (Kbis extract, by-laws, beneficial owners
 # declaration, financial reports), which come back as PDF, not JSON.
@@ -16,7 +32,7 @@ connector:
   label: Pappers
   logo_domain: pappers.fr
   namespace: pappers
-  version: 1.0.1
+  version: 1.0.2
   api_version: v2
   base_url: https://api.pappers.fr/v2
   auth:
@@ -118,6 +134,7 @@ functions:
         par_curseur: per_cursor
     pagination: { kind: cursor, request_param: curseur, next: curseurSuivant, total: total, max_pages: 5 }
     output: { items: resultats }
+    cost: { per: page, quantity: 100, unit: credits }
 
   - name: get_company
     class: read
@@ -184,6 +201,7 @@ functions:
         champs_supplementaires: extra_fields
         format_publications_bodacc: format_publications_bodacc
         autoriser_absence_insee: allow_missing_insee
+    cost: { per: request, quantity: 12, unit: credits }
 
   - name: search_representatives
     class: read
@@ -250,6 +268,7 @@ functions:
         page: page
         par_page: per_page
     output: { items: resultats }
+    cost: { per: request, quantity: 10, unit: credits }
 
   - name: get_credit_usage
     class: read

@@ -68,7 +68,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `notion` | Notion | 1.1.1 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
 | `openai` | OpenAI Images | 1.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.1 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
-| `pappers` | Pappers | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
+| `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
 | `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
 | `pennylane` | Pennylane | 2.4.1 | clé | non | 123 | 78 | 31 | 14 | oui | 123 | non | 0 |
 | `pennylane_firm` | Pennylane (firm) | 1.1.2 | clé | non | 8 | 6 | 1 | 1 | oui | 8 | non | 0 |
@@ -86,7 +86,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 69** |  |  |  |  | 1651 | 1054 | 365 | 232 |  | 1122 |  | 0 |
+| **total : 69** |  |  |  |  | 1651 | 1054 | 365 | 232 |  | 1125 |  | 0 |
 
 ## Par type
 
