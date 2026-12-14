@@ -432,9 +432,9 @@ def _values(name: str, function: dict) -> dict:
     return {argument: values[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_7_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_7_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.7.0"
+    assert description["connector"]["version"] == "1.7.1"
     check(description, LEMLIST)
 
 
@@ -556,6 +556,17 @@ def test_each_call_costs_one_request_and_nothing_is_paginated():
     for name, function in _functions().items():
         assert function["cost"] == REQUEST, name
         assert "pagination" not in function, name
+
+
+def test_the_people_search_refuses_its_only_paid_filter_and_stays_free():
+    """Le filtre « LinkedIn post engagement » coûte 50 crédits la recherche, les autres rien : le schéma le refuse,
+    la recherche reste gratuite (sans unité)."""
+    validator = jsonschema.Draft202012Validator(_functions()["search_people_database"]["input"])
+    paid = {"filterId": "linkedinPostEngagement", "in": ["https://www.linkedin.com/posts/example"], "out": []}
+    assert not validator.is_valid({"filters": [paid]})
+    assert not validator.is_valid({"filters": [{"filterId": "country", "in": ["France"]}, paid]})
+    assert validator.is_valid({"filters": [{"filterId": "country", "in": ["France"], "out": []}]})
+    assert "unit" not in _functions()["search_people_database"]["cost"]
 
 
 def test_only_the_401_marks_the_account_as_a_refused_key():
