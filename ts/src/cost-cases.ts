@@ -701,6 +701,36 @@ export const getJob = defineFunction({
   },
 })
 
+export const generateText = defineFunction({
+  name: "cases.generate_text",
+  connector: "cases",
+  class: "write",
+  act: true,
+  description: "Generate a text from a prompt, billed per token in, per token out and per cached token in.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["prompt"],
+    "properties": {
+      "prompt": {"type": "string", "minLength": 1},
+      "max_output_tokens": {"type": "integer", "minimum": 1, "maximum": 8192}
+    }
+  },
+  examples: [
+    { title: "A short text", input: {"prompt": "Say hello."} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/texts",
+    pathParams: [],
+    query: {},
+    body: {"prompt": "prompt", "max_output_tokens": "max_output_tokens"},
+    headers: {},
+  },
+  cost: { per: "request", units: [{ unit: "input_tokens", worst: 200000, settle: { path: "usage.input_tokens" } }, { unit: "output_tokens", worst: { argument: "max_output_tokens", default: 4096 }, settle: { path: "usage.output_tokens" } }, { unit: "cached_input_tokens", worst: 200000, settle: { path: "usage.input_tokens_details.cached_tokens" } }, { unit: "requests", worst: 1 }] },
+})
+
 export const ping = defineFunction({
   name: "cases.ping",
   connector: "cases",
@@ -760,12 +790,22 @@ export const connector = defineConnector({
     getScan,
     startJob,
     getJob,
+    generateText,
     ping,
   ],
 })
 
 /** What a pure cost function returns for the case: a value, `null` (no cost, not asynchronous), or `"error"` (it refuses). */
 export type CostCaseOutcome<T> = T | null | "error"
+
+/** A quantity, in the unit the cost of the function names. */
+export type CostCaseQuantity = { readonly quantity: number; readonly unit: string }
+
+/** The quantity to settle and where it comes from. */
+export type CostCaseSettlement = CostCaseQuantity & {
+  readonly from: "response" | "requests" | "worst_case" | "unreadable"
+  readonly exceeded: boolean
+}
 
 /** A common cost case (connectors/_cases/cost.yaml): a call of a function of `connector`, and what each pure function returns. */
 export type CostCase = {
@@ -774,13 +814,9 @@ export type CostCase = {
   readonly args: { readonly [argument: string]: unknown }
   readonly answers: readonly unknown[]
   readonly submission?: unknown
-  readonly worstCase: CostCaseOutcome<{ readonly quantity: number; readonly unit: string }>
-  readonly settled: CostCaseOutcome<{
-    readonly quantity: number
-    readonly unit: string
-    readonly from: "response" | "requests" | "worst_case" | "unreadable"
-    readonly exceeded: boolean
-  }>
+  /** One value; a list, one per unit in their order, when the function declares several units (`cost.units`). */
+  readonly worstCase: CostCaseOutcome<CostCaseQuantity | readonly CostCaseQuantity[]>
+  readonly settled: CostCaseOutcome<CostCaseSettlement | readonly CostCaseSettlement[]>
   readonly collection: CostCaseOutcome<{
     readonly function: string
     readonly args: { readonly [argument: string]: string | number }
@@ -1313,6 +1349,15 @@ export const costCases: readonly CostCase[] = [
     worstCase: null,
     settled: null,
     collection: "error",
+  },
+  {
+    name: "units_tokens",
+    function: generateText,
+    args: {"prompt": "Say hello."},
+    answers: [{"usage": {"input_tokens": 12, "output_tokens": 5000}}],
+    worstCase: [{"quantity": 200000, "unit": "input_tokens"}, {"quantity": 4096, "unit": "output_tokens"}, {"quantity": 200000, "unit": "cached_input_tokens"}, {"quantity": 1, "unit": "requests"}],
+    settled: [{"quantity": 12, "unit": "input_tokens", "from": "response", "exceeded": false}, {"quantity": 5000, "unit": "output_tokens", "from": "response", "exceeded": true}, {"quantity": 200000, "unit": "cached_input_tokens", "from": "unreadable", "exceeded": false}, {"quantity": 1, "unit": "requests", "from": "worst_case", "exceeded": false}],
+    collection: null,
   },
   {
     name: "no_cost_not_async",

@@ -244,8 +244,28 @@ def _cost(cost: dict) -> str:
     if "unit" in cost:
         parts.append(f"unit: {js(cost['unit'])}")
     if "settle" in cost:
-        scale = f", scale: {js(cost['settle']['scale'])}" if "scale" in cost["settle"] else ""
-        parts.append("settle: { path: " + js(cost["settle"]["path"]) + scale + " }")
+        parts.append("settle: " + _settle(cost["settle"]))
+    if "units" in cost:
+        parts.append("units: [" + ", ".join(_cost_unit(entry) for entry in cost["units"]) + "]")
+    return "{ " + ", ".join(parts) + " }"
+
+
+def _settle(settle: dict) -> str:
+    scale = f", scale: {js(settle['scale'])}" if "scale" in settle else ""
+    return "{ path: " + js(settle["path"]) + scale + " }"
+
+
+def _cost_unit(entry: dict) -> str:
+    """Une unité d'un coût à plusieurs unités : son nom, son pire cas (une borne, ou un argument et son défaut), sa
+    quantité relue."""
+    worst = entry["worst"]
+    if isinstance(worst, dict):
+        worst_source = "{ argument: " + js(worst["argument"]) + ", default: " + js(worst["default"]) + " }"
+    else:
+        worst_source = js(worst)
+    parts = [f"unit: {js(entry['unit'])}", f"worst: {worst_source}"]
+    if "settle" in entry:
+        parts.append("settle: " + _settle(entry["settle"]))
     return "{ " + ", ".join(parts) + " }"
 
 

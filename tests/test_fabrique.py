@@ -1381,6 +1381,49 @@ def test_cost_rule_refuses(mutate, message):
         check(description, SELLSY)
 
 
+def _with_units(d, **argument):
+    """`get_estimate` coûtée en deux unités, l'une bornée par un argument entier `max_tokens` (de 1 à 4096 sans
+    `argument`)."""
+    fn = _get_estimate(d)
+    fn["input"]["properties"]["max_tokens"] = {"type": "integer", "minimum": 1, "maximum": 4096, **argument}
+    fn["call"]["query"]["max_tokens"] = "max_tokens"
+    fn["cost"] = {"per": "request", "units": [
+        {"unit": "input_tokens", "worst": 200000, "settle": {"path": "usage.input_tokens"}},
+        {"unit": "output_tokens", "worst": {"argument": "max_tokens", "default": 4096}, "settle": {"path": "usage.output_tokens", "scale": 2}},
+        {"unit": "requests", "worst": 1}]}
+    return fn
+
+
+def test_cost_units_pass_and_are_carried():
+    description = _load(SELLSY)
+    _with_units(description)
+    checked = check(description, SELLSY)
+    source = function_source("sellsy", _get_estimate(checked.data))
+    assert ('  cost: { per: "request", units: [{ unit: "input_tokens", worst: 200000, settle: { path: "usage.input_tokens" } }, '
+            '{ unit: "output_tokens", worst: { argument: "max_tokens", default: 4096 }, settle: { path: "usage.output_tokens", scale: 2 } }, '
+            '{ unit: "requests", worst: 1 }] },\n') in source
+    table = python.declared([checked])["sellsy"]
+    assert table["get_estimate"]["cost"] == _get_estimate(description)["cost"]
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda d: _with_units(d)["cost"]["units"].append({"unit": "input_tokens", "worst": 3}), "cost.units names input_tokens more than once"),
+    (lambda d: _with_units(d)["cost"]["units"][1]["worst"].update(argument="nope"), "worst.argument 'nope' is not an input argument"),
+    (lambda d: _with_units(d, type="number"), "worst.argument 'max_tokens' must be an integer argument bounded"),
+    (lambda d: _with_units(d, minimum=0), "worst.argument 'max_tokens' must be an integer argument bounded"),
+    (lambda d: _with_units(d)["input"]["properties"]["max_tokens"].pop("minimum"), "worst.argument 'max_tokens' must be an integer argument bounded"),
+    (lambda d: _with_units(d)["input"]["properties"]["max_tokens"].pop("maximum"), "worst.argument 'max_tokens' must be an integer argument bounded"),
+    (lambda d: d["functions"][0].update(cost={"per": "request", "units": [{"unit": "tokens", "worst": 10}]}),
+     "a cost in several units (cost.units) is read in the one response of one request: not on a function with pagination"),
+], ids=["unit_twice", "argument_unknown", "argument_not_an_integer", "argument_minimum_zero", "argument_without_minimum",
+        "argument_without_maximum", "units_paginated"])
+def test_cost_units_rule_refuses(mutate, message):
+    description = _load(SELLSY)
+    mutate(description)
+    with pytest.raises(DescriptionError, match=re.escape(message)):
+        check(description, SELLSY)
+
+
 @pytest.mark.parametrize("cost", [
     {"per": "request", "unit": "credits", "settle": {"path": "used"}},
     {"per": "page"},

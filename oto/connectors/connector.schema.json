@@ -60,6 +60,19 @@
       "type": "string",
       "pattern": "^[^.\\s]+(\\.[^.\\s]+)*$"
     },
+    "cost_settle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/$defs/dotted_path" },
+        "scale": {
+          "description": "The factor from the value read to unit, an integer of two or more: the quantity settled is the value times scale, rounded to six decimals then up to an integer (a cost read in dollars, settled in microdollars: scale 1000000).",
+          "type": "integer",
+          "minimum": 2
+        }
+      }
+    },
     "strip_path": {
       "description": "A key removed from the output, or a path to one: keys separated by dots, each non-empty (call.recording). Relative to each element of items when it is declared, to the whole answer otherwise; a list met on the way is crossed, the rest of the path applying to each of its elements. A key that holds a dot cannot be named.",
       "type": "string",
@@ -1057,7 +1070,7 @@
           }
         },
         "cost": {
-          "description": "What a call costs. Before the call, its worst case from the arguments: quantity per request sent (request, page: each page of a paginated read is a request; quantity is one when absent), or, per item, the size of the items argument times the size of the times argument, or the sum over the items of the weights of the values each lists (weights). After the call, settle reads the real quantity in the response. Both count the same unit.",
+          "description": "What a call costs. Before the call, its worst case from the arguments: quantity per request sent (request, page: each page of a paginated read is a request; quantity is one when absent), or, per item, the size of the items argument times the size of the times argument, or the sum over the items of the weights of the values each lists (weights). After the call, settle reads the real quantity in the response. Both count the same unit. Or, per request only, several units (units), each with its own worst case and its own settle: tokens in, tokens out, cached tokens, each billed at its own rate.",
           "type": "object",
           "additionalProperties": false,
           "required": ["per"],
@@ -1098,15 +1111,37 @@
             },
             "settle": {
               "description": "The real quantity of the call, read to settle it: a finite JSON number of zero or more at path, in unit, in the response of the call, or of its collect function when it is asynchronous. Not on a paginated function.",
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["path"],
-              "properties": {
-                "path": { "$ref": "#/$defs/dotted_path" },
-                "scale": {
-                  "description": "The factor from the value read to unit, an integer of two or more: the quantity settled is the value times scale, rounded to six decimals then up to an integer (a cost read in dollars, settled in microdollars: scale 1000000).",
-                  "type": "integer",
-                  "minimum": 2
+              "$ref": "#/$defs/cost_settle"
+            },
+            "units": {
+              "description": "per: request only, exclusive of quantity, unit and settle: the units the call is billed in, each at its own rate (input_tokens, output_tokens, cached_input_tokens), in the vendor's names, each named once (rule 12). Each unit has its own worst case and its own settle; quantities only, never a price.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["unit", "worst"],
+                "properties": {
+                  "unit": { "description": "What the quantity counts, as the vendor names it.", "$ref": "#/$defs/text" },
+                  "worst": {
+                    "description": "The worst case of the unit for the call, never under the real quantity: a fixed bound, an integer of one or more (the context window of a model), or the value of an integer argument of the call that bounds it (max_output_tokens), with default, the bound when the argument is absent. The argument is an integer of the input, minimum one or more and a maximum (rule 12).",
+                    "oneOf": [
+                      { "type": "integer", "minimum": 1 },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["argument", "default"],
+                        "properties": {
+                          "argument": { "$ref": "#/$defs/identifier" },
+                          "default": { "type": "integer", "minimum": 1 }
+                        }
+                      }
+                    ]
+                  },
+                  "settle": {
+                    "description": "The real quantity of the unit, read in the response of the call; absent, the unit is settled at its worst case.",
+                    "$ref": "#/$defs/cost_settle"
+                  }
                 }
               }
             }
@@ -1120,6 +1155,13 @@
             {
               "if": { "anyOf": [{ "required": ["settle"] }, { "required": ["quantity"] }] },
               "then": { "required": ["unit"] }
+            },
+            {
+              "if": { "required": ["units"] },
+              "then": {
+                "properties": { "per": { "const": "request" } },
+                "not": { "anyOf": [{ "required": ["quantity"] }, { "required": ["unit"] }, { "required": ["settle"] }] }
+              }
             }
           ]
         },
