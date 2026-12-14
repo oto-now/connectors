@@ -26,6 +26,7 @@ from oto.tools.microsoft import auth as microsoft_auth
 from oto.tools.salesforce import client as salesforce_client
 from oto.tools.salesforce.client import SalesforceClient
 from oto.tools.threecx import ThreeCXClient
+from oto.tools.twilio import TwilioClient
 from oto.tools.threecx import auth as threecx_auth
 from oto.tools.wordpress.client import WordPressClient
 
@@ -205,3 +206,10 @@ def test_microsoft_package_has_no_module_level_requests_call():
     offenders = [f"{f.name}:{n}" for f in pathlib.Path(pkg.__file__).parent.glob("*.py")
                  for n, line in enumerate(f.read_text().splitlines(), 1) if verbs.search(line)]
     assert offenders == [], "reach the network through a session (injected or not)"
+
+
+def test_twilio_goes_through_the_given_session_and_the_credentials_stay_off_it():
+    s = _Recording(lambda m, u: _Resp({"sid": "AC" + "0" * 32, "status": "active"}))
+    TwilioClient(account_sid="AC" + "0" * 32, auth_token="t", session=s).get_account()
+    assert s.seen == [("GET", "https://api.twilio.com/2010-04-01/Accounts/AC" + "0" * 32 + ".json")]
+    assert "Authorization" not in s.headers, "the credentials travel with each request only"

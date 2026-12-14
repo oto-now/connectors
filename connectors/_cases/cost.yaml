@@ -18,7 +18,9 @@
 # - submission: for an asynchronous function, the answer of the submission;
 # - worst_case {quantity, unit}, settled {quantity, unit, from, exceeded}, collection {function, args, within_s or
 #   no_deadline}: what each pure function returns; null when the function has no cost (worst_case, settled) or is not
-#   asynchronous (collection); `error` when it refuses (CostError, ConnectorCostError), whatever the message.
+#   asynchronous (collection); `error` when it refuses (CostError, ConnectorCostError), whatever the message. For a
+#   cost in several units (cost.units), worst_case and settled are lists, one value per unit in the order of cost.units,
+#   what the functions that read every unit return (worst_cases, settled_quantities in Python).
 #   collection.function is the short name of the collect function, qualified by the conversion.
 connector:
   name: cases
@@ -739,6 +741,47 @@ cases:
     worst_case: null
     settled: null
     collection: error
+
+  # --- units: a cost in several units, each with its worst case and its settle ------------------------------------
+  # One request billed in four units, each at its own rate: tokens in (a fixed bound, read in the answer), tokens out
+  # (bounded by an argument, absent here: its default; read above it, so exceeded), cached tokens in (a fixed bound,
+  # absent from the answer: unreadable, settled at the bound) and a fixed fee per request (no settle: its worst case).
+  # worst_case and settled list one value per unit, in the order of cost.units; worst_case and settled_quantity, which
+  # read one unit, refuse the function (CostError, ConnectorCostError): played on the plural functions.
+  - name: units_tokens
+    function:
+      name: generate_text
+      class: write
+      description: Generate a text from a prompt, billed per token in, per token out and per cached token in.
+      input:
+        type: object
+        additionalProperties: false
+        required: [prompt]
+        properties:
+          prompt: { type: string, minLength: 1 }
+          max_output_tokens: { type: integer, minimum: 1, maximum: 8192 }
+      examples: [{ title: A short text, input: { prompt: Say hello. } }]
+      call: { method: POST, path: /texts, body: { prompt: prompt, max_output_tokens: max_output_tokens } }
+      cost:
+        per: request
+        units:
+          - { unit: input_tokens, worst: 200000, settle: { path: usage.input_tokens } }
+          - { unit: output_tokens, worst: { argument: max_output_tokens, default: 4096 }, settle: { path: usage.output_tokens } }
+          - { unit: cached_input_tokens, worst: 200000, settle: { path: usage.input_tokens_details.cached_tokens } }
+          - { unit: requests, worst: 1 }
+    args: { prompt: Say hello. }
+    answers: [{ usage: { input_tokens: 12, output_tokens: 5000 } }]
+    worst_case:
+      - { quantity: 200000, unit: input_tokens }
+      - { quantity: 4096, unit: output_tokens }
+      - { quantity: 200000, unit: cached_input_tokens }
+      - { quantity: 1, unit: requests }
+    settled:
+      - { quantity: 12, unit: input_tokens, from: response, exceeded: false }
+      - { quantity: 5000, unit: output_tokens, from: response, exceeded: true }
+      - { quantity: 200000, unit: cached_input_tokens, from: unreadable, exceeded: false }
+      - { quantity: 1, unit: requests, from: worst_case, exceeded: false }
+    collection: null
 
   # --- neither cost nor job --------------------------------------------------------------------------------------
   - name: no_cost_not_async

@@ -823,8 +823,13 @@ def _cost(d, **cost):
     {"per": "request", "quantity": 3, "unit": "credits"},
     {"per": "page", "quantity": 2, "unit": "credits", "settle": {"path": "credits_used"}},
     {"per": "request", "quantity": 40000, "unit": "microdollars", "settle": {"path": "tasks.0.cost", "scale": 1000000}},
+    {"per": "request", "units": [{"unit": "input_tokens", "worst": 200000, "settle": {"path": "usage.input_tokens"}},
+                                 {"unit": "output_tokens", "worst": {"argument": "max_output_tokens", "default": 4096},
+                                  "settle": {"path": "usage.output_tokens"}},
+                                 {"unit": "microdollars", "worst": 40000, "settle": {"path": "cost", "scale": 1000000}},
+                                 {"unit": "requests", "worst": 1}]},
 ], ids=["request", "page", "request_unit", "request_settle", "item", "item_times_settle", "item_weights_settle",
-        "request_quantity", "page_quantity_settle", "request_settle_scale"])
+        "request_quantity", "page_quantity_settle", "request_settle_scale", "units"])
 def test_cost_base_is_valid(cost):
     """Les variantes ci-dessous partent d'une description valide : chacune n'échoue que par sa faute."""
     description = _sellsy()
@@ -871,6 +876,26 @@ def test_cost_base_is_valid(cost):
     {"per": "request", "unit": "microdollars", "settle": {"path": "cost", "scale": 0}},
     {"per": "request", "unit": "microdollars", "settle": {"path": "cost", "scale": 1.5}},
     {"per": "request", "unit": "microdollars", "settle": {"path": "cost", "scale": "1000000"}},
+    {"per": "page", "units": [{"unit": "tokens", "worst": 10}]},
+    {"per": "item", "items": "embed", "units": [{"unit": "tokens", "worst": 10}]},
+    {"per": "request", "units": []},
+    {"per": "request", "unit": "tokens", "units": [{"unit": "tokens", "worst": 10}]},
+    {"per": "request", "quantity": 2, "units": [{"unit": "tokens", "worst": 10}]},
+    {"per": "request", "settle": {"path": "used"}, "units": [{"unit": "tokens", "worst": 10}]},
+    {"per": "request", "units": [{"worst": 10}]},
+    {"per": "request", "units": [{"unit": "tokens"}]},
+    {"per": "request", "units": [{"unit": "", "worst": 10}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": 0}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": 2.5}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": "10"}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": {"argument": "max_tokens"}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": {"default": 10}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": {"argument": "max_tokens", "default": 0}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": {"argument": "Max", "default": 10}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": {"argument": "max_tokens", "default": 10, "max": 20}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": 10, "settle": {}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": 10, "settle": {"path": "used", "scale": 1}}]},
+    {"per": "request", "units": [{"unit": "tokens", "worst": 10, "price": 3}]},
 ], ids=["unknown_per", "item_without_items", "item_without_unit", "items_per_request", "times_per_request",
         "times_without_items", "settle_without_unit", "settle_without_path", "settle_leading_dot", "settle_space",
         "settle_unknown_key", "empty_unit", "items_not_an_identifier", "unknown_key",
@@ -878,7 +903,12 @@ def test_cost_base_is_valid(cost):
         "weights_without_field", "weights_empty_table", "weight_zero", "weight_negative", "weight_not_an_integer",
         "weight_text", "weight_empty_value", "weights_field_not_an_identifier", "weights_unknown_key",
         "quantity_per_item", "quantity_without_unit", "quantity_one", "quantity_zero", "quantity_negative",
-        "quantity_not_an_integer", "quantity_text", "scale_one", "scale_zero", "scale_not_an_integer", "scale_text"])
+        "quantity_not_an_integer", "quantity_text", "scale_one", "scale_zero", "scale_not_an_integer", "scale_text",
+        "units_per_page", "units_per_item", "units_empty", "units_with_unit", "units_with_quantity", "units_with_settle",
+        "unit_without_name", "unit_without_worst", "unit_empty_name", "unit_worst_zero", "unit_worst_not_an_integer",
+        "unit_worst_text", "unit_worst_without_default", "unit_worst_without_argument", "unit_worst_default_zero",
+        "unit_worst_argument_not_an_identifier", "unit_worst_unknown_key", "unit_settle_without_path",
+        "unit_settle_scale_one", "unit_unknown_key"])
 def test_invalid_cost_is_rejected(cost):
     description = _sellsy()
     _cost(description, **cost)

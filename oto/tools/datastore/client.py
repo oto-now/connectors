@@ -1,7 +1,8 @@
 """HTTP client for the MCP server's `/api/datastore/*`.
 
 Auth via a long-lived API token stored in the `OTO_API_KEY` secret (issued
-from `oto.ninja/account` or via the server-side `issue_token.py` script).
+from the API tokens of your workspace settings, or via the server-side
+`issue_token.py` script).
 
 Base URL override: env `OTO_API_URL` (default `https://mcp.oto.cx`).
 """

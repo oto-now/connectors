@@ -3,8 +3,8 @@
 The full INSEE parquet lives server-side, queried via DuckDB. This class no longer
 downloads anything locally — it makes authenticated REST calls.
 
-Auth: long-lived token stored in the `OTO_API_KEY` secret (issued from
-`app.oto.ninja/account` → "tokens cli"). URL override: `OTO_API_URL`.
+Auth: long-lived token stored in the `OTO_API_KEY` secret, issued from the API
+tokens of your workspace settings. URL override: `OTO_API_URL`.
 
 Use cases covered:
 - `get_headquarters_addresses(sirens)` — batch enrichment (1 HTTP call → 1 server

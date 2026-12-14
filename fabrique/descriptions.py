@@ -72,7 +72,11 @@ pas dire :
    (`minItems` d'un ou plus), de sorte que le pire cas se calcule toujours, jamais
    nul ni deviné ; une fonction paginée ne coûte ni à l'élément ni à la quantité
    relue (`settle`) : chaque page est une requête, et une quantité lue dans une seule
-   réponse ne dirait pas celle de l'appel ;
+   réponse ne dirait pas celle de l'appel ; plusieurs unités (`units`) : chaque unité
+   est nommée une fois ; un pire cas tiré d'un argument (`worst.argument`) nomme un
+   entier de l'entrée (`type: integer`), borné (`minimum` d'un ou plus, `maximum`), de
+   sorte que le pire cas d'une unité soit toujours un entier d'au moins un ; une
+   fonction à plusieurs unités n'est ni paginée ni asynchrone (`async`) ;
 13. le travail asynchrone (`async`) : `collect` nomme une autre fonction de lecture du
    connecteur, appelée par `call`, qui n'est pas elle-même asynchrone ; `job_id.to`
    en est le seul argument requis (la relève se fait sans rien d'autre que
@@ -373,13 +377,48 @@ def _check_cost_weights(function: dict, where: str) -> None:
         )
 
 
+def _check_cost_units(function: dict, where: str) -> None:
+    """Règle 12, plusieurs unités : chacune nommée une fois ; un pire cas tiré d'un argument nomme un entier de l'entrée,
+    borné d'un ou plus à un maximum ; ni pagination ni travail asynchrone."""
+    name = function["name"]
+    units = [entry["unit"] for entry in function["cost"]["units"]]
+    twice = sorted({unit for unit in units if units.count(unit) > 1})
+    if twice:
+        raise DescriptionError(f"{where}: function {name}: cost.units names {', '.join(twice)} more than once")
+    for entry in function["cost"]["units"]:
+        worst = entry["worst"]
+        if not isinstance(worst, dict):
+            continue
+        argument = worst["argument"]
+        schema = function["input"]["properties"].get(argument)
+        prefix = f"{where}: function {name}: cost.units {entry['unit']}: worst.argument {argument!r}"
+        if schema is None:
+            raise DescriptionError(f"{prefix} is not an input argument")
+        bounded = (schema.get("type") == "integer" and isinstance(schema.get("minimum"), int) and schema["minimum"] >= 1
+                   and isinstance(schema.get("maximum"), int))
+        if not bounded:
+            raise DescriptionError(
+                f"{prefix} must be an integer argument bounded by a minimum of 1 or more and a maximum "
+                "(type: integer, minimum, maximum), so that the worst case is never zero nor unbounded"
+            )
+    for key in ("pagination", "async"):
+        if key in function:
+            raise DescriptionError(
+                f"{where}: function {name}: a cost in several units (cost.units) is read in the one response of one "
+                f"request: not on a function with {key}"
+            )
+
+
 def check_cost(function: dict, where: str) -> None:
     """Règle 12 : le coût à l'élément compte des listes requises et non vides, distinctes ; ni l'élément ni la quantité
-    relue sur une fonction paginée. Les valeurs pesées dans chaque élément sont la règle 16."""
+    relue sur une fonction paginée ; plusieurs unités, chacune une fois, sur une seule requête. Les valeurs pesées dans
+    chaque élément sont la règle 16."""
     cost = function.get("cost")
     if cost is None:
         return
     name = function["name"]
+    if "units" in cost:
+        _check_cost_units(function, where)
     if cost["per"] == "item":
         _check_cost_list(function, "items", where)
         if "weights" in cost:

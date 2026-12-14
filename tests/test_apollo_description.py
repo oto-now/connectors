@@ -109,6 +109,7 @@ COSTS = {
     "search_organizations": CREDITS,
     "enrich_organization": CREDITS,
     "bulk_enrich_organizations": {"per": "item", "items": "domains", "unit": "credits"},
+    "get_job_postings": CREDITS,
     "match_person": CREDITS,
     "bulk_match_people": {"per": "item", "items": "details", "unit": "credits", "settle": {"path": "credits_consumed"}},
     "get_conversation": CREDITS,
@@ -231,9 +232,9 @@ def _client_view(sent: tuple) -> tuple:
     return method, url, query, body
 
 
-def test_the_description_is_version_1_2_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_2_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.1"
+    assert description["connector"]["version"] == "1.2.2"
     check(description, APOLLO)
 
 

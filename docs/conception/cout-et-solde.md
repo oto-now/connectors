@@ -1,7 +1,7 @@
 # Coût d'un appel et sonde à solde
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-11-11
+- **Dernière révision** : 2026-12-14
 
 ## Résumé
 
@@ -79,6 +79,35 @@ cost:
   settle: { path: cost.credits }   # lu dans les réponses de la relève
 ```
 
+### Plusieurs unités
+
+Un modèle de langage facture un appel en jetons d'entrée, de sortie et d'entrée en cache, chacun à son tarif : une seule `unit` additionnerait des jetons qui ne coûtent pas la même chose. `units` déclare alors, sur `per: request` seulement, chaque unité avec son pire cas et sa quantité relue.
+
+```yaml
+# Une réponse facturée en jetons d'entrée, de sortie et d'entrée en cache, lus dans usage.
+cost:
+  per: request
+  units:
+    - unit: input_tokens
+      worst: 1050000                               # borne fixe : la fenêtre de contexte
+      settle: { path: usage.input_tokens }
+    - unit: output_tokens
+      worst: { argument: max_output_tokens, default: 128000 }
+      settle: { path: usage.output_tokens }
+    - unit: cached_input_tokens
+      worst: 1050000
+      settle: { path: usage.input_tokens_details.cached_tokens }
+```
+
+- `units` : une liste d'au moins une unité, chacune nommée une fois (règle 12), à la place de `quantity`, `unit` et `settle` (le schéma refuse les deux ensemble), sur `per: request` seulement.
+- `unit` : ce que compte l'unité, tel que l'éditeur le nomme.
+- `worst` : le pire cas de l'unité pour l'appel, jamais sous le réel. Une borne fixe, un entier d'un ou plus (la fenêtre de contexte d'un modèle, citée avec sa date dans l'en-tête du fichier) ; ou `{ argument, default }` : la valeur d'un argument entier de l'appel qui la borne (`max_output_tokens`), `default` quand l'appel ne le donne pas (la borne que l'éditeur applique alors). L'argument est un entier de l'entrée, borné d'un ou plus à un maximum (`type: integer`, `minimum` d'un ou plus, `maximum` ; règle 12), de sorte que le pire cas soit toujours un entier d'au moins un, jamais sans borne.
+- `settle` (facultatif) : la quantité réelle de l'unité, `path` et `scale` comme le `settle` d'une seule unité. Absent, l'unité se règle à son pire cas (un droit fixe par requête : `{ unit: requests, worst: 1 }`).
+- Une fonction à plusieurs unités envoie une seule requête et se règle sur sa réponse : ni paginée ni asynchrone (règle 12).
+- La forme à une unité ne change pas : `quantity`, `unit` et `settle` gardent leur sens, et un hôte la lit comme avant.
+
+Des quantités, jamais un prix : l'hôte tient le prix de chaque `(connecteur, fonction, unité)`, et refuse d'ouvrir à la refacturation une fonction dont une unité déclarée n'a pas de prix. Un hôte qui ne lit pas `units` refuse la fonction : il ne la compte jamais gratuite, ni à une seule de ses unités.
+
 **Ce que le fichier chiffre.** Les seuls coûts écrits sont ceux que la référence de l'éditeur chiffre. Quand un barème n'a ni une seule unité ni des poids entiers (un demi-crédit par personne trouvée, un crédit par valeur révélée selon des drapeaux de la requête), le pire cas compte les éléments du lot (des leads, des sociétés), pas des crédits : le prix reste au service qui facture. Un argument qui borne le coût (`limit`) se borne dans le schéma pour que le pire cas tienne en une requête.
 
 ### La sémantique, que suit le service de facturation
@@ -92,10 +121,11 @@ cost:
 - **Quantité au-dessus du pire cas** : réglée telle quelle, l'éditeur l'a facturée ; la description sous-estime (ou une offre sur mesure coûte plus), et l'écart se signale.
 - Un appel refusé (une erreur de la table, un contrôle) n'a pas de quantité réelle : sa réservation est libérée sur un refus net de l'éditeur, jamais sur un envoi ambigu (délai dépassé, 5xx).
 - Pour un appel synchrone, l'échéance d'une réservation est le délai de la fonction (`timeout_s`, par requête), plus une marge que fixe le service.
+- **Plusieurs unités** (`units`) : une quantité par unité, dans l'ordre de `units`. Le pire cas d'une unité est sa borne, ou la valeur de son argument, son défaut quand l'appel ne le donne pas. La quantité réelle de chacune se lit comme celle d'une seule unité (lue, sinon le pire cas, l'écart signalé ; au-dessus du pire cas, réglée telle quelle) ; sans `settle`, son pire cas. Une unité illisible ne rend pas les autres illisibles. La réservation porte toutes les unités, chacune à son pire cas.
 
 ### Contrôles
 
-Règles 5, 12 et 16 de la [fabrique](fabrique.md) ; cas communs `connectors/_cases/cost.yaml`. Le test du schéma fait refuser, pour la sonde à solde, onze variantes (chemin vide, à point en tête ou en fin, à segment vide, à espace, seuil qui n'est pas un nombre ou négatif, unité vide, clé inconnue, sans seuil, sans unité) ; pour le coût, quatorze (`per` inconnu, `item` sans `items` ou sans unité, `items` ou `times` sur `request`, `times` sans `items`, `settle` sans unité ou sans chemin, chemin à point en tête ou à espace, `settle` à clé inconnue, unité vide, `items` qui n'est pas un identifiant, clé inconnue) ; pour le poids d'une valeur, treize (`weights` sur `request`, avec `times`, sans unité, sans table, sans champ, table vide, poids nul, négatif, non entier, en texte, valeur vide, champ qui n'est pas un identifiant, clé inconnue) ; pour la quantité d'une requête, sept (`quantity` sur `item`, sans unité, d'un, nulle, négative, non entière, en texte) ; pour l'échelle de la quantité relue, quatre (`scale` d'un, nulle, non entière, en texte).
+Règles 5, 12 et 16 de la [fabrique](fabrique.md) ; cas communs `connectors/_cases/cost.yaml`. Le test du schéma fait refuser, pour la sonde à solde, onze variantes (chemin vide, à point en tête ou en fin, à segment vide, à espace, seuil qui n'est pas un nombre ou négatif, unité vide, clé inconnue, sans seuil, sans unité) ; pour le coût, quatorze (`per` inconnu, `item` sans `items` ou sans unité, `items` ou `times` sur `request`, `times` sans `items`, `settle` sans unité ou sans chemin, chemin à point en tête ou à espace, `settle` à clé inconnue, unité vide, `items` qui n'est pas un identifiant, clé inconnue) ; pour le poids d'une valeur, treize (`weights` sur `request`, avec `times`, sans unité, sans table, sans champ, table vide, poids nul, négatif, non entier, en texte, valeur vide, champ qui n'est pas un identifiant, clé inconnue) ; pour la quantité d'une requête, sept (`quantity` sur `item`, sans unité, d'un, nulle, négative, non entière, en texte) ; pour l'échelle de la quantité relue, quatre (`scale` d'un, nulle, non entière, en texte) ; pour plusieurs unités, vingt (`units` sur `page` ou `item`, vide, avec `unit`, `quantity` ou `settle` ; une unité sans nom, sans pire cas, à nom vide ; un pire cas nul, non entier, en texte ; un pire cas d'argument sans défaut, sans argument, à défaut nul, à argument qui n'est pas un identifiant, à clé inconnue ; un `settle` sans chemin, à `scale` d'un ; une clé inconnue). La règle 12 refuse une unité nommée deux fois, un argument absent de l'entrée, qui n'est pas un entier, sans `minimum` d'un ou plus ou sans `maximum`, et plusieurs unités sur une fonction paginée ou asynchrone. Le cas commun `units_tokens` joue une borne fixe, un argument absent (son défaut), une quantité lue, une lue au-dessus du pire cas, une illisible et une unité sans `settle`.
 
 ## Décisions et alternatives écartées
 
@@ -103,6 +133,10 @@ Règles 5, 12 et 16 de la [fabrique](fabrique.md) ; cas communs `connectors/_cas
 - **Refuser de régler une quantité illisible** : écarté le 2026-10-19, la réservation serait réglée de toute façon à son échéance.
 - **Un prix dans la description** : écarté. Des quantités dans l'unité de l'éditeur ; le prix est au service qui facture.
 - **Une `quantity` décimale, dans l'unité de l'éditeur (des dollars)** : écartée le 2026-11-11. Les deux hôtes comptent des entiers (oto 1 règle une quantité arrondie à l'entier supérieur : `0,0006` dollar s'y réglerait `1`), et un pire cas décimal porterait le bruit des doubles dans chaque multiplication. Une sous-unité entière et un facteur à la lecture gardent des entiers partout.
+
+- **Une seule unité pour des jetons à plusieurs tarifs** : écartée le 2026-12-14. Elle additionnerait des jetons d'entrée et de sortie qui ne coûtent pas la même chose ; aucun prix juste ne s'y applique.
+- **Une liste de coûts complets** (`cost: [ { per, unit, settle }, … ]`) : écartée le 2026-12-14. Chaque élément pourrait dire son `per`, son élément ou sa pagination, ce qu'aucun hôte ne saurait réserver ; `units` garde une seule requête, et laisse la forme à une unité telle quelle.
+- **Un pire cas d'argument sans défaut** : écarté le 2026-12-14. Un argument facultatif absent laisserait l'éditeur appliquer sa propre borne, que seule la description peut dire.
 
 ## Sécurité et confidentialité
 
@@ -116,12 +150,16 @@ Règles 5, 12 et 16 de la [fabrique](fabrique.md) ; cas communs `connectors/_cas
 - Côté lib, la sortie Python de données (`oto/connectors/declared.py`, générée) porte le `cost` de chaque fonction, et `oto.connectors.cost` en tire le pire cas et la quantité à régler, avec la sémantique d'oto-core ([fabrique](fabrique.md)), `settle.scale` compris (`scaled`).
 - Oto-core lit `settle.scale` dans `settledQuantity` et l'accepte à la déclaration à partir du commit qui l'écrit ; un paquet antérieur refuse `settle` avec une clé de plus : une description qui s'en sert n'est épinglée qu'avec un paquet qui l'accepte.
 
+- Plusieurs unités (`units`, 2026-12-14) : la lib les lit par `worst_cases` et `settled_quantities`, une valeur par unité, qui lisent aussi un coût à une unité (une liste d'une) ; `worst_case` et `settled_quantity` refusent un coût à plusieurs unités (`CostError`). Oto 1 réserve et règle par ces deux dernières (son budget d'unités, et la quantité notée de chaque appel du lecteur générique) : une fonction à plusieurs unités y est refusée à l'appel, jamais comptée à une seule unité ; le lecteur générique d'oto 1 ne la refuse pas encore au montage.
+- Oto-core ne lit pas `units` : sa déclaration (`costProblem`) refuse un `cost` qui porte une clé qu'il ne connaît pas, et `registerConnectors` lève alors `CatalogRegistrationError`. Une description qui s'en sert n'est épinglée qu'avec un paquet qui la lit.
+
 ## Questions ouvertes
 
 - « Nombre JSON fini » : un entier JSON qui dépasse la plage d'un double est fini en JSON, mais un hôte JavaScript le lit `Infinity`. Lu à ce jour comme un double (illisible : on règle le pire cas), la lecture prudente, à confirmer.
 - Un solde qui se calcule à partir de plusieurs valeurs de la réponse (crédits de l'offre moins ceux consommés, plus le prépayé), que `balance.path` ne sait pas dire ; une quantité réelle qui se calcule, de même.
 - Une quantité qui se calcule depuis un argument (les segments d'un SMS, selon sa longueur et son alphabet : `allo.send_sms`), que `quantity`, fixe, ne sait pas dire.
 - `pappers` à revoir avec `weights` : ses champs supplémentaires, à des prix différents, sont une chaîne séparée par des virgules, pas une liste, et sa fiche n'a ni prix de base ni quantité relue.
+- Une quantité qui se calcule par différence : chez un éditeur dont `input_tokens` compte aussi les jetons en cache (OpenAI : `usage.input_tokens` les inclut, `input_tokens_details.cached_tokens` les détaille), la quantité d'entrée hors cache n'est lue nulle part. Le prix de l'hôte en tient compte, ou le format dira un jour une soustraction.
 - Coûts écartés au relevé du 2026-10-19 : `mailpool`, qui facture des domaines et des boîtes à un prix lu par une autre fonction.
 - Lectures de solde écartées au relevé du 2026-10-19, faute de source qui établisse un appel gratuit et un chemin unique : `pappers` (crédits de l'offre, consommés et prépayé, sans solde en une valeur), `affinity` (le quota mensuel se lit à une route v1 exemptée de ce quota que la description ne porte pas ; la valeur d'une offre sans limite n'est pas documentée), `sellsy` (quota restant dans des en-têtes), `claap` (quota d'enregistrement sans lecture), `mailpool` (aucune lecture de solde).
 
@@ -133,4 +171,5 @@ Règles 5, 12 et 16 de la [fabrique](fabrique.md) ; cas communs `connectors/_cas
 - 2026-10-19 : coût pondéré `cost.weights` (`field`, `values`), à la place de `times`, les valeurs admises exactement les clés de la table (règle 16) ; sortie Python de données et ses fonctions pures (`oto.connectors.cost`) — décidé par le mainteneur.
 - 2026-10-21 : `cost.quantity`, ce que coûte une requête (`request`, `page`), un entier de deux ou plus avec `unit` ; cas de la quantité — décidé par le superviseur.
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
+- 2026-12-14 : plusieurs unités par fonction, `cost.units` (`unit`, `worst` en borne fixe ou tiré d'un argument avec son défaut, `settle`), sur `per: request` seulement, ni paginée ni asynchrone ; règle 12 ; sortie TypeScript (`CostUnit`), lib Python (`worst_cases`, `settled_quantities`) ; cas `units_tokens` — décidé par le mainteneur (source : oto-now/oto-core#353, clé prêtée et connecteurs de modèles de langage).
 - 2026-11-11 : `settle.scale`, le facteur de la valeur lue à l'unité (un entier de deux ou plus), la quantité réglée arrondie à six décimales puis à l'entier supérieur ; un coût en monnaie compté en sous-unité entière (`microdollars`) ; cas de l'échelle dans `connectors/_cases/cost.yaml` — décidé par le responsable produit (source : demande de description de DataForSEO, « tout décrire »).

@@ -15,6 +15,8 @@ export interface HostedLinkProvider {
   }): Promise<{ url: string }>
   listAccounts(): Promise<Array<{ id: string; createdAt: string | null }>>
   probe(id: string): Promise<{ state: "alive"; label: string } | { state: "dead" } | { state: "unavailable" }>
+  /** Supprime le compte chez le tiers, ce qui arrête sa facturation ; irréversible. Un compte déjà absent vaut supprimé. */
+  release?(id: string): Promise<void>
 }
 
 export type UnipileHostedLinksOptions = {
@@ -34,7 +36,7 @@ export type UnipileHostedLinkErrorCode =
   | "empty_link"
   | "invalid_response"
 
-/** Une erreur de `createLink`, de `listAccounts`, ou un id refusé par `probe` : un code, l'opération, le statut HTTP s'il y en a un ; ni la clé, ni le corps. */
+/** Une erreur de `createLink`, de `listAccounts`, de `release`, ou un id refusé par `probe` ou `release` : un code, l'opération, le statut HTTP s'il y en a un ; ni la clé, ni le corps. */
 export class UnipileHostedLinkError extends Error {
   readonly code: UnipileHostedLinkErrorCode
   readonly operation: string
@@ -142,15 +144,15 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
         throw new UnipileHostedLinkError(operation, "invalid_input", "linkedId is only for a reconnect link")
       }
       if (Number.isNaN(input.expiresAt.getTime())) throw new UnipileHostedLinkError(operation, "invalid_input", "expiresAt is not a valid date")
+      // Le schéma v2 de `createAuthLink` : deux corps fermés (`additionalProperties: false`), choisis par leur clé, sans
+      // discriminant. Création : `providers` ; reconnexion : `account_id`, sans `providers`. Les champs v1 (`type`,
+      // `api_url`, `name`, `reconnect_account`) sont refusés en 400 ; aucune valeur de corrélation ne revient du tiers
+      // (le paquet retrouve le compte par la liste et la date), `requestId` ne part donc pas.
       const body: Record<string, unknown> = {
-        type: input.kind,
-        providers: [provider],
-        api_url: API_ROOT,
         expires_on: input.expiresAt.toISOString(),
         redirect_uri: input.returnUrl,
-        name: input.requestId,
+        ...(input.kind === "reconnect" ? { account_id: input.linkedId } : { providers: [provider] }),
       }
-      if (input.kind === "reconnect") body.reconnect_account = input.linkedId
       const data = record(await json(await call(fetcher, operation, apiKey, "/auth/link", { method: "POST", body }), operation))
       const url = data?.link ?? data?.url
       if (typeof url !== "string" || url === "") throw new UnipileHostedLinkError(operation, "empty_link", "no link in the response")
@@ -205,6 +207,21 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
         return { state: "unavailable" }
       }
       return { state: "alive", label: (profile && holderName(profile)) ?? id }
+    },
+
+    // `DELETE /v2/accounts/{id}`, comme `delete_account` du client Python : c'est ce qui libère le compte facturé (une
+    // désactivation côté hôte ne défait que la liaison). 404 : le compte n'existe plus chez Unipile, ce qui est l'état
+    // voulu. Toute autre réponse, ou une panne du réseau, lève une erreur nommée avec le statut : l'hôte doit voir qu'un
+    // compte reste facturé.
+    async release(id) {
+      const operation = "release"
+      if (typeof id !== "string" || !ACCOUNT_ID.test(id)) throw new UnipileHostedLinkError(operation, "invalid_input", "the account id does not match ^[A-Za-z0-9_-]{1,128}$")
+      const response = await call(fetcher, operation, apiKey, `/accounts/${encodeURIComponent(id)}`, { method: "DELETE" })
+      if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+        throw new UnipileHostedLinkError(operation, "redirect_refused", "redirect refused", response.status || undefined)
+      }
+      if (response.ok || response.status === 404) return
+      throw new UnipileHostedLinkError(operation, "http_error", `HTTP ${response.status}`, response.status)
     },
   }
 }

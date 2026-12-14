@@ -9,7 +9,8 @@ from __future__ import annotations
 import pytest
 
 from oto.connectors import cost
-from oto.connectors.cost import CostError, collection_of, settled_quantity, worst_case, value_at
+from oto.connectors.cost import (CostError, collection_of, settled_quantities, settled_quantity, value_at, worst_case,
+                                 worst_cases)
 from oto.connectors.declared import DECLARED
 
 CONTACT = {"first_name": "Jane", "last_name": "Doe", "domain": "example.com"}
@@ -90,6 +91,45 @@ def test_item_times_and_settle_on_other_shapes(monkeypatch):
     assert settled_quantity("example", "batch", {"ids": [1], "fields": ["a"]}, [{}]) == {"quantity": 1, "unit": "fields", "from": "worst_case", "exceeded": False}
     with pytest.raises(CostError):
         worst_case("example", "batch", {"ids": [1], "fields": []})
+
+
+TOKENS = {"per": "request", "units": [
+    {"unit": "input_tokens", "worst": 200000, "settle": {"path": "usage.input_tokens"}},
+    {"unit": "output_tokens", "worst": {"argument": "max_output_tokens", "default": 4096}, "settle": {"path": "usage.output_tokens"}},
+]}
+
+
+def test_units_worst_case_reads_the_argument_that_bounds_it(monkeypatch):
+    """Le cas commun `units_tokens` joue le défaut ; ici, l'argument donné, et un argument que le schéma n'a pas validé."""
+    monkeypatch.setitem(cost.DECLARED, "example", {"generate": {"cost": TOKENS}})
+    assert worst_cases("example", "generate", {"max_output_tokens": 300}) == [
+        {"quantity": 200000, "unit": "input_tokens"}, {"quantity": 300, "unit": "output_tokens"}]
+    answers = [{"usage": {"input_tokens": 40, "output_tokens": 0}}]
+    assert settled_quantities("example", "generate", {"max_output_tokens": 300}, answers) == [
+        {"quantity": 40, "unit": "input_tokens", "from": "response", "exceeded": False},
+        {"quantity": 0, "unit": "output_tokens", "from": "response", "exceeded": False}]
+    for value in (0, -1, 2.5, "300", True, float("inf")):
+        with pytest.raises(CostError):
+            worst_cases("example", "generate", {"max_output_tokens": value})
+    with pytest.raises(CostError, match="a settled call has at least one response"):
+        settled_quantities("example", "generate", {}, [])
+
+
+def test_units_are_refused_by_the_functions_of_one_unit(monkeypatch):
+    """Jamais lu gratuit ni à une seule de ses unités : les fonctions d'une unité refusent un coût à plusieurs unités."""
+    monkeypatch.setitem(cost.DECLARED, "example", {"generate": {"cost": TOKENS}})
+    with pytest.raises(CostError, match="several units"):
+        worst_case("example", "generate", {})
+    with pytest.raises(CostError, match="several units"):
+        settled_quantity("example", "generate", {}, [{}])
+
+
+def test_one_unit_reads_as_a_list_of_one():
+    args = _contacts(["contact.work_emails"])
+    assert worst_cases("fullenrich", "submit", args) == [worst_case("fullenrich", "submit", args)]
+    answers = [{"cost": {"credits": 1}}]
+    assert settled_quantities("fullenrich", "submit", args, answers) == [settled_quantity("fullenrich", "submit", args, answers)]
+    assert worst_cases("fullenrich", "fetch", {}) is None and settled_quantities("fullenrich", "fetch", {}, [{}]) is None
 
 
 def test_collection_of_a_submitted_job():

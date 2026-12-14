@@ -516,14 +516,31 @@ export type CostWeights = { readonly field: string; readonly values: Readonly<Re
  * somme, sur les éléments de `items`, des poids des valeurs que chacun liste (`weights`), jamais sur une fonction paginée. Après lui, `settle` : la quantité réelle, lue dans sa réponse ; absente ou illisible, on règle le
  * pire cas ; sans `settle`, `request` et `page` règlent les requêtes envoyées, fois `quantity`. Les deux comptent `unit`,
  * telle que l'éditeur la nomme (`credits`), exigée par `item`, `settle` et `quantity` ; absente, des requêtes (`request`)
- * ou des pages (`page`). `quantity`, un entier de deux ou plus, ne vaut qu'avec `request` et `page`. Cas communs :
- * `./cost-cases`.
+ * ou des pages (`page`). `quantity`, un entier de deux ou plus, ne vaut qu'avec `request` et `page`. Ou, sur `request`
+ * seulement, plusieurs unités (`units`), chacune avec son pire cas et sa quantité relue : un hôte qui ne lit pas `units`
+ * doit refuser la fonction, jamais la compter gratuite ni à une seule unité. Cas communs : `./cost-cases`.
  */
 export type Cost =
-  | { readonly per: "request" | "page"; readonly quantity?: undefined; readonly unit?: string; readonly settle?: CostSettle }
-  | { readonly per: "request" | "page"; readonly quantity: number; readonly unit: string; readonly settle?: CostSettle }
-  | { readonly per: "item"; readonly items: string; readonly times?: string; readonly unit: string; readonly settle?: CostSettle; readonly weights?: undefined }
-  | { readonly per: "item"; readonly items: string; readonly weights: CostWeights; readonly unit: string; readonly settle?: CostSettle; readonly times?: undefined }
+  | { readonly per: "request" | "page"; readonly quantity?: undefined; readonly unit?: string; readonly settle?: CostSettle; readonly units?: undefined }
+  | { readonly per: "request" | "page"; readonly quantity: number; readonly unit: string; readonly settle?: CostSettle; readonly units?: undefined }
+  | { readonly per: "item"; readonly items: string; readonly times?: string; readonly unit: string; readonly settle?: CostSettle; readonly weights?: undefined; readonly units?: undefined }
+  | { readonly per: "item"; readonly items: string; readonly weights: CostWeights; readonly unit: string; readonly settle?: CostSettle; readonly times?: undefined; readonly units?: undefined }
+  | { readonly per: "request"; readonly units: readonly CostUnit[]; readonly quantity?: undefined; readonly unit?: undefined; readonly settle?: undefined }
+
+/**
+ * Le pire cas d'une unité : une borne fixe, un entier d'un ou plus (la fenêtre de contexte d'un modèle), ou la valeur
+ * d'un argument entier de l'appel qui la borne (`max_output_tokens`), `default` quand l'argument est absent. L'argument
+ * est un entier de l'entrée, borné d'un ou plus à un maximum (règle 12 de la fabrique).
+ */
+export type CostUnitWorst = number | { readonly argument: string; readonly default: number }
+
+/**
+ * Une unité d'un coût à plusieurs unités (`units`, `per: "request"` seulement, une seule requête : ni pagination ni
+ * travail asynchrone) : `unit`, telle que l'éditeur la nomme (`input_tokens`, `output_tokens`), une fois par fonction ;
+ * `worst`, son pire cas ; `settle`, sa quantité réelle lue dans la réponse (même lecture que `Cost.settle`), le pire cas
+ * sans elle ou quand elle est illisible. Des quantités, jamais un prix : l'hôte tient le prix de chaque unité.
+ */
+export type CostUnit = { readonly unit: string; readonly worst: CostUnitWorst; readonly settle?: CostSettle }
 
 /**
  * Une fonction qui soumet un travail, relevé plus tard par `collect` (nom qualifié, une lecture du connecteur dont le seul

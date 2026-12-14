@@ -74,6 +74,31 @@ def test_credit_balance_is_a_get(capture):
     assert "json" not in capture["kwargs"]
 
 
+def test_list_industries_is_a_get_with_name_search(capture):
+    _client().list_industries("software", page=1, limit=10)
+    assert capture["method"] == "GET"
+    assert capture["url"] == "https://api.theirstack.com/v0/catalog/industries"
+    assert capture["kwargs"]["params"] == {"industry": "software", "page": 1, "limit": 10}
+    assert "json" not in capture["kwargs"]
+
+
+def test_list_industries_without_name_lists_the_catalog(capture):
+    _client().list_industries()
+    assert capture["kwargs"]["params"] == {"page": 0, "limit": 25}
+
+
+def test_list_locations_maps_name_ids_and_country(capture):
+    _client().list_locations(name="Paris", country_code="FR", feature_code=["PPL"],
+                             offset=5, limit=3)
+    assert capture["method"] == "GET"
+    assert capture["url"] == "https://api.theirstack.com/v0/catalog/locations"
+    assert capture["kwargs"]["params"] == {"name": "Paris", "country_code": "FR",
+                                           "feature_code": ["PPL"], "offset": 5, "limit": 3}
+
+    _client().list_locations(ids=[2988507])
+    assert capture["kwargs"]["params"] == {"id": [2988507], "offset": 0, "limit": 5}
+
+
 def test_payload_must_be_a_dict():
     with pytest.raises(ValueError):
         _client().search_jobs(["not", "a", "dict"])  # type: ignore[arg-type]

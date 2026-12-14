@@ -9,6 +9,8 @@ vendor docs are authoritative for field names. Response = `{metadata, data}`.
 - `search_jobs(payload)`      → POST /v1/jobs/search
 - `search_companies(payload)` → POST /v1/companies/search
 - `credit_balance()`          → GET  /v0/billing/credit-balance (free; auth probe)
+- `list_industries(...)`      → GET  /v0/catalog/industries (free; name → `industry_id`)
+- `list_locations(...)`       → GET  /v0/catalog/locations (name → location `id`)
 
 Most useful filters (extracted from the 2026-08-17 OpenAPI spec):
 - pagination: `page` (0-based, default 0), `limit` (default 25), `offset`, `cursor`;
@@ -17,10 +19,16 @@ Most useful filters (extracted from the 2026-08-17 OpenAPI spec):
 - company: `company_name_or` (exact, CASE-SENSITIVE), `company_name_case_insensitive_or`,
   `company_name_partial_match_or`, `company_domain_or`, `company_linkedin_url_or`,
   `company_country_code_or` (ISO2, HQ country), `min_employee_count`/`max_employee_count`,
-  `industry_or`, `company_technology_slug_or`;
+  `industry_id_or` / `industry_id_not` (integer ids, from `list_industries`),
+  `company_technology_slug_or`, `company_type` (`recruiting_agency` | `direct_employer` |
+  `all`), `company_description_pattern_or` / `_not` (+ `_accent_insensitive`);
 - job: `job_title_or` (keywords), `job_title_pattern_or` (regex), `job_country_code_or`
-  (ISO2), `job_location_pattern_or`, `job_seniority_or`, `job_technology_slug_or`,
+  (ISO2), `job_location_or` / `job_location_not` (`[{"id": n}]`, ids from
+  `list_locations`), `job_seniority_or`, `job_technology_slug_or`,
   `job_description_pattern_or`, `workplace_types_or`, `employment_statuses_or`;
+- deprecated upstream (still accepted, do not use in new code): `industry_or` /
+  `industry_not` (names → use `industry_id_*`), `job_location_pattern_or` / `_not`
+  (regex → use `job_location_*`), and `order_by` on jobs search.
 - cost: `include_total_results` (slow, only set on the 1st call), `blur_company_data`
   (blurred preview, no credit — on request to TheirStack for new workspaces).
 
@@ -39,7 +47,7 @@ Requires: requests
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -124,3 +132,43 @@ class TheirStackClient:
         """GET /v0/billing/credit-balance — the team's credit balance. FREE
         authenticated call: it is the "does the key work?" probe without spending."""
         return self._request("GET", "/v0/billing/credit-balance")
+
+    # --- catalog ------------------------------------------------------------
+
+    def list_industries(self, industry: Optional[str] = None, page: int = 0,
+                        limit: int = 25) -> Dict[str, Any]:
+        """GET /v0/catalog/industries — industries with their `industry_id`, searched by
+        name (case-insensitive substring of name, hierarchy or description). The ids feed
+        `industry_id_or` / `industry_id_not` (LinkedIn Industry Codes V2). FREE per the
+        OpenAPI spec (no credit consumed).
+
+        Returns `{metadata, data: [{industry_id, industry, hierarchy, description,
+        parent_id, companies, jobs}]}`.
+        """
+        params: Dict[str, Any] = {"page": page, "limit": limit}
+        if industry:
+            params["industry"] = industry
+        return self._request("GET", "/v0/catalog/industries", params=params)
+
+    def list_locations(self, name: Optional[str] = None, ids: Optional[List[int]] = None,
+                       country_code: Optional[str] = None,
+                       feature_code: Optional[List[str]] = None,
+                       offset: int = 0, limit: int = 5) -> List[Dict[str, Any]]:
+        """GET /v0/catalog/locations — GeoNames locations by name or id. The `id` feeds
+        `job_location_or` / `job_location_not` (`[{"id": n}]`) on jobs search. A name
+        search ranks locations with the most job postings first: the first hit is usually
+        the right one. `feature_code` filters the type (PPL = city, ADM1 = region…).
+
+        Returns a bare LIST `[{id, name, admin1_name, country_code, country_name,
+        feature_code, feature_name, display_name}]`.
+        """
+        params: Dict[str, Any] = {"offset": offset, "limit": limit}
+        if name:
+            params["name"] = name
+        if ids:
+            params["id"] = list(ids)
+        if country_code:
+            params["country_code"] = country_code
+        if feature_code:
+            params["feature_code"] = list(feature_code)
+        return self._request("GET", "/v0/catalog/locations", params=params)

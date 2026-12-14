@@ -9,6 +9,10 @@ docs/conception/travaux-longs.md) and of the oto 2 host package (`costOf`, `sett
   job that settles) ;
 - `collection_of`: the collect call of a submitted job.
 
+A cost in several units (`cost.units`: tokens in, tokens out, cached tokens, each at its own rate) is read by
+`worst_cases` and `settled_quantities`, one entry per unit, which read a cost in one unit as a list of one. The two
+functions of one unit refuse it (`CostError`): never read as free, nor as one of its units.
+
 Nothing is reserved, settled nor collected here; no I/O.
 """
 from __future__ import annotations
@@ -98,13 +102,21 @@ def _weighted(name: str, cost: dict, args: dict) -> int:
     return total
 
 
+def _one_unit(connector: str, function: str, cost: dict) -> None:
+    if "units" in cost:
+        raise CostError(f"{_qualified(connector, function)}: its cost is in several units (cost.units: "
+                        f"{', '.join(u['unit'] for u in cost['units'])}): read it with worst_cases and settled_quantities.")
+
+
 def worst_case(connector: str, function: str, args: dict) -> dict | None:
     """`{quantity, unit}` before the call: request and page, the requests it may send times the quantity of one (one
     when not declared); item, the size of items times
-    that of times (one without), or the sum of the weights of the values each item lists. `None` without a cost."""
+    that of times (one without), or the sum of the weights of the values each item lists. `None` without a cost.
+    `CostError` on a cost in several units (`worst_cases`)."""
     cost = _declared(connector, function).get("cost")
     if cost is None:
         return None
+    _one_unit(connector, function, cost)
     name = _qualified(connector, function)
     if cost["per"] != "item":
         return {"quantity": _page_count(_declared(connector, function), args) * cost.get("quantity", 1), "unit": _unit(cost)}
@@ -134,17 +146,66 @@ def settled_quantity(connector: str, function: str, args: dict, answers: list) -
         return None
     cost = _declared(connector, function)["cost"]
     if "settle" in cost:
-        path = cost["settle"]["path"]
-        read = next((v for v in (value_at(a, path) for a in answers) if _finite(v) and v >= 0), None)
-        if read is None:
-            return {**worst, "from": "unreadable", "exceeded": False}
-        read = scaled(read, cost["settle"].get("scale"))
-        return {"quantity": read, "unit": worst["unit"], "from": "response", "exceeded": read > worst["quantity"]}
+        return _settled_by(cost["settle"], worst, answers)
     if cost["per"] == "item":
         return {**worst, "from": "worst_case", "exceeded": False}
     if not answers:
         raise CostError(f"{_qualified(connector, function)}: a settled call has at least one response.")
     return {"quantity": len(answers) * cost.get("quantity", 1), "unit": worst["unit"], "from": "requests", "exceeded": False}
+
+
+def _settled_by(settle: dict, worst: dict, answers: list) -> dict:
+    """The first finite number of zero or more at the path of `settle` in `answers`, scaled (`from: response`), else the
+    worst case (`from: unreadable`)."""
+    path = settle["path"]
+    read = next((v for v in (value_at(a, path) for a in answers) if _finite(v) and v >= 0), None)
+    if read is None:
+        return {**worst, "from": "unreadable", "exceeded": False}
+    read = scaled(read, settle.get("scale"))
+    return {"quantity": read, "unit": worst["unit"], "from": "response", "exceeded": read > worst["quantity"]}
+
+
+def _unit_worst(name: str, entry: dict, args: dict) -> int:
+    """The worst case of one unit: its fixed bound, or the value of its argument (`default` when absent), an integer of
+    one or more as the schema bounds it."""
+    worst = entry["worst"]
+    if not isinstance(worst, dict):
+        return worst
+    value = args.get(worst["argument"])
+    if value is None:
+        return worst["default"]
+    if not _finite(value) or value != int(value) or value < 1:
+        raise CostError(f"{name}: cost argument {worst['argument']} is not an integer of 1 or more: "
+                        "validate the arguments against the schema first.")
+    return int(value)
+
+
+def worst_cases(connector: str, function: str, args: dict) -> list[dict] | None:
+    """`[{quantity, unit}]` before the call, one per unit in the order of `cost.units`, each its fixed bound or the value
+    of its argument (its default when absent); a cost in one unit, its `worst_case` alone. `None` without a cost."""
+    cost = _declared(connector, function).get("cost")
+    if cost is None:
+        return None
+    if "units" not in cost:
+        return [worst_case(connector, function, args)]
+    name = _qualified(connector, function)
+    return [{"quantity": _unit_worst(name, entry, args), "unit": entry["unit"]} for entry in cost["units"]]
+
+
+def settled_quantities(connector: str, function: str, args: dict, answers: list) -> list[dict] | None:
+    """`[{quantity, unit, from, exceeded}]` after a successful call, one per unit in the order of `cost.units`: with its
+    settle, the value read as `settled_quantity` reads it (`response`), else its worst case (`unreadable`); without, its
+    worst case (`worst_case`). A cost in one unit, its `settled_quantity` alone. `None` without a cost."""
+    worst = worst_cases(connector, function, args)
+    if worst is None:
+        return None
+    cost = _declared(connector, function)["cost"]
+    if "units" not in cost:
+        return [settled_quantity(connector, function, args, answers)]
+    if not answers:
+        raise CostError(f"{_qualified(connector, function)}: a settled call has at least one response.")
+    return [_settled_by(entry["settle"], bound, answers) if "settle" in entry else {**bound, "from": "worst_case", "exceeded": False}
+            for entry, bound in zip(cost["units"], worst)]
 
 
 def collection_of(connector: str, function: str, answer: Any) -> dict | None:
