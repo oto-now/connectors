@@ -23,7 +23,7 @@ from typing import Optional
 import requests
 
 from ..common import UpstreamHTTPError
-from ..common.url_guard import assert_public_https_url, refuse_redirect
+from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect
 
 _HTTP_TIMEOUT = (10, 30)
 
@@ -119,8 +119,9 @@ def get_access_token(base_url: str, *, key: str, client_id: Optional[str] = None
     """A valid access token for this credential, requested only when needed.
 
     `session`: the `requests.Session` the token request goes out through, when the
-    consumer supplies one. Absent, module-level `requests`, as before."""
-    http = session if session is not None else requests
+    consumer supplies one. Absent, the pinned transport of the common guard
+    (`pinned_session`)."""
+    http = session if session is not None else pinned_session()
     cached = _TOKEN_CACHE.get(key)
     if cached and cached[1] > time.time() + 60:
         return cached[0]

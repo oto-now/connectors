@@ -41,7 +41,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
-from ..common.url_guard import assert_public_https_url
+from ..common.url_guard import assert_public_https_url, pinned_session
 from . import auth
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -247,7 +247,8 @@ class InqomClient:
         return self._get(
             f"/v1/dossiers/{int(dossier_id)}/accounting-documents/{int(document_id)}") or {}
 
-    def download_document(self, dossier_id: int, document_id: int) -> dict:
+    def download_document(self, dossier_id: int, document_id: int, *,
+                          session: Optional[requests.Session] = None) -> dict:
         """The file of an accounting document: `{content, filename, content_type}`,
         `content` being the bytes (a scanned invoice is a PDF, sometimes an image).
 
@@ -255,16 +256,22 @@ class InqomClient:
         on that URL. The URL is a storage link chosen by Inqom, not an API path:
         it gets no Bearer token, it must be a public https host (checked again
         at each redirect, at most `_DOCUMENT_HOPS`), and the body is capped at
-        `DOCUMENT_MAX_BYTES`. A document without URL is a 404."""
+        `DOCUMENT_MAX_BYTES`. A document without URL is a 404.
+
+        `session`: the `requests.Session` the storage link is fetched through,
+        when the consumer supplies one; absent, the pinned transport of the
+        common guard (`pinned_session`), which connects to the address it
+        checked."""
         doc = self.get_accounting_document(dossier_id, document_id)
         url = (doc or {}).get("Url")
         if not url:
             raise UpstreamHTTPError(404, {"error": f"accounting document {document_id} "
                                                    "has no download URL"}, service="inqom")
+        http = session if session is not None else pinned_session()
         for _ in range(_DOCUMENT_HOPS + 1):
             assert_public_https_url(url)
-            resp = requests.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
-                                stream=True)
+            resp = http.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
+                            stream=True)
             if 300 <= resp.status_code < 400:
                 location = resp.headers.get("Location")
                 resp.close()

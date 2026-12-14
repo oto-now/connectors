@@ -7,6 +7,8 @@ carry a structured error code an agent needs to see).
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 import requests
 
@@ -1422,7 +1424,8 @@ def _signed_get(monkeypatch, answer):
         seen.append({"url": url, **kwargs})
         return answer
 
-    monkeypatch.setattr(lm.requests, "get", fake_get)
+    monkeypatch.setattr(lm, "pinned_session", lambda: SimpleNamespace(get=fake_get))
+    monkeypatch.setattr(lm.requests, "get", lambda *a, **k: pytest.fail("module requests used"))
     monkeypatch.setattr(lm.requests, "request", lambda *a, **k: pytest.fail("not an API route"))
     return seen
 

@@ -2,10 +2,11 @@
 body, process-wide token cache, refusals typed 401, renewal on 401, call-log
 paging and recorded-only filter, recording download.
 
-Transport stubbed (`requests.post` for the token, `Session.request` for the API):
+Transport stubbed (`pinned_session().post` for the token, `Session.request` for the API):
 no network, no real credential.
 """
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -70,7 +71,7 @@ def token(monkeypatch):
         return _Resp({"Status": "AuthSuccess", "TwoFactorAuth": None,
                       "Token": {"access_token": f"tok-{len(calls)}", "expires_in": 3600}})
 
-    monkeypatch.setattr(threecx_auth.requests, "post", fake_post)
+    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: SimpleNamespace(post=fake_post))
     return calls, replies
 
 
@@ -315,9 +316,9 @@ def test_redirection_jeton_refusee(token, api):
 
 def test_redirections_non_suivies(monkeypatch):
     seen = []
-    monkeypatch.setattr(threecx_auth.requests, "post",
-                        lambda url, **kw: seen.append(kw) or _Resp(
-                            {"Status": "AuthSuccess", "Token": {"access_token": "t"}}))
+    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: SimpleNamespace(
+        post=lambda url, **kw: seen.append(kw) or _Resp(
+            {"Status": "AuthSuccess", "Token": {"access_token": "t"}})))
     monkeypatch.setattr("requests.Session.request",
                         lambda self, method, url, **kw: seen.append(kw) or _Resp({"value": []}))
     _user().list_calls("2026-01-01", "2026-01-02")

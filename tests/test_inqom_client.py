@@ -6,6 +6,7 @@ Transport stubbed (`requests.post` for the token, `Session.request` for the
 API): no network, no real credential.
 """
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -273,8 +274,8 @@ class _File:
 
 @pytest.fixture
 def storage(monkeypatch):
-    """`requests.get` stub for the storage URL; the host check keeps its
-    scheme/credentials rules but skips DNS (no network in tests)."""
+    """Stub of the pinned session's `get` for the storage URL; the host check
+    keeps its scheme/credentials rules but skips DNS (no network in tests)."""
     calls, replies = [], []
 
     def fake_get(url, **kw):
@@ -285,7 +286,7 @@ def storage(monkeypatch):
         if not url.startswith("https://"):
             raise ValueError(f"https URL required — received {url!r}.")
 
-    monkeypatch.setattr(inqom_client.requests, "get", fake_get)
+    monkeypatch.setattr(inqom_client, "pinned_session", lambda: SimpleNamespace(get=fake_get))
     monkeypatch.setattr(inqom_client, "assert_public_https_url", guard)
     return calls, replies
 
