@@ -10,10 +10,11 @@ pas dire :
    argument n'est sans place (l'argument qui forme le corps entier, règle 20, a la sienne), et le
    `request_param` d'une pagination est un argument (placé en query ou au corps, emboîté ou non) ;
 2. chaque référence de `auth` (`key`, `token`, `username`, `password`, `client_id`,
-   `client_secret`) nomme un champ de `credential` ; en `basic`, `username` est facultatif
+   `client_secret`, `refresh_token`) nomme un champ de `credential` ; en `basic`, `username` est facultatif
    (absent, l'identifiant est vide), et nomme un champ quand il est déclaré ; en
    `oauth2_jwt_bearer`, `credential` n'a qu'un champ, secret, celui que nomme `key` (le
-   fichier JSON entier de la clé du compte de service) ;
+   fichier JSON entier de la clé du compte de service) ; en `oauth2_refresh_token`, `refresh_token`
+   nomme un champ secret ;
 3. un nom côté API reçoit une seule valeur : une constante de query ne reprend pas un
    nom de query (au corps, la règle 22 le dit à toute profondeur), un en-tête constant (du connecteur ou de la
    fonction) ni celui de l'authentification ni un autre en-tête, à la casse près, et
@@ -34,7 +35,9 @@ pas dire :
    pour `base_url`, des valeurs de `from_token` et l'identité du compte, règle 8), une
    adresse libre en tête seulement, un autre réglage après `https://` seulement ; `base_urls` et `token_urls` portent
    sur une liste fermée et donnent une adresse à chacune de ses valeurs, et rien
-   d'autre ; tout réglage déclaré est cité ;
+   d'autre ; un en-tête du connecteur (`connector.headers`) peut citer un réglage `choice` ou
+   `text` déclaré, jamais un réglage `url` ; tout réglage déclaré est cité, par une adresse
+   ou par un en-tête du connecteur ;
 7. les niveaux d'accès (`auth.access_levels`, voir docs/conception/niveaux-d-acces.md) :
    `scope_implies` est clos (un droit impliqué qui en implique d'autres les fait
    impliquer aussi par qui l'implique : lue en un pas ou par transitivité,
@@ -948,6 +951,23 @@ def _check_urls_by_setting(urls: dict, at: str, settings: dict[str, dict], where
     return {urls["setting"]}
 
 
+def _check_header_template(value: str, at: str, settings: dict[str, dict], where: str) -> set[str]:
+    """Un en-tête du connecteur : chaque `{nom}` est un réglage `choice` ou `text` déclaré ; un réglage `url` n'y entre
+    jamais (une adresse n'est pas la valeur d'un en-tête)."""
+    if PATH_PARAM.sub("", value).count("{") or PATH_PARAM.sub("", value).count("}"):
+        raise DescriptionError(f"{where}: {at} has a brace outside a {{setting}} citation")
+    cited = PATH_PARAM.findall(value)
+    for name in cited:
+        setting = settings.get(name)
+        if setting is None:
+            raise DescriptionError(
+                f"{where}: {at} cites {{{name}}}, which is not a declared setting ({', '.join(sorted(settings)) or 'none declared'})"
+            )
+        if setting["type"] == "url":
+            raise DescriptionError(f"{where}: {at} cites the url setting {{{name}}}: a header cites a choice or text setting")
+    return set(cited)
+
+
 def check_settings(connector: dict, where: str) -> None:
     """Règle 6 : réglages déclarés une fois, cités à leur place, tous cités."""
     auth = connector["auth"]
@@ -972,9 +992,11 @@ def check_settings(connector: dict, where: str) -> None:
             cited |= _check_template(auth[key], f"auth.{key}", settings, set(), where)
     if "token_urls" in auth:
         cited |= _check_urls_by_setting(auth["token_urls"], "auth.token_urls", settings, where)
+    for header, value in (connector.get("headers") or {}).items():
+        cited |= _check_header_template(value, f"headers.{header}", settings, where)
     unused = sorted(set(settings) - cited)
     if unused:
-        raise DescriptionError(f"{where}: setting(s) {', '.join(unused)} cited by no URL")
+        raise DescriptionError(f"{where}: setting(s) {', '.join(unused)} cited by no URL nor connector header")
 
 
 def check_account_identity(data: dict, where: str) -> None:

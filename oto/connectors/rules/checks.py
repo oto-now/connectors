@@ -17,7 +17,7 @@ FILE_NAME_ARGUMENT = "file_name"
 FILE_NAME_AT_END = "{" + FILE_NAME_ARGUMENT + "}"
 # Le délai d'un appel quand le connecteur n'en déclare pas (le `default` du schéma).
 DEFAULT_TIMEOUT_S = 30
-AUTH_REFERENCES = ("key", "token", "username", "password", "client_id", "client_secret")
+AUTH_REFERENCES = ("key", "token", "username", "password", "client_id", "client_secret", "refresh_token")
 
 
 class DescriptionError(ValueError):
@@ -99,7 +99,7 @@ def check_arguments(function: dict, where: str) -> None:
 
 def check_auth(connector: dict, where: str) -> None:
     """Règle 2 : une référence de `auth` désigne un champ de `credential` existant ; en `oauth2_jwt_bearer`, le seul
-    champ, secret. En `oauth2_user`, l'indicateur de ressource ne se déclare que par `resource`, jamais dans
+    champ, secret ; en `oauth2_refresh_token`, `refresh_token` nomme un champ secret. En `oauth2_user`, l'indicateur de ressource ne se déclare que par `resource`, jamais dans
     `authorize_params` : l'hôte le pose à l'autorisation, à l'échange du code et à chaque renouvellement."""
     auth = connector["auth"]
     if "resource" in auth.get("authorize_params", {}):
@@ -124,10 +124,17 @@ def check_auth(connector: dict, where: str) -> None:
         field = next(f for f in connector["credential"] if f["name"] == auth["key"])
         if field["secret"] is not True:
             raise DescriptionError(f"{where}: auth.key names {auth['key']!r}, which must be a secret field (secret: true)")
+    if auth["kind"] == "oauth2_refresh_token":
+        field = next(f for f in connector["credential"] if f["name"] == auth["refresh_token"])
+        if field["secret"] is not True:
+            raise DescriptionError(
+                f"{where}: auth.refresh_token names {auth['refresh_token']!r}, which must be a secret field (secret: true)"
+            )
 
 
 #: The authentications sent in `Authorization` (a bearer token, or basic).
-BEARER_KINDS = ("bearer", "basic", "oauth2_client_credentials", "oauth2_user", "oauth2_jwt_bearer", "host_delegated")
+BEARER_KINDS = ("bearer", "basic", "oauth2_client_credentials", "oauth2_refresh_token", "oauth2_user", "oauth2_jwt_bearer",
+                "host_delegated")
 
 
 def _auth_header(auth: dict) -> str | None:

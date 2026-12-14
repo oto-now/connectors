@@ -98,6 +98,8 @@ FUNCTION_KEYS = (
 AUTH_KINDS = ("none", "api_key", "bearer", "basic", "oauth2_client_credentials", "oauth2_user")
 #: Keys of `auth` that need settings or access levels, which the profile has not.
 AUTH_REFUSED = ("token_urls", "access_levels", "scope_implies", "default_level", "from_token")
+#: The admitted kinds that send a token, whose Authorization prefix a definition does not change.
+TOKEN_KINDS = ("oauth2_client_credentials", "oauth2_user")
 MODES = ("byo_user", "byo_org")
 #: Inside an admitted block, what is refused: a file sent (in a multipart part, related or not, or encoded in the JSON
 #: body), a message built by the host (with its attachments), a file rendered, a balance read by the probe.
@@ -178,6 +180,21 @@ def _auth_header_name(auth: object) -> str | None:
         return None
 
 
+def _header_templates(headers: object, at: tuple) -> list[Problem]:
+    """The connector headers that cite a setting (`{name}`): a definition has no settings to resolve them on."""
+    if not isinstance(headers, dict):
+        return []
+    return [
+        Problem(
+            p.KEY_NOT_ALLOWED,
+            dotted(at + (name,)),
+            "a Custom API header is fixed: a template cites settings, which a definition has not",
+        )
+        for name, value in headers.items()
+        if isinstance(value, str) and "{" in value
+    ]
+
+
 def _headers(headers: object, at: tuple, auth_header: str | None) -> list[Problem]:
     if not isinstance(headers, dict):
         return []
@@ -225,6 +242,14 @@ def _connector_problems(connector: object) -> list[Problem]:
                 )
             )
         out += _refused_keys(auth, AUTH_REFUSED, at + ("auth",), "a definition has neither settings nor access levels")
+        if kind in TOKEN_KINDS and "prefix" in auth:
+            out.append(
+                Problem(
+                    p.KEY_NOT_ALLOWED,
+                    dotted(at + ("auth", "prefix")),
+                    "'prefix' is not admitted in a Custom API definition: its token is sent as Bearer",
+                )
+            )
         for key in ("token_url", "authorize_url"):
             out += _address(auth.get(key), at + ("auth", key))
         identity = auth.get("identity")
@@ -254,6 +279,7 @@ def _connector_problems(connector: object) -> list[Problem]:
             if isinstance(field, dict) and field.get("holder", "account") != "account"
         ]
     out += _refused_keys(connector.get("probe"), PROBE_REFUSED, at + ("probe",), "a Custom API has no paid balance")
+    out += _header_templates(connector.get("headers"), at + ("headers",))
     out += _headers(connector.get("headers"), at + ("headers",), _auth_header_name(auth))
     return out
 

@@ -1,4 +1,4 @@
-"""The token of an exchange (`oauth2_client_credentials`, `oauth2_jwt_bearer`): kept in the memory of the process, and
+"""The token of an exchange (`oauth2_client_credentials`, `oauth2_refresh_token`, `oauth2_jwt_bearer`): kept in the memory of the process, and
 read from the token endpoint.
 
 The cache is indexed by a fingerprint (a SHA-256 of the connector, the credential, the token address and the scope),
@@ -98,10 +98,12 @@ def oauth_error(body: Any) -> Optional[str]:
 
 
 def exchange(session: requests.Session, target: transport.Target, request: Request, *,
-             refused: Callable[[int, Optional[str]], TokenRefused], expires_in_default: Optional[int] = None) -> Token:
+             refused: Callable[[int, Optional[str]], TokenRefused], expires_in_default: Optional[int] = None,
+             error_in_success: bool = False) -> Token:
     """The token the endpoint answers to `request`. Outside 2xx: `refused(status, error)`, the OAuth error code read
     from its body (a redirect included, never followed); a success without a non-empty `access_token`:
-    `UnreadableAnswer`."""
+    `UnreadableAnswer`, or, with `error_in_success`, `refused(status, error)` when its body carries a readable OAuth
+    `error` (a vendor that refuses under a 2xx)."""
     at = now()
     response = transport.respond(session, target, request)
     if not 200 <= response.status_code < 300:
@@ -109,5 +111,8 @@ def exchange(session: requests.Session, target: transport.Target, request: Reque
     answer = transport.read_json(target, response)
     token = answer.get("access_token") if isinstance(answer, dict) else None
     if not isinstance(token, str) or not token:
+        error = oauth_error(answer) if error_in_success else None
+        if error is not None:
+            raise refused(response.status_code, error)
         raise UnreadableAnswer(f"{target.label} sent an unreadable token answer. Retry later.")
     return Token(value=token, expires_at=expiry(answer, expires_in_default, at))

@@ -602,6 +602,16 @@ def test_templates_over_settings_pass(mutate):
     check(description, SELLSY)
 
 
+def test_a_setting_cited_by_a_connector_header_only_passes_and_is_carried():
+    """Un réglage `text` cité par un en-tête du connecteur, et par aucune adresse : il est cité (règle 6), et la sortie
+    TypeScript porte l'en-tête en gabarit, que l'hôte résout."""
+    description = _load(SELLSY)
+    description["connector"]["settings"] = [{"name": "org_id", "label": "Org ID", "type": "text", "pattern": "^[0-9]+$"}]
+    description["connector"]["headers"] = {"X-Org-Id": "{org_id}"}
+    source = connector_module(check(description, SELLSY)).source
+    assert '"X-Org-Id": "{org_id}"' in source
+
+
 def test_instance_url_from_the_token_passes_and_is_carried():
     description = _load(SELLSY)
     _consent(description, from_token=["instance_url"])
@@ -640,9 +650,15 @@ def test_instance_url_from_the_token_passes_and_is_carried():
      "auth.identity names 'nope', which is not a function of the connector"),
     (lambda d: (d["connector"].update(auth={"kind": "api_key", "in": "query", "name": "limit", "key": "client_id"})),
      "function list_estimates: query 'limit' is set twice (the authentication and the function)"),
+    (lambda d: (_lucca_like(d), d["connector"].update(headers={"X-Org": "{org}"})),
+     "headers.X-Org cites {org}, which is not a declared setting (domain)"),
+    (lambda d: (_server_like(d), d["connector"].update(headers={"X-Server": "{server}"})),
+     "headers.X-Server cites the url setting {server}: a header cites a choice or text setting"),
+    (lambda d: (_lucca_like(d), d["connector"].update(headers={"X-Org": "{domain"})),
+     "headers.X-Org has a brace outside a {setting} citation"),
 ], ids=["undeclared", "text_at_head", "url_not_at_head", "token_url_undeclared", "unused", "name_twice", "bad_default",
         "urls_on_text", "urls_not_each_choice", "token_from_token", "identity_required_argument", "identity_unknown",
-        "query_key_clash"])
+        "query_key_clash", "header_undeclared", "header_url_setting", "header_lone_brace"])
 def test_account_rules_refuse(mutate, message):
     description = _load(SELLSY)
     mutate(description)

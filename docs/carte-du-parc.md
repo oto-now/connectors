@@ -5,7 +5,7 @@ Généré par la fabrique depuis `connectors/*/connector.yaml`. Ne pas modifier 
 Une ligne par connecteur décrit, par ordre alphabétique. Le type se déduit de la description, première règle qui s'applique :
 
 1. `auth.kind: oauth2_user` : connexion d'une personne (OAuth) ;
-2. `auth.kind: oauth2_client_credentials` : application du client (OAuth entre machines) ;
+2. `auth.kind: oauth2_client_credentials` ou `oauth2_refresh_token` : application du client (OAuth entre machines) ;
 3. `auth.kind: oauth2_jwt_bearer` : compte de service (assertion signée) ;
 4. un champ du `credential` en `holder: host` : clé de l'hôte ;
 5. `auth.kind: none` : sans clé ;

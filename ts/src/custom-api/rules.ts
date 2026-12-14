@@ -11,7 +11,7 @@ export class DescriptionError extends Error {}
 
 /** Le délai d'un appel quand le connecteur n'en déclare pas (le `default` du schéma). */
 export const DEFAULT_TIMEOUT_S = 30
-const AUTH_REFERENCES = ["key", "token", "username", "password", "client_id", "client_secret"]
+const AUTH_REFERENCES = ["key", "token", "username", "password", "client_id", "client_secret", "refresh_token"]
 const PLACES = ["query", "body", "headers", "files"]
 /** Les méthodes qui n'envoient pas de corps. */
 const NO_BODY_METHODS = ["GET"]
@@ -239,7 +239,8 @@ export function checkArguments(fn: Json, where: string): void {
 }
 
 /**
- * Règle 2 : une référence de `auth` désigne un champ de `credential` existant ; en `oauth2_jwt_bearer`, le seul, secret.
+ * Règle 2 : une référence de `auth` désigne un champ de `credential` existant ; en `oauth2_jwt_bearer`, le seul, secret ;
+ * en `oauth2_refresh_token`, `refresh_token` nomme un champ secret.
  * En `oauth2_user`, l'indicateur de ressource ne se déclare que par `resource`, jamais dans `authorize_params`.
  */
 export function checkAuth(connector: Json, where: string): void {
@@ -269,12 +270,19 @@ export function checkAuth(connector: Json, where: string): void {
     if (field.secret !== true)
       throw new DescriptionError(`${where}: auth.key names ${repr(auth.key)}, which must be a secret field (secret: true)`)
   }
+  if (auth.kind === "oauth2_refresh_token") {
+    const field = credential.find((f) => f.name === auth.refresh_token)
+    if (field.secret !== true)
+      throw new DescriptionError(
+        `${where}: auth.refresh_token names ${repr(auth.refresh_token)}, which must be a secret field (secret: true)`,
+      )
+  }
 }
 
 /** L'en-tête que pose l'authentification, ou `null`. */
 export function authHeader(auth: Json): string | null {
   if (auth.kind === "api_key") return auth.in === "header" ? auth.name : null
-  if (["bearer", "basic", "oauth2_client_credentials", "oauth2_user", "oauth2_jwt_bearer", "host_delegated"].includes(auth.kind))
+  if (["bearer", "basic", "oauth2_client_credentials", "oauth2_refresh_token", "oauth2_user", "oauth2_jwt_bearer", "host_delegated"].includes(auth.kind))
     return "Authorization"
   return null
 }

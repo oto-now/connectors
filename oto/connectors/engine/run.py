@@ -71,7 +71,7 @@ def execute(description: dict, function: str, arguments: Mapping[str, Any], *, c
             page = serve.call_arguments(fn, args, cursor)
 
             def signed(fresh: bool, page: dict = page) -> request.Request:
-                return request.build(connector, fn, page, sign.sign(fresh))
+                return request.build(connector, fn, page, sign.sign(fresh), settings)
 
             read = answer.read(session, target, signed(False), description=description, fn=fn, secrets=sign.secrets,
                                resign=(lambda: signed(True)) if sign.renews else None)

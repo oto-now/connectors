@@ -7,10 +7,12 @@
 - `basic`: `Authorization: Basic base64(username:password)`, UTF-8; without `username`, an empty user name.
 - `oauth2_user`: `Authorization: Bearer <token>`, the access token of the person's consent, that the host obtained,
   keeps and renews (`token`): the engine runs no consent and no renewal, and a 401 of the vendor is not replayed.
-- `oauth2_client_credentials` and `oauth2_jwt_bearer`: `Authorization: Bearer <token>`, the token exchanged
-  (`client_credentials`, `service_account`) and kept in the memory of the process (`tokens`), by scope too: a service
-  account signs for the scopes of the account's access level (`levels`); a 401 of the vendor is replayed once on a
-  fresh token (`renews`).
+- `oauth2_client_credentials`, `oauth2_refresh_token` and `oauth2_jwt_bearer`: `Authorization: Bearer <token>`, the
+  token exchanged (`client_credentials`, `refresh_token`, `service_account`) and kept in the memory of the process
+  (`tokens`), by scope too: a service account signs for the scopes of the account's access level (`levels`); a 401 of
+  the vendor is replayed once on a fresh token (`renews`).
+- The OAuth kinds put `auth.prefix` before their token when the description declares one (`Zoho-oauthtoken `), else
+  `Bearer ` (`token_header`).
 
 The credential is a mapping of the connector's credential fields to their values (the fields `holder: host` included,
 which the host merges in): the engine reads no secret anywhere else. Each field the authentication reads is required,
@@ -29,6 +31,7 @@ from oto.tools.common.credentials import require
 from . import levels, tokens
 from .client_credentials import client_credentials_token, token_address
 from .errors import EngineError, Unsupported
+from .refresh_token import refresh_token_token
 from .request import Signature, basic_header
 from .service_account import service_account_token
 
@@ -38,6 +41,11 @@ def fingerprint(connector: dict, credential: Mapping[str, str]) -> str:
     pace): a SHA-256, never the secret itself."""
     material = json.dumps([connector["name"], sorted(credential.items())], ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def token_header(auth: dict, token: str) -> dict[str, str]:
+    """The `Authorization` header of an OAuth token: `auth.prefix`, or `Bearer `, then the token."""
+    return {"authorization": auth.get("prefix", "Bearer ") + token}
 
 
 class TokenMisplaced(EngineError, ValueError):
@@ -78,7 +86,7 @@ class Signer:
         if kind == "bearer":
             return Signature(headers={"authorization": f"Bearer {self.field(auth['token'])}"})
         if kind == "oauth2_user":
-            return Signature(headers={"authorization": f"Bearer {require(self.token, 'access_token')}"})
+            return Signature(headers=token_header(auth, require(self.token, "access_token")))
         if kind == "basic":
             username = self.field(auth["username"]) if "username" in auth else ""
             return Signature(headers={"authorization": basic_header(username, self.field(auth["password"]))})
@@ -117,6 +125,9 @@ class ExchangeSigner(Signer):
         if auth["kind"] == "oauth2_jwt_bearer":
             return service_account_token(self.connector, self.field(auth["key"]),
                                          scopes=levels.scopes(self.connector, self.level), **common)
+        if auth["kind"] == "oauth2_refresh_token":
+            return refresh_token_token(self.connector, self.field(auth["client_id"]), self.field(auth["client_secret"]),
+                                       self.field(auth["refresh_token"]), self.settings, **common)
         return client_credentials_token(self.connector, self.field(auth["client_id"]), self.field(auth["client_secret"]),
                                         self.settings, **common)
 
@@ -126,10 +137,10 @@ class ExchangeSigner(Signer):
         if kept is None:
             kept = self._exchange()
             tokens.TOKENS.put(key, kept)
-        return Signature(headers={"authorization": f"Bearer {kept.value}"})
+        return Signature(headers=token_header(self.auth, kept.value))
 
 
-EXCHANGES = ("oauth2_client_credentials", "oauth2_jwt_bearer")
+EXCHANGES = ("oauth2_client_credentials", "oauth2_refresh_token", "oauth2_jwt_bearer")
 
 
 def signer(connector: dict, credential: Mapping[str, str], *, settings: Mapping[str, str],

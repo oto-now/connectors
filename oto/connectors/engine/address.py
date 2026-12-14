@@ -3,6 +3,8 @@ comes from a setting.
 
 `base_url` is a template (a fixed address included) whose `{name}` are settings of the connector; `base_urls` gives
 one address per value of a `choice` setting; `token_url` and `token_urls` of a token exchange read the same way. A
+header of the connector (`connector.headers`) may cite a `choice` or `text` setting the same way (`header_value`): its
+value holds only letters, digits, `-` and `_`, so it never breaks a header. A
 `url` or `text` setting brings its host from what an administrator typed: the address is then guarded at each request
 (`guard`), https only, never a private, loopback, link-local or reserved host, no redirect followed (the transport
 follows none). A `choice` setting only picks among declared values.
@@ -107,6 +109,21 @@ def resolve(spec: AddressSpec, settings: Mapping[str, str], connector: dict) -> 
         return settings[name]
 
     return Address(url=PLACEHOLDER.sub(substitute, spec), guarded=guarded)
+
+
+def header_value(template: str, settings: Mapping[str, str], connector: dict) -> str:
+    """A header of the connector resolved on the settings of the account (already checked by `account_settings`): each
+    `{name}` is a `choice` or `text` setting; a `url` setting or an undeclared name is refused (the fabrique refuses
+    them before, rule 6: the contrary is a description the engine will not send)."""
+    types = {setting["name"]: setting["type"] for setting in connector.get("settings", [])}
+
+    def substitute(match: re.Match) -> str:
+        name = match.group(1)
+        if types.get(name) not in ("choice", "text"):
+            raise AccountSettingError(name, "is cited by a connector header but is not a choice or text setting")
+        return settings[name]
+
+    return PLACEHOLDER.sub(substitute, template)
 
 
 def guard(url: str) -> None:
