@@ -68,6 +68,7 @@ import * as threecx from "./threecx"
 import * as typeform from "./typeform"
 import * as wttjAts from "./wttj_ats"
 import * as yousign from "./yousign"
+import * as zohoanalytics from "./zohoanalytics"
 import type { Connector } from "./types"
 
 export { affinity }
@@ -139,6 +140,7 @@ export { threecx }
 export { typeform }
 export { wttjAts }
 export { yousign }
+export { zohoanalytics }
 export type * from "./types"
 export * from "./adapters/index"
 
@@ -213,4 +215,5 @@ export const connectors: readonly Connector[] = [
   typeform.connector,
   wttjAts.connector,
   yousign.connector,
+  zohoanalytics.connector,
 ]

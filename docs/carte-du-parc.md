@@ -86,14 +86,15 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
-| **total : 69** |  |  |  |  | 1666 | 1054 | 374 | 238 |  | 1140 |  | 0 |
+| `zohoanalytics` | Zoho Analytics | 1.0.0 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
+| **total : 70** |  |  |  |  | 1670 | 1058 | 374 | 238 |  | 1140 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
 | connexion d'une personne (OAuth) | 11 | 198 |
-| application du client (OAuth entre machines) | 3 | 10 |
+| application du client (OAuth entre machines) | 4 | 14 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |

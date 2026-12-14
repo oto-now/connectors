@@ -1,0 +1,258 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Zoho Analytics REST API v2 (https://www.zoho.com/analytics/api/v2/, read 2026-12-15): specification
+# (api-specification.html: server and accounts URIs per data center, the ZANALYTICS-ORGID header, the Zoho-oauthtoken
+# scheme, the error envelope), the sync export (bulk-api/export-data.html), the error codes (bulk-api/error-codes.html)
+# and the API units (api-limits-pricing/api-units.html). The values come from the Python client,
+# oto.tools.zohoanalytics, which this description follows: one function per method, under its name, sending the
+# request the client sends (tests/test_zohoanalytics_description.py plays the description through the engine and the
+# client against the same answers, and keeps both equal).
+#
+# Qualification
+# - Access: a self client of the Zoho account (Zoho API console, "Self Client"), its client id and secret, and a refresh
+#   token issued to it with the scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read. It opens every
+#   workspace the Zoho user owns or is shared on, in the organization the account names.
+# - Auth: oauth2_refresh_token. The refresh token is exchanged at accounts.zoho.<dc>/oauth/v2/token (form body,
+#   client id and secret in the body, as the client does: oto.tools.zoho.auth); the access token goes as
+#   Authorization: Zoho-oauthtoken <token> (prefix), never Bearer. Zoho answers 3,600 s, the client's default too.
+# - Data center: the self client and its refresh token belong to one Zoho region; a token asked at another region's
+#   accounts server is refused (invalid_client). data_center is a closed choice (com, eu, in, au, jp, ca, sa: oto 1's
+#   list), without default: a preselected region was accepted unread by accounts of another (oto 1). The API and
+#   accounts hosts do not follow from one template (zoho.com.au, zohocloud.ca): base_urls and token_urls give one
+#   address per region, those of the specification. China (zoho.com.cn) is left out, as in oto 1.
+# - Organization: every request carries ZANALYTICS-ORGID, the account's Analytics organization (org_id, digits), a text
+#   setting cited by connector.headers.
+# - Rights: those of the Zoho user on each workspace; the self client's scopes are read only.
+# - Cost: none declared. Zoho Analytics counts API units per day, a quota of the plan (Free 1,000 to Enterprise 100,000
+#   units a day; add-on units sold by subscription, per day), never a charge per call: 0.1 to 0.2 unit for a metadata
+#   read, 3 units per 1,000 rows exported. Past the day's units, Zoho answers error code 6043 or 6044: the account is
+#   marked quota_exhausted.
+# - Commits: nothing; every function reads.
+# - Hidden from the agent: nothing stripped; the answers carry the creators' e-mail addresses of workspaces and views,
+#   which oto 1 serves as is.
+# - Limits: no rate published; the units per day above. The client waits 60 s for an answer.
+# - Owner: a product sold to many companies.
+#
+# Choices
+# - CONFIG, the one query parameter where Zoho takes a call's options, is a JSON object: the argument config, an object
+#   serialized as JSON (encode: json), whose keys are Zoho's. The client takes the options one by one (view_types,
+#   response_format, criteria, selected_columns) and builds the same object: the arguments differ, the request is the
+#   same (the test compares the decoded CONFIG; the engine writes compact JSON, the client Python's spaced one).
+# - get_view_details always asks for the columns and the involved views (CONFIG {"withInvolvedMetaInfo":true}, a
+#   constant): the client's default, the only form oto 1 serves; with_meta is not taken.
+# - export_view answers JSON only (responseFormat json, a const): csv, xml, xls, pdf, html and image are not JSON
+#   answers, which the format does not say. The criteria may name a person (a filter on a name or an address):
+#   personal.
+#
+# Not described here, left to the hand-written client:
+# - list_orgs: it answers without the ZANALYTICS-ORGID header, which every call of this description carries; it serves
+#   the connection, to find the org_id to enter, not the agent.
+# - query_sql: an asynchronous bulk export (create the job, poll it, download). Its poll needs workspace_id as well
+#   as the job id, where a collect function takes the job id alone (rule 13), and the result comes from the
+#   downloadUrl of the finished job, an absolute address, a third read the format does not tie to the job.
+#
+# Not verified by a real call: the HTTP status under which Zoho answers 6043 and 6044 (the error codes page gives
+# none; declared under 400, 403 and 429, by the body's errorCode).
+connector:
+  name: zohoanalytics
+  label: Zoho Analytics
+  description: >-
+    Zoho Analytics, a business intelligence tool: the workspaces of the
+    account's organization, their views (tables, charts, pivots, summaries,
+    query tables, dashboards), the columns of a view, and the export of a
+    table's rows as JSON, filtered by a criteria.
+  logo_domain: zoho.com
+  namespace: zohoanalytics
+  version: 1.0.0
+  api_version: v2
+  base_urls:
+    setting: data_center
+    values:
+      com: https://analyticsapi.zoho.com/restapi/v2
+      eu: https://analyticsapi.zoho.eu/restapi/v2
+      in: https://analyticsapi.zoho.in/restapi/v2
+      au: https://analyticsapi.zoho.com.au/restapi/v2
+      jp: https://analyticsapi.zoho.jp/restapi/v2
+      ca: https://analyticsapi.zohocloud.ca/restapi/v2
+      sa: https://analyticsapi.zoho.sa/restapi/v2
+  auth:
+    kind: oauth2_refresh_token
+    token_urls:
+      setting: data_center
+      values:
+        com: https://accounts.zoho.com/oauth/v2/token
+        eu: https://accounts.zoho.eu/oauth/v2/token
+        in: https://accounts.zoho.in/oauth/v2/token
+        au: https://accounts.zoho.com.au/oauth/v2/token
+        jp: https://accounts.zoho.jp/oauth/v2/token
+        ca: https://accounts.zohocloud.ca/oauth/v2/token
+        sa: https://accounts.zoho.sa/oauth/v2/token
+    token_request: form
+    client_auth: body
+    client_id: client_id
+    client_secret: client_secret
+    refresh_token: refresh_token
+    expires_in_default: 3600
+    prefix: "Zoho-oauthtoken "
+  credential:
+    - { name: client_id, label: "Client ID (Zoho API console, Self Client)", secret: true }
+    - { name: client_secret, label: Client secret (Self Client), secret: true }
+    - { name: refresh_token, label: "Refresh token (scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read)", secret: true }
+  settings:
+    - { name: data_center, label: Data center (the end of your Zoho address), type: choice, choices: [com, eu, in, au, jp, ca, sa] }
+    - { name: org_id, label: Organization ID (Zoho Analytics settings), type: text, pattern: "^[0-9]{1,20}$" }
+  headers: { ZANALYTICS-ORGID: "{org_id}" }
+  # A person's own self client, or one shared by a data team (oto 1).
+  modes: [byo_user, byo_org]
+  # The client waits 60 s for an answer (10 s to connect).
+  timeout_s: 60
+  probe: { function: list_workspaces }
+  errors:
+    - { status: [400, 403, 429], body: { path: data.errorCode, equals: [6043, 6044] }, code: api_units_exhausted,
+        retryable: false, marks_account: quota_exhausted,
+        message: "The Zoho Analytics organization has used its API units of the day: retry tomorrow, or add units to the plan." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Zoho Analytics rejected the request: check the ids, the criteria and the column names (data.errorMessage says which)." }
+    - { status: 401, code: authorization_refused, retryable: false,
+        message: "Zoho Analytics refused the access token: check that the refresh token has the Zoho Analytics scopes and the data center is the account's." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Zoho Analytics refused the operation: the organization ID is not the account's, or the user has no access to this workspace or view." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Zoho Analytics found no such workspace or view: check the ids." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Zoho Analytics asks to slow down: retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Zoho Analytics is temporarily unavailable: retry later." }
+
+functions:
+  - name: list_workspaces
+    class: read
+    description: >-
+      List the Zoho Analytics workspaces of the organization the user can
+      open: {data: {ownedWorkspaces, sharedWorkspaces}}, each with
+      workspaceId, workspaceName, workspaceDesc and createdBy. The
+      workspaceId is what list_views and export_view take. In French:
+      espaces de travail zoho analytics, mes workspaces zoho, bases zoho
+      analytics.
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+      - title: Every workspace
+        input: {}
+    call: { method: GET, path: /workspaces }
+
+  - name: list_views
+    class: read
+    description: >-
+      List the views of a workspace: {data: {views: [{viewId, viewName,
+      viewType, viewDesc, parentViewId, folderId}]}}. A view is a table, a
+      chart, a pivot, a summary, a query table or a dashboard; config
+      {viewTypes} keeps some types only. The viewId is what get_view_details
+      and export_view take. In French: vues d'un espace zoho analytics,
+      tables zoho analytics, tableaux de bord zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [workspace_id]
+      properties:
+        workspace_id: &workspace_id
+          type: string
+          pattern: "^[0-9]{1,25}$"
+          description: "The workspace id: workspaceId from list_workspaces."
+        config:
+          type: object
+          additionalProperties: false
+          required: [viewTypes]
+          description: "Options of the list, sent as Zoho's CONFIG."
+          properties:
+            viewTypes:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              items: { type: integer, enum: [0, 2, 3, 4, 6, 7] }
+              description: "View types to keep: 0 table, 2 chart, 3 pivot, 4 summary, 6 query table, 7 dashboard."
+    examples:
+      - title: Every view of a workspace
+        input: { workspace_id: "1767024000000003001" }
+      - title: Tables and query tables only
+        input: { workspace_id: "1767024000000003001", config: { viewTypes: [0, 6] } }
+    call:
+      method: GET
+      path: "/workspaces/{workspace_id}/views"
+      query: { CONFIG: config }
+      encode: { config: json }
+
+  - name: get_view_details
+    class: read
+    description: >-
+      Get one view by its id, with its columns (columnName, dataType) and
+      the views it involves: {data: {views: {viewId, viewName, viewType,
+      workspaceId, columns, involvedViews}}}. Read the column names here
+      before filtering or selecting them in export_view. In French: colonnes
+      d'une table zoho analytics, détail d'une vue zoho, structure d'un
+      rapport zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [view_id]
+      properties:
+        view_id: &view_id
+          type: string
+          pattern: "^[0-9]{1,25}$"
+          description: "The view id: viewId from list_views (unique across workspaces)."
+    examples:
+      - title: The columns of a table
+        input: { view_id: "1767024000000003010" }
+    call:
+      method: GET
+      path: "/views/{view_id}"
+      constants: { query: { CONFIG: '{"withInvolvedMetaInfo":true}' } }
+
+  - name: export_view
+    class: read
+    description: >-
+      Export the rows of a table or a pivot view as JSON, at once. config
+      sets responseFormat json, and may filter rows by a criteria in Zoho's
+      SQL-like syntax ("Sales"."Region" = 'East') and keep selectedColumns
+      only. Not for dashboards, query tables, live-connected views or tables
+      over a million rows. Zoho counts 3 API units per 1,000 rows of the
+      day's quota: filter and select. In French: exporter une table zoho
+      analytics, données d'un rapport zoho, extraire les lignes d'une vue.
+    input:
+      type: object
+      additionalProperties: false
+      required: [workspace_id, view_id, config]
+      properties:
+        workspace_id: *workspace_id
+        view_id: *view_id
+        config:
+          type: object
+          additionalProperties: false
+          required: [responseFormat]
+          description: "Options of the export, sent as Zoho's CONFIG."
+          properties:
+            responseFormat: { const: json, description: "Always json." }
+            criteria:
+              type: string
+              minLength: 1
+              personal: true
+              description: "Row filter, Zoho's SQL-like syntax: \"Sales\".\"Region\" = 'East' and \"Sales\".\"Amount\" > 500."
+            selectedColumns:
+              type: array
+              minItems: 1
+              items: { type: string, minLength: 1 }
+              description: "Column names to export (columnName from get_view_details); all by default."
+    examples:
+      - title: A whole table
+        input: { workspace_id: "1767024000000003001", view_id: "1767024000000003010", config: { responseFormat: json } }
+      - title: Two columns of the eastern sales
+        input:
+          workspace_id: "1767024000000003001"
+          view_id: "1767024000000003010"
+          config: { responseFormat: json, criteria: "\"Sales\".\"Region\" = 'East'", selectedColumns: [Region, Amount] }
+    call:
+      method: GET
+      path: "/workspaces/{workspace_id}/views/{view_id}/data"
+      query: { CONFIG: config }
+      encode: { config: json }
