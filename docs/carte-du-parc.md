@@ -52,7 +52,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `instantly` | Instantly | 1.1.1 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.1 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.1 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
-| `lemlist` | lemlist | 1.7.3 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
+| `lemlist` | lemlist | 1.7.4 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
 | `linear` | Linear | 1.0.1 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.5.0 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.1 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
@@ -82,7 +82,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `slack` | Slack | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 24 | 10 | 7 | 7 | oui | 24 | non | 0 |
 | `slack_user` | Slack (personal token) | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 19 | 6 | 7 | 6 | oui | 19 | non | 0 |
-| `threecx` | 3CX | 1.1.2 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
+| `threecx` | 3CX | 1.1.3 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |

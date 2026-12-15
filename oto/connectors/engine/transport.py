@@ -27,7 +27,9 @@ from urllib.parse import quote_plus
 import requests
 import urllib3
 
-from .address import guard
+from oto.tools.common.url_guard import PinRefused
+
+from .address import guard, refused
 from .errors import Unreachable, UnreadableAnswer
 from .request import NO_BODY, Form, Request, json_text
 
@@ -127,6 +129,8 @@ def send(session: requests.Session, target: Target, request: Request) -> request
                                allow_redirects=False, stream=True)
     except requests.RequestException as error:
         raise _unreachable(target, error) from None
+    except PinRefused:
+        raise refused() from None
 
 
 def retry_wait(response: requests.Response) -> Optional[float]:

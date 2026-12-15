@@ -7,7 +7,6 @@ carry a structured error code an agent needs to see).
 """
 from __future__ import annotations
 
-from types import SimpleNamespace
 
 import pytest
 import requests
@@ -15,6 +14,7 @@ import requests
 from oto.tools.lemlist import client as lm
 from oto.tools.common.errors import UpstreamHTTPError
 from oto.tools.common import url_guard
+from pinned_fake import FakePinned
 
 
 class _Resp:
@@ -1424,7 +1424,7 @@ def _signed_get(monkeypatch, answer):
         seen.append({"url": url, **kwargs})
         return answer
 
-    monkeypatch.setattr(lm, "pinned_session", lambda: SimpleNamespace(get=fake_get))
+    monkeypatch.setattr(lm, "pinned_session", lambda: FakePinned(get=fake_get))
     monkeypatch.setattr(lm.requests, "get", lambda *a, **k: pytest.fail("module requests used"))
     monkeypatch.setattr(lm.requests, "request", lambda *a, **k: pytest.fail("not an API route"))
     return seen

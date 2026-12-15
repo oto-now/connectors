@@ -53,6 +53,9 @@ def raw(spec: dict) -> HTTPResponse:
 class FakeTransport(HTTPAdapter):
     """Rend `download` à toute requête, et la note ; sans `download`, rien ne doit partir."""
 
+    #: Tient lieu d'un transport du consommateur qui garde ses connexions (le marqueur de `url_guard.PinnedAdapter`).
+    guarded_transport = True
+
     def __init__(self, download: dict | None = None):
         super().__init__()
         self.download = download

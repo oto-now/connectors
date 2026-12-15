@@ -5,6 +5,8 @@
 # The function names, the argument names and the keys sent to lemlist are the client's; the client is not changed
 # (tests/test_lemlist_description.py reads it to keep both equal).
 #
+# 1.7.4: the pinned session of get_call_transcript is closed after the download. Nothing described changes.
+#
 # 1.7.3: without a session from its consumer, get_call_transcript fetches the transcript through the pinned transport
 # of the common URL guard (oto.tools.common.url_guard.pinned_session), no longer through module-level requests.
 # Nothing described changes.
@@ -155,7 +157,7 @@ connector:
   label: lemlist
   logo_domain: lemlist.com
   namespace: lemlist
-  version: 1.7.3
+  version: 1.7.4
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:

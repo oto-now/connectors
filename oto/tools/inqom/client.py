@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import re
 import time
+from contextlib import nullcontext
 from typing import Any, Dict, List, Optional
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -267,30 +268,35 @@ class InqomClient:
         if not url:
             raise UpstreamHTTPError(404, {"error": f"accounting document {document_id} "
                                                    "has no download URL"}, service="inqom")
-        http = session if session is not None else pinned_session()
-        for _ in range(_DOCUMENT_HOPS + 1):
-            assert_public_https_url(url)
-            resp = http.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
-                            stream=True)
-            if 300 <= resp.status_code < 400:
-                location = resp.headers.get("Location")
-                resp.close()
-                if not location:
-                    raise UpstreamHTTPError(
-                        502, {"error": f"accounting document {document_id}: redirect "
-                                       f"(HTTP {resp.status_code}) without Location"},
-                        service="inqom")
-                url = urljoin(url, location)
-                continue
-            raise_for_upstream(resp, service="inqom")
-            return {"content": _read_capped(resp, document_id),
-                    "filename": _filename(resp.headers.get("Content-Disposition"), url,
-                                          document_id),
-                    "content_type": (resp.headers.get("Content-Type") or
-                                     "application/octet-stream").split(";")[0].strip()}
-        raise UpstreamHTTPError(502, {"error": f"accounting document {document_id}: more "
-                                               f"than {_DOCUMENT_HOPS} redirects"},
-                                service="inqom")
+        with pinned_session() if session is None else nullcontext(session) as http:
+            return _fetch_document(http, url, document_id)
+
+
+def _fetch_document(http, url: str, document_id: int) -> dict:
+    """GET the storage link through `http`, each redirect checked again (at most `_DOCUMENT_HOPS`)."""
+    for _ in range(_DOCUMENT_HOPS + 1):
+        assert_public_https_url(url)
+        resp = http.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
+                        stream=True)
+        if 300 <= resp.status_code < 400:
+            location = resp.headers.get("Location")
+            resp.close()
+            if not location:
+                raise UpstreamHTTPError(
+                    502, {"error": f"accounting document {document_id}: redirect "
+                                   f"(HTTP {resp.status_code}) without Location"},
+                    service="inqom")
+            url = urljoin(url, location)
+            continue
+        raise_for_upstream(resp, service="inqom")
+        return {"content": _read_capped(resp, document_id),
+                "filename": _filename(resp.headers.get("Content-Disposition"), url,
+                                      document_id),
+                "content_type": (resp.headers.get("Content-Type") or
+                                 "application/octet-stream").split(";")[0].strip()}
+    raise UpstreamHTTPError(502, {"error": f"accounting document {document_id}: more "
+                                           f"than {_DOCUMENT_HOPS} redirects"},
+                            service="inqom")
 
 
 def _read_capped(resp, document_id: int) -> bytes:

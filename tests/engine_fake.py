@@ -33,6 +33,9 @@ class Vendor(HTTPAdapter):
     """Rend ses réponses dans l'ordre (une réponse, une fonction de la requête, ou une exception à lever), et note
     chaque requête ; une requête de trop échoue."""
 
+    #: Tient lieu d'un transport du consommateur qui garde ses connexions (le marqueur de `url_guard.PinnedAdapter`).
+    guarded_transport = True
+
     def __init__(self, *answers: Answer):
         super().__init__()
         self.answers = list(answers)

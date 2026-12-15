@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from contextlib import nullcontext
 from typing import Optional
 
 import requests
@@ -121,14 +122,14 @@ def get_access_token(base_url: str, *, key: str, client_id: Optional[str] = None
     `session`: the `requests.Session` the token request goes out through, when the
     consumer supplies one. Absent, the pinned transport of the common guard
     (`pinned_session`)."""
-    http = session if session is not None else pinned_session()
     cached = _TOKEN_CACHE.get(key)
     if cached and cached[1] > time.time() + 60:
         return cached[0]
-    if client_id:
-        token, ttl = _client_token(base_url, client_id, client_secret or "", http)
-    else:
-        token, ttl = _user_token(base_url, username or "", password or "", http)
+    with pinned_session() if session is None else nullcontext(session) as http:
+        if client_id:
+            token, ttl = _client_token(base_url, client_id, client_secret or "", http)
+        else:
+            token, ttl = _user_token(base_url, username or "", password or "", http)
     _TOKEN_CACHE[key] = (token, time.time() + ttl)
     return token
 

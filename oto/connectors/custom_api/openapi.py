@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -39,7 +40,7 @@ import requests
 import yaml
 from jsonschema import Draft202012Validator
 
-from oto.tools.common.url_guard import assert_public_https_url, pinned_session
+from oto.tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session
 
 from . import problems as p
 from .naming import class_of, confirmation, identifier
@@ -104,15 +105,20 @@ def read_url(url: str, *, session: Optional[requests.Session] = None) -> str:
         assert_public_https_url(url)
     except ValueError as refused:
         raise OpenAPIRefused(NOT_A_DOCUMENT, f"the address is refused: {refused}") from refused
-    response = (session or pinned_session()).get(url, allow_redirects=False, timeout=URL_TIMEOUT, stream=True)
-    with response:
-        if response.status_code != 200:
-            raise OpenAPIRefused(NOT_A_DOCUMENT, f"the address answered HTTP {response.status_code}, not the document")
-        body = b""
-        for chunk in response.iter_content(64 * 1024):
-            body += chunk
-            if len(body) > MAX_BYTES:
-                raise OpenAPIRefused(TOO_LARGE, f"the document weighs more than {MAX_BYTES // (1024 * 1024)} MB")
+    with pinned_session() if session is None else nullcontext(session) as http:
+        try:
+            response = http.get(url, allow_redirects=False, timeout=URL_TIMEOUT, stream=True)
+        except PinRefused:
+            raise OpenAPIRefused(NOT_A_DOCUMENT, "the address is refused: it is not a public https address") from None
+        with response:
+            if response.status_code != 200:
+                raise OpenAPIRefused(NOT_A_DOCUMENT,
+                                     f"the address answered HTTP {response.status_code}, not the document")
+            body = b""
+            for chunk in response.iter_content(64 * 1024):
+                body += chunk
+                if len(body) > MAX_BYTES:
+                    raise OpenAPIRefused(TOO_LARGE, f"the document weighs more than {MAX_BYTES // (1024 * 1024)} MB")
     return body.decode("utf-8", errors="replace")
 
 

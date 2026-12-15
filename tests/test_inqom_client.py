@@ -6,7 +6,6 @@ Transport stubbed (`requests.post` for the token, `Session.request` for the
 API): no network, no real credential.
 """
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +13,7 @@ from oto.tools.common import UpstreamHTTPError
 from oto.tools.inqom import InqomAuthError, InqomClient
 from oto.tools.inqom import auth as inqom_auth
 from oto.tools.inqom import client as inqom_client
+from pinned_fake import FakePinned
 
 
 class _Resp:
@@ -286,7 +286,7 @@ def storage(monkeypatch):
         if not url.startswith("https://"):
             raise ValueError(f"https URL required — received {url!r}.")
 
-    monkeypatch.setattr(inqom_client, "pinned_session", lambda: SimpleNamespace(get=fake_get))
+    monkeypatch.setattr(inqom_client, "pinned_session", lambda: FakePinned(get=fake_get))
     monkeypatch.setattr(inqom_client, "assert_public_https_url", guard)
     return calls, replies
 

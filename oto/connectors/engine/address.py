@@ -132,5 +132,11 @@ def guard(url: str) -> None:
     try:
         assert_public_https_url(url)
     except ValueError:
-        raise AddressRefused("The address of this account is not a public https address: refused. Ask whoever "
-                             "manages the account to fix its settings.") from None
+        raise refused() from None
+
+
+def refused() -> AddressRefused:
+    """The refusal of an address that is not public https, before the request (`guard`) or at the connection (the
+    pinned transport); the address is never in the message."""
+    return AddressRefused("The address of this account is not a public https address: refused. Ask whoever "
+                          "manages the account to fix its settings.")

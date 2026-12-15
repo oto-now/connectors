@@ -6,6 +6,7 @@
 #   system's own $metadata); not described here, the description itself is unchanged.
 # 1.1.2: without a session from its consumer, the client sends its token requests and API calls through the pinned
 #   transport of the common URL guard (oto.tools.common.url_guard.pinned_session). Nothing described changes.
+# 1.1.3: the pinned session of a token request is opened only when no token is cached, and closed after it.
 #
 # The address is the account's: 3CX is self-hosted or hosted under a name of its own, so the https address of the
 # phone system (the one of its web client) is a url setting, cited by base_url and token_url.
@@ -32,7 +33,7 @@ connector:
   label: 3CX
   logo_domain: 3cx.com
   namespace: threecx
-  version: 1.1.2
+  version: 1.1.3
   api_version: XAPI v1 (3CX V20)
   base_url: "{base_url}/xapi/v1"
   auth:
