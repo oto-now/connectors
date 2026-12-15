@@ -13,6 +13,8 @@ host package:
 - `json`: the JSON answer (4 MB at most), or its branch at `path`, written as JSON the way the host package writes it
   (`JSON.stringify` of what `JSON.parse` reads: compact, UTF-8, a number as a double, the keys that are array indices
   first), typed `application/json`, named by its template; an absent or empty branch refuses, never an empty file;
+- `text`: read as `json`, the branch a string written as is in UTF-8 (a lone surrogate as U+FFFD, as `TextEncoder`
+  does), typed and named like the others; a value that is not a string refuses (`file_unreadable`);
 
 then the name (header, field, template: the first with a declared extension; a template that ends with the
 `{file_name}` argument gives the name the agent copied, refused when its extension is not declared) and the type (that of
@@ -126,7 +128,7 @@ def file_output(connector: str, function: str, *, answer: requests.Response, arg
     source = file["from"]
     if source == "body":
         return _from_response(file, args, answer, None, deadline)
-    if source == "json":
+    if source in ("json", "text"):
         return _from_json(file, args, answer, deadline)
     data = _json_answer(answer, source, file["max_bytes"], deadline)
     if source == "url":
@@ -207,7 +209,8 @@ def _from_base64(file: dict, args: Mapping[str, Any], data: Any, source: str) ->
 
 
 def _from_json(file: dict, args: Mapping[str, Any], answer: requests.Response, deadline: _Deadline) -> FileOut:
-    """The JSON answer, or its branch at `path`, written again as JSON: an absent or empty branch is no file."""
+    """The JSON answer, or its branch at `path`, written again as JSON, or (`text`) the string it is, as is: an absent
+    or empty branch is no file, a branch that is not a string no text."""
     body = _read(answer, JSON_LIMIT, deadline, "file_too_large", "the JSON answer is over 4 MB")
     parsed, readable = None, True
     try:
@@ -216,16 +219,18 @@ def _from_json(file: dict, args: Mapping[str, Any], answer: requests.Response, d
         readable = False
     if not readable:
         raise FileOutputError("file_unreadable", "the answer is not JSON")
-    path = file.get("path")
+    path, text = file.get("path"), file["from"] == "text"
     value = parsed if path is None else value_at(parsed, path)
-    if value is None or value == "" or value == [] or value == {}:
-        raise FileOutputError("file_missing", "the third party answered without a file ("
-                              + ("the answer" if path is None else path) + " is empty)")
-    content = _js_json(value).encode("utf-8")
+    where = "the answer" if path is None else path
+    if value is None or value == "" or (not text and (value == [] or value == {})):
+        raise FileOutputError("file_missing", f"the third party answered without a file ({where} is empty)")
+    if text and not isinstance(value, str):
+        raise FileOutputError("file_unreadable", f"the third party sent a value that is not a text ({where})")
+    content = (_LONE_SURROGATE.sub("\ufffd", value) if text else _js_json(value)).encode("utf-8")
     if len(content) > file["max_bytes"]:
         raise FileOutputError("file_too_large", f"the file is over {file['max_bytes']} bytes")
-    name, extension = _name(file, args, None, None)
-    return FileOut(name=name, content=content, mime=JSON_TYPES[extension][0])
+    name, extension = _name(file, args, None, parsed if text else None)
+    return FileOut(name=name, content=content, mime=_types(file)[extension][0])
 
 
 # --- JSON as the host package writes it ----------------------------------------------------------------------------

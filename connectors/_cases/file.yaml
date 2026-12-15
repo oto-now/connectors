@@ -11,13 +11,14 @@
 # A case (`cases`):
 # - args: the arguments of the call, valid against the function's input;
 # - answer: the answer of the API call, {status, headers, text | json}; `text` is the body as bytes (UTF-8), for
-#   from: body; `json` is the JSON body, for from: url, base64 and base64url; from: json takes either, `text` when the
-#   exact bytes of the answer matter (numbers, whitespace, a key twice, escapes);
+#   from: body; `json` is the JSON body, for from: url, base64 and base64url; from: json and from: text take either,
+#   `text` when the exact bytes of the answer matter (numbers, whitespace, a key twice, escapes);
 # - download: for from: url, the answer of the download of the address, when the address is downloaded at all;
 # - file {name, mime, size, text}: the file given, its MIME type that of its extension (the first declared, or
-#   application/json for from: json), its size in bytes, and, required for from: json, its bytes as UTF-8 text: the
-#   JSON answer, or its branch at `path` (a dotted path, a list index as a number, never crossing a list), as
-#   JSON.stringify writes what JSON.parse reads;
+#   application/json for from: json), its size in bytes, and, required for from: json and from: text, its bytes as
+#   UTF-8 text: the JSON answer, or its branch at `path` (a dotted path, a list index as a number, never crossing a
+#   list), as JSON.stringify writes what JSON.parse reads, or, for from: text, the string it is, as TextEncoder writes
+#   it (a lone surrogate as U+FFFD); any other value than a string is unreadable;
 #   or refusal: one of the seven named refusals, the same on both sides — file_missing, file_download_refused,
 #   file_too_large, file_type_refused, file_unreadable, file_foreign_origin, file_extension_refused (a name the agent
 #   copied, the template ending with {file_name}, whose extension is not declared; read in lowercase, Invoice.PDF is a
@@ -26,7 +27,8 @@
 #
 # A refused function (`refused`): a function, valid against the description schema, that rule 17 refuses with this
 # code, and no other rule. The codes, the same on both sides (ts/src/file-cases.ts), in the order they are judged:
-# file_output_not_alone, file_auth_not_url, file_json_types, file_json_name, file_json_max_bytes, then, for a name
+# file_output_not_alone, file_auth_not_url, file_json_types, file_json_name, file_json_max_bytes, file_text_types (a
+# type of a from: text file that is neither text/* nor application/json), file_text_max_bytes, then, for a name
 # template that ends with {file_name}: file_name_prefix_not_constant (a prefix that cites an argument),
 # file_name_optional, file_name_not_text, file_name_unbounded, file_name_too_long (a maxLength beyond 255).
 connector:
@@ -733,6 +735,154 @@ cases:
     answer: { status: 200, headers: { Content-Type: application/json }, json: { pages: [{ text: one }, { text: two }] } }
     refusal: file_missing
 
+  # --- from: text ---------------------------------------------------------------------------------------------------
+  - name: text_branch_written_as_is
+    function: &get_template_text
+      name: get_template_text
+      class: read
+      description: Get the HTML of one template as a text file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: integer } } }
+      examples: [{ title: One template, input: { id: 12 } }]
+      call: { method: GET, path: "/templates/{id}" }
+      output:
+        file:
+          from: text
+          path: htmlContent
+          types: { txt: [text/plain] }
+          name: { template: "template-{id}.txt" }
+          max_bytes: 64
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { id: 12, name: Welcome, htmlContent: "<p>Hi {{ params.NAME }}</p>" } }
+    file: { name: template-12.txt, mime: text/plain, size: 27, text: "<p>Hi {{ params.NAME }}</p>" }
+
+  - name: text_escapes_read_then_written_as_is
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, text: '{"htmlContent":"a\"b\\c\/\n\t\u00e9\ud83d\ude00"}' }
+    file: { name: template-12.txt, mime: text/plain, size: 14, text: "a\"b\\c/\n\té😀" }
+
+  - name: text_lone_surrogate_as_the_replacement_character
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, text: '{"htmlContent":"a\ud800b"}' }
+    file: { name: template-12.txt, mime: text/plain, size: 5, text: "a\uFFFDb" }
+
+  - name: text_exactly_at_the_bound
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: "éééééééééééééééééééééééééééééééé" } }
+    file: { name: template-12.txt, mime: text/plain, size: 64, text: "éééééééééééééééééééééééééééééééé" }
+
+  - name: text_beyond_the_bound
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: "ééééééééééééééééééééééééééééééééa" } }
+    refusal: file_too_large
+
+  - name: text_bound_on_the_text_not_the_answer
+    function: *get_template_text
+    args: { id: 12 }
+    answer:
+      status: 200
+      headers: { Content-Type: application/json }
+      json: { name: "a template whose name alone is longer than the bound of its file", htmlContent: "<p>Hi</p>" }
+    file: { name: template-12.txt, mime: text/plain, size: 9, text: "<p>Hi</p>" }
+
+  - name: text_path_absent
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { id: 12, name: Welcome } }
+    refusal: file_missing
+
+  - name: text_path_null
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: null } }
+    refusal: file_missing
+
+  - name: text_path_empty_text
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: "" } }
+    refusal: file_missing
+
+  - name: text_path_a_number
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: 0 } }
+    refusal: file_unreadable
+
+  - name: text_path_false
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: false } }
+    refusal: file_unreadable
+
+  - name: text_path_a_list
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: ["<p>Hi</p>"] } }
+    refusal: file_unreadable
+
+  - name: text_path_an_object
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { htmlContent: { html: "<p>Hi</p>" } } }
+    refusal: file_unreadable
+
+  - name: text_not_json
+    function: *get_template_text
+    args: { id: 12 }
+    answer: { status: 200, headers: { Content-Type: text/html }, text: "<html>Sign in</html>" }
+    refusal: file_unreadable
+
+  - name: text_whole_answer_a_string
+    function: &get_note_text
+      name: get_note_text
+      class: read
+      description: Get one note, a JSON string, as a Markdown file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One note, input: { id: n-1 } }]
+      call: { method: GET, path: "/notes/{id}" }
+      output:
+        file:
+          from: text
+          types: { md: [text/markdown, text/plain] }
+          name: { template: "note-{id}.md" }
+    args: { id: n-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: "# Title\n\nBody" }
+    file: { name: note-n-1.md, mime: text/markdown, size: 13, text: "# Title\n\nBody" }
+
+  - name: text_whole_answer_an_object
+    function: *get_note_text
+    args: { id: n-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { text: "# Title" } }
+    refusal: file_unreadable
+
+  - name: text_named_by_field
+    function: &get_export_text
+      name: get_export_text
+      class: read
+      description: Get one export, a text in a JSON field, as a file named by the answer.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One export, input: { id: e-1 } }]
+      call: { method: GET, path: "/exports/{id}" }
+      output:
+        file:
+          from: text
+          path: content
+          types: { csv: [text/csv], txt: [text/plain] }
+          name: { path: fileName, template: "export-{id}.txt" }
+    args: { id: e-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { fileName: q3.csv, content: "a,b\n1,2\n" } }
+    file: { name: q3.csv, mime: text/csv, size: 8, text: "a,b\n1,2\n" }
+
+  - name: text_named_by_field_undeclared_falls_to_template
+    function: *get_export_text
+    args: { id: e-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { fileName: q3.xlsx, content: "a,b\n1,2\n" } }
+    file: { name: export-e-1.txt, mime: text/plain, size: 8, text: "a,b\n1,2\n" }
+
 refused:
   - name: json_with_strip
     function:
@@ -871,6 +1021,54 @@ refused:
       output:
         file: { from: json, name: { template: "{file_name}" } }
     refusal: file_json_name
+
+  - name: text_types_not_text
+    function:
+      name: get_template_text
+      class: read
+      description: Get the HTML of one template as a text file.
+      input: &template_input { type: object, additionalProperties: false, required: [id], properties: { id: { type: integer } } }
+      examples: &template_examples [{ title: One template, input: { id: 12 } }]
+      call: &template_call { method: GET, path: "/templates/{id}" }
+      output:
+        file: { from: text, path: htmlContent, types: { pdf: [application/pdf] }, name: { template: "template-{id}.pdf" } }
+    refusal: file_text_types
+
+  - name: text_one_type_not_text
+    function:
+      name: get_template_text
+      class: read
+      description: Get the HTML of one template as a text file.
+      input: *template_input
+      examples: *template_examples
+      call: *template_call
+      output:
+        file: { from: text, path: htmlContent, types: { txt: [text/plain, application/octet-stream] }, name: { template: "template-{id}.txt" } }
+    refusal: file_text_types
+
+  - name: text_auth_judged_before_types
+    function:
+      name: get_template_text
+      class: read
+      description: Get the HTML of one template as a text file.
+      input: *template_input
+      examples: *template_examples
+      call: *template_call
+      output:
+        file: { from: text, auth: none, path: htmlContent, types: { pdf: [application/pdf] }, name: { template: "template-{id}.pdf" } }
+    refusal: file_auth_not_url
+
+  - name: text_max_bytes_beyond_4_mb
+    function:
+      name: get_template_text
+      class: read
+      description: Get the HTML of one template as a text file.
+      input: *template_input
+      examples: *template_examples
+      call: *template_call
+      output:
+        file: { from: text, path: htmlContent, types: { txt: [text/plain] }, name: { template: "template-{id}.txt" }, max_bytes: 4194305 }
+    refusal: file_text_max_bytes
 
   - name: name_argument_optional
     function:

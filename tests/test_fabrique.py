@@ -1657,6 +1657,10 @@ def test_only_the_declared_files_are_carried():
                        "threecx.download_recording": "body"}
 
 
+# Un fichier texte : la chaîne de la réponse JSON au chemin `html`.
+TEXT_FILE = {"from": "text", "path": "html", "types": {"txt": ["text/plain"]}, "name": {"template": "estimate-{id}.txt"}}
+
+
 def _paginated_file(d):
     d["functions"][0]["output"] = {"file": copy.deepcopy(FILE) | {"name": {"template": "estimates.pdf"}}}
 
@@ -1727,10 +1731,30 @@ def _paginated_file(d):
      "output.file: file_output_not_alone"),
     (lambda d: _rendered(d, **{"from": "json", "path": None, "name": {"template": "estimate-{id}.json"}}),
      "output.file: file_json_types"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "types": {"pdf": ["application/pdf"]}, "name": {"template": "e-{id}.pdf"}}),
+     "output.file: file_text_types: every type of a text file is text/* or application/json"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "types": {"txt": ["text/plain", "application/octet-stream"]}}),
+     "output.file: file_text_types"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "max_bytes": 4194305}),
+     "output.file: file_text_max_bytes: max_bytes is 4194304 at most with from: text"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "auth": "none", "types": {"pdf": ["application/pdf"]}}),
+     "output.file: file_auth_not_url"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "types": {"txt": ["text/plain"], "html": ["text/html"]}}),
+     "output.file.types: 'text/html' is a type a browser renders as a page or runs"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "types": {"svg": ["image/svg+xml"]}, "name": {"template": "e-{id}.svg"}}),
+     "output.file: file_text_types"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "types": {"xml": ["text/xml"]}, "name": {"template": "e-{id}.xml"}}),
+     "output.file.types: 'text/xml' is a type a browser renders as a page or runs"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "name": {"header": "Content-Disposition", "template": "e-{id}.txt"}}),
+     "output.file.name.header is only for from: body or url"),
+    (lambda d: _rendered(d, **{**TEXT_FILE, "name": {"template": "estimate-{id}.md"}}),
+     "output.file.name.template must end with a declared extension (.txt)"),
 ], ids=["with_schema", "with_items", "with_strip", "with_keep", "with_projection", "paginated", "url_without_path",
         "base64_without_path", "body_with_path", "auth_with_body", "auth_with_base64", "json_with_auth", "json_with_types",
         "json_template_pdf", "json_template_upper_case", "json_named_by_header", "json_named_by_field",
         "json_max_bytes_beyond_4_mb", "json_template_unknown_argument", "json_with_strip", "json_types_without_path",
+        "text_type_pdf", "text_type_octet_stream", "text_max_bytes_beyond_4_mb", "text_with_auth", "text_type_html",
+        "text_type_svg", "text_type_xml", "text_named_by_header", "text_template_undeclared_extension",
         "header_with_base64",
         "header_with_base64url", "name_path_with_body", "template_optional_argument", "template_unknown_argument",
         "template_undeclared_extension", "template_without_extension", "template_extension_from_argument",
@@ -1838,6 +1862,27 @@ def test_a_json_file_carries_its_path_its_bound_and_admits_expect():
             'maxBytes: 4194304 } },\n') in source
 
 
+def test_a_text_file_is_carried_with_its_types_and_its_4_mb_default():
+    from fabrique import python
+
+    description = _load(SELLSY)
+    _rendered(description, **{**TEXT_FILE, "path": None, "name": {"path": "name", "template": "estimate-{id}.txt"}})
+    checked = check(description, SELLSY)
+    source = function_source("sellsy", _get_estimate(checked.data))
+    assert ('  output: { file: { from: "text", types: {"txt": ["text/plain"]}, name: { path: "name", '
+            'template: "estimate-{id}.txt" }, maxBytes: 4194304 } },\n') in source
+    assert python.declared([checked])["sellsy"]["get_estimate"]["file"] == {
+        "from": "text", "types": {"txt": ["text/plain"]}, "name": {"path": "name", "template": "estimate-{id}.txt"},
+        "max_bytes": 4194304}
+
+
+def test_a_text_file_needs_types():
+    description = _load(SELLSY)
+    _rendered(description, **{**TEXT_FILE, "types": None})
+    with pytest.raises(DescriptionError, match="does not match the description schema"):
+        check(description, SELLSY)
+
+
 def test_a_json_file_needs_no_types_but_every_other_file_does():
     description = _load(SELLSY)
     _rendered(description, **{"from": "body", "path": None, "types": None})
@@ -1857,13 +1902,14 @@ def test_file_cases_cover_the_format():
     loaded = file_cases.load()
     functions = [case["function"] for case in loaded.cases]
     files = [f["output"]["file"] for f in functions]
-    assert {f["from"] for f in files} == {"body", "url", "base64", "base64url", "json"}
+    assert {f["from"] for f in files} == {"body", "url", "base64", "base64url", "json", "text"}
     assert {f.get("auth", "none") for f in files if f["from"] == "url"} == {"none", "account"}
     assert {case["refusal"] for case in loaded.cases if "refusal" in case} == FILE_REFUSALS
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
     assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url", "file_json_types",
-                                               "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant",
+                                               "file_json_name", "file_json_max_bytes", "file_text_types",
+                                               "file_text_max_bytes", "file_name_prefix_not_constant",
                                                "file_name_optional", "file_name_not_text", "file_name_unbounded",
                                                "file_name_too_long")
     names = {case["name"] for case in loaded.cases}
@@ -1872,8 +1918,10 @@ def test_file_cases_cover_the_format():
                      "html_under_200_refused", "octet_stream_admitted", "url_absent", "url_empty", "url_http",
                      "url_foreign_origin_under_account", "download_403", "base64_unreadable", "json_whole_answer",
                      "json_branch_at_path", "json_path_absent", "json_path_empty_text", "json_beyond_the_bound",
-                     "json_numbers_as_the_host_writes_them", "name_copied_accepted", "name_copied_undeclared_extension",
-                     "name_copied_upper_case_extension", "name_copied_reduced_to_its_last_segment"):
+                     "json_numbers_as_the_host_writes_them", "text_branch_written_as_is", "text_path_absent",
+                     "text_path_a_number", "text_beyond_the_bound", "text_whole_answer_a_string", "name_copied_accepted",
+                     "name_copied_undeclared_extension", "name_copied_upper_case_extension",
+                     "name_copied_reduced_to_its_last_segment"):
         assert expected in names, expected
 
 
@@ -1906,6 +1954,8 @@ def _refused_file(data, name):
     (lambda d: _file_case(d, "name_by_template")["function"].pop("output"), "a case function renders a file"),
     (lambda d: _file_case(d, "json_whole_answer")["file"].pop("text"), "the file of a function with from: json says its bytes"),
     (lambda d: _file_case(d, "json_whole_answer")["file"].update(size=3), "file.size is not the size of file.text"),
+    (lambda d: _file_case(d, "text_branch_written_as_is")["file"].pop("text"),
+     "the file of a function with from: text says its bytes"),
     (lambda d: next(r for r in d["refused"] if r["name"] == "json_with_types").update(refusal="file_json_name"),
      "refused function json_with_types: the fabrique answers file_json_types, the file says file_json_name"),
     (lambda d: next(r for r in d["refused"] if r["name"] == "json_with_types")["function"]["output"]["file"].pop("types"),
@@ -1921,7 +1971,7 @@ def _refused_file(data, name):
     (lambda d: d.update(refused=[r for r in d["refused"] if r["refusal"] != "file_json_max_bytes"]),
      "no refused function for file_json_max_bytes"),
 ], ids=["rule_17", "unknown_refusal", "no_outcome", "no_answer", "download_without_url", "no_file", "json_without_text",
-        "json_size_not_text", "refused_other_code", "refused_accepted", "refused_off_schema", "refused_by_another_rule",
+        "json_size_not_text", "text_without_text", "refused_other_code", "refused_accepted", "refused_off_schema", "refused_by_another_rule",
         "refused_first_by_another_rule",
         "refused_code_missing"])
 def test_a_file_case_is_checked_like_a_description(tmp_path, mutate, message):

@@ -1660,17 +1660,18 @@ export const connectorSchema: JsonSchema = {
       },
       "properties": {
         "from": {
-          "description": "Where the bytes are: body, the body of the answer; url, an address the JSON answer holds at path, downloaded at once; base64 or base64url, the bytes encoded in a field of the JSON answer at path; json, the JSON answer itself, or its branch at path, written as JSON (application/json, no types; 4 MB at most, the default; the name a template that ends with .json).",
+          "description": "Where the bytes are: body, the body of the answer; url, an address the JSON answer holds at path, downloaded at once; base64 or base64url, the bytes encoded in a field of the JSON answer at path; json, the JSON answer itself, or its branch at path, written as JSON (application/json, no types; 4 MB at most, the default; the name a template that ends with .json); text, the JSON answer, or its branch at path, which must be a string, written as is in UTF-8 (types of text only; 4 MB at most, the default).",
           "enum": [
             "body",
             "url",
             "base64",
             "base64url",
-            "json"
+            "json",
+            "text"
           ]
         },
         "path": {
-          "description": "Dotted path of the address or of the encoded bytes in the JSON answer, required with url, base64 and base64url, refused with body; with json, the branch of the answer that is the file, the whole answer when absent.",
+          "description": "Dotted path of the address or of the encoded bytes in the JSON answer, required with url, base64 and base64url, refused with body; with json and text, the branch of the answer that is the file, the whole answer when absent.",
           "$ref": "#/$defs/dotted_path"
         },
         "auth": {
@@ -1681,7 +1682,7 @@ export const connectorSchema: JsonSchema = {
           ]
         },
         "types": {
-          "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. Required, except with from: json, which refuses it (its type is application/json).",
+          "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. Required, except with from: json, which refuses it (its type is application/json); with from: text, every type is text/* or application/json, and no announced type is read (the answer is JSON).",
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
@@ -1705,7 +1706,7 @@ export const connectorSchema: JsonSchema = {
           ],
           "properties": {
             "header": {
-              "description": "A header of the answer (of the download for from: url); never with base64.",
+              "description": "A header of the answer (of the download for from: url); never with base64, json or text.",
               "type": "string",
               "pattern": "^[A-Za-z0-9-]+$"
             },
@@ -1720,7 +1721,7 @@ export const connectorSchema: JsonSchema = {
           }
         },
         "max_bytes": {
-          "description": "The largest file, in bytes: from 1 byte to 50 MB (52428800, the ceiling of a file at the host of oto 2), the default; with from: json, 4 MB at most (4194304, that of a JSON answer), the default. An empty file is refused.",
+          "description": "The largest file, in bytes: from 1 byte to 50 MB (52428800, the ceiling of a file at the host of oto 2), the default; with from: json and text, 4 MB at most (4194304, that of a JSON answer), the default. An empty file is refused.",
           "type": "integer",
           "minimum": 1,
           "maximum": 52428800,

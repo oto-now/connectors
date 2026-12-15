@@ -3,14 +3,14 @@
 Le fichier porte un bloc `connector` synthétique, des cas et des fonctions refusées ; chaque cas porte sa fonction en
 forme source (`call`, `output.file`), ses arguments, la réponse simulée de l'API (statut, en-têtes, corps en texte ou en
 JSON) et, pour `from: url`, celle du téléchargement ; il attend un fichier `{ name, mime, size }` (et `text`, ses octets
-en UTF-8, exigé pour `from: json`) ou l'un des sept refus nommés. Une fonction refusée est valide contre le schéma des
-descriptions et refusée par la règle 17 avec l'un de ses dix codes, jamais par une autre règle. La fabrique assemble
+en UTF-8, exigé pour `from: json` et `from: text`) ou l'un des sept refus nommés. Une fonction refusée est valide contre le schéma des
+descriptions et refusée par la règle 17 avec l'un de ses douze codes, jamais par une autre règle. La fabrique assemble
 les fonctions des cas en une description, contrôlée par le schéma et les règles de toute description (la règle 17
 comprise), vérifie chaque fonction refusée, puis convertit la description comme une description :
 
 - en Python, dans la forme de `oto/connectors/declared.py` (`python.declared`), que `tests/test_file_cases.py` donne à
   `oto.connectors.files`, avec un faux transport ;
-- en TypeScript, `ts/src/file-cases.ts` : le module de ce connecteur (`connector_module`), les sept refus, les dix codes
+- en TypeScript, `ts/src/file-cases.ts` : le module de ce connecteur (`connector_module`), les sept refus, les douze codes
   de la déclaration, les fonctions refusées (une définition chacune, hors du connecteur), la liste des cas et celle des
   fonctions refusées, que les tests du paquet de l'hôte jouent contre son moteur, avec un faux `fetch`, et contre le
   contrôle de sa déclaration. Des données de test : l'index ne le réexporte pas, le paquet `ts/` l'expose sous
@@ -29,8 +29,8 @@ from jsonschema import Draft202012Validator
 
 from . import python
 from .cases import case_functions
-from .descriptions import (CONNECTORS, FILE_DECLARATION_REFUSALS, REPO, Description, DescriptionError, check_rules,
-                           check_schema, output_file_refusal)
+from .descriptions import (CONNECTORS, FILE_DECLARATION_REFUSALS, JSON_SOURCES, REPO, Description, DescriptionError,
+                           check_rules, check_schema, output_file_refusal)
 from .typescript import NotGenerated, camel, connector_module, function_definition, js, js_block
 
 CASES = CONNECTORS / "_cases" / "file.yaml"
@@ -116,8 +116,9 @@ def _relative(path: pathlib.Path) -> str:
 
 def _check_case(case: dict, where: str) -> None:
     """Un cas cohérent avec sa fonction : elle rend un fichier ; seule une adresse se télécharge ; la réponse d'un corps
-    binaire est un texte, celle qui porte une adresse ou un encodage, un JSON, celle d'un fichier JSON l'un ou l'autre
-    (un texte dit les octets exacts : nombres, espaces, clés en double) ; le fichier d'un JSON dit ses octets."""
+    binaire est un texte, celle qui porte une adresse ou un encodage, un JSON, celle d'un fichier JSON ou texte l'un ou
+    l'autre (un texte dit les octets exacts : nombres, espaces, clés en double, échappements) ; le fichier d'un JSON ou
+    d'un texte dit ses octets."""
     at = f"{where}: case {case['name']}"
     file = (case["function"].get("output") or {}).get("file")
     if file is None:
@@ -126,11 +127,11 @@ def _check_case(case: dict, where: str) -> None:
         raise DescriptionError(f"{at}: only a function with from: url downloads")
     if file["from"] == "body" and "json" in case["answer"]:
         raise DescriptionError(f"{at}: a function with from: body answers bytes (text), not JSON")
-    if file["from"] not in ("body", "json") and "json" not in case["answer"]:
+    if file["from"] not in ("body", *JSON_SOURCES) and "json" not in case["answer"]:
         raise DescriptionError(f"{at}: a function with from: {file['from']} answers JSON")
     given = case.get("file")
-    if given is not None and file["from"] == "json" and "text" not in given:
-        raise DescriptionError(f"{at}: the file of a function with from: json says its bytes (file.text)")
+    if given is not None and file["from"] in JSON_SOURCES and "text" not in given:
+        raise DescriptionError(f"{at}: the file of a function with from: {file['from']} says its bytes (file.text)")
     if given is not None and "text" in given and len(given["text"].encode("utf-8")) != given["size"]:
         raise DescriptionError(f"{at}: file.size is not the size of file.text in UTF-8")
 
@@ -213,7 +214,7 @@ export type FileCaseAnswer = {{
 /**
  * A common case of a rendered file (connectors/_cases/file.yaml): a call of a function of `connector`, the answer of the
  * API and, for `from: "url"`, that of the download; it gives a file or one named refusal. A file says its bytes as
- * UTF-8 text (`text`) for `from: "json"`.
+ * UTF-8 text (`text`) for `from: "json"` and `from: "text"`.
  */
 export type FileCase = {{
   readonly name: string

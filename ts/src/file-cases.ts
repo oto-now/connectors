@@ -298,6 +298,87 @@ export const getPageTexts = defineFunction({
   output: { file: { from: "json", path: "pages.text", name: { template: "texts-{id}.json" }, maxBytes: 4194304 } },
 })
 
+export const getTemplateText = defineFunction({
+  name: "file_cases.get_template_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one template as a text file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One template", input: {"id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/templates/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", types: {"txt": ["text/plain"]}, name: { template: "template-{id}.txt" }, maxBytes: 64 } },
+})
+
+export const getNoteText = defineFunction({
+  name: "file_cases.get_note_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one note, a JSON string, as a Markdown file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One note", input: {"id": "n-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/notes/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", types: {"md": ["text/markdown", "text/plain"]}, name: { template: "note-{id}.md" }, maxBytes: 4194304 } },
+})
+
+export const getExportText = defineFunction({
+  name: "file_cases.get_export_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one export, a text in a JSON field, as a file named by the answer.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One export", input: {"id": "e-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/exports/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "content", types: {"csv": ["text/csv"], "txt": ["text/plain"]}, name: { path: "fileName", template: "export-{id}.txt" }, maxBytes: 4194304 } },
+})
+
 export const connector = defineConnector({
   name: "file_cases",
   label: "File cases",
@@ -324,6 +405,9 @@ export const connector = defineConnector({
     getTranscript,
     getPage,
     getPageTexts,
+    getTemplateText,
+    getNoteText,
+    getExportText,
   ],
 })
 
@@ -333,7 +417,7 @@ export const fileRefusals = ["file_download_refused", "file_extension_refused", 
 export type FileRefusal = (typeof fileRefusals)[number]
 
 /** The refusals of a declaration (rule 17 of the fabrique) that carry a code, the same on both sides, in the order they are judged. */
-export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
+export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
 
 export type FileDeclarationRefusal = (typeof fileDeclarationRefusals)[number]
 
@@ -348,7 +432,7 @@ export type FileCaseAnswer = {
 /**
  * A common case of a rendered file (connectors/_cases/file.yaml): a call of a function of `connector`, the answer of the
  * API and, for `from: "url"`, that of the download; it gives a file or one named refusal. A file says its bytes as
- * UTF-8 text (`text`) for `from: "json"`.
+ * UTF-8 text (`text`) for `from: "json"` and `from: "text"`.
  */
 export type FileCase = {
   readonly name: string
@@ -663,6 +747,114 @@ export const refusedJsonNamedByArgument = defineFunction({
     headers: {},
   },
   output: { file: { from: "json", name: { template: "{file_name}" }, maxBytes: 4194304 } },
+})
+
+export const refusedTextTypesNotText = defineFunction({
+  name: "file_cases.get_template_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one template as a text file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One template", input: {"id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/templates/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", types: {"pdf": ["application/pdf"]}, name: { template: "template-{id}.pdf" }, maxBytes: 4194304 } },
+})
+
+export const refusedTextOneTypeNotText = defineFunction({
+  name: "file_cases.get_template_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one template as a text file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One template", input: {"id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/templates/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", types: {"txt": ["text/plain", "application/octet-stream"]}, name: { template: "template-{id}.txt" }, maxBytes: 4194304 } },
+})
+
+export const refusedTextAuthJudgedBeforeTypes = defineFunction({
+  name: "file_cases.get_template_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one template as a text file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One template", input: {"id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/templates/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", auth: "none", types: {"pdf": ["application/pdf"]}, name: { template: "template-{id}.pdf" }, maxBytes: 4194304 } },
+})
+
+export const refusedTextMaxBytesBeyond4Mb = defineFunction({
+  name: "file_cases.get_template_text",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one template as a text file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "integer"}}
+  },
+  examples: [
+    { title: "One template", input: {"id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/templates/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", types: {"txt": ["text/plain"]}, name: { template: "template-{id}.txt" }, maxBytes: 4194305 } },
 })
 
 export const refusedNameArgumentOptional = defineFunction({
@@ -1581,6 +1773,168 @@ export const fileCases: readonly FileCase[] = [
     },
     refusal: "file_missing",
   },
+  {
+    name: "text_branch_written_as_is",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"id": 12, "name": "Welcome", "htmlContent": "<p>Hi {{ params.NAME }}</p>"}
+    },
+    file: {"name": "template-12.txt", "mime": "text/plain", "size": 27, "text": "<p>Hi {{ params.NAME }}</p>"},
+  },
+  {
+    name: "text_escapes_read_then_written_as_is",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "text": "{\"htmlContent\":\"a\\\"b\\\\c\\/\\n\\t\\u00e9\\ud83d\\ude00\"}"
+    },
+    file: {"name": "template-12.txt", "mime": "text/plain", "size": 14, "text": "a\"b\\c/\n\té😀"},
+  },
+  {
+    name: "text_lone_surrogate_as_the_replacement_character",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "text": "{\"htmlContent\":\"a\\ud800b\"}"
+    },
+    file: {"name": "template-12.txt", "mime": "text/plain", "size": 5, "text": "a�b"},
+  },
+  {
+    name: "text_exactly_at_the_bound",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"htmlContent": "éééééééééééééééééééééééééééééééé"}
+    },
+    file: {"name": "template-12.txt", "mime": "text/plain", "size": 64, "text": "éééééééééééééééééééééééééééééééé"},
+  },
+  {
+    name: "text_beyond_the_bound",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"htmlContent": "ééééééééééééééééééééééééééééééééa"}
+    },
+    refusal: "file_too_large",
+  },
+  {
+    name: "text_bound_on_the_text_not_the_answer",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"name": "a template whose name alone is longer than the bound of its file", "htmlContent": "<p>Hi</p>"}
+    },
+    file: {"name": "template-12.txt", "mime": "text/plain", "size": 9, "text": "<p>Hi</p>"},
+  },
+  {
+    name: "text_path_absent",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"id": 12, "name": "Welcome"}},
+    refusal: "file_missing",
+  },
+  {
+    name: "text_path_null",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"htmlContent": null}},
+    refusal: "file_missing",
+  },
+  {
+    name: "text_path_empty_text",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"htmlContent": ""}},
+    refusal: "file_missing",
+  },
+  {
+    name: "text_path_a_number",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"htmlContent": 0}},
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_path_false",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"htmlContent": false}},
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_path_a_list",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"htmlContent": ["<p>Hi</p>"]}},
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_path_an_object",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"htmlContent": {"html": "<p>Hi</p>"}}
+    },
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_not_json",
+    function: getTemplateText,
+    args: {"id": 12},
+    answer: {"status": 200, "headers": {"Content-Type": "text/html"}, "text": "<html>Sign in</html>"},
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_whole_answer_a_string",
+    function: getNoteText,
+    args: {"id": "n-1"},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": "# Title\n\nBody"},
+    file: {"name": "note-n-1.md", "mime": "text/markdown", "size": 13, "text": "# Title\n\nBody"},
+  },
+  {
+    name: "text_whole_answer_an_object",
+    function: getNoteText,
+    args: {"id": "n-1"},
+    answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"text": "# Title"}},
+    refusal: "file_unreadable",
+  },
+  {
+    name: "text_named_by_field",
+    function: getExportText,
+    args: {"id": "e-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"fileName": "q3.csv", "content": "a,b\n1,2\n"}
+    },
+    file: {"name": "q3.csv", "mime": "text/csv", "size": 8, "text": "a,b\n1,2\n"},
+  },
+  {
+    name: "text_named_by_field_undeclared_falls_to_template",
+    function: getExportText,
+    args: {"id": "e-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"fileName": "q3.xlsx", "content": "a,b\n1,2\n"}
+    },
+    file: {"name": "export-e-1.txt", "mime": "text/plain", "size": 8, "text": "a,b\n1,2\n"},
+  },
 ]
 
 /** The functions rule 17 refuses with a code, in the order of the file. */
@@ -1639,6 +1993,26 @@ export const fileRefusedFunctions: readonly FileRefusedFunction[] = [
     name: "json_named_by_argument",
     function: refusedJsonNamedByArgument,
     refusal: "file_json_name",
+  },
+  {
+    name: "text_types_not_text",
+    function: refusedTextTypesNotText,
+    refusal: "file_text_types",
+  },
+  {
+    name: "text_one_type_not_text",
+    function: refusedTextOneTypeNotText,
+    refusal: "file_text_types",
+  },
+  {
+    name: "text_auth_judged_before_types",
+    function: refusedTextAuthJudgedBeforeTypes,
+    refusal: "file_auth_not_url",
+  },
+  {
+    name: "text_max_bytes_beyond_4_mb",
+    function: refusedTextMaxBytesBeyond4Mb,
+    refusal: "file_text_max_bytes",
   },
   {
     name: "name_argument_optional",

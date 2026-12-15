@@ -112,7 +112,10 @@ pas dire :
    JavaScript) ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
    facultatif `path`, écrite en JSON) a son type, `application/json` : `types` est refusé (`file_json_types`) ; son
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
-   octets, le défaut (`file_json_max_bytes`). Le gabarit du nom peut finir par l'argument `{file_name}` au lieu d'une
+   octets, le défaut (`file_json_max_bytes`). `from: text` (décidé le 2026-12-15, la réponse JSON ou sa branche au
+   chemin facultatif `path`, une chaîne écrite telle quelle en UTF-8) déclare des types de texte seulement, `text/*` ou
+   `application/json` (`file_text_types`) ; `max_bytes` va jusqu'à 4 Mo, le défaut (`file_text_max_bytes`) ; son nom
+   suit les règles communes, `name.header` excepté. Le gabarit du nom peut finir par l'argument `{file_name}` au lieu d'une
    extension écrite (décidé le 2026-12-03, issue #332) : un nom que l'agent recopie de la réponse d'une autre
    fonction, quand la réponse du fichier ne le dit pas, après un préfixe constant seulement, qui ne cite aucun argument
    (`file_name_prefix_not_constant`) ; cet argument est requis (`file_name_optional`), un texte
@@ -623,13 +626,16 @@ FILE_NAME_MAX_LENGTH = 255
 
 # Le plafond d'un fichier rendu, et son défaut : 50 Mo, celui d'un fichier chez l'hôte d'oto 2 (le `default` du schéma).
 DEFAULT_MAX_BYTES = 52_428_800
-# Le plafond d'un fichier `from: json`, et son défaut : 4 Mo, celui d'une réponse JSON chez l'hôte d'oto 2.
+# Le plafond d'un fichier `from: json` ou `from: text`, et son défaut : 4 Mo, celui d'une réponse JSON chez l'hôte d'oto 2.
 JSON_MAX_BYTES = 4_194_304
+# Les sources lues dans la réponse JSON entière, ou sa branche au chemin facultatif `path`, bornées comme elle.
+JSON_SOURCES = ("json", "text")
 # Les refus de la règle 17 qui portent un code, les mêmes des deux côtés (cas communs `connectors/_cases/file.yaml`), dans
 # l'ordre où ils se jugent.
 FILE_DECLARATION_REFUSALS = ("file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name",
-                             "file_json_max_bytes", "file_name_prefix_not_constant", "file_name_optional",
-                             "file_name_not_text", "file_name_unbounded", "file_name_too_long")
+                             "file_json_max_bytes", "file_text_types", "file_text_max_bytes",
+                             "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text",
+                             "file_name_unbounded", "file_name_too_long")
 
 
 def output_file(function: dict) -> dict | None:
@@ -647,13 +653,19 @@ def output_file(function: dict) -> dict | None:
     if "types" in file:
         resolved["types"] = file["types"]
     resolved["name"] = {key: file["name"][key] for key in ("header", "path", "template") if key in file["name"]}
-    resolved["max_bytes"] = file.get("max_bytes", JSON_MAX_BYTES if file["from"] == "json" else DEFAULT_MAX_BYTES)
+    resolved["max_bytes"] = file.get("max_bytes", JSON_MAX_BYTES if file["from"] in JSON_SOURCES else DEFAULT_MAX_BYTES)
     return resolved
 
 
 def page_or_script(mime: str) -> bool:
     """Un type qu'un navigateur rend en page ou exécute : HTML, SVG, tout XML, JavaScript."""
     return mime in PAGE_OR_SCRIPT_TYPES or mime.endswith("+xml") or mime.endswith("/xml")
+
+
+def text_type(mime: str) -> bool:
+    """Un type de texte, celui d'un fichier `from: text` : `text/*` ou `application/json` (une page ou un script reste
+    refusé par la règle 17, comme pour tout fichier)."""
+    return mime.startswith("text/") or mime == "application/json"
 
 
 def output_file_refusal(function: dict) -> tuple[str, str] | None:
@@ -668,6 +680,12 @@ def output_file_refusal(function: dict) -> tuple[str, str] | None:
     source = file["from"]
     if "auth" in file and source != "url":
         return ("file_auth_not_url", "auth is only for from: url: nothing else is downloaded")
+    if source == "text":
+        if not all(text_type(mime) for mimes in file["types"].values() for mime in mimes):
+            return ("file_text_types", "every type of a text file is text/* or application/json: its bytes are a string "
+                                       "of the JSON answer, written as is")
+        if file.get("max_bytes", JSON_MAX_BYTES) > JSON_MAX_BYTES:
+            return ("file_text_max_bytes", f"max_bytes is {JSON_MAX_BYTES} at most with from: text, that of a JSON answer")
     if source != "json":
         return file_name_refusal(function)
     if "types" in file:
@@ -724,8 +742,9 @@ def check_output_file(data: dict, function: dict, where: str) -> None:
             f"{where}: function {name}: renders a file and collects the asynchronous job of {submitter!r}: a collect answers JSON"
         )
     source = file["from"]
-    if source not in ("body", "json") and "path" not in file:
-        raise DescriptionError(f"{at}.path is required unless from: body or json: it points at the address or the encoded bytes")
+    if source not in ("body", *JSON_SOURCES) and "path" not in file:
+        raise DescriptionError(f"{at}.path is required unless from: body, json or text: it points at the address or the "
+                               "encoded bytes")
     if source == "body" and "path" in file:
         raise DescriptionError(f"{at}.path is refused with from: body, whose bytes are the whole answer")
     naming = file["name"]

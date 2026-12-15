@@ -442,7 +442,10 @@ export type Pagination = {
  *   au plus), ou sa branche au chemin pointé facultatif `path`, lu comme les autres chemins (un indice de liste en
  *   nombre), écrite en JSON (`JSON.stringify` de ce que lit `JSON.parse`), de type `application/json`, sans `types`, ni
  *   `auth`, nommée par son seul gabarit, qui finit par `.json` ; une branche absente, nulle, ou chaîne, liste ou objet
- *   vides refuse (`file_missing`), jamais un fichier vide.
+ *   vides refuse (`file_missing`), jamais un fichier vide. `text`, lue comme `json`, mais la branche est une chaîne,
+ *   écrite telle quelle en UTF-8 (`TextEncoder`), sous des `types` de texte seulement (`text/*` ou `application/json`),
+ *   nommée comme les autres sources (`name.header` excepté), sans contrôle du type annoncé ; absente, nulle ou vide, elle
+ *   refuse (`file_missing`), toute autre valeur qu'une chaîne aussi (`file_unreadable`).
  * - `auth` (`from: "url"` seulement, toujours dit) : `none`, l'adresse reçoit une requête sans authentification ;
  *   `account`, celle du compte, seulement si l'adresse est à l'origine (schéma, hôte, port) de l'adresse de base
  *   résolue, sinon `file_foreign_origin` sans rien télécharger.
@@ -456,18 +459,18 @@ export type Pagination = {
  *   quel). Le gabarit finit par une extension déclarée, ou par l'argument `{file_name}` après un préfixe constant
  *   (requis, un texte, `maxLength` de 255 au plus), un nom que l'agent recopie d'une autre réponse, placé nulle part dans la requête : un nom dont
  *   l'extension n'est pas déclarée refuse (`file_extension_refused`).
- * - `maxBytes` : la borne, de 1 octet à 52 428 800 (50 Mo), ou à 4 194 304 (4 Mo) avec `from: "json"`, toujours dite. Un `content-length` au-delà refuse avant toute
+ * - `maxBytes` : la borne, de 1 octet à 52 428 800 (50 Mo), ou à 4 194 304 (4 Mo) avec `from: "json"` ou `"text"`, toujours dite. Un `content-length` au-delà refuse avant toute
  *   lecture, sinon la lecture s'arrête au premier octet de trop (`file_too_large`) ; un fichier vide refuse
  *   (`file_missing`). Le délai de la fonction vaut de bout en bout, lecture du corps et téléchargement compris.
  *
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
  * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`, `file_json_types`,
- * `file_json_name`, `file_json_max_bytes`, `file_name_prefix_not_constant`, `file_name_optional`, `file_name_not_text`,
- * `file_name_unbounded`, `file_name_too_long`.
+ * `file_json_name`, `file_json_max_bytes`, `file_text_types`, `file_text_max_bytes`, `file_name_prefix_not_constant`,
+ * `file_name_optional`, `file_name_not_text`, `file_name_unbounded`, `file_name_too_long`.
  */
 export type OutputFile = {
-  readonly from: "body" | "url" | "base64" | "base64url" | "json"
+  readonly from: "body" | "url" | "base64" | "base64url" | "json" | "text"
   readonly path?: string
   readonly auth?: "none" | "account"
   readonly types?: { readonly [extension: string]: readonly string[] }
