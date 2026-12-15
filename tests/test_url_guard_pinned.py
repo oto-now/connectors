@@ -7,10 +7,15 @@ suit le vrai chemin de `requests` et d'urllib3, sans réseau.
 """
 from __future__ import annotations
 
+import ast
 import http.server
 import logging
+import pathlib
 import socket
 import ssl
+import subprocess
+import sys
+import textwrap
 import threading
 import time
 from types import SimpleNamespace
@@ -799,10 +804,73 @@ def test_les_appelants_d_une_meme_paire_partagent_le_resultat(monkeypatch, cappe
     assert _slot_free(capped) and url_guard._in_flight == {}
 
 
-@pytest.mark.parametrize("host, domain", [("a.b.Example.COM.", "example.com"), ("example.com", "example.com"),
-                                          ("localhost", "localhost")])
-def test_le_domaine_du_sous_plafond_est_les_deux_derniers_labels(host, domain):
-    assert url_guard._domain(host) == domain
+@pytest.mark.parametrize("host, key", [("a.b.Example.COM.", "example.com"), ("example.com", "example.com"),
+                                       ("localhost", "localhost"), ("co.uk", "co.uk")])
+def test_la_cle_du_sous_plafond_est_le_domaine_enregistrable(host, key):
+    assert url_guard._domain_key(host) == key
+
+
+def test_les_noms_d_un_meme_domaine_enregistrable_partagent_un_seau():
+    assert url_guard._domain_key("a.example.co.uk") == url_guard._domain_key("b.example.co.uk") == "example.co.uk"
+
+
+@pytest.mark.parametrize("one, other", [("x.co.uk", "y.co.uk"), ("app-one.herokuapp.com", "app-two.herokuapp.com"),
+                                        ("one.github.io", "two.github.io")])
+def test_deux_noms_sous_un_suffixe_public_ont_chacun_leur_seau(one, other):
+    """La section privée de la liste compte : `herokuapp.com`, `github.io` sont des suffixes."""
+    assert url_guard._domain_key(one) == one and url_guard._domain_key(other) == other
+
+
+@pytest.mark.parametrize("host", ["93.184.216.34", "2001:db8::1", "fe80::1%eth0"])
+def test_une_ip_litterale_n_a_pas_de_cle(host):
+    assert url_guard._domain_key(host) is None
+
+
+_SANS_RESEAU_NI_ECRITURE = textwrap.dedent("""
+    import os, socket, sys, urllib.request
+
+    sys.dont_write_bytecode = True  # le cache de bytecode de l'interpréteur n'est pas celui de la garde
+    # Le transport (ssl, requests, urllib3) est chargé avant la coupure : ssl sous-classe socket.socket et urllib3
+    # sonde IPv6 en local à son import. Ce qui est jugé ensuite : l'import de la garde et de la liste des suffixes, la
+    # lecture de la liste et le calcul des clés.
+    import ssl, requests, urllib3
+    assert "publicsuffixlist" not in sys.modules and "oto.tools.common.url_guard" not in sys.modules
+    seen = []
+
+    def refused(*args, **kwargs):
+        seen.append("network")
+        raise OSError("network refused by the test")
+
+    socket.socket = refused
+    socket.create_connection = refused
+    socket.getaddrinfo = refused
+    urllib.request.urlopen = refused
+    WRITE = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
+
+    def hook(event, args):
+        if event == "open":
+            path, mode, flags = (tuple(args) + (None, None))[:3]
+            if (isinstance(mode, str) and any(c in mode for c in "wax+")) or (isinstance(flags, int) and flags & WRITE):
+                seen.append(f"write {path}")
+        elif event in ("socket.__new__", "socket.connect", "socket.getaddrinfo", "urllib.Request"):
+            seen.append(event)
+
+    sys.addaudithook(hook)
+    from oto.tools.common import url_guard
+    keys = [url_guard._domain_key(n) for n in ("a.example.co.uk", "app.herokuapp.com", "93.184.216.34")]
+    print(repr((keys, seen)))
+""")
+
+
+def test_la_liste_des_suffixes_ne_part_pas_sur_le_reseau_et_n_ecrit_rien():
+    """Import de la garde et de la liste compris, dans un processus neuf : aucune socket, aucune requête, aucune
+    ouverture en écriture."""
+    done = subprocess.run([sys.executable, "-c", _SANS_RESEAU_NI_ECRITURE], capture_output=True, text=True,
+                          timeout=60, cwd=str(pathlib.Path(url_guard.__file__).parents[3]))
+    assert done.returncode == 0, done.stderr
+    keys, seen = ast.literal_eval(done.stdout.strip().splitlines()[-1])
+    assert keys == ["example.co.uk", "app.herokuapp.com", None]
+    assert seen == []
 
 
 @pytest.mark.parametrize("host, address", [("93.184.216.34", "93.184.216.34"), ("2001:db8::1", "2001:db8::1"),

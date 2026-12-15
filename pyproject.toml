@@ -20,6 +20,9 @@ dependencies = [
     # Le profil Custom API (`oto.connectors.custom_api`) valide une définition d'org contre le schéma du format, à
     # l'exécution : JSON Schema 2020-12, que jsonschema lit depuis 4.18 (registre `referencing`).
     "jsonschema>=4.18",
+    # La garde des adresses (`oto.tools.common.url_guard`) borne les fils de résolution par domaine enregistrable : la
+    # liste des suffixes publics, embarquée dans le paquet et lue sans réseau, se rafraîchit à ses montées de version.
+    "publicsuffixlist==1.1.2.20261214",
 ]
 
 [project.optional-dependencies]
