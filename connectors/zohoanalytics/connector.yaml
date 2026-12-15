@@ -9,7 +9,10 @@
 #
 # Qualification
 # - Access: a self client of the Zoho account (Zoho API console, "Self Client"), its client id and secret, and a refresh
-#   token issued to it with the scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read. It opens every
+#   token issued to it with the scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read only: every function
+#   reads, no other scope is needed. The connection help is the credential labels: create the Self Client in the
+#   developer console (api-console.zoho.<data center>), generate a code with those two scopes, exchange it for the
+#   refresh token, and enter it with the client id and secret. It opens every
 #   workspace the Zoho user owns or is shared on, in the organization the account names.
 # - Auth: oauth2_refresh_token. The refresh token is exchanged at accounts.zoho.<dc>/oauth/v2/token (form body,
 #   client id and secret in the body, as the client does: oto.tools.zoho.auth); the access token goes as
@@ -62,7 +65,7 @@ connector:
     table's rows as JSON, filtered by a criteria.
   logo_domain: zoho.com
   namespace: zohoanalytics
-  version: 1.0.0
+  version: 1.0.1
   api_version: v2
   base_urls:
     setting: data_center
@@ -94,9 +97,9 @@ connector:
     expires_in_default: 3600
     prefix: "Zoho-oauthtoken "
   credential:
-    - { name: client_id, label: "Client ID (Zoho API console, Self Client)", secret: true }
-    - { name: client_secret, label: Client secret (Self Client), secret: true }
-    - { name: refresh_token, label: "Refresh token (scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read)", secret: true }
+    - { name: client_id, label: "Client ID (Self Client created in the Zoho API console, api-console.zoho.<your data center>)", secret: true }
+    - { name: client_secret, label: "Client secret (same Self Client)", secret: true }
+    - { name: refresh_token, label: "Refresh token (in the Self Client, generate a code with the scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read only, then exchange it for the refresh token)", secret: true }
   settings:
     - { name: data_center, label: Data center (the end of your Zoho address), type: choice, choices: [com, eu, in, au, jp, ca, sa] }
     - { name: org_id, label: Organization ID (Zoho Analytics settings), type: text, pattern: "^[0-9]{1,20}$" }

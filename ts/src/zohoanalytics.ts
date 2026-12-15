@@ -168,7 +168,7 @@ export const connector = defineConnector({
   name: "zohoanalytics",
   label: "Zoho Analytics",
   namespace: "zohoanalytics",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v2",
   description: "Zoho Analytics, a business intelligence tool: the workspaces of the account's organization, their views (tables, charts, pivots, summaries, query tables, dashboards), the columns of a view, and the export of a table's rows as JSON, filtered by a criteria.",
   logoDomain: "zoho.com",
@@ -195,7 +195,7 @@ export const connector = defineConnector({
     "expiresInDefault": 3600,
     "prefix": "Zoho-oauthtoken "
   },
-  credential: [{"name": "client_id", "label": "Client ID (Zoho API console, Self Client)", "secret": true, "holder": "account"}, {"name": "client_secret", "label": "Client secret (Self Client)", "secret": true, "holder": "account"}, {"name": "refresh_token", "label": "Refresh token (scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read)", "secret": true, "holder": "account"}],
+  credential: [{"name": "client_id", "label": "Client ID (Self Client created in the Zoho API console, api-console.zoho.<your data center>)", "secret": true, "holder": "account"}, {"name": "client_secret", "label": "Client secret (same Self Client)", "secret": true, "holder": "account"}, {"name": "refresh_token", "label": "Refresh token (in the Self Client, generate a code with the scopes ZohoAnalytics.metadata.read and ZohoAnalytics.data.read only, then exchange it for the refresh token)", "secret": true, "holder": "account"}],
   settings: [
     {
       "name": "data_center",

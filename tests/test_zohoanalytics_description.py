@@ -1,4 +1,4 @@
-"""La description `zohoanalytics` 1.0.0 : celle du client existant (`oto.tools.zohoanalytics`), jouée par le moteur.
+"""La description `zohoanalytics` 1.0.1 : celle du client existant (`oto.tools.zohoanalytics`), jouée par le moteur.
 
 Une fonction par méthode du client, sous son nom ; chaque exemple, joué par le moteur (`oto.connectors.engine`) contre
 un faux tiers, envoie la requête qu'envoie le client pour les mêmes options : méthode, adresse de la région, CONFIG
@@ -136,8 +136,8 @@ def _config(query: list | dict) -> object:
     return json.loads(values[0]) if values else None
 
 
-def test_the_description_is_version_1_0_0_and_passes_the_fabrique(description):
-    assert description["connector"]["version"] == "1.0.0"
+def test_the_description_is_version_1_0_1_and_passes_the_fabrique(description):
+    assert description["connector"]["version"] == "1.0.1"
     check(description, SOURCE)
 
 
