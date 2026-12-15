@@ -1,7 +1,7 @@
 # Format de description d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026
-- **Dernière révision** : 2026-12-04
+- **Dernière révision** : 2026-12-14
 
 ## Résumé
 
@@ -34,7 +34,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 |---|---|
 | Ce document | Le fichier, le bloc `connector`, le bloc `functions` (classe, côté d'action, donnée personnelle, délai, pagination), le bloc `exposure`, les contrôles. |
 | [Sortie d'une fonction](sortie.md) | `output.items`, `strip`, `keep`, `projection`, `sample`. |
-| [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
+| [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse et d'en-tête, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), jeton de rafraîchissement du compte (`oauth2_refresh_token`), préfixe du jeton (`prefix`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
 | [Niveaux d'accès](niveaux-d-acces.md) | `access_levels`, `scope_implies`, `default_level` (compte de service), `scopes` d'une fonction. |
 | [Corps d'une requête](corps-de-requete.md) | Corps en table, emboîté, entier, et ses clés libres. |
 | [Fichiers](fichiers.md) | `call.files`, `call.multipart` et `output.file`. |
@@ -74,7 +74,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `timeout_s` | non (30) | Délai d'un appel, en secondes, de 1 à 300 (le plafond qu'exécute le paquet d'oto 2) ; une fonction peut déclarer le sien. |
 | `quota` | non | Quota par défaut sur une clé de la plateforme ; n'existe que si `modes` contient `platform` (un seul accès). |
 | `query_arrays` | non | Encodage des listes en query : `repeat`, `brackets`, `comma`. |
-| `headers` | non | En-têtes constants de toute requête : `{ Notion-Version: "2025-09-03" }`. Jamais un secret ni l'en-tête d'authentification. |
+| `headers` | non | En-têtes de toute requête : `{ Notion-Version: "2025-09-03" }`, constants ou gabarits sur un réglage `choice` ou `text` du compte (`{ ZANALYTICS-ORGID: "{org_id}" }`, voir [compte](compte.md)). Jamais un secret ni l'en-tête d'authentification. |
 | `rate_limit` | non | Rythme maximal du tiers, par credential : `{ requests: 4, seconds: 1 }`. |
 | `probe` | non | Sonde de la connexion : `{ function: get_company, non_empty: [scopes] }`, une lecture sans argument requis, jamais décomptée d'un quota ; chaque chemin de `non_empty` doit être non vide dans sa réponse ; `balance`, le solde d'un compte payant ([coût et solde](cout-et-solde.md)). |
 | `errors` | oui | Table commune à toutes les fonctions : `status` (un ou plusieurs codes HTTP), `code` (refus nommé), `message` (anglais), `retryable`, et facultatifs `body` (condition sur le corps) et `marks_account` ([erreurs et signal de refus](signal-de-refus.md)) ; la première entrée qui s'applique l'emporte. |
@@ -259,3 +259,4 @@ Deux gardes de CI :
 - 2026-12-03 : le gabarit du nom d'un fichier rendu peut finir par l'argument `{file_name}`, que l'agent recopie d'une autre réponse, placé au nom du fichier et nulle part dans la requête ([fichiers](fichiers.md), « Un nom recopié par l'agent ») — décidé par le mainteneur (source : issue #332).
 - 2026-12-03 : `call.multipart: related`, un corps multipart/related (la table `body` et ses constantes en JSON, puis un seul fichier, d'un argument requis) ; règle 30 ([fichiers](fichiers.md), « Un corps multipart/related ») — décidé par le mainteneur (source : issue #333).
 - 2026-12-03 : `call.message`, un message construit par l'hôte et posé en base64url dans le corps JSON ; règle 31 ([corps d'une requête](corps-de-requete.md), « Un message construit ») — décidé par le mainteneur (source : issue #333).
+- 2026-12-14 : neuvième mode d'authentification, `oauth2_refresh_token`, le jeton de rafraîchissement que tient le compte avec son propre client ; `prefix` du jeton pour les modes OAuth ; `connector.headers` peut citer un réglage `choice` ou `text` du compte ([compte](compte.md), « Le jeton de rafraîchissement du compte ») — décidé par le superviseur (source : décrire Zoho Analytics, CRM et Desk).

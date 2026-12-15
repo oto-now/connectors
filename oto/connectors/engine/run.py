@@ -13,6 +13,7 @@ from typing import Any, Mapping, Optional
 
 import requests
 
+from ...tools.common.url_guard import pinned_session
 from .. import serve
 from . import accesses, answer, levels, request, transport
 from .address import account_settings, base_address, resolve
@@ -35,11 +36,10 @@ def _timeout(connector: dict, fn: dict) -> float:
 
 
 def _session() -> requests.Session:
-    """A session of the engine's own: it reads nothing of the environment (`trust_env`: no proxy variable, no
-    `.netrc`, where a secret could lie)."""
-    session = requests.Session()
-    session.trust_env = False
-    return session
+    """A session of the engine's own, on the pinned transport (`oto.tools.common.url_guard.pinned_session`): each
+    connection goes to an address checked public; it reads nothing of the environment (`trust_env`: no proxy variable,
+    no `.netrc`, where a secret could lie) and follows no redirect."""
+    return pinned_session()
 
 
 def execute(description: dict, function: str, arguments: Mapping[str, Any], *, credential: Mapping[str, str],
@@ -71,7 +71,7 @@ def execute(description: dict, function: str, arguments: Mapping[str, Any], *, c
             page = serve.call_arguments(fn, args, cursor)
 
             def signed(fresh: bool, page: dict = page) -> request.Request:
-                return request.build(connector, fn, page, sign.sign(fresh))
+                return request.build(connector, fn, page, sign.sign(fresh), settings)
 
             read = answer.read(session, target, signed(False), description=description, fn=fn, secrets=sign.secrets,
                                resign=(lambda: signed(True)) if sign.renews else None)

@@ -151,7 +151,14 @@ export type OAuthUser = {
    * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API).
    */
   readonly fromToken?: readonly string[]
+  readonly prefix?: TokenPrefix
 } & TokenEndpoint & OAuthRefresh & OAuthScopes
+
+/**
+ * Le texte posé avant le jeton d'accès dans `Authorization`, son espace final compris (`Zoho-oauthtoken `) ; absent,
+ * `Bearer `. L'hôte DOIT le poser tel quel : un jeton envoyé en `Bearer` à une API qui nomme un autre schéma est refusé.
+ */
+export type TokenPrefix = string
 
 /**
  * Chaque valeur qui désigne un secret nomme un champ de `credential`, jamais une valeur. Une clé passée en query
@@ -174,6 +181,25 @@ export type Auth =
       readonly clientSecret: string
       readonly scope?: string
       readonly expiresInDefault?: number
+      readonly prefix?: TokenPrefix
+    } & TokenEndpoint)
+  /**
+   * Un jeton de rafraîchissement que tient le compte, émis pour le client OAuth du compte lui-même (un « self client ») :
+   * `clientId`, `clientSecret` et `refreshToken` nomment trois champs de `credential`, `refreshToken` secret. L'hôte
+   * l'échange au point de jeton (`grant_type=refresh_token`, `refresh_token`, l'identifiant et le secret du client selon
+   * `clientAuth`, aucun `scope`) contre un jeton d'accès gardé jusqu'à son échéance, envoyé avec `prefix` (`Bearer ` par
+   * défaut) ; aucun consentement. Un refus `invalid_grant`, `invalid_client` ou `invalid_code`, sous tout statut, un 2xx sans
+   * `access_token` compris, marque le compte `credential_rejected` ; tout autre refus est une erreur du tiers.
+   */
+  | ({
+      readonly kind: "oauth2_refresh_token"
+      readonly tokenRequest: "json" | "form"
+      readonly clientAuth: ClientAuth
+      readonly clientId: string
+      readonly clientSecret: string
+      readonly refreshToken: string
+      readonly expiresInDefault?: number
+      readonly prefix?: TokenPrefix
     } & TokenEndpoint)
   | OAuthUser
   /**
@@ -188,7 +214,7 @@ export type Auth =
    * ou l'équipe n'a choisi aucun (`full` sans lui). Aucun consentement : changer de niveau change seulement les droits de
    * la prochaine assertion (le jeton gardé est indexé par ses droits).
    */
-  | ({ readonly kind: "oauth2_jwt_bearer"; readonly tokenUrl: string; readonly key: string } & ServiceAccountScopes)
+  | ({ readonly kind: "oauth2_jwt_bearer"; readonly tokenUrl: string; readonly key: string; readonly prefix?: TokenPrefix } & ServiceAccountScopes)
   /**
    * Le jeton vient de l'hôte qui exécute, jamais d'un compte (profil hôte seulement, règle 26 ; docs/conception/
    * profil-hote.md) : pour chaque appel, l'hôte obtient de `issuer` un jeton de la personne dont l'audience est `resource`,
@@ -679,7 +705,11 @@ export type Connector = ConnectorAccess & {
   readonly settings?: readonly Setting[]
   readonly timeoutMs: number
   readonly queryArrays?: "repeat" | "brackets" | "comma"
-  /** En-têtes constants de toute requête du connecteur ; jamais l'en-tête d'authentification. */
+  /**
+   * En-têtes de toute requête du connecteur ; jamais l'en-tête d'authentification. Une valeur peut citer un réglage
+   * `choice` ou `text` du compte en `{nom}` (`ZANALYTICS-ORGID: "{org_id}"`) : l'hôte DOIT la résoudre sur les
+   * réglages du compte, comme un gabarit d'adresse, et ne jamais envoyer le gabarit tel quel.
+   */
   readonly headers?: ConstantHeaders
   /** Débit maximal que le tiers accepte, par credential : `requests` requêtes par fenêtre de `intervalMs`. */
   readonly rateLimit?: { readonly requests: number; readonly intervalMs: number }

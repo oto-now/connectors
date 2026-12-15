@@ -5,6 +5,10 @@
 # The function names, the argument names and the keys sent to lemlist are the client's; the client is not changed
 # (tests/test_lemlist_description.py reads it to keep both equal).
 #
+# 1.7.3: without a session from its consumer, get_call_transcript fetches the transcript through the pinned transport
+# of the common URL guard (oto.tools.common.url_guard.pinned_session), no longer through module-level requests.
+# Nothing described changes.
+#
 # 1.7.2: the client's get_call_transcript, outside this file, fetches the transcript through the common URL guard
 # (oto.tools.common.url_guard): a public https address checked before the request, no redirect followed. lemlist's
 # reference does not name the storage host of these links (its examples use storage.example.com,
@@ -151,7 +155,7 @@ connector:
   label: lemlist
   logo_domain: lemlist.com
   namespace: lemlist
-  version: 1.7.2
+  version: 1.7.3
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:

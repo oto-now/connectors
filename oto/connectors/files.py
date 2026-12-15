@@ -35,9 +35,10 @@ from typing import Any, Mapping, Optional
 from urllib.parse import unquote, urlsplit
 
 import requests
+from requests.adapters import HTTPAdapter
 from urllib3.exceptions import ReadTimeoutError
 
-from ..tools.common.url_guard import assert_public_https_url
+from ..tools.common.url_guard import assert_public_https_url, pinned_session
 from .cost import value_at
 from .declared import DECLARED
 
@@ -357,11 +358,13 @@ def _decode(encoded: str, source: str) -> Optional[bytes]:
 
 
 def _bare(session: requests.Session, address: str) -> requests.Session:
-    """A session without the client's authentication, headers or cookies, on the client's transport (its adapter); it
-    reads nothing from the environment (proxies, `.netrc`). Never closed: the adapter belongs to the client."""
-    bare = requests.Session()
-    bare.trust_env = False
-    bare.mount("https://", session.get_adapter(address))
+    """A session without the client's authentication, headers or cookies. On the transport the consumer mounted on the
+    client's session, if any (an adapter other than requests' default); else on the pinned transport
+    (`oto.tools.common.url_guard.pinned_session`). It reads nothing from the environment (proxies, `.netrc`)."""
+    adapter = session.get_adapter(address)
+    bare = pinned_session()
+    if type(adapter) is not HTTPAdapter:
+        bare.mount("https://", adapter)
     return bare
 
 

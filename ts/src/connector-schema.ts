@@ -250,6 +250,22 @@ export const connectorSchema: JsonSchema = {
         ]
       }
     },
+    "token_prefix": {
+      "description": "Text sent before the access token in the Authorization header, its final space included. Absent, \"Bearer \": an API that names another scheme (Zoho-oauthtoken) declares it.",
+      "type": "string",
+      "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+ $"
+    },
+    "connector_headers": {
+      "description": "Header name to a value sent with every request of every function. Never a secret: the file is public. A value may cite settings of the account as {name}, a choice or text setting (a url setting never), resolved at the call like an address template.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9-]+$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "constant_headers": {
       "description": "Header name to a constant value. Never a secret: the file is public.",
       "type": "object",
@@ -609,8 +625,8 @@ export const connectorSchema: JsonSchema = {
           ]
         },
         "headers": {
-          "description": "Constant headers sent with every request of every function.",
-          "$ref": "#/$defs/constant_headers"
+          "description": "Headers sent with every request of every function: constants, or templates over the settings of the account.",
+          "$ref": "#/$defs/connector_headers"
         },
         "rate_limit": {
           "description": "Highest rate the third party accepts, per credential: at most `requests` requests every `seconds` seconds.",
@@ -953,6 +969,7 @@ export const connectorSchema: JsonSchema = {
             "bearer",
             "basic",
             "oauth2_client_credentials",
+            "oauth2_refresh_token",
             "oauth2_user",
             "oauth2_jwt_bearer",
             "host_delegated",
@@ -1080,6 +1097,9 @@ export const connectorSchema: JsonSchema = {
             "expires_in_default": {
               "type": "integer",
               "minimum": 1
+            },
+            "prefix": {
+              "$ref": "#/$defs/token_prefix"
             }
           },
           "required": [
@@ -1088,6 +1108,70 @@ export const connectorSchema: JsonSchema = {
             "client_auth",
             "client_id",
             "client_secret"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "token_url"
+              ]
+            },
+            {
+              "required": [
+                "token_urls"
+              ]
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "A refresh token the account holds, issued to the account's own OAuth client (a self client): the host exchanges it at the token endpoint (grant_type=refresh_token, with the client id and secret) for an access token, kept in memory until it expires. No consent: the three values are entered with the account. invalid_grant, invalid_client or invalid_code (an additional token refusal code, used by a vendor) marks the account credential_rejected.",
+          "properties": {
+            "kind": {
+              "const": "oauth2_refresh_token"
+            },
+            "token_url": {
+              "$ref": "#/$defs/url_template"
+            },
+            "token_urls": {
+              "$ref": "#/$defs/urls_by_setting"
+            },
+            "token_request": {
+              "description": "Body of the token request.",
+              "enum": [
+                "json",
+                "form"
+              ]
+            },
+            "client_auth": {
+              "$ref": "#/$defs/client_auth"
+            },
+            "client_id": {
+              "description": "Credential field.",
+              "$ref": "#/$defs/identifier"
+            },
+            "client_secret": {
+              "description": "Credential field.",
+              "$ref": "#/$defs/identifier"
+            },
+            "refresh_token": {
+              "description": "Credential field, secret: the refresh token of the account.",
+              "$ref": "#/$defs/identifier"
+            },
+            "expires_in_default": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "prefix": {
+              "$ref": "#/$defs/token_prefix"
+            }
+          },
+          "required": [
+            "kind",
+            "token_request",
+            "client_auth",
+            "client_id",
+            "client_secret",
+            "refresh_token"
           ],
           "oneOf": [
             {
@@ -1264,6 +1348,9 @@ export const connectorSchema: JsonSchema = {
               "items": {
                 "$ref": "#/$defs/identifier"
               }
+            },
+            "prefix": {
+              "$ref": "#/$defs/token_prefix"
             }
           },
           "required": [
@@ -1380,6 +1467,9 @@ export const connectorSchema: JsonSchema = {
             "key": {
               "description": "Credential field holding the whole JSON key file of the service account (client_email, private_key, optional private_key_id and token_uri).",
               "$ref": "#/$defs/identifier"
+            },
+            "prefix": {
+              "$ref": "#/$defs/token_prefix"
             }
           },
           "required": [

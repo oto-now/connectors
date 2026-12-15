@@ -1,0 +1,140 @@
+# Common cases of a refresh token held by the account (auth.kind: oauth2_refresh_token), with the semantics of
+# docs/conception/compte.md: the account brings its own OAuth client (client id and secret) and a refresh token issued to
+# it; the host exchanges the refresh token at the token endpoint for an access token, sent before each call with
+# auth.prefix (Bearer by default). The connector headers that cite a setting of the account (connector.headers,
+# "{name}") are played here too, resolved on the settings of the account.
+#
+# Synthetic: no real connector, no vendor; every value is made up and says so (not-real).
+#
+# The fabrique checks each case as the connector block of a description (the schema, then the rules, rules 2 and 6
+# included), then writes ts/src/refresh-token-cases.ts for the host package
+# (`@otomata_tech/connectors/refresh-token-cases`). tests/test_refresh_token_cases.py plays the cases against the engine
+# of the Python lib (oto.connectors.engine), before a fake token endpoint.
+#
+# A case:
+# - auth, credential, settings, headers: the connector's blocks, in source form (settings and headers optional);
+# - values: the value of each credential field; setting_values: the value of each setting, as the host assembles them;
+# - now: the clock, in seconds since the epoch;
+# - token_request: the one request sent (POST, never a redirect followed): its url, its content type, its authorization
+#   header (HTTP Basic with client_auth: basic; absent otherwise) and its body: a form as text, its pairs in this order
+#   (grant_type, refresh_token, then client_id and client_secret with client_auth: body), or a JSON object; no scope;
+# - token_answer: the simulated answer; outcome: the headers of the call (authorization, and each connector header,
+#   names in lowercase) and the expiry (now + expires_in), or a refusal: credential_rejected (invalid_grant,
+#   invalid_client or invalid_code, an additional token refusal code used by a vendor, under any status, a 2xx without
+#   access token included), upstream_error (any other refusal, a redirect included).
+cases:
+  - name: prefix_token_urls_and_header_from_setting
+    auth: &auth_vendor
+      kind: oauth2_refresh_token
+      token_urls: { setting: data_center, values: { eu: https://accounts.example.eu/oauth/v2/token, com: https://accounts.example.com/oauth/v2/token } }
+      token_request: form
+      client_auth: body
+      client_id: client_id
+      client_secret: client_secret
+      refresh_token: refresh_token
+      prefix: "Vendor-oauthtoken "
+    credential: &credential
+      - { name: client_id, label: Client ID, secret: true }
+      - { name: client_secret, label: Client secret, secret: true }
+      - { name: refresh_token, label: Refresh token, secret: true }
+    settings: &settings
+      - { name: data_center, label: Data center, type: choice, choices: [eu, com] }
+      - { name: org_id, label: Organization ID, type: text, pattern: "^[0-9]{1,20}$" }
+    headers: &headers { X-Org-Id: "{org_id}" }
+    values: &values { client_id: test-client-id-not-real, client_secret: test-client-secret-not-real, refresh_token: test-refresh-token-not-real }
+    setting_values: &setting_values { data_center: eu, org_id: "20001234" }
+    now: 1767225600
+    token_request: &token_request_eu
+      url: https://accounts.example.eu/oauth/v2/token
+      content_type: application/x-www-form-urlencoded
+      body: "grant_type=refresh_token&refresh_token=test-refresh-token-not-real&client_id=test-client-id-not-real&client_secret=test-client-secret-not-real"
+    token_answer: { status: 200, headers: {}, body: { access_token: test-access-token-not-real, expires_in: 3600, token_type: Bearer } }
+    outcome: { headers: { authorization: Vendor-oauthtoken test-access-token-not-real, x-org-id: "20001234" }, expires_at: 1767229200 }
+
+  - name: other_data_center
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: { data_center: com, org_id: "777" }
+    now: 1767225600
+    token_request:
+      url: https://accounts.example.com/oauth/v2/token
+      content_type: application/x-www-form-urlencoded
+      body: "grant_type=refresh_token&refresh_token=test-refresh-token-not-real&client_id=test-client-id-not-real&client_secret=test-client-secret-not-real"
+    token_answer: { status: 200, headers: {}, body: { access_token: test-access-token-com-not-real, expires_in: 1800 } }
+    outcome: { headers: { authorization: Vendor-oauthtoken test-access-token-com-not-real, x-org-id: "777" }, expires_at: 1767227400 }
+
+  - name: bearer_by_default_basic_client_json_body
+    auth: { kind: oauth2_refresh_token, token_url: https://auth.example.test/token, token_request: json, client_auth: basic, client_id: client_id, client_secret: client_secret, refresh_token: refresh_token, expires_in_default: 600 }
+    credential: *credential
+    values: *values
+    now: 1767225600
+    token_request:
+      url: https://auth.example.test/token
+      content_type: application/json
+      authorization: "Basic dGVzdC1jbGllbnQtaWQtbm90LXJlYWw6dGVzdC1jbGllbnQtc2VjcmV0LW5vdC1yZWFs"
+      body: { grant_type: refresh_token, refresh_token: test-refresh-token-not-real }
+    token_answer: { status: 200, headers: {}, body: { access_token: test-access-token-json-not-real } }
+    outcome: { headers: { authorization: Bearer test-access-token-json-not-real }, expires_at: 1767226200 }
+
+  - name: refused_invalid_grant
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 400, headers: {}, body: { error: invalid_grant } }
+    outcome: { refusal: credential_rejected }
+
+  - name: refused_invalid_client_under_a_success
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 200, headers: {}, body: { error: invalid_client } }
+    outcome: { refusal: credential_rejected }
+
+  - name: refused_invalid_code_under_a_success
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 200, headers: {}, body: { error: invalid_code } }
+    outcome: { refusal: credential_rejected }
+
+  - name: refused_other_error
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 400, headers: {}, body: { error: invalid_request } }
+    outcome: { refusal: upstream_error }
+
+  - name: redirect_not_followed
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 307, headers: { location: https://elsewhere.example.test/token }, body: null }
+    outcome: { refusal: upstream_error }

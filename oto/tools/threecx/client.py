@@ -44,7 +44,7 @@ from urllib.parse import urlsplit
 import requests
 
 from ..common import raise_for_upstream
-from ..common.url_guard import assert_public_https_url, refuse_redirect
+from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect
 from ..common.credentials import require
 from . import auth
 from .schema import Schema, check_identifier
@@ -108,9 +108,9 @@ class ThreeCXClient:
 
         `session`: the `requests.Session` the token requests AND the API calls go
         out through, when the consumer supplies one (e.g. a session whose
-        transport checks each destination at connection time). Absent, a fresh
-        session for the API calls and module-level `requests` for the token, as
-        before.
+        transport checks each destination at connection time). Absent, the
+        pinned transport of the common guard (`pinned_session`), for the API
+        calls as for the token.
         """
         self.base_url = _base_url(require(base_url, "THREECX_BASE_URL"))
         if client_id:
@@ -126,7 +126,7 @@ class ThreeCXClient:
             identity = f"user:{self.username}"
         self._key = auth.cred_key(self.base_url, identity, secret)
         self._token_session = session
-        self.session = session if session is not None else requests.Session()
+        self.session = session if session is not None else pinned_session()
 
     # ------------------------------------------------------------------
     # transport

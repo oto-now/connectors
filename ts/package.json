@@ -24,6 +24,7 @@
     "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",
     "./jwt-bearer-cases": "./src/jwt-bearer-cases.ts",
+    "./refresh-token-cases": "./src/refresh-token-cases.ts",
     "./error-cases": "./src/error-cases.ts",
     "./body-cases": "./src/body-cases.ts",
     "./background-cases": "./src/background-cases.ts",

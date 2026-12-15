@@ -78,6 +78,8 @@ const FUNCTION_KEYS = [
 ]
 export const AUTH_KINDS = ["none", "api_key", "bearer", "basic", "oauth2_client_credentials", "oauth2_user"]
 const AUTH_REFUSED = ["token_urls", "access_levels", "scope_implies", "default_level", "from_token"]
+/** The admitted kinds that send a token, whose Authorization prefix a definition does not change. */
+const TOKEN_KINDS = ["oauth2_client_credentials", "oauth2_user"]
 const MODES = ["byo_user", "byo_org"]
 export const FORBIDDEN_HEADERS = ["authorization", "cookie", "set-cookie", "host", "proxy-authorization", "x-api-key", "api-key"]
 const CODED_RULES: readonly string[] = [...BODY_REFUSALS, ...NESTED_BODY_REFUSALS, ...LIST_BODY_REFUSALS]
@@ -127,6 +129,16 @@ function authHeaderName(auth: unknown): string | null {
   return typeof header === "string" ? header : null
 }
 
+/** The connector headers that cite a setting (`{name}`): a definition has no settings to resolve them on. */
+function headerTemplates(value: unknown, at: PathPart[]): Problem[] {
+  if (!isObject(value)) return []
+  return Object.entries(value)
+    .filter(([, text]) => typeof text === "string" && text.includes("{"))
+    .map(([name]) =>
+      problem(KEY_NOT_ALLOWED, dotted([...at, name]), "a Custom API header is fixed: a template cites settings, which a definition has not"),
+    )
+}
+
 function headers(value: unknown, at: PathPart[], auth: string | null): Problem[] {
   if (!isObject(value)) return []
   return Object.keys(value)
@@ -164,6 +176,14 @@ function connectorProblems(connector: unknown): Problem[] {
         ),
       )
     out.push(...refusedKeys(auth, AUTH_REFUSED, [...at, "auth"], "a definition has neither settings nor access levels"))
+    if (typeof kind === "string" && TOKEN_KINDS.includes(kind) && "prefix" in auth)
+      out.push(
+        problem(
+          KEY_NOT_ALLOWED,
+          dotted([...at, "auth", "prefix"]),
+          "'prefix' is not admitted in a Custom API definition: its token is sent as Bearer",
+        ),
+      )
     for (const key of ["token_url", "authorize_url"]) out.push(...address(auth[key], [...at, "auth", key]))
     if (isObject(auth.identity)) out.push(...address(auth.identity.url, [...at, "auth", "identity", "url"]))
   }
@@ -191,6 +211,7 @@ function connectorProblems(connector: unknown): Problem[] {
         )
     })
   out.push(...refusedKeys(connector.probe, ["balance"], [...at, "probe"], "a Custom API has no paid balance"))
+  out.push(...headerTemplates(connector.headers, [...at, "headers"]))
   out.push(...headers(connector.headers, [...at, "headers"], authHeaderName(auth)))
   return out
 }

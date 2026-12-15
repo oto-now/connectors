@@ -61,6 +61,24 @@ def token(value="tok-1", **extra):
 
 # --- oauth2_client_credentials ---------------------------------------------------------------------------------------
 
+def test_a_declared_prefix_replaces_bearer():
+    """`auth.prefix` : le texte posé avant le jeton échangé, à la place de `Bearer `."""
+    _, vendor = call(client(prefix="Vendor-oauthtoken "), token(), answer(200, {"ok": True}))
+    assert sent(vendor.requests[1])["headers"]["authorization"] == "Vendor-oauthtoken tok-1"
+
+
+def test_a_connector_header_is_resolved_on_the_settings():
+    """Un en-tête du connecteur qui cite un réglage `text` part avec la valeur du compte, jamais en gabarit ; un réglage
+    absent est refusé avant tout envoi."""
+    description = client()
+    description["connector"]["settings"] = [{"name": "org_id", "label": "Org ID", "type": "text", "pattern": "^[0-9]+$"}]
+    description["connector"]["headers"] = {"X-Org-Id": "org-{org_id}"}
+    _, vendor = call(description, token(), answer(200, {"ok": True}), settings={"org_id": "42"})
+    assert sent(vendor.requests[1])["headers"]["x-org-id"] == "org-42"
+    with pytest.raises(engine.AccountSettingError):
+        call(description, settings={})
+
+
 @pytest.mark.parametrize("auth, content_type, body, authorization", [
     ({}, "application/x-www-form-urlencoded",
      f"grant_type=client_credentials&client_id=client-1&client_secret={SECRET}", None),
@@ -374,3 +392,16 @@ def test_an_access_for_a_connector_with_a_single_one_raises():
     with pytest.raises(engine.UnknownAccess):
         engine.call(descriptions.load("serper"), "search", {"q": "oto"}, access="service_account",
                     credential={"api_key": "not-real"}, session=engine_fake.session(engine_fake.Vendor()))
+
+
+def test_a_consent_token_goes_behind_the_declared_prefix():
+    """`oauth2_user` : le jeton que l'hôte passe, derrière `auth.prefix` quand la description le déclare, sinon
+    `Bearer `."""
+    from oto.connectors.engine.auth import signer
+
+    connector = {"name": "consent_cases", "label": "Consent cases", "auth": {"kind": "oauth2_user"}}
+    signed = signer(connector, {}, settings={}, session=None, timeout_s=30, token="tok-consent").sign()
+    assert signed.headers == {"authorization": "Bearer tok-consent"}
+    connector["auth"]["prefix"] = "Vendor-oauthtoken "
+    signed = signer(connector, {}, settings={}, session=None, timeout_s=30, token="tok-consent").sign()
+    assert signed.headers == {"authorization": "Vendor-oauthtoken tok-consent"}

@@ -6,6 +6,7 @@ A small `$metadata` in the 3CX form (one namespace, inherited key, enum,
 singleton, bound and unbound operations): no network, no real PBX.
 """
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -209,8 +210,8 @@ def _caches_vides(monkeypatch):
     threecx_client._SCHEMA_CACHE.clear()
     monkeypatch.setattr("socket.getaddrinfo",
                         lambda host, *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
-    monkeypatch.setattr(threecx_auth.requests, "post", lambda url, **kw: _Resp(
-        {"Status": "AuthSuccess", "Token": {"access_token": "t", "expires_in": 3600}}))
+    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: SimpleNamespace(post=lambda url, **kw: _Resp(
+        {"Status": "AuthSuccess", "Token": {"access_token": "t", "expires_in": 3600}})))
     yield
     threecx_client._SCHEMA_CACHE.clear()
 

@@ -214,6 +214,21 @@ refused:
       - { path: connector.auth, value: { kind: oauth2_jwt_bearer, token_url: "https://oauth.example.com/token",
                                          key: token, scopes: [tickets] } }
     codes: [custom_api_auth_not_supported]
+  - name: refresh_token_held_by_the_account
+    base: acme_tickets
+    changes:
+      - { path: connector.auth, value: { kind: oauth2_refresh_token, token_url: "https://oauth.example.com/token",
+                                         token_request: form, client_auth: body, client_id: token, client_secret: token,
+                                         refresh_token: token } }
+    codes: [custom_api_auth_not_supported]
+  - name: token_prefix
+    base: acme_planning
+    changes: [{ path: connector.auth.prefix, value: "Acme-token " }]
+    codes: [custom_api_key_not_allowed]
+  - name: connector_header_template
+    base: acme_tickets
+    changes: [{ path: connector.headers, value: { X-Acme-Org: "{org_id}" } }]
+    codes: [custom_api_key_not_allowed]
   - name: access_levels
     base: acme_planning
     changes:

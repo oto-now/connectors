@@ -19,7 +19,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
-from ..common.url_guard import assert_public_https_url, refuse_redirect
+from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect
 from . import activity_views, database_views
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
@@ -1634,7 +1634,7 @@ class LemlistClient:
         leave for another host. Its host comes from lemlist's answer, not from
         this client, so a consumer can pass the `session` to fetch it through
         (for instance one whose transport checks each destination); absent,
-        module-level `requests` is used. The link goes through the common URL
+        the pinned transport of the common guard (`pinned_session`) is used. The link goes through the common URL
         guard (`oto.tools.common.url_guard`) before the request: https, no
         credentials, a host that resolves to public addresses only, else
         `ValueError`; a redirect is not followed and raises
@@ -1648,7 +1648,7 @@ class LemlistClient:
         if not isinstance(transcript_url, str) or not transcript_url.lower().startswith("https://"):
             raise ValueError("a call transcript is read from its https transcriptUrl only")
         assert_public_https_url(transcript_url)
-        http = session if session is not None else requests
+        http = session if session is not None else pinned_session()
         response = http.get(transcript_url, timeout=_HTTP_TIMEOUT, stream=True, allow_redirects=False)
         try:
             refuse_redirect(response, service="lemlist")

@@ -39,7 +39,7 @@ import requests
 import yaml
 from jsonschema import Draft202012Validator
 
-from oto.tools.common.url_guard import assert_public_https_url
+from oto.tools.common.url_guard import assert_public_https_url, pinned_session
 
 from . import problems as p
 from .naming import class_of, confirmation, identifier
@@ -98,12 +98,13 @@ def parse(document: Any) -> dict:
 
 
 def read_url(url: str, *, session: Optional[requests.Session] = None) -> str:
-    """The text of the document at `url`, read without following a redirect, 5 MB at most."""
+    """The text of the document at `url`, read without following a redirect, 5 MB at most, through `session` when the
+    consumer supplies one, else through the pinned transport (`oto.tools.common.url_guard.pinned_session`)."""
     try:
         assert_public_https_url(url)
     except ValueError as refused:
         raise OpenAPIRefused(NOT_A_DOCUMENT, f"the address is refused: {refused}") from refused
-    response = (session or requests.Session()).get(url, allow_redirects=False, timeout=URL_TIMEOUT, stream=True)
+    response = (session or pinned_session()).get(url, allow_redirects=False, timeout=URL_TIMEOUT, stream=True)
     with response:
         if response.status_code != 200:
             raise OpenAPIRefused(NOT_A_DOCUMENT, f"the address answered HTTP {response.status_code}, not the document")

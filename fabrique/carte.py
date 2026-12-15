@@ -34,7 +34,7 @@ def kind(connector: dict) -> str:
     auth_kind = connector["auth"]["kind"]
     if auth_kind == "oauth2_user":
         return PERSON_OAUTH
-    if auth_kind == "oauth2_client_credentials":
+    if auth_kind in ("oauth2_client_credentials", "oauth2_refresh_token"):
         return CLIENT_APPLICATION
     if auth_kind == "oauth2_jwt_bearer":
         return SERVICE_ACCOUNT
@@ -113,7 +113,7 @@ def markdown_source(descriptions: list[Description], modules: list[Module]) -> s
         "première règle qui s'applique :",
         "",
         f"1. `auth.kind: oauth2_user` : {PERSON_OAUTH} ;",
-        f"2. `auth.kind: oauth2_client_credentials` : {CLIENT_APPLICATION} ;",
+        f"2. `auth.kind: oauth2_client_credentials` ou `oauth2_refresh_token` : {CLIENT_APPLICATION} ;",
         f"3. `auth.kind: oauth2_jwt_bearer` : {SERVICE_ACCOUNT} ;",
         f"4. un champ du `credential` en `holder: host` : {HOST_KEY} ;",
         f"5. `auth.kind: none` : {NO_KEY} ;",
