@@ -197,12 +197,14 @@ def test_une_adresse_qui_echoue_passe_a_la_suivante(network, server):
     ("https://[2606:4700::1111]/doc", "2606:4700::1111"),
 ])
 def test_l_hote_verifie_est_celui_de_la_connexion(network, url, host):
-    network.answer = ["2606:4700::1111"] if ":" in host else [PUBLIC]
+    literal = ":" in host  # une IP littérale ne passe pas par la résolution : elle est sa propre réponse
+    network.answer = ["2606:4700::1111"] if literal else [PUBLIC]
     url_guard.assert_public_https_url(url)
-    assert network.resolved == [host]
+    assert network.resolved == ([] if literal else [host])
     with url_guard.pinned_session() as session:
         session.get(url, timeout=5)
-    assert network.resolved == [host, host]
+    assert network.resolved == ([] if literal else [host, host])
+    assert [a for a, _ in network.opened] == ["2606:4700::1111" if literal else PUBLIC]
 
 
 # --- Les usages : le transport épinglé par défaut, la session du consommateur sinon ------------------------------
@@ -665,6 +667,7 @@ def capped(monkeypatch):
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(url_guard, "_resolution_slots", slots)
     monkeypatch.setattr(url_guard, "_in_flight", {})
+    monkeypatch.setattr(url_guard, "_domain_tokens", {})
     monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
     yield slots
     for thread in _resolution_threads():
@@ -695,6 +698,7 @@ def gated(monkeypatch):
 
 def test_le_plafond_est_une_constante_nommee():
     assert 64 <= url_guard.MAX_RESOLUTION_THREADS <= 128
+    assert url_guard.MAX_RESOLUTIONS_PER_DOMAIN == 8
 
 
 def test_plafond_atteint_refus_immediat_sans_fil(monkeypatch, capped):
@@ -726,7 +730,7 @@ def test_un_refus_au_plafond_est_compte_dans_le_journal_sans_l_hote(monkeypatch,
     finally:
         capped.release()
     warnings = [r for r in caplog.records if r.name == url_guard.__name__ and r.levelno == logging.WARNING]
-    assert [r.getMessage().endswith(f"refused at the cap: {n})") for n, r in enumerate(warnings, 1)] == [True, True]
+    assert [r.getMessage().endswith(f"refused at a cap: {n})") for n, r in enumerate(warnings, 1)] == [True, True]
     assert not any(NAME in r.getMessage() for r in warnings)
 
 
@@ -793,3 +797,59 @@ def test_les_appelants_d_une_meme_paire_partagent_le_resultat(monkeypatch, cappe
     assert results == {"a": [PUBLIC]}
     assert gated.calls == [(NAME, 443)] and waiting[0] is waiting[1]
     assert _slot_free(capped) and url_guard._in_flight == {}
+
+
+@pytest.mark.parametrize("host, domain", [("a.b.Example.COM.", "example.com"), ("example.com", "example.com"),
+                                          ("localhost", "localhost")])
+def test_le_domaine_du_sous_plafond_est_les_deux_derniers_labels(host, domain):
+    assert url_guard._domain(host) == domain
+
+
+@pytest.mark.parametrize("host, address", [("93.184.216.34", "93.184.216.34"), ("2001:db8::1", "2001:db8::1"),
+                                           ("fe80::1%eth0", "fe80::1")])
+def test_une_ip_litterale_ne_passe_pas_par_la_resolution(monkeypatch, capped, host, address):
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda *a, **k: pytest.fail("no resolution"))
+    before = len(_resolution_threads())
+    assert url_guard._resolve_within(host, 443, 5) == [address]
+    assert len(_resolution_threads()) == before and url_guard._domain_tokens == {}
+
+
+def test_un_domaine_sature_ne_bloque_pas_un_autre_domaine(monkeypatch, caplog):
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    slots = threading.BoundedSemaphore(4)
+    monkeypatch.setattr(url_guard, "_resolution_slots", slots)
+    monkeypatch.setattr(url_guard, "_in_flight", {})
+    monkeypatch.setattr(url_guard, "_domain_tokens", {})
+    monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
+    monkeypatch.setattr(url_guard, "MAX_RESOLUTIONS_PER_DOMAIN", 2)
+    gate, calls = threading.Event(), []
+
+    def getaddrinfo(host, port, *args, **kwargs):
+        calls.append(host)
+        if host.endswith("slow.example"):
+            gate.wait(5)  # le DNS de ce domaine ne répond pas
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (PUBLIC, port))]
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", getaddrinfo)
+    try:
+        for name in ("a.slow.example", "b.slow.example"):
+            with pytest.raises(TimeoutError):
+                url_guard._resolve_within(name, 443, 0.01)
+        assert url_guard._domain_tokens == {"slow.example": 2}
+        # Le domaine est saturé, quelle que soit la casse : refus immédiat, sans résolution, au message uniforme.
+        for name in ("c.slow.example", "D.SLOW.EXAMPLE"):
+            with pytest.raises(url_guard.PinRefused) as refused:
+                url_guard._resolve_within(name, 443, 5)
+            assert str(refused.value) == url_guard.REFUSED_HOST
+        assert calls == ["a.slow.example", "b.slow.example"]
+        # Un autre domaine passe : il reste des jetons globaux.
+        assert url_guard._resolve_within("api.other.example", 443, 5) == [PUBLIC]
+        assert url_guard.public_addresses("www.other.example", 443) == [PUBLIC]
+    finally:
+        gate.set()
+        for thread in _resolution_threads():
+            thread.join(5)
+    assert url_guard._domain_tokens == {} and _slot_free(slots) and url_guard._in_flight == {}
+    warnings = [r.getMessage() for r in caplog.records if r.name == url_guard.__name__]
+    assert len(warnings) == 2 and all("per-domain sub-cap" in w and "slow" not in w for w in warnings)
+    assert warnings[-1].endswith("refused at a cap: 2)")

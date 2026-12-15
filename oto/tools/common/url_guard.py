@@ -27,9 +27,11 @@ bundle, and tries at most `MAX_CONNECT_ATTEMPTS` of the checked addresses,
 within one deadline for the whole connection, resolution included (each
 resolution is bounded too). Every resolution, the check's included, runs in a
 thread of its own: at most `MAX_RESOLUTION_THREADS` of them at once, a request
-past that cap refused at once with `REFUSED_HOST` (and counted in the log), and
-a request for a (host, port) already being resolved waits for that resolution,
-within its own timeout, instead of starting another. A refusal of the transport
+past that cap refused at once with `REFUSED_HOST` (and counted in the log), at
+most `MAX_RESOLUTIONS_PER_DOMAIN` of them for one domain (the per-domain
+sub-cap, refused alike), and a request for a (host, port) already being
+resolved waits for that resolution, within its own timeout, instead of starting
+another; an IP literal is not resolved. A refusal of the transport
 raises `PinRefused`, a `ValueError` that neither urllib3 nor requests catches,
 whose message names neither the host nor an address: each caller turns it into
 its own refusal. A consumer's own adapter declares that it guards its
@@ -123,14 +125,35 @@ def _resolve(host: str, port: int) -> list[str]:
 #: leaves its thread running until the system gives up). Past this cap a resolution is refused at once, never queued.
 MAX_RESOLUTION_THREADS = 64
 
+#: The per-domain sub-cap: the resolution threads alive at once for one domain (`_domain`), at most, so that the names
+#: of one domain whose resolver does not answer cannot take every slot of `MAX_RESOLUTION_THREADS`, which stays the
+#: overall safety net. Past it a resolution is refused at once too.
+MAX_RESOLUTIONS_PER_DOMAIN = 8
+
 # One slot per live resolution thread: taken without waiting before the thread starts, given back by the thread itself
 # when it ends.
 _resolution_slots = threading.BoundedSemaphore(MAX_RESOLUTION_THREADS)
 
-# The resolutions in flight, by (host, port), and the count of resolutions refused at the cap, under `_in_flight_lock`.
+# Under `_in_flight_lock`: the resolutions in flight, by (host, port); the domain tokens taken, by domain (a domain
+# leaves the table when its last token is given back); the count of resolutions refused at either cap.
 _in_flight: dict[tuple[str, int], "_Resolution"] = {}
+_domain_tokens: dict[str, int] = {}
 _in_flight_lock = threading.Lock()
 _refused_at_cap = 0
+
+
+def _domain(host: str) -> str:
+    """The domain of the per-domain sub-cap, approximated without a public suffix list: the last two labels of the
+    name, lowercase."""
+    return ".".join(host.rstrip(".").lower().split(".")[-2:])
+
+
+def _ip_literal(host: str) -> str | None:
+    """`host` as an address when it is an IP literal (an IPv6 zone id stripped), else `None`."""
+    try:
+        return str(ipaddress.ip_address(host.split("%", 1)[0]))
+    except ValueError:
+        return None
 
 
 class _Resolution:
@@ -145,9 +168,10 @@ class _Resolution:
         """Whether the resolution has ended within `seconds`."""
         return self._done.wait(max(seconds, 0.0))
 
-    def run(self, key: tuple[str, int], slots: threading.BoundedSemaphore) -> None:
-        """The body of the resolution thread: resolve, then leave the in-flight table, give the slot back and wake the
-        callers, whatever happened."""
+    def run(self, key: tuple[str, int], domain: str, slots: threading.BoundedSemaphore,
+            tokens: dict[str, int]) -> None:
+        """The body of the resolution thread: resolve, then leave the in-flight table, give the domain token and the
+        slot back and wake the callers, whatever happened."""
         try:
             self.addresses = _resolve(*key)
         except BaseException as e:  # noqa: BLE001 — handed back to the callers as is
@@ -156,38 +180,56 @@ class _Resolution:
             with _in_flight_lock:
                 if _in_flight.get(key) is self:
                     del _in_flight[key]
+                _give_domain_token(tokens, domain)
             slots.release()
             self._done.set()
 
 
-def _refuse_at_cap() -> PinRefused:
-    """The refusal of a resolution past `MAX_RESOLUTION_THREADS`, counted in the log without the host (called under
+def _give_domain_token(tokens: dict[str, int], domain: str) -> None:
+    """Give one token of `domain` back (under `_in_flight_lock`)."""
+    if tokens[domain] <= 1:
+        del tokens[domain]
+    else:
+        tokens[domain] -= 1
+
+
+def _refuse_at_cap(which: str, cap: int) -> PinRefused:
+    """The refusal of a resolution past a cap, counted in the log without the host nor its domain (called under
     `_in_flight_lock`)."""
     global _refused_at_cap
     _refused_at_cap += 1
-    _log.warning("url_guard: resolution refused, %d resolution threads already alive (refused at the cap: %d)",
-                 MAX_RESOLUTION_THREADS, _refused_at_cap)
+    _log.warning("url_guard: resolution refused at the %s (%d resolution threads already alive; refused at a cap: %d)",
+                 which, cap, _refused_at_cap)
     return PinRefused(REFUSED_HOST)
 
 
 def _resolve_within(host: str, port: int, seconds: float) -> list[str]:
     """`_resolve` bounded in time: `TimeoutError` when it has not answered within `seconds` (`getaddrinfo` takes no
-    timeout: it runs in a daemon thread, left to finish on its own). A (host, port) already being resolved is waited
-    for, not resolved again; a new resolution past `MAX_RESOLUTION_THREADS` raises `PinRefused` (`REFUSED_HOST`) at
-    once, without a thread."""
+    timeout: it runs in a daemon thread, left to finish on its own). An IP literal is its own answer, without a thread.
+    A (host, port) already being resolved is waited for, not resolved again; a new resolution past
+    `MAX_RESOLUTIONS_PER_DOMAIN` for its domain or past `MAX_RESOLUTION_THREADS` raises `PinRefused` (`REFUSED_HOST`)
+    at once, without a thread."""
+    literal = _ip_literal(host)
+    if literal is not None:
+        return [literal]
     key = (host, port)
     with _in_flight_lock:
         pending = _in_flight.get(key)
         if pending is None:
-            slots = _resolution_slots
+            domain, tokens, slots = _domain(host), _domain_tokens, _resolution_slots
+            if tokens.get(domain, 0) >= MAX_RESOLUTIONS_PER_DOMAIN:
+                raise _refuse_at_cap("per-domain sub-cap", MAX_RESOLUTIONS_PER_DOMAIN)
             if not slots.acquire(blocking=False):
-                raise _refuse_at_cap()
+                raise _refuse_at_cap("cap", MAX_RESOLUTION_THREADS)
+            tokens[domain] = tokens.get(domain, 0) + 1
             pending = _Resolution()
-            thread = threading.Thread(target=pending.run, args=(key, slots), name="url-guard-resolve", daemon=True)
+            thread = threading.Thread(target=pending.run, args=(key, domain, slots, tokens), name="url-guard-resolve",
+                                      daemon=True)
             try:
                 thread.start()
             except BaseException:
-                slots.release()  # no thread to give it back
+                _give_domain_token(tokens, domain)  # no thread to give them back
+                slots.release()
                 raise
             _in_flight[key] = pending
     if not pending.wait(seconds):
