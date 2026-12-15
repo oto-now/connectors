@@ -1614,6 +1614,7 @@ class LemlistClient:
         `transcriptUrl` (JSON, read by `get_call_transcript`). A 404 is an
         unknown call; a 402, a plan without the calls API.
         """
+        call_id = quote(str(call_id), safe="")  # one path segment, whatever the id holds
         return self._request("GET", f"calls/{call_id}")
 
     def list_call_statuses(self) -> Any:
