@@ -292,6 +292,9 @@ _AUDIO = {"status": 200, "headers": {"Content-Type": "audio/mpeg"}, "text": "ID3
 class _Sequence(HTTPAdapter):
     """Rend chaque réponse dans l'ordre (l'appel à l'API, puis le téléchargement) et note chaque requête."""
 
+    #: Tient lieu d'un transport du consommateur qui garde ses connexions (le marqueur de `url_guard.PinnedAdapter`).
+    guarded_transport = True
+
     def __init__(self, *answers):
         super().__init__()
         self.answers = list(answers)

@@ -10,6 +10,7 @@ import time
 import base64
 from urllib.parse import quote, urlencode
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -1648,20 +1649,20 @@ class LemlistClient:
         if not isinstance(transcript_url, str) or not transcript_url.lower().startswith("https://"):
             raise ValueError("a call transcript is read from its https transcriptUrl only")
         assert_public_https_url(transcript_url)
-        http = session if session is not None else pinned_session()
-        response = http.get(transcript_url, timeout=_HTTP_TIMEOUT, stream=True, allow_redirects=False)
-        try:
-            refuse_redirect(response, service="lemlist")
-            raise_for_upstream(response, service="lemlist")
-            chunks, size = [], 0
-            for chunk in response.iter_content(chunk_size=65536):
-                size += len(chunk)
-                if size > self.CALL_TRANSCRIPT_MAX_BYTES:
-                    raise ValueError(
-                        f"the call transcript is over {self.CALL_TRANSCRIPT_MAX_BYTES} bytes, not read")
-                chunks.append(chunk)
-        finally:
-            response.close()
+        with pinned_session() if session is None else nullcontext(session) as http:
+            response = http.get(transcript_url, timeout=_HTTP_TIMEOUT, stream=True, allow_redirects=False)
+            try:
+                refuse_redirect(response, service="lemlist")
+                raise_for_upstream(response, service="lemlist")
+                chunks, size = [], 0
+                for chunk in response.iter_content(chunk_size=65536):
+                    size += len(chunk)
+                    if size > self.CALL_TRANSCRIPT_MAX_BYTES:
+                        raise ValueError(
+                            f"the call transcript is over {self.CALL_TRANSCRIPT_MAX_BYTES} bytes, not read")
+                    chunks.append(chunk)
+            finally:
+                response.close()
         try:
             return json.loads(b"".join(chunks).decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as e:

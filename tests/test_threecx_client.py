@@ -6,7 +6,6 @@ Transport stubbed (`pinned_session().post` for the token, `Session.request` for 
 no network, no real credential.
 """
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +13,7 @@ from oto.tools.common import UpstreamHTTPError
 from oto.tools.common.credentials import MissingCredential
 from oto.tools.threecx import ThreeCXAuthError, ThreeCXClient
 from oto.tools.threecx import auth as threecx_auth
+from pinned_fake import FakePinned
 
 BASE = "https://pbx.example.test"
 
@@ -71,7 +71,7 @@ def token(monkeypatch):
         return _Resp({"Status": "AuthSuccess", "TwoFactorAuth": None,
                       "Token": {"access_token": f"tok-{len(calls)}", "expires_in": 3600}})
 
-    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: SimpleNamespace(post=fake_post))
+    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: FakePinned(post=fake_post))
     return calls, replies
 
 
@@ -316,7 +316,7 @@ def test_redirection_jeton_refusee(token, api):
 
 def test_redirections_non_suivies(monkeypatch):
     seen = []
-    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: SimpleNamespace(
+    monkeypatch.setattr(threecx_auth, "pinned_session", lambda: FakePinned(
         post=lambda url, **kw: seen.append(kw) or _Resp(
             {"Status": "AuthSuccess", "Token": {"access_token": "t"}})))
     monkeypatch.setattr("requests.Session.request",

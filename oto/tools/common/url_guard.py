@@ -17,10 +17,16 @@ the `Host` header are those of the name: only the address is pinned, never the
 identity. The session reads nothing from the environment (`trust_env=False`: no
 proxy variable, no `.netrc`), refuses an explicit proxy (behind a proxy, the
 proxy resolves the host and the pin sees nothing) and never follows a redirect:
-a 3xx is returned to the caller as is. A refused address raises `ValueError`,
-which neither urllib3 nor requests catches. It is the default transport of the
-clients that fetch such an address without a session from their consumer; a
-session supplied by the consumer is used as given.
+a 3xx is returned to the caller as is. The adapter itself refuses a request
+that is not https or that turns certificate verification off, and tries at most
+`MAX_CONNECT_ATTEMPTS` of the checked addresses. A refusal of the transport
+raises `PinRefused`, a `ValueError` that neither urllib3 nor requests catches,
+whose message names neither the host nor an address: each caller turns it into
+its own refusal. A consumer's own adapter declares that it guards its
+connections by the class attribute `guarded_transport = True`. The pinned
+session is the default transport of the clients that fetch such an address
+without a session from their consumer; a session supplied by the consumer is
+used as given.
 """
 from __future__ import annotations
 
@@ -30,10 +36,11 @@ from urllib.parse import urlsplit
 
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.connection import HTTPConnection, HTTPSConnection
-from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.connection import HTTPSConnection
+from urllib3.connectionpool import HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util import connection as _connection
+from urllib3.util import parse_url
 
 from .errors import UpstreamHTTPError
 
@@ -56,23 +63,40 @@ def assert_public_https_url(url: str) -> None:
         raise ValueError(f"https URL required — received {url!r}.")
     if parts.username is not None or parts.password is not None or "@" in parts.netloc:
         raise ValueError("URL must not carry credentials (user:pass@).")
-    public_addresses(parts.hostname, parts.port or 443)
+    public_addresses(connection_host(url), parts.port or 443)
+
+
+def connection_host(url: str) -> str:
+    """The host as urllib3 connects to it (`parse_url`: IDNA, lowercase), without the brackets of an IPv6 literal: the
+    host checked before the request is the one the connection resolves."""
+    host = parse_url(url).host or ""
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    return host
 
 
 def public_addresses(host: str, port: int) -> list[str]:
     """The addresses `host` resolves to, resolved once, IPv4 first then in a stable order; `ValueError` when it does
     not resolve or when any of them is not public (`non_public`)."""
     try:
-        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
-    except (socket.gaierror, ValueError, UnicodeError) as exc:
+        addresses = _resolve(host, port)
+    except (OSError, ValueError, UnicodeError) as exc:
         raise ValueError(f"host {host!r} does not resolve ({exc}).") from exc
-    if not infos:
+    if not addresses:
         raise ValueError(f"host {host!r} does not resolve.")
-    addresses = {info[4][0].split("%", 1)[0] for info in infos}  # strip an IPv6 zone id
-    for address in addresses:
-        if non_public(ipaddress.ip_address(address)):
-            raise ValueError(f"host {host!r} resolves to a non-public address; refused.")
-    return sorted(addresses, key=lambda a: (":" in a, a))
+    if _any_non_public(addresses):
+        raise ValueError(f"host {host!r} resolves to a non-public address; refused.")
+    return addresses
+
+
+def _resolve(host: str, port: int) -> list[str]:
+    """One resolution: the addresses, IPv4 first then in a stable order (an IPv6 zone id stripped)."""
+    infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    return sorted({info[4][0].split("%", 1)[0] for info in infos}, key=lambda a: (":" in a, a))
+
+
+def _any_non_public(addresses: list[str]) -> bool:
+    return any(non_public(ipaddress.ip_address(address)) for address in addresses)
 
 
 def refuse_redirect(resp, *, service: str) -> None:
@@ -84,6 +108,14 @@ def refuse_redirect(resp, *, service: str) -> None:
 
 
 # --- Pinned transport ------------------------------------------------------------------------------------------------
+
+# The checked addresses a connection tries, at most (IPv4 first): the time to connect is bounded by this many connect
+# timeouts.
+MAX_CONNECT_ATTEMPTS = 3
+
+
+class PinRefused(ValueError):
+    """A request the pinned transport refuses. Its message names neither the host nor an address."""
 
 
 def _open(address: str, port: int, timeout, source_address, socket_options) -> socket.socket:
@@ -97,9 +129,14 @@ class _Pinned:
     them. `host` is left untouched: TLS (certificate, SNI) and `Host` stay those of the original name."""
 
     def _new_conn(self) -> socket.socket:
-        addresses = public_addresses(self._dns_host, self.port)
-        last: Exception = NewConnectionError(self, f"no address to connect to for {self.host}")
-        for address in addresses:
+        try:
+            addresses = _resolve(self._dns_host, self.port)
+        except (OSError, ValueError, UnicodeError) as e:
+            raise NewConnectionError(self, f"Failed to resolve the host: {e}") from e
+        if _any_non_public(addresses):
+            raise PinRefused("the host resolves to a non-public address; refused.")
+        last: Exception = NewConnectionError(self, "the host resolves to no address")
+        for address in addresses[:MAX_CONNECT_ATTEMPTS]:
             try:
                 return _open(address, self.port, self.timeout, self.source_address, self.socket_options)
             except socket.timeout as e:
@@ -112,16 +149,8 @@ class _Pinned:
         raise last
 
 
-class _PinnedHTTPConnection(_Pinned, HTTPConnection):
-    pass
-
-
 class _PinnedHTTPSConnection(_Pinned, HTTPSConnection):
     pass
-
-
-class _PinnedHTTPPool(HTTPConnectionPool):
-    ConnectionCls = _PinnedHTTPConnection
 
 
 class _PinnedHTTPSPool(HTTPSConnectionPool):
@@ -129,14 +158,25 @@ class _PinnedHTTPSPool(HTTPSConnectionPool):
 
 
 class PinnedAdapter(HTTPAdapter):
-    """The `requests` adapter whose connections are pinned to the checked addresses; a proxy is refused."""
+    """The `requests` adapter whose connections are pinned to the checked addresses: https only, certificate verified,
+    no proxy."""
+
+    #: The marker of an adapter that guards its connections (`oto.connectors.files` keeps such a consumer adapter).
+    guarded_transport = True
 
     def init_poolmanager(self, *args, **kwargs):
         super().init_poolmanager(*args, **kwargs)
-        self.poolmanager.pool_classes_by_scheme = {"http": _PinnedHTTPPool, "https": _PinnedHTTPSPool}
+        self.poolmanager.pool_classes_by_scheme = {"https": _PinnedHTTPSPool}
+
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+        if urlsplit(request.url).scheme.lower() != "https":
+            raise PinRefused("only https is sent through a pinned session.")
+        if verify is False:
+            raise PinRefused("a pinned session always verifies the certificate.")
+        return super().send(request, stream=stream, timeout=timeout, verify=verify, cert=cert, proxies=proxies)
 
     def proxy_manager_for(self, proxy, **proxy_kwargs):
-        raise ValueError("a proxy is refused on a pinned session: behind a proxy, the address joined is not checked.")
+        raise PinRefused("a proxy is refused on a pinned session: behind a proxy, the address joined is not checked.")
 
 
 class _NoRedirectSession(requests.Session):
@@ -147,8 +187,9 @@ class _NoRedirectSession(requests.Session):
 
 
 def pinned_session() -> requests.Session:
-    """A new `requests.Session` on the pinned transport (`PinnedAdapter`, for https:// and http://), reading nothing
-    from the environment (`trust_env=False`) and following no redirect."""
+    """A new `requests.Session` on the pinned transport (`PinnedAdapter`, mounted on http:// too, which it refuses),
+    reading nothing from the environment (`trust_env=False`) and following no redirect. Close it after use
+    (`with pinned_session() as session:`)."""
     session = _NoRedirectSession()
     session.trust_env = False
     adapter = PinnedAdapter()

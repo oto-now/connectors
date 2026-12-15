@@ -30,15 +30,15 @@ import json
 import re
 import time
 import unicodedata
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Iterator, Mapping, Optional
 from urllib.parse import unquote, urlsplit
 
 import requests
-from requests.adapters import HTTPAdapter
 from urllib3.exceptions import ReadTimeoutError
 
-from ..tools.common.url_guard import assert_public_https_url, pinned_session
+from ..tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session
 from .cost import value_at
 from .declared import DECLARED
 
@@ -161,17 +161,26 @@ def _from_url(file: dict, args: Mapping[str, Any], data: Any, session: requests.
         guarded = False
     if not guarded:
         raise FileOutputError("file_download_refused", "the file address is not a public https address without credentials")
-    transport = session if account else _bare(session, address)
+    with nullcontext(session) if account else _bare(session, address) as transport:
+        return _download(file, args, data, transport, address, deadline)
+
+
+def _download(file: dict, args: Mapping[str, Any], data: Any, transport: requests.Session, address: str,
+              deadline: _Deadline) -> FileOut:
     timeout = deadline.remaining()
-    response, timed_out = None, False
+    response, timed_out, pin_refused = None, False, False
     try:
         response = transport.get(address, stream=True, allow_redirects=False, timeout=timeout)
     except requests.Timeout:
         timed_out = True
     except requests.RequestException:
         pass
+    except PinRefused:
+        pin_refused = True
     if timed_out:
         raise deadline.exceeded()
+    if pin_refused:
+        raise FileOutputError("file_download_refused", "the file address is not a public https address without credentials")
     if response is None:
         raise FileOutputError("file_download_refused", "the download of the file failed")
     if not 200 <= response.status_code < 300:
@@ -357,15 +366,21 @@ def _decode(encoded: str, source: str) -> Optional[bytes]:
         return None
 
 
-def _bare(session: requests.Session, address: str) -> requests.Session:
-    """A session without the client's authentication, headers or cookies. On the transport the consumer mounted on the
-    client's session, if any (an adapter other than requests' default); else on the pinned transport
-    (`oto.tools.common.url_guard.pinned_session`). It reads nothing from the environment (proxies, `.netrc`)."""
+@contextmanager
+def _bare(session: requests.Session, address: str) -> Iterator[requests.Session]:
+    """A session without the client's authentication, headers or cookies, reading nothing from the environment
+    (proxies, `.netrc`). On the client's adapter when it declares that it guards its connections
+    (`guarded_transport`, the marker of `oto.tools.common.url_guard.PinnedAdapter`), never closed then: the adapter
+    belongs to the client. Else on a pinned session of its own (`pinned_session`), closed after the download."""
     adapter = session.get_adapter(address)
-    bare = pinned_session()
-    if type(adapter) is not HTTPAdapter:
+    if getattr(adapter, "guarded_transport", False) is True:
+        bare = requests.Session()
+        bare.trust_env = False
         bare.mount("https://", adapter)
-    return bare
+        yield bare
+        return
+    with pinned_session() as bare:
+        yield bare
 
 
 def _same_origin(address: str, base_url: str) -> bool:
