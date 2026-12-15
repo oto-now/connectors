@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest"
 import { refreshTokenCases, type RefreshTokenCase } from "../src/refresh-token-cases"
 
-const REJECTED = ["invalid_grant", "invalid_client"]
+const REJECTED = ["invalid_grant", "invalid_client", "invalid_code"]
 
 function field(c: RefreshTokenCase, name: string): string {
   const found = c.values[name]

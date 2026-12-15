@@ -188,7 +188,7 @@ export type Auth =
    * `clientId`, `clientSecret` et `refreshToken` nomment trois champs de `credential`, `refreshToken` secret. L'hôte
    * l'échange au point de jeton (`grant_type=refresh_token`, `refresh_token`, l'identifiant et le secret du client selon
    * `clientAuth`, aucun `scope`) contre un jeton d'accès gardé jusqu'à son échéance, envoyé avec `prefix` (`Bearer ` par
-   * défaut) ; aucun consentement. Un refus `invalid_grant` ou `invalid_client`, sous tout statut, un 2xx sans
+   * défaut) ; aucun consentement. Un refus `invalid_grant`, `invalid_client` ou `invalid_code`, sous tout statut, un 2xx sans
    * `access_token` compris, marque le compte `credential_rejected` ; tout autre refus est une erreur du tiers.
    */
   | ({

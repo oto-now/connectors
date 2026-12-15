@@ -215,6 +215,42 @@ export const refreshTokenCases: readonly RefreshTokenCase[] = [
     outcome: {"refusal": "credential_rejected"},
   },
   {
+    name: "refused_invalid_code_under_a_success",
+    auth: {
+      "kind": "oauth2_refresh_token",
+      "tokenUrls": {
+        "setting": "data_center",
+        "values": {
+          "eu": "https://accounts.example.eu/oauth/v2/token",
+          "com": "https://accounts.example.com/oauth/v2/token"
+        }
+      },
+      "tokenRequest": "form",
+      "clientAuth": "body",
+      "clientId": "client_id",
+      "clientSecret": "client_secret",
+      "refreshToken": "refresh_token",
+      "prefix": "Vendor-oauthtoken "
+    },
+    credential: [{"name": "client_id", "label": "Client ID", "secret": true, "holder": "account"}, {"name": "client_secret", "label": "Client secret", "secret": true, "holder": "account"}, {"name": "refresh_token", "label": "Refresh token", "secret": true, "holder": "account"}],
+    settings: [{"name": "data_center", "label": "Data center", "type": "choice", "choices": ["eu", "com"]}, {"name": "org_id", "label": "Organization ID", "type": "text", "pattern": "^[0-9]{1,20}$"}],
+    headers: {"X-Org-Id": "{org_id}"},
+    values: {
+      "client_id": "test-client-id-not-real",
+      "client_secret": "test-client-secret-not-real",
+      "refresh_token": "test-refresh-token-not-real"
+    },
+    settingValues: {"data_center": "eu", "org_id": "20001234"},
+    now: 1767225600,
+    tokenRequest: {
+      "url": "https://accounts.example.eu/oauth/v2/token",
+      "contentType": "application/x-www-form-urlencoded",
+      "body": "grant_type=refresh_token&refresh_token=test-refresh-token-not-real&client_id=test-client-id-not-real&client_secret=test-client-secret-not-real"
+    },
+    tokenAnswer: {"status": 200, "headers": {}, "body": {"error": "invalid_code"}},
+    outcome: {"refusal": "credential_rejected"},
+  },
+  {
     name: "refused_other_error",
     auth: {
       "kind": "oauth2_refresh_token",

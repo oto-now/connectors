@@ -1,7 +1,7 @@
 # Le compte d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-12-14
+- **Dernière révision** : 2026-12-15
 
 ## Résumé
 
@@ -150,7 +150,7 @@ auth:
 
 - **La requête de jeton** : un seul `POST` à `token_url` (ou à l'adresse que `token_urls` donne au réglage du compte), `grant_type=refresh_token` et `refresh_token`, puis l'identifiant et le secret du client dans le corps (`client_auth: body`) ou en HTTP Basic (`basic`), le corps en formulaire ou en JSON (`token_request`) ; aucun `scope` (un renouvellement garde les droits du jeton émis), jamais une valeur en query, aucune redirection suivie.
 - **Le jeton** : `access_token` et `expires_in` de la réponse (sinon `expires_in_default`) ; gardé en mémoire et indexé par l'empreinte du compte, comme un échange `client_credentials`, renouvelé une minute avant son échéance ou après un 401. Un jeton de rafraîchissement que la réponse renouvelle n'est pas relu : un éditeur qui fait tourner le jeton de rafraîchissement (« rotation ») ne se décrit pas par ce mode.
-- **Les refus** : `invalid_grant` (le jeton de rafraîchissement est révoqué, expiré ou inconnu) et `invalid_client` (le client est faux, ou d'une autre région de l'éditeur) marquent le compte `credential_rejected` ; tout autre refus, une redirection comprise, est une erreur du tiers (`upstream_error`). Un éditeur qui refuse sous un 2xx, une `error` OAuth au corps et sans `access_token` (Zoho), se lit de même ; un 2xx sans jeton ni `error` reste une réponse illisible.
+- **Les refus** : `invalid_grant` (le jeton de rafraîchissement est révoqué, expiré ou inconnu), `invalid_client` (le client est faux, ou d'une autre région de l'éditeur) et `invalid_code` (un code de refus de jeton supplémentaire, utilisé par un fournisseur pour un jeton de rafraîchissement mort) marquent le compte `credential_rejected` ; tout autre refus, une redirection comprise, est une erreur du tiers (`upstream_error`). Un éditeur qui refuse sous un 2xx, une `error` OAuth au corps et sans `access_token` (Zoho), se lit de même ; un 2xx sans jeton ni `error` reste une réponse illisible.
 - **Les cas communs** `connectors/_cases/refresh_token.yaml` disent, sur des valeurs de champs et de réglages, la requête de jeton exacte, ce que donne la réponse (les en-têtes de l'appel, préfixe et en-tête du connecteur résolu compris, et l'échéance) et le refus de chaque réponse refusée.
 
 ## Écart avec le code
@@ -190,3 +190,4 @@ auth:
 - 2026-11-24 : plusieurs accès, les niveaux d'accès dans tous les accès ou dans aucun ; sans niveaux, chaque accès ouvre tout le connecteur, un `oauth2_user` garde `scopes` et les fonctions n'en déclarent pas — décidé par le mainteneur (source : un service qui s'ouvre par une clé d'organisation ou par la connexion OAuth d'une personne, à une seule portée).
 - 2026-11-24 : `oauth2_user` reçoit `resource`, l'indicateur de ressource (RFC 8707), un seul, posé par l'hôte à l'autorisation, à l'échange du code et à chaque renouvellement ; jamais dans `authorize_params` ; la porte générique `token_params` écartée — décidé par le mainteneur (source : un émetteur OIDC qui rend un jeton opaque quand la demande de jeton ne porte pas `resource`, essai réel).
 - 2026-12-14 : neuvième mode, `oauth2_refresh_token`, le jeton de rafraîchissement que tient le compte avec son propre client (Self Client de Zoho) ; `prefix` facultatif du jeton dans `Authorization` pour les modes OAuth, `Bearer ` par défaut ; un en-tête du connecteur peut citer un réglage `choice` ou `text` du compte (ferme « un réglage cité ailleurs que dans une adresse » pour les en-têtes) ; cas communs `connectors/_cases/refresh_token.yaml` — décidé par le superviseur (source : décrire Zoho Analytics, CRM et Desk, servis par oto 1 en clients écrits à la main).
+- 2026-12-15 : `invalid_code`, un code de refus de jeton supplémentaire utilisé par un fournisseur pour un jeton de rafraîchissement mort, marque aussi le compte `credential_rejected` en `oauth2_refresh_token` ; cas commun `refused_invalid_code_under_a_success` — décidé par le superviseur.

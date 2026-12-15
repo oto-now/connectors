@@ -7,8 +7,9 @@ The account brings its own OAuth client and a refresh token issued to it (a self
 Basic (`basic`); the body as a form (`token_request: form`) or JSON (`json`). No scope is sent: a refresh keeps the scopes
 the token was issued with.
 
-`invalid_grant` (the refresh token is revoked, expired or unknown) and `invalid_client` (the client id or secret is
-wrong, or belongs to another region of the vendor) mark the account `credential_rejected`; any other refusal is the
+`invalid_grant` (the refresh token is revoked, expired or unknown), `invalid_client` (the client id or secret is
+wrong, or belongs to another region of the vendor) and `invalid_code` (an additional token refusal code, used by a vendor
+for a dead refresh token) mark the account `credential_rejected`; any other refusal is the
 vendor's (`upstream_error`). A vendor that answers a refusal with a 2xx and an OAuth `error` in its body, without an
 access token, is read the same way. A refusal names no value.
 """
@@ -24,7 +25,7 @@ from .errors import TokenRefused
 from .request import Form, Request, basic_header
 
 #: The OAuth error codes that say the account's own values no longer authenticate.
-REJECTED = ("invalid_grant", "invalid_client")
+REJECTED = ("invalid_grant", "invalid_client", "invalid_code")
 
 
 def _refused(label: str):

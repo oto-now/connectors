@@ -1124,7 +1124,7 @@ export const connectorSchema: JsonSchema = {
           "additionalProperties": false
         },
         {
-          "description": "A refresh token the account holds, issued to the account's own OAuth client (a self client): the host exchanges it at the token endpoint (grant_type=refresh_token, with the client id and secret) for an access token, kept in memory until it expires. No consent: the three values are entered with the account. invalid_grant or invalid_client marks the account credential_rejected.",
+          "description": "A refresh token the account holds, issued to the account's own OAuth client (a self client): the host exchanges it at the token endpoint (grant_type=refresh_token, with the client id and secret) for an access token, kept in memory until it expires. No consent: the three values are entered with the account. invalid_grant, invalid_client or invalid_code (an additional token refusal code, used by a vendor) marks the account credential_rejected.",
           "properties": {
             "kind": {
               "const": "oauth2_refresh_token"

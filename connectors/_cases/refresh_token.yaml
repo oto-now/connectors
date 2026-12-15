@@ -19,9 +19,9 @@
 #   header (HTTP Basic with client_auth: basic; absent otherwise) and its body: a form as text, its pairs in this order
 #   (grant_type, refresh_token, then client_id and client_secret with client_auth: body), or a JSON object; no scope;
 # - token_answer: the simulated answer; outcome: the headers of the call (authorization, and each connector header,
-#   names in lowercase) and the expiry (now + expires_in), or a refusal: credential_rejected (invalid_grant or
-#   invalid_client, under any status, a 2xx without access token included), upstream_error (any other refusal, a
-#   redirect included).
+#   names in lowercase) and the expiry (now + expires_in), or a refusal: credential_rejected (invalid_grant,
+#   invalid_client or invalid_code, an additional token refusal code used by a vendor, under any status, a 2xx without
+#   access token included), upstream_error (any other refusal, a redirect included).
 cases:
   - name: prefix_token_urls_and_header_from_setting
     auth: &auth_vendor
@@ -101,6 +101,18 @@ cases:
     now: 1767225600
     token_request: *token_request_eu
     token_answer: { status: 200, headers: {}, body: { error: invalid_client } }
+    outcome: { refusal: credential_rejected }
+
+  - name: refused_invalid_code_under_a_success
+    auth: *auth_vendor
+    credential: *credential
+    settings: *settings
+    headers: *headers
+    values: *values
+    setting_values: *setting_values
+    now: 1767225600
+    token_request: *token_request_eu
+    token_answer: { status: 200, headers: {}, body: { error: invalid_code } }
     outcome: { refusal: credential_rejected }
 
   - name: refused_other_error
