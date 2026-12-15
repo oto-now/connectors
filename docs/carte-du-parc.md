@@ -80,14 +80,14 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `serper` | Serper | 1.1.1 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |
 | `sirene` | INSEE Sirene | 1.0.1 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
-| `slack` | Slack | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 24 | 10 | 7 | 7 | oui | 24 | non | 0 |
-| `slack_user` | Slack (personal token) | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 19 | 6 | 7 | 6 | oui | 19 | non | 0 |
+| `slack` | Slack | 2.0.1 | clé ou connexion d'une personne (OAuth) | non | 24 | 10 | 6 | 8 | oui | 24 | non | 0 |
+| `slack_user` | Slack (personal token) | 2.0.1 | clé ou connexion d'une personne (OAuth) | non | 19 | 6 | 6 | 7 | oui | 19 | non | 0 |
 | `threecx` | 3CX | 1.1.3 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.1 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.0 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 70** |  |  |  |  | 1672 | 1060 | 374 | 238 |  | 1142 |  | 0 |
+| **total : 70** |  |  |  |  | 1672 | 1060 | 372 | 240 |  | 1142 |  | 0 |
 
 ## Par type
 

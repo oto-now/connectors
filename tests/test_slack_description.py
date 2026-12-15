@@ -77,11 +77,11 @@ QUERY_FLAGS = {
 CLASSES = {
     "read": {"auth_test", "list_channels", "channel_info", "history", "replies", "get_user_info", "find_user_by_email", "file_info",
              "list_usergroups", "usergroup_users"},
-    "write": {"join_channel", "add_reaction", "open_dm", "create_channel", "invite_to_channel",
+    "write": {"join_channel", "add_reaction", "open_dm", "create_channel",
               "set_channel_topic", "set_channel_purpose"},
     # Publié, réécrit ou supprimé sous le nom de l'application, lu par des personnes ; un membre retiré, un canal
     # archivé ou renommé : ce que voient ou atteignent les membres change.
-    "sensitive": {"post_message", "update_message", "delete_message", "post_ephemeral", "remove_from_channel",
+    "sensitive": {"post_message", "update_message", "delete_message", "post_ephemeral", "invite_to_channel", "remove_from_channel",
                   "archive_channel", "rename_channel"},
 }
 # Une écriture qui ne fait que préparer : servie du côté lecture.
@@ -206,9 +206,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.0.0"
+    assert description["connector"]["version"] == "2.0.1"
     check(description, SLACK)
 
 

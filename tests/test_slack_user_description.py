@@ -65,10 +65,10 @@ BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_d
 BY_THE_AUTHOR = {"auth_test", "post_message", "update_message", "delete_message", "add_reaction", "file_info"} | CHANNEL_MANAGEMENT
 CLASSES = {
     "read": {"auth_test", "search_messages", "list_channels", "history", "replies", "file_info"},
-    "write": {"open_dm", "add_reaction", "create_channel", "invite_to_channel", "unarchive_channel",
+    "write": {"open_dm", "add_reaction", "create_channel", "unarchive_channel",
               "set_channel_topic", "set_channel_purpose"},
     # Publié, réécrit ou supprimé sous le nom de la personne ; un membre retiré, un canal archivé ou renommé.
-    "sensitive": {"post_message", "update_message", "delete_message", "remove_from_channel", "archive_channel",
+    "sensitive": {"post_message", "update_message", "delete_message", "invite_to_channel", "remove_from_channel", "archive_channel",
                   "rename_channel"},
 }
 NOT_ACT = {"open_dm"}
@@ -180,9 +180,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_1_and_passes_the_fabrique():
     description = _load(SLACK_USER)
-    assert description["connector"]["version"] == "2.0.0"
+    assert description["connector"]["version"] == "2.0.1"
     check(description, SLACK_USER)
 
 

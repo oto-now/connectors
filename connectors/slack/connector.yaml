@@ -97,7 +97,7 @@ connector:
   label: Slack
   logo_domain: slack.com
   namespace: slack
-  version: 2.0.0
+  version: 2.0.1
   api_version: Web API
   base_url: https://slack.com/api
   accesses:
@@ -620,7 +620,7 @@ functions:
     cost: *request
 
   - name: invite_to_channel
-    class: write
+    class: sensitive
     description: >-
       Add members to a channel, under the Slack app's name. users is a comma-separated list of
       user ids (U…), 100 at most. The app must be a member of the channel. A guest limited to other channels
@@ -637,6 +637,7 @@ functions:
       - { title: Add two members, input: { channel: C0000000001, users: "U0000000001,U0000000002" } }
     call: { method: POST, path: /conversations.invite, body: { channel: channel, users: users } }
     cost: *request
+    confirm: { summary: "Add {users} to Slack channel {channel}, under the app's name." }
 
   - name: remove_from_channel
     class: sensitive
