@@ -1417,7 +1417,26 @@ def _public_dns(monkeypatch):
     monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve("93.184.216.34"))
 
 
-def _signed_get(monkeypatch, answer):
+SIGNED = "https://files.example.test/t/act_1.json?X-Signature=abc"
+
+
+def _call_with(monkeypatch, transcript_url=SIGNED, **fields):
+    """`get_call` answers the call `act_1` with `transcriptUrl` (absent when `None`); notes the ids read."""
+    read = []
+
+    def get_call(self, call_id):
+        read.append(call_id)
+        data = {"_id": call_id, "hasTranscript": transcript_url is not None, **fields}
+        if transcript_url is not None:
+            data["transcriptUrl"] = transcript_url
+        return {"success": True, "data": data}
+
+    monkeypatch.setattr(lm.LemlistClient, "get_call", get_call)
+    return read
+
+
+def _signed_get(monkeypatch, answer, transcript_url=SIGNED):
+    _call_with(monkeypatch, transcript_url)
     seen = []
 
     def fake_get(url, **kwargs):
@@ -1430,19 +1449,51 @@ def _signed_get(monkeypatch, answer):
     return seen
 
 
-def test_get_call_transcript_reads_the_signed_link_without_the_key(monkeypatch):
+class _Guarded(requests.adapters.HTTPAdapter):
+    #: Tient lieu d'un transport du consommateur qui garde ses connexions (le marqueur de `url_guard.PinnedAdapter`).
+    guarded_transport = True
+
+
+def test_get_call_transcript_reads_the_link_of_the_call_without_the_key(monkeypatch):
     answer = _Signed()
     seen = _signed_get(monkeypatch, answer)
-    url = "https://files.example.test/t/act_1.json?X-Signature=abc"
-    out = lm.LemlistClient(api_key="k").get_call_transcript(url)
+    read = _call_with(monkeypatch)
+    out = lm.LemlistClient(api_key="k").get_call_transcript("act_1")
     assert out == {"text": "Hello", "utterances": []}
-    assert seen[0]["url"] == url
+    assert read == ["act_1"]
+    assert seen[0]["url"] == SIGNED
     assert "headers" not in seen[0] and "auth" not in seen[0]
     assert seen[0]["timeout"] == lm._HTTP_TIMEOUT
     assert answer.closed
 
 
-def test_get_call_transcript_goes_through_the_given_session(monkeypatch):
+def test_get_call_transcript_takes_the_call_id_not_a_link():
+    import inspect
+    parameters = inspect.signature(lm.LemlistClient.get_call_transcript).parameters
+    assert list(parameters)[1:] == ["call_id", "session"]
+    assert parameters["session"].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_get_call_transcript_reads_the_link_from_the_real_get_call(monkeypatch):
+    """The real `get_call` (GET /calls/{id}) gives the link: the transcript GET goes to it, without the key."""
+    calls = _calls_of(monkeypatch, {"success": True, "data": {"_id": "act_1", "transcriptUrl": SIGNED}})
+    seen = []
+    monkeypatch.setattr(lm, "pinned_session", lambda: FakePinned(get=lambda url, **k: seen.append(url) or _Signed()))
+    assert lm.LemlistClient(api_key="k").get_call_transcript("act_1") == {"text": "Hello", "utterances": []}
+    assert [(k["method"], k["url"].rsplit("/api/", 1)[1]) for k in calls] == [("GET", "calls/act_1")]
+    assert seen == [SIGNED]
+
+
+def test_get_call_transcript_a_call_without_transcript_is_a_404(monkeypatch):
+    seen = _signed_get(monkeypatch, _Signed(), transcript_url=None)
+    with pytest.raises(UpstreamHTTPError) as e:
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1")
+    assert e.value.status_code == 404
+    assert seen == []
+
+
+def test_get_call_transcript_goes_through_the_given_guarded_session(monkeypatch):
+    _call_with(monkeypatch)
     monkeypatch.setattr(lm.requests, "get", lambda *a, **k: pytest.fail("module requests used"))
     monkeypatch.setattr(lm.requests, "request", lambda *a, **k: pytest.fail("not an API route"))
     answer = _Signed()
@@ -1451,6 +1502,7 @@ def test_get_call_transcript_goes_through_the_given_session(monkeypatch):
         def __init__(self):
             super().__init__()
             self.seen = []
+            self.mount("https://", _Guarded())
 
         def get(self, url, **kwargs):
             self.seen.append({"url": url, **kwargs})
@@ -1460,27 +1512,37 @@ def test_get_call_transcript_goes_through_the_given_session(monkeypatch):
             pytest.fail("only the transcript GET goes through the session")
 
     session = _Recording()
-    url = "https://files.example.test/t/act_1.json?X-Signature=abc"
-    out = lm.LemlistClient(api_key="k").get_call_transcript(url, session=session)
+    out = lm.LemlistClient(api_key="k").get_call_transcript("act_1", session=session)
     assert out == {"text": "Hello", "utterances": []}
-    assert session.seen == [{"url": url, "timeout": lm._HTTP_TIMEOUT, "stream": True, "allow_redirects": False}]
+    assert session.seen == [{"url": SIGNED, "timeout": lm._HTTP_TIMEOUT, "stream": True, "allow_redirects": False}]
     assert answer.closed
+
+
+def test_get_call_transcript_refuses_a_session_without_the_guarded_marker(monkeypatch):
+    _call_with(monkeypatch)
+
+    class _Plain(requests.Session):
+        def get(self, *a, **k):
+            pytest.fail("a session whose transport does not guard its connections must not be used")
+
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1", session=_Plain())
 
 
 def test_get_call_transcript_goes_through_the_common_url_guard(monkeypatch):
     answer = _Signed()
     seen = _signed_get(monkeypatch, answer)
-    url = "https://files.example.test/t/act_1.json?X-Signature=abc"
-    assert lm.LemlistClient(api_key="k").get_call_transcript(url) == {"text": "Hello", "utterances": []}
+    assert lm.LemlistClient(api_key="k").get_call_transcript("act_1") == {"text": "Hello", "utterances": []}
     assert seen[0]["allow_redirects"] is False
 
 
 @pytest.mark.parametrize("address", ["10.0.0.7", "192.168.1.2", "169.254.169.254", "fd00::1"])
 def test_get_call_transcript_refuses_a_host_on_a_private_address(monkeypatch, address):
-    seen = _signed_get(monkeypatch, _Signed())
+    seen = _signed_get(monkeypatch, _Signed(), "https://files.example.test/t.json")
     monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve(address))
-    with pytest.raises(ValueError, match="non-public"):
-        lm.LemlistClient(api_key="k").get_call_transcript("https://files.example.test/t.json")
+    with pytest.raises(ValueError, match="non-public") as refused:
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1")
+    assert "files.example.test" not in str(refused.value) and address not in str(refused.value)
     assert seen == []
 
 
@@ -1491,10 +1553,10 @@ def test_get_call_transcript_refuses_a_host_on_a_private_address(monkeypatch, ad
     ("https://localhost/t.json", "127.0.0.1"),
 ])
 def test_get_call_transcript_refuses_a_loopback_address(monkeypatch, url, address):
-    seen = _signed_get(monkeypatch, _Signed())
+    seen = _signed_get(monkeypatch, _Signed(), url)
     monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve(address))
     with pytest.raises(ValueError, match="non-public"):
-        lm.LemlistClient(api_key="k").get_call_transcript(url)
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1")
     assert seen == []
 
 
@@ -1503,46 +1565,47 @@ def test_get_call_transcript_refuses_a_redirect(monkeypatch):
     answer.headers = {"Location": "https://elsewhere.example.test/t.json"}
     seen = _signed_get(monkeypatch, answer)
     with pytest.raises(UpstreamHTTPError) as e:
-        lm.LemlistClient(api_key="k").get_call_transcript("https://files.example.test/t.json")
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1")
     assert e.value.status_code == 502 and "redirect" in str(e.value)
     assert len(seen) == 1 and seen[0]["allow_redirects"] is False
     assert answer.closed
 
 
 def test_get_call_transcript_with_a_session_refuses_a_private_address(monkeypatch):
+    _call_with(monkeypatch, "https://files.example.test/t.json")
+
     class _Never(requests.Session):
         def get(self, *a, **k):
             pytest.fail("a non-public host must not be fetched")
 
     monkeypatch.setattr(url_guard.socket, "getaddrinfo", _resolve("10.0.0.7"))
     with pytest.raises(ValueError, match="non-public"):
-        lm.LemlistClient(api_key="k").get_call_transcript(
-            "https://files.example.test/t.json", session=_Never())
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1", session=_Never())
 
 
 def test_get_call_transcript_with_a_session_keeps_the_https_check(monkeypatch):
+    _call_with(monkeypatch, "http://files.example.test/t.json")
+
     class _Never(requests.Session):
         def get(self, *a, **k):
             pytest.fail("a non-https link must not be fetched")
 
     with pytest.raises(ValueError, match="https"):
-        lm.LemlistClient(api_key="k").get_call_transcript(
-            "http://files.example.test/t.json", session=_Never())
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1", session=_Never())
 
 
 def test_get_call_transcript_refuses_a_link_that_is_not_https(monkeypatch):
-    seen = _signed_get(monkeypatch, _Signed())
-    for url in ("http://files.example.test/t.json", "file:///etc/passwd", "", None):
+    for url in ("http://files.example.test/t.json", "file:///etc/passwd", 7):
+        seen = _signed_get(monkeypatch, _Signed(), url)
         with pytest.raises(ValueError, match="https"):
-            lm.LemlistClient(api_key="k").get_call_transcript(url)
-    assert seen == []
+            lm.LemlistClient(api_key="k").get_call_transcript("act_1")
+        assert seen == []
 
 
 def test_get_call_transcript_an_expired_link_raises_without_its_signature(monkeypatch):
     _signed_get(monkeypatch, _Signed(403, b"<Error><Code>AccessDenied</Code></Error>"))
     with pytest.raises(UpstreamHTTPError) as e:
-        lm.LemlistClient(api_key="k").get_call_transcript(
-            "https://files.example.test/t/act_1.json?X-Signature=abc")
+        lm.LemlistClient(api_key="k").get_call_transcript("act_1")
     assert e.value.status_code == 403
     assert "X-Signature" not in str(e.value) and "abc" not in (e.value.url or "")
 
@@ -1552,8 +1615,8 @@ def test_get_call_transcript_too_big_or_not_json_raises_value_error(monkeypatch)
     monkeypatch.setattr(lm.LemlistClient, "CALL_TRANSCRIPT_MAX_BYTES", 10)
     _signed_get(monkeypatch, _Signed(payload=b'{"text": "' + b"x" * 50 + b'"}'))
     with pytest.raises(ValueError, match="over 10 bytes"):
-        c.get_call_transcript("https://files.example.test/t.json")
+        c.get_call_transcript("act_1")
     monkeypatch.setattr(lm.LemlistClient, "CALL_TRANSCRIPT_MAX_BYTES", 5_000_000)
     _signed_get(monkeypatch, _Signed(payload=b"<html>not json</html>"))
     with pytest.raises(ValueError, match="not JSON"):
-        c.get_call_transcript("https://files.example.test/t.json")
+        c.get_call_transcript("act_1")

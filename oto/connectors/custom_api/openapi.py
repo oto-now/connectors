@@ -40,7 +40,7 @@ import requests
 import yaml
 from jsonschema import Draft202012Validator
 
-from oto.tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session
+from oto.tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session, require_guarded
 
 from . import problems as p
 from .naming import class_of, confirmation, identifier
@@ -98,18 +98,27 @@ def parse(document: Any) -> dict:
     return document
 
 
+#: The one message of an address refused, before the request or at the connection: it names neither the host nor an
+#: address, nor the reason.
+ADDRESS_REFUSED = "the address is refused: it is not a public https address"
+
+
 def read_url(url: str, *, session: Optional[requests.Session] = None) -> str:
     """The text of the document at `url`, read without following a redirect, 5 MB at most, through `session` when the
-    consumer supplies one, else through the pinned transport (`oto.tools.common.url_guard.pinned_session`)."""
+    consumer supplies one whose transport guards its connections (`oto.tools.common.url_guard.require_guarded`), else
+    through the pinned transport (`oto.tools.common.url_guard.pinned_session`). A refused address raises
+    `OpenAPIRefused` with one message (`ADDRESS_REFUSED`), whatever the cause."""
     try:
         assert_public_https_url(url)
-    except ValueError as refused:
-        raise OpenAPIRefused(NOT_A_DOCUMENT, f"the address is refused: {refused}") from refused
+    except ValueError:
+        raise OpenAPIRefused(NOT_A_DOCUMENT, ADDRESS_REFUSED) from None
+    if session is not None:
+        require_guarded(session, url)
     with pinned_session() if session is None else nullcontext(session) as http:
         try:
             response = http.get(url, allow_redirects=False, timeout=URL_TIMEOUT, stream=True)
         except PinRefused:
-            raise OpenAPIRefused(NOT_A_DOCUMENT, "the address is refused: it is not a public https address") from None
+            raise OpenAPIRefused(NOT_A_DOCUMENT, ADDRESS_REFUSED) from None
         with response:
             if response.status_code != 200:
                 raise OpenAPIRefused(NOT_A_DOCUMENT,

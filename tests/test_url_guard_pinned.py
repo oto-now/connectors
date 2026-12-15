@@ -206,11 +206,21 @@ def test_l_hote_verifie_est_celui_de_la_connexion(network, url, host):
 # --- Les usages : le transport épinglé par défaut, la session du consommateur sinon ------------------------------
 
 
-class _Recorder:
-    """Tient lieu d'une session : note ses GET, rend `response`, note sa fermeture."""
+class _GuardedAdapter(HTTPAdapter):
+    #: Tient lieu d'un transport du consommateur qui garde ses connexions (le marqueur de `url_guard.PinnedAdapter`).
+    guarded_transport = True
 
-    def __init__(self, response):
+
+class _Recorder:
+    """Tient lieu d'une session : note ses GET, rend `response`, note sa fermeture ; son adaptateur porte le marqueur
+    `guarded_transport`, sauf `guarded=False`."""
+
+    def __init__(self, response, guarded=True):
         self.response, self.calls, self.closed = response, [], False
+        self.adapter = _GuardedAdapter() if guarded else HTTPAdapter()
+
+    def get_adapter(self, url):
+        return self.adapter
 
     def get(self, url, **kwargs):
         self.calls.append(url)
@@ -287,7 +297,9 @@ def test_lemlist_transcription_par_le_transport_epingle_et_le_ferme(monkeypatch,
 
     made = _pinned(monkeypatch, lm, _Transcript())
     url = "https://files.example.test/t/act_1.json?X-Signature=abc"
-    assert lm.LemlistClient(api_key="k").get_call_transcript(url) == {"text": "Hello"}
+    monkeypatch.setattr(lm.LemlistClient, "get_call",
+                        lambda self, call_id: {"success": True, "data": {"transcriptUrl": url}})
+    assert lm.LemlistClient(api_key="k").get_call_transcript("act_1") == {"text": "Hello"}
     assert [m.calls for m in made] == [[url]] and made[0].closed
 
 
@@ -400,3 +412,238 @@ def test_threecx_jeton_par_le_transport_epingle_ferme_et_seulement_sans_cache(mo
     finally:
         threecx_auth._TOKEN_CACHE.clear()
     assert len(made) == 1 and made[0].closed
+
+
+# --- Échéance globale de connexion --------------------------------------------------------------------------------
+
+
+class _Clock:
+    """L'horloge de l'échéance (`url_guard._clock`), avancée à la main."""
+
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    ticking = _Clock()
+    monkeypatch.setattr(url_guard, "_clock", ticking)
+    return ticking
+
+
+def _slow_attempts(monkeypatch, clock, seconds):
+    """Chaque essai de connexion coûte `seconds` à l'horloge puis expire ; note le délai qu'il a reçu."""
+    given = []
+
+    def open_(address, port, timeout, source_address, socket_options):
+        given.append((address, timeout))
+        clock.now += seconds
+        raise socket.timeout("timed out")
+
+    monkeypatch.setattr(url_guard, "_open", open_)
+    return given
+
+
+def test_chaque_essai_recoit_le_delai_ou_le_reste_de_l_echeance(monkeypatch, network, server, clock):
+    addresses = ["93.184.216.31", "93.184.216.32", "93.184.216.33"]
+    network.answer = addresses
+    given = _slow_attempts(monkeypatch, clock, 4)
+    with pytest.raises(requests.ConnectTimeout):
+        url_guard.pinned_session().get(_url(server), timeout=5)
+    # Échéance : 3 × 5 s. Les essais coûtent 4 s chacun : 5, 5, puis le reste, 15 - 8 = 7, borné à 5.
+    assert given == [(addresses[0], 5.0), (addresses[1], 5.0), (addresses[2], 5.0)]
+
+
+def test_l_echeance_epuisee_arrete_les_essais(monkeypatch, network, server, clock):
+    addresses = ["93.184.216.31", "93.184.216.32", "93.184.216.33"]
+    network.answer = addresses
+    given = _slow_attempts(monkeypatch, clock, 8)
+    with pytest.raises(requests.ConnectTimeout):
+        url_guard.pinned_session().get(_url(server), timeout=5)
+    # 8 s au premier essai, 8 s au second (qui reçoit min(5, 7) = 5) : l'échéance de 15 s est passée, plus d'essai.
+    assert given == [(addresses[0], 5.0), (addresses[1], 5.0)]
+
+
+def test_le_reste_de_l_echeance_borne_un_essai(monkeypatch, network, server, clock):
+    addresses = ["93.184.216.31", "93.184.216.32", "93.184.216.33"]
+    network.answer = addresses
+    given = _slow_attempts(monkeypatch, clock, 6.5)
+    with pytest.raises(requests.ConnectTimeout):
+        url_guard.pinned_session().get(_url(server), timeout=5)
+    assert given == [(addresses[0], 5.0), (addresses[1], 5.0), (addresses[2], 2.0)]
+
+
+def test_la_resolution_est_bornee(monkeypatch, network, server):
+    """Une résolution qui ne répond pas expire au délai de connexion : aucune socket n'est ouverte."""
+    release = threading.Event()
+
+    def hanging(host, port, *args, **kwargs):
+        release.wait(10)
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (PUBLIC, port))]
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", hanging)
+    try:
+        with pytest.raises(requests.ConnectTimeout):
+            url_guard.pinned_session().get(_url(server), timeout=0.2)
+    finally:
+        release.set()
+    assert network.opened == [] and server.seen == []
+
+
+def test_sans_delai_un_essai_attend_le_delai_par_defaut(monkeypatch, network, server):
+    given = []
+
+    def open_(address, port, timeout, source_address, socket_options):
+        given.append(timeout)
+        raise ConnectionRefusedError("refused")
+
+    monkeypatch.setattr(url_guard, "_open", open_)
+    with pytest.raises(requests.ConnectionError):
+        url_guard.pinned_session().get(_url(server))
+    assert given == [url_guard.DEFAULT_CONNECT_TIMEOUT]
+
+
+# --- verify : True ou le chemin d'un paquet d'autorités, rien d'autre --------------------------------------------
+
+
+@pytest.mark.parametrize("verify", [False, "", None, 0, 1, b"/etc/ssl/certs/ca.pem"])
+def test_un_verify_qui_n_est_ni_true_ni_un_chemin_est_refuse(network, server, verify):
+    with pytest.raises(url_guard.PinRefused, match="certificate"):
+        url_guard.PinnedAdapter().send(requests.Request("GET", _url(server)).prepare(), timeout=5, verify=verify)
+    assert network.opened == [] and server.seen == []
+
+
+def test_un_verify_chemin_est_admis(monkeypatch, network, server, tmp_path):
+    bundle = tmp_path / "ca.pem"
+    bundle.write_text("")
+    seen = []
+
+    def send(self, request, **kwargs):
+        seen.append(kwargs["verify"])
+        return SimpleNamespace(status_code=200)
+
+    monkeypatch.setattr(HTTPAdapter, "send", send)
+    response = url_guard.PinnedAdapter().send(requests.Request("GET", _url(server)).prepare(), timeout=5,
+                                              verify=str(bundle))
+    assert response.status_code == 200 and seen == [str(bundle)]
+
+
+# --- Message uniforme du pré-contrôle -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("answer", [[], ["10.0.0.7"], OSError("name or service not known")])
+def test_le_pre_controle_refuse_d_un_seul_message_sans_l_hote(monkeypatch, answer):
+    def getaddrinfo(host, port, *args, **kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (a, port)) for a in answer]
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", getaddrinfo)
+    with pytest.raises(ValueError) as refused:
+        url_guard.assert_public_https_url(f"https://{NAME}/doc")
+    assert str(refused.value) == url_guard.REFUSED_HOST
+    assert NAME not in str(refused.value) and "10.0.0.7" not in str(refused.value)
+
+
+def test_le_pre_controle_ne_recopie_pas_une_adresse_qui_n_est_pas_https():
+    with pytest.raises(ValueError, match="https") as refused:
+        url_guard.assert_public_https_url(f"http://{NAME}/doc")
+    assert NAME not in str(refused.value)
+
+
+@pytest.mark.parametrize("answer", [["10.0.0.7"], []])
+def test_read_url_refuse_d_un_seul_message_sans_l_hote(monkeypatch, answer):
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda host, port, *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (a, port)) for a in answer])
+    with pytest.raises(OpenAPIRefused) as refused:
+        openapi.read_url(f"https://{NAME}/openapi.json")
+    assert openapi.ADDRESS_REFUSED in str(refused.value)
+    assert NAME not in str(refused.value) and "10.0.0.7" not in str(refused.value)
+
+
+def test_inqom_et_3cx_refusent_sans_l_hote(monkeypatch):
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda host, port, *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.7", port))])
+    with pytest.raises(ValueError) as refused:
+        _inqom(monkeypatch).download_document(12, 55)
+    assert str(refused.value) == url_guard.REFUSED_HOST
+    with pytest.raises(ValueError) as refused:
+        ThreeCXClient("https://pbx.example.test", username="u", password="p")._request("/Users")
+    assert str(refused.value) == url_guard.REFUSED_HOST
+
+
+# --- Le marqueur exigé d'une session fournie ----------------------------------------------------------------------
+
+
+def test_un_marqueur_absent_refuse_la_session_fournie_partout(monkeypatch, public_dns):
+    plain = _Recorder(_Doc(), guarded=False)
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        openapi.read_url("https://docs.example.test/openapi.json", session=plain)
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        _inqom(monkeypatch).download_document(12, 55, session=_Recorder(_Pdf(), guarded=False))
+    session = requests.Session()
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        ThreeCXClient("https://pbx.example.test", username="u", password="p", session=session)
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        threecx_auth.get_access_token("https://pbx.example.test", key="k-unmarked", username="u", password="p",
+                                      session=session)
+    assert plain.calls == []
+
+
+def test_inqom_le_marqueur_est_exige_a_chaque_saut(monkeypatch, public_dns):
+    class _Redirect(_Doc):
+        status_code = 302
+        headers = {"Location": "https://other.example.test/f/55.pdf"}
+
+    class _ByHost(_Recorder):
+        def get_adapter(self, url):
+            return _GuardedAdapter() if "store.example.test" in url else HTTPAdapter()
+
+    given = _ByHost(_Redirect())
+    with pytest.raises(url_guard.PinRefused, match="guarded_transport"):
+        _inqom(monkeypatch).download_document(12, 55, session=given)
+    assert given.calls == ["https://store.example.test/f/55.pdf"]
+
+
+def test_le_marqueur_se_lit_sur_l_adaptateur_de_l_adresse():
+    session = requests.Session()
+    assert url_guard.guards_its_connections(session, "https://x.example.test/") is False
+    session.mount("https://x.example.test/", _GuardedAdapter())
+    assert url_guard.guards_its_connections(session, "https://x.example.test/a") is True
+    assert url_guard.guards_its_connections(session, "https://y.example.test/a") is False
+    assert url_guard.guards_its_connections(object(), "https://x.example.test/") is False
+    assert url_guard.guards_its_connections(url_guard.pinned_session(), "https://x.example.test/") is True
+
+
+# --- Fermeture du client 3CX --------------------------------------------------------------------------------------
+
+
+def test_threecx_close_ferme_la_session_epinglee_qu_il_a_ouverte(monkeypatch):
+    closed = []
+    client = ThreeCXClient("https://pbx.example.test", username="u", password="p")
+    monkeypatch.setattr(client.session, "close", lambda: closed.append(True))
+    client.close()
+    assert closed == [True]
+
+
+def test_threecx_with_ferme_la_session_epinglee():
+    with ThreeCXClient("https://pbx.example.test", username="u", password="p") as client:
+        session = client.session
+        adapter = session.get_adapter("https://pbx.example.test/")
+        adapter.poolmanager.connection_from_url("https://pbx.example.test/")
+        assert adapter.poolmanager.pools._container != {}
+    assert adapter.poolmanager.pools._container == {}
+
+
+def test_threecx_close_laisse_ouverte_la_session_du_consommateur():
+    class _Consumer(requests.Session):
+        def close(self):
+            pytest.fail("the consumer's session stays open")
+
+    session = _Consumer()
+    session.mount("https://", _GuardedAdapter())
+    with ThreeCXClient("https://pbx.example.test", username="u", password="p", session=session) as client:
+        assert client.session is session

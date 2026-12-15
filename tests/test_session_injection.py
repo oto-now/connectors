@@ -74,6 +74,12 @@ class _Recording(requests.Session):
         return self._answer(method.upper(), url)
 
 
+class _Guarded(requests.adapters.HTTPAdapter):
+    """An adapter that declares it guards its connections (the marker 3CX requires of a supplied session)."""
+
+    guarded_transport = True
+
+
 @pytest.fixture(autouse=True)
 def no_module_requests(monkeypatch):
     """Module-level `requests` is off limits once a session is injected."""
@@ -129,6 +135,7 @@ def test_threecx_token_and_api_go_through_the_given_session(monkeypatch):
             return _Resp({"access_token": "a", "expires_in": 3600})
         return _Resp({"value": []})
     s = _Recording(answer)
+    s.mount("https://", _Guarded())
     client = ThreeCXClient("https://pbx.example.test", client_id="c", client_secret="s",
                            session=s)
     assert client.session is s

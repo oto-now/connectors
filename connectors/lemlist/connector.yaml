@@ -5,6 +5,11 @@
 # The function names, the argument names and the keys sent to lemlist are the client's; the client is not changed
 # (tests/test_lemlist_description.py reads it to keep both equal).
 #
+# 2.0.0: the client's get_call_transcript, outside this file, takes the call id, no longer a link: it reads the
+# call back (get_call) and fetches the transcriptUrl of that answer; a call without one is a 404. A session supplied
+# by the consumer is used only when its transport guards its connections (the guarded_transport marker of the common
+# URL guard). The link argument removed, the major version rises. Nothing described changes.
+#
 # 1.7.4: the pinned session of get_call_transcript is closed after the download. Nothing described changes.
 #
 # 1.7.3: without a session from its consumer, get_call_transcript fetches the transcript through the pinned transport
@@ -157,7 +162,7 @@ connector:
   label: lemlist
   logo_domain: lemlist.com
   namespace: lemlist
-  version: 1.7.4
+  version: 2.0.0
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:

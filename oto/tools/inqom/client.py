@@ -42,7 +42,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
-from ..common.url_guard import assert_public_https_url, pinned_session
+from ..common.url_guard import assert_public_https_url, pinned_session, require_guarded
 from . import auth
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -260,8 +260,10 @@ class InqomClient:
         `DOCUMENT_MAX_BYTES`. A document without URL is a 404.
 
         `session`: the `requests.Session` the storage link is fetched through,
-        when the consumer supplies one; absent, the pinned transport of the
-        common guard (`pinned_session`), which connects to the address it
+        when the consumer supplies one whose transport guards its connections
+        (the marker `guarded_transport`, checked at each hop by
+        `require_guarded`, else `ValueError`); absent, the pinned transport of
+        the common guard (`pinned_session`), which connects to the address it
         checked."""
         doc = self.get_accounting_document(dossier_id, document_id)
         url = (doc or {}).get("Url")
@@ -269,13 +271,16 @@ class InqomClient:
             raise UpstreamHTTPError(404, {"error": f"accounting document {document_id} "
                                                    "has no download URL"}, service="inqom")
         with pinned_session() if session is None else nullcontext(session) as http:
-            return _fetch_document(http, url, document_id)
+            return _fetch_document(http, url, document_id, supplied=session is not None)
 
 
-def _fetch_document(http, url: str, document_id: int) -> dict:
-    """GET the storage link through `http`, each redirect checked again (at most `_DOCUMENT_HOPS`)."""
+def _fetch_document(http, url: str, document_id: int, *, supplied: bool) -> dict:
+    """GET the storage link through `http`, each redirect checked again (at most `_DOCUMENT_HOPS`); a session
+    `supplied` by the consumer must guard its connections at each hop."""
     for _ in range(_DOCUMENT_HOPS + 1):
         assert_public_https_url(url)
+        if supplied:
+            require_guarded(http, url)
         resp = http.get(url, timeout=_HTTP_TIMEOUT, allow_redirects=False,
                         stream=True)
         if 300 <= resp.status_code < 400:

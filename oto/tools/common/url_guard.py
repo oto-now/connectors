@@ -8,6 +8,10 @@ host whose DNS changes later is still caught. Redirects must be disabled by the
 caller (`allow_redirects=False`) and a 3xx turned into an error with
 `refuse_redirect`.
 
+A refusal of the check names neither the host nor an address, and does not
+tell a host that does not resolve from one that resolves to a non-public
+address: one message (`REFUSED_HOST`), whatever the cause.
+
 The check alone resolves the host separately from the connection. The pinned
 transport closes that gap: `pinned_session()` is a `requests.Session` whose
 every connection resolves the host ONCE, checks all the addresses obtained
@@ -18,20 +22,25 @@ identity. The session reads nothing from the environment (`trust_env=False`: no
 proxy variable, no `.netrc`), refuses an explicit proxy (behind a proxy, the
 proxy resolves the host and the pin sees nothing) and never follows a redirect:
 a 3xx is returned to the caller as is. The adapter itself refuses a request
-that is not https or that turns certificate verification off, and tries at most
-`MAX_CONNECT_ATTEMPTS` of the checked addresses. A refusal of the transport
+that is not https or whose `verify` is anything but `True` or the path of a CA
+bundle, and tries at most `MAX_CONNECT_ATTEMPTS` of the checked addresses,
+within one deadline for the whole connection, resolution included (each
+resolution is bounded too). A refusal of the transport
 raises `PinRefused`, a `ValueError` that neither urllib3 nor requests catches,
 whose message names neither the host nor an address: each caller turns it into
 its own refusal. A consumer's own adapter declares that it guards its
 connections by the class attribute `guarded_transport = True`. The pinned
 session is the default transport of the clients that fetch such an address
 without a session from their consumer; a session supplied by the consumer is
-used as given.
+used only when its adapter for the address carries that marker
+(`require_guarded`), else `PinRefused`.
 """
 from __future__ import annotations
 
 import ipaddress
 import socket
+import threading
+import time
 from urllib.parse import urlsplit
 
 import requests
@@ -60,7 +69,7 @@ def assert_public_https_url(url: str) -> None:
     resolves only to public addresses."""
     parts = urlsplit(url or "")
     if parts.scheme != "https" or not parts.hostname:
-        raise ValueError(f"https URL required — received {url!r}.")
+        raise ValueError("an https URL is required.")
     if parts.username is not None or parts.password is not None or "@" in parts.netloc:
         raise ValueError("URL must not carry credentials (user:pass@).")
     public_addresses(connection_host(url), parts.port or 443)
@@ -75,17 +84,25 @@ def connection_host(url: str) -> str:
     return host
 
 
+#: The one message of a host refused by the check or by the pinned transport: it names neither the host nor an
+#: address, and is the same whether the host does not resolve or resolves to a non-public address.
+REFUSED_HOST = "the host does not resolve, or resolves to a non-public address; refused."
+
+#: Seconds a connection waits, per attempt, when it carries no finite connect timeout; also the bound of the
+#: resolution of the check (`public_addresses`).
+DEFAULT_CONNECT_TIMEOUT = 10.0
+
+
 def public_addresses(host: str, port: int) -> list[str]:
-    """The addresses `host` resolves to, resolved once, IPv4 first then in a stable order; `ValueError` when it does
-    not resolve or when any of them is not public (`non_public`)."""
+    """The addresses `host` resolves to, resolved once within `DEFAULT_CONNECT_TIMEOUT`, IPv4 first then in a stable
+    order; `ValueError` (`REFUSED_HOST`) when it does not resolve in time or when any of them is not public
+    (`non_public`)."""
     try:
-        addresses = _resolve(host, port)
-    except (OSError, ValueError, UnicodeError) as exc:
-        raise ValueError(f"host {host!r} does not resolve ({exc}).") from exc
-    if not addresses:
-        raise ValueError(f"host {host!r} does not resolve.")
-    if _any_non_public(addresses):
-        raise ValueError(f"host {host!r} resolves to a non-public address; refused.")
+        addresses = _resolve_within(host, port, DEFAULT_CONNECT_TIMEOUT)
+    except (OSError, ValueError, UnicodeError):
+        raise ValueError(REFUSED_HOST) from None
+    if not addresses or _any_non_public(addresses):
+        raise ValueError(REFUSED_HOST)
     return addresses
 
 
@@ -93,6 +110,27 @@ def _resolve(host: str, port: int) -> list[str]:
     """One resolution: the addresses, IPv4 first then in a stable order (an IPv6 zone id stripped)."""
     infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     return sorted({info[4][0].split("%", 1)[0] for info in infos}, key=lambda a: (":" in a, a))
+
+
+def _resolve_within(host: str, port: int, seconds: float) -> list[str]:
+    """`_resolve` bounded in time: `TimeoutError` when it has not answered within `seconds` (`getaddrinfo` takes no
+    timeout: it runs in a daemon thread, left to finish on its own)."""
+    outcome: dict = {}
+
+    def resolve() -> None:
+        try:
+            outcome["addresses"] = _resolve(host, port)
+        except BaseException as e:  # noqa: BLE001 — handed back to the caller as is
+            outcome["error"] = e
+
+    thread = threading.Thread(target=resolve, name="url-guard-resolve", daemon=True)
+    thread.start()
+    thread.join(max(seconds, 0.0))
+    if thread.is_alive():
+        raise TimeoutError("the resolution of the host timed out")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["addresses"]
 
 
 def _any_non_public(addresses: list[str]) -> bool:
@@ -109,9 +147,13 @@ def refuse_redirect(resp, *, service: str) -> None:
 
 # --- Pinned transport ------------------------------------------------------------------------------------------------
 
-# The checked addresses a connection tries, at most (IPv4 first): the time to connect is bounded by this many connect
-# timeouts.
+# The checked addresses a connection tries, at most (IPv4 first). A connection has one deadline, this many connect
+# timeouts from its start: the resolution and each attempt get the connect timeout or what remains, whichever is less,
+# and no attempt starts once the deadline has passed.
 MAX_CONNECT_ATTEMPTS = 3
+
+# The clock of the deadline (replaced by the tests).
+_clock = time.monotonic
 
 
 class PinRefused(ValueError):
@@ -124,24 +166,43 @@ def _open(address: str, port: int, timeout, source_address, socket_options) -> s
                                          socket_options=socket_options)
 
 
+def _connect_timeout(timeout) -> float:
+    """The connect timeout of one attempt, in seconds: the connection's own when finite, else
+    `DEFAULT_CONNECT_TIMEOUT` (urllib3 passes `None` or its default sentinel when the caller gave none)."""
+    if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout > 0:
+        return float(timeout)
+    return DEFAULT_CONNECT_TIMEOUT
+
+
 class _Pinned:
     """urllib3 connection mixin: `_new_conn` resolves the host once, checks every address, and connects to one of
-    them. `host` is left untouched: TLS (certificate, SNI) and `Host` stay those of the original name."""
+    them, all within one deadline (`MAX_CONNECT_ATTEMPTS`). `host` is left untouched: TLS (certificate, SNI) and `Host`
+    stay those of the original name."""
+
+    def _timed_out(self, per_try: float) -> ConnectTimeoutError:
+        return ConnectTimeoutError(self, f"Connection to {self.host} timed out. (connect timeout={per_try:g})")
 
     def _new_conn(self) -> socket.socket:
+        per_try = _connect_timeout(self.timeout)
+        deadline = _clock() + per_try * MAX_CONNECT_ATTEMPTS
         try:
-            addresses = _resolve(self._dns_host, self.port)
+            addresses = _resolve_within(self._dns_host, self.port, min(per_try, deadline - _clock()))
+        except TimeoutError as e:
+            raise self._timed_out(per_try) from e
         except (OSError, ValueError, UnicodeError) as e:
             raise NewConnectionError(self, f"Failed to resolve the host: {e}") from e
-        if _any_non_public(addresses):
-            raise PinRefused("the host resolves to a non-public address; refused.")
+        if not addresses or _any_non_public(addresses):
+            raise PinRefused(REFUSED_HOST)
         last: Exception = NewConnectionError(self, "the host resolves to no address")
         for address in addresses[:MAX_CONNECT_ATTEMPTS]:
+            remaining = deadline - _clock()
+            if remaining <= 0:
+                last = self._timed_out(per_try)
+                break
             try:
-                return _open(address, self.port, self.timeout, self.source_address, self.socket_options)
+                return _open(address, self.port, min(per_try, remaining), self.source_address, self.socket_options)
             except socket.timeout as e:
-                last = ConnectTimeoutError(self, f"Connection to {self.host} timed out. "
-                                                 f"(connect timeout={self.timeout})")
+                last = self._timed_out(per_try)
                 last.__cause__ = e
             except OSError as e:
                 last = NewConnectionError(self, f"Failed to establish a new connection: {e}")
@@ -171,8 +232,8 @@ class PinnedAdapter(HTTPAdapter):
     def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
         if urlsplit(request.url).scheme.lower() != "https":
             raise PinRefused("only https is sent through a pinned session.")
-        if verify is False:
-            raise PinRefused("a pinned session always verifies the certificate.")
+        if verify is not True and not (isinstance(verify, str) and verify):
+            raise PinRefused("a pinned session always verifies the certificate: verify is True or a CA bundle path.")
         return super().send(request, stream=stream, timeout=timeout, verify=verify, cert=cert, proxies=proxies)
 
     def proxy_manager_for(self, proxy, **proxy_kwargs):
@@ -184,6 +245,25 @@ class _NoRedirectSession(requests.Session):
 
     def get_redirect_target(self, resp):
         return None
+
+
+def guards_its_connections(session, url: str) -> bool:
+    """Whether the adapter `session` sends `url` through declares that it guards its connections (the class attribute
+    `guarded_transport = True`, the marker of `PinnedAdapter`). Not a `requests.Session`, or no adapter for the
+    address: no."""
+    try:
+        adapter = session.get_adapter(url)
+    except (AttributeError, requests.exceptions.InvalidSchema):
+        return False
+    return getattr(adapter, "guarded_transport", False) is True
+
+
+def require_guarded(session, url: str) -> None:
+    """`PinRefused` unless the session a consumer supplies guards its connections for `url`
+    (`guards_its_connections`)."""
+    if not guards_its_connections(session, url):
+        raise PinRefused("a supplied session is used only when its transport guards its connections "
+                         "(guarded_transport).")
 
 
 def pinned_session() -> requests.Session:

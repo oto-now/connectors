@@ -38,7 +38,7 @@ from urllib.parse import unquote, urlsplit
 import requests
 from urllib3.exceptions import ReadTimeoutError
 
-from ..tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session
+from ..tools.common.url_guard import PinRefused, assert_public_https_url, guards_its_connections, pinned_session
 from .cost import value_at
 from .declared import DECLARED
 
@@ -372,11 +372,10 @@ def _bare(session: requests.Session, address: str) -> Iterator[requests.Session]
     (proxies, `.netrc`). On the client's adapter when it declares that it guards its connections
     (`guarded_transport`, the marker of `oto.tools.common.url_guard.PinnedAdapter`), never closed then: the adapter
     belongs to the client. Else on a pinned session of its own (`pinned_session`), closed after the download."""
-    adapter = session.get_adapter(address)
-    if getattr(adapter, "guarded_transport", False) is True:
+    if guards_its_connections(session, address):
         bare = requests.Session()
         bare.trust_env = False
-        bare.mount("https://", adapter)
+        bare.mount("https://", session.get_adapter(address))
         yield bare
         return
     with pinned_session() as bare:
