@@ -45,15 +45,36 @@ session is the default transport of the clients that fetch such an address
 without a session from their consumer; a session supplied by the consumer is
 used only when its adapter for the address carries that marker
 (`require_guarded`), else `PinRefused`.
+
+The per-org quota of resolutions rests on a key set by the host. The slots and domain tokens above are shared by all
+the consumers of one host process; the host that serves several orgs sets the key of the org around each run of a tool
+or function, by the context manager `resolution_scope`, never by a `set` of its own:
+
+    from oto.tools.common import url_guard
+
+    with url_guard.resolution_scope(str(org_id)):
+        run_the_tool()
+
+While a key is set (`RESOLUTION_SCOPE`), every new resolution takes one token of that key, without waiting, besides
+its slot and its domain token: at most `MAX_RESOLUTIONS_PER_SCOPE` resolution threads alive at once for one key, a
+resolution past that quota refused at once with `REFUSED_HOST` and counted in the same warning. The token is given
+back when the resolution thread ends, like the slot and the domain token; a caller that waits for a resolution
+already in flight takes none. The key is opaque to the library and never
+logged; without a key, nothing changes. The key is a `ContextVar`: an asyncio task, and `asyncio.to_thread`, inherit
+it; a thread started by hand (`threading.Thread`, an executor's `submit`, `loop.run_in_executor`) does not, and is
+started in a copy of the context instead: `contextvars.copy_context().run(fn, *args)`.
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import functools
 import ipaddress
 import logging
 import socket
 import threading
 import time
+from collections.abc import Iterator
 from typing import NamedTuple, NoReturn
 from urllib.parse import urlsplit
 
@@ -138,6 +159,33 @@ MAX_RESOLUTION_THREADS = 64
 #: which stays the overall safety net. Past it a resolution is refused at once too.
 MAX_RESOLUTIONS_PER_DOMAIN = 8
 
+#: The per-org quota: the resolution threads alive at once for one key set by the host (`resolution_scope`), at most,
+#: so that the resolutions of one org cannot take every slot of `MAX_RESOLUTION_THREADS`. Past it a resolution is
+#: refused at once too.
+MAX_RESOLUTIONS_PER_SCOPE = 16
+
+#: The key set by the host (its org, or its run) for the resolutions made in this context; `None`: no quota. Set it
+#: only through `resolution_scope`.
+RESOLUTION_SCOPE: contextvars.ContextVar[str | None] = contextvars.ContextVar("url_guard_resolution_scope",
+                                                                              default=None)
+
+
+@contextlib.contextmanager
+def resolution_scope(key: str) -> Iterator[None]:
+    """Set the key of the per-org quota (`MAX_RESOLUTIONS_PER_SCOPE`) for the resolutions made within the block, and
+    restore the previous key on the way out (`ContextVar.reset`), whatever happened. `TypeError` for a key that is not
+    a string, `ValueError` for an empty one."""
+    if not isinstance(key, str):
+        raise TypeError("the resolution scope key is a string.")
+    if not key:
+        raise ValueError("the resolution scope key is not empty.")
+    token = RESOLUTION_SCOPE.set(key)
+    try:
+        yield
+    finally:
+        RESOLUTION_SCOPE.reset(token)
+
+
 # One slot per live resolution thread: taken without waiting before the thread starts, given back by the thread itself
 # when it ends (by its caller when it did not start).
 _resolution_slots = threading.BoundedSemaphore(MAX_RESOLUTION_THREADS)
@@ -146,12 +194,14 @@ _resolution_slots = threading.BoundedSemaphore(MAX_RESOLUTION_THREADS)
 #: are counted in the next warning.
 REFUSAL_LOG_INTERVAL = 1.0
 
-# Under `_in_flight_lock`: the resolutions in flight, by (host, port); the domain tokens taken, by domain (a domain
-# leaves the table when its last token is given back); the count of resolutions refused at either cap, the count of
-# those refused since the last warning without a line of their own, and the time of that warning (`_clock`, `None`
-# before the first). Nothing is logged and no thread is started under this lock.
+# Under `_in_flight_lock`: the resolutions in flight, by (host, port); the domain tokens taken, by domain, and the
+# scope tokens taken, by key (a domain or a key leaves its table when its last token is given back); the count of
+# resolutions refused at any cap, the count of those refused since the last warning without a line of their own, and
+# the time of that warning (`_clock`, `None` before the first). Nothing is logged and no thread is started under this
+# lock.
 _in_flight: dict[tuple[str, int], "_Resolution"] = {}
 _domain_tokens: dict[str, int] = {}
+_scope_tokens: dict[str, int] = {}
 _in_flight_lock = threading.Lock()
 _refused_at_cap = 0
 _refused_unlogged = 0
@@ -185,11 +235,16 @@ def _ip_literal(host: str) -> str | None:
 
 class _Resolution:
     """One resolution in flight, shared by every caller asking for the same (host, port) while it runs. It holds a
-    slot of `slots` and a token of its domain from `take` to `give_back`, which gives them back once only."""
+    slot of `slots`, a token of its domain and, when it was started under a key (`scope`), a token of that key in
+    `scope_tokens`, from `take` to `give_back`, which gives them back once only."""
 
     def __init__(self, key: tuple[str, int], domain: str, slots: threading.BoundedSemaphore,
-                 tokens: dict[str, int]) -> None:
+                 tokens: dict[str, int], *, scope: str | None = None,
+                 scope_tokens: dict[str, int] | None = None) -> None:
+        if scope is not None and scope_tokens is None:
+            raise ValueError("a resolution under a scope key needs the table of the scope tokens.")
         self._key, self._domain, self._slots, self._tokens = key, domain, slots, tokens
+        self._scope, self._scope_tokens = scope, scope_tokens
         self._holds = False
         self._done = threading.Event()
         self.addresses: list[str] | None = None
@@ -200,28 +255,34 @@ class _Resolution:
         return self._done.wait(max(seconds, 0.0))
 
     def take(self) -> _CapRefusal | None:
-        """Under `_in_flight_lock`: take a domain token and a slot, without waiting, and enter the in-flight table; or,
-        past `MAX_RESOLUTIONS_PER_DOMAIN` for the domain or past the slots, take nothing and return the refusal
-        (`_refuse_at_cap`)."""
+        """Under `_in_flight_lock`: take a scope token (under a key), a domain token and a slot, without waiting, and
+        enter the in-flight table; or, past `MAX_RESOLUTIONS_PER_SCOPE` for the key, past `MAX_RESOLUTIONS_PER_DOMAIN`
+        for the domain or past the slots, take nothing and return the refusal (`_refuse_at_cap`)."""
+        if self._scope is not None and self._scope_tokens.get(self._scope, 0) >= MAX_RESOLUTIONS_PER_SCOPE:
+            return _refuse_at_cap("per-scope quota", MAX_RESOLUTIONS_PER_SCOPE)
         if self._tokens.get(self._domain, 0) >= MAX_RESOLUTIONS_PER_DOMAIN:
             return _refuse_at_cap("per-domain sub-cap", MAX_RESOLUTIONS_PER_DOMAIN)
         if not self._slots.acquire(blocking=False):
             return _refuse_at_cap("cap", MAX_RESOLUTION_THREADS)
+        if self._scope is not None:
+            self._scope_tokens[self._scope] = self._scope_tokens.get(self._scope, 0) + 1
         self._tokens[self._domain] = self._tokens.get(self._domain, 0) + 1
         self._holds = True
         _in_flight[self._key] = self
         return None
 
     def give_back(self) -> None:
-        """Leave the in-flight table and give the domain token and the slot back, if still held: a second call does
-        nothing."""
+        """Leave the in-flight table and give the scope token, the domain token and the slot back, if still held: a
+        second call does nothing."""
         with _in_flight_lock:
             if not self._holds:
                 return
             self._holds = False
             if _in_flight.get(self._key) is self:
                 del _in_flight[self._key]
-            _give_domain_token(self._tokens, self._domain)
+            if self._scope is not None:
+                _give_token(self._scope_tokens, self._scope)
+            _give_token(self._tokens, self._domain)
             self._slots.release()
 
     def abandon(self) -> None:
@@ -241,12 +302,12 @@ class _Resolution:
             self._done.set()
 
 
-def _give_domain_token(tokens: dict[str, int], domain: str) -> None:
-    """Give one token of `domain` back (under `_in_flight_lock`)."""
-    if tokens[domain] <= 1:
-        del tokens[domain]
+def _give_token(tokens: dict[str, int], key: str) -> None:
+    """Give one token of `key` back (under `_in_flight_lock`); a key whose last token is given back leaves the table."""
+    if tokens[key] <= 1:
+        del tokens[key]
     else:
-        tokens[domain] -= 1
+        tokens[key] -= 1
 
 
 class _CapRefusal(NamedTuple):
@@ -282,13 +343,14 @@ def _resolve_within(host: str, port: int, seconds: float) -> list[str]:
     """`_resolve` bounded in time: `TimeoutError` when it has not answered within `seconds` (`getaddrinfo` takes no
     timeout: it runs in a daemon thread, left to finish on its own). An IP literal is its own answer, without a thread.
     A (host, port) already being resolved is waited for, not resolved again; a new resolution past
-    `MAX_RESOLUTIONS_PER_DOMAIN` for its domain or past `MAX_RESOLUTION_THREADS` raises `PinRefused` (`REFUSED_HOST`)
-    at once, without a thread."""
+    `MAX_RESOLUTIONS_PER_SCOPE` for the key set in the context (`RESOLUTION_SCOPE`), past `MAX_RESOLUTIONS_PER_DOMAIN`
+    for its domain or past `MAX_RESOLUTION_THREADS` raises `PinRefused` (`REFUSED_HOST`) at once, without a thread."""
     literal = _ip_literal(host)
     if literal is not None:
         return [literal]
     key, domain = (host, port), _domain_key(host)
-    fresh = _Resolution(key, domain, _resolution_slots, _domain_tokens)
+    fresh = _Resolution(key, domain, _resolution_slots, _domain_tokens, scope=RESOLUTION_SCOPE.get(),
+                        scope_tokens=_scope_tokens)
     thread = threading.Thread(target=fresh.run, name="url-guard-resolve", daemon=True)
     try:
         with _in_flight_lock:

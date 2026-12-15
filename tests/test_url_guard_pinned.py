@@ -8,6 +8,8 @@ suit le vrai chemin de `requests` et d'urllib3, sans réseau.
 from __future__ import annotations
 
 import ast
+import asyncio
+import contextvars
 import http.server
 import logging
 import pathlib
@@ -668,6 +670,7 @@ def _resolution_threads():
 def _fresh_state(monkeypatch):
     monkeypatch.setattr(url_guard, "_in_flight", {})
     monkeypatch.setattr(url_guard, "_domain_tokens", {})
+    monkeypatch.setattr(url_guard, "_scope_tokens", {})
     monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
     monkeypatch.setattr(url_guard, "_refused_unlogged", 0)
     monkeypatch.setattr(url_guard, "_refusal_logged_at", None)
@@ -1031,3 +1034,190 @@ def test_un_domaine_sature_ne_bloque_pas_un_autre_domaine(monkeypatch, caplog):
     warnings = [r.getMessage() for r in caplog.records if r.name == url_guard.__name__]
     assert len(warnings) == 1 and "per-domain sub-cap" in warnings[0] and "slow" not in warnings[0]
     assert url_guard._refused_at_cap == 2 and url_guard._refused_unlogged == 1
+
+
+# --- Quota de résolutions par org, clé posée par l'hôte -------------------------------------------------------------
+
+
+def test_le_quota_par_org_est_une_constante_nommee():
+    assert url_guard.MAX_RESOLUTIONS_PER_SCOPE == 16
+    assert url_guard.RESOLUTION_SCOPE.get() is None
+
+
+@pytest.mark.parametrize("key, error", [("", ValueError), (None, TypeError), (12, TypeError), (b"org", TypeError)])
+def test_le_gestionnaire_refuse_une_cle_vide_ou_qui_n_est_pas_une_chaine(key, error):
+    with pytest.raises(error):
+        with url_guard.resolution_scope(key):
+            pytest.fail("the block does not run")
+    assert url_guard.RESOLUTION_SCOPE.get() is None
+
+
+def test_la_sortie_du_gestionnaire_restaure_la_cle_precedente():
+    with url_guard.resolution_scope("org-a"):
+        assert url_guard.RESOLUTION_SCOPE.get() == "org-a"
+        with url_guard.resolution_scope("org-b"):
+            assert url_guard.RESOLUTION_SCOPE.get() == "org-b"
+        assert url_guard.RESOLUTION_SCOPE.get() == "org-a"
+        with pytest.raises(RuntimeError):
+            with url_guard.resolution_scope("org-c"):
+                raise RuntimeError("the tool failed")
+        assert url_guard.RESOLUTION_SCOPE.get() == "org-a"
+    assert url_guard.RESOLUTION_SCOPE.get() is None
+
+
+@pytest.fixture
+def scoped(monkeypatch):
+    """Un quota par org de 2, des places et un sous-plafond par domaine assez larges pour ne pas jouer ; une résolution
+    lente pour les noms de `slow.example` (jusqu'à l'ouverture de `scoped.gate`), immédiate pour les autres."""
+    monkeypatch.setattr(url_guard, "_resolution_slots", threading.BoundedSemaphore(8))
+    _fresh_state(monkeypatch)
+    monkeypatch.setattr(url_guard, "MAX_RESOLUTIONS_PER_SCOPE", 2)
+    noted = SimpleNamespace(calls=[], gate=threading.Event(), fail=False)
+
+    def getaddrinfo(host, port, *args, **kwargs):
+        noted.calls.append(host)
+        if host.endswith("slow.example"):
+            noted.gate.wait(5)
+        if noted.fail:
+            raise OSError("name or service not known")
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (PUBLIC, port))]
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", getaddrinfo)
+    yield noted
+    noted.gate.set()
+    for thread in _resolution_threads():
+        thread.join(5)
+
+
+def _ends(gate):
+    gate.set()
+    for thread in _resolution_threads():
+        thread.join(5)
+
+
+def test_une_cle_saturee_ne_bloque_ni_une_autre_cle_ni_les_appels_sans_cle(scoped, caplog):
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    with url_guard.resolution_scope("org-a"):
+        for name in ("a.slow.example", "b.slow.example"):
+            with pytest.raises(TimeoutError):
+                url_guard._resolve_within(name, 443, 0.01)
+        assert url_guard._scope_tokens == {"org-a": 2}
+        # La clé est pleine : refus immédiat, sans résolution, au message uniforme, quel que soit le domaine.
+        started = time.monotonic()
+        for name in ("c.slow.example", "api.other.example"):
+            with pytest.raises(url_guard.PinRefused) as refused:
+                url_guard._resolve_within(name, 443, 5)
+            assert str(refused.value) == url_guard.REFUSED_HOST
+        with pytest.raises(ValueError) as refused:
+            url_guard.public_addresses("www.other.example", 443)
+        assert str(refused.value) == url_guard.REFUSED_HOST
+        assert time.monotonic() - started < 1
+    assert scoped.calls == ["a.slow.example", "b.slow.example"]
+    # Une autre clé, et un appel sans clé, passent.
+    with url_guard.resolution_scope("org-b"):
+        assert url_guard._resolve_within("api.other.example", 443, 5) == [PUBLIC]
+    assert url_guard._resolve_within("www.other.example", 443, 5) == [PUBLIC]
+    assert url_guard.public_addresses("third.other.example", 443) == [PUBLIC]
+    assert url_guard._scope_tokens == {"org-a": 2}
+    _ends(scoped.gate)
+    assert url_guard._scope_tokens == {} and url_guard._domain_tokens == {} and url_guard._in_flight == {}
+
+
+def test_le_refus_au_quota_par_org_est_compte_sans_la_cle_ni_l_hote(scoped, caplog):
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    with url_guard.resolution_scope("org-a"):
+        for name in ("a.slow.example", "b.slow.example"):
+            with pytest.raises(TimeoutError):
+                url_guard._resolve_within(name, 443, 0.01)
+        for _ in range(3):
+            with pytest.raises(url_guard.PinRefused):
+                url_guard._resolve_within("c.slow.example", 443, 5)
+    warnings = _cap_warnings(caplog)
+    assert len(warnings) == 1 and "per-scope quota" in warnings[0]
+    assert "org-a" not in warnings[0] and "slow" not in warnings[0]
+    assert url_guard._refused_at_cap == 3 and url_guard._refused_unlogged == 2
+
+
+def test_le_jeton_de_la_cle_est_rendu_par_le_fil_apres_le_delai_de_l_appelant(scoped):
+    with url_guard.resolution_scope("org-a"):
+        with pytest.raises(TimeoutError):
+            url_guard._resolve_within("a.slow.example", 443, 0.01)
+    # L'appelant est sorti du bloc ; le fil vit encore et garde le jeton de la clé.
+    assert url_guard._scope_tokens == {"org-a": 1}
+    _ends(scoped.gate)
+    assert url_guard._scope_tokens == {}
+
+
+def test_le_jeton_de_la_cle_est_rendu_quand_la_resolution_echoue(scoped):
+    scoped.fail = True
+    with url_guard.resolution_scope("org-a"):
+        for _ in range(3):  # quota de 2 : la troisième n'est possible que si les jetons ont été rendus
+            with pytest.raises(ValueError, match="non-public"):
+                url_guard.public_addresses("www.other.example", 443)
+    assert url_guard._scope_tokens == {} and url_guard._in_flight == {}
+
+
+def test_le_jeton_de_la_cle_est_rendu_quand_start_leve(monkeypatch, scoped):
+    class FailingStart(threading.Thread):
+        def start(self):
+            raise RuntimeError("can't start new thread")
+
+    with monkeypatch.context() as patched, url_guard.resolution_scope("org-a"):
+        patched.setattr(url_guard.threading, "Thread", FailingStart)
+        with pytest.raises(RuntimeError):
+            url_guard._resolve_within("www.other.example", 443, 5)
+    assert url_guard._scope_tokens == {} and scoped.calls == []
+
+
+def test_rendre_deux_fois_ne_rend_qu_un_jeton_de_la_cle(scoped):
+    slots = threading.BoundedSemaphore(1)
+    tokens, scope_tokens = {}, {"org-a": 1}
+    resolution = url_guard._Resolution((NAME, 443), "example.test", slots, tokens, scope="org-a",
+                                       scope_tokens=scope_tokens)
+    with url_guard._in_flight_lock:
+        assert resolution.take() is None
+    assert scope_tokens == {"org-a": 2}
+    resolution.give_back()
+    resolution.give_back()
+    assert scope_tokens == {"org-a": 1} and tokens == {} and _slot_free(slots)
+
+
+def test_une_resolution_sous_une_cle_exige_la_table_des_jetons():
+    with pytest.raises(ValueError):
+        url_guard._Resolution((NAME, 443), "example.test", threading.BoundedSemaphore(1), {}, scope="org-a")
+
+
+def test_la_cle_suit_les_taches_asyncio(scoped):
+    seen = {}
+
+    async def tool(name):
+        seen[name] = url_guard.RESOLUTION_SCOPE.get()
+        with pytest.raises(TimeoutError):
+            await asyncio.to_thread(url_guard._resolve_within, f"{name}.slow.example", 443, 0.01)
+
+    async def main():
+        with url_guard.resolution_scope("org-a"):
+            inherits = asyncio.create_task(tool("a"))
+        outside = asyncio.create_task(tool("b"))
+        await asyncio.gather(inherits, outside)
+
+    asyncio.run(main())
+    assert seen == {"a": "org-a", "b": None}
+    assert url_guard._scope_tokens == {"org-a": 1}
+    _ends(scoped.gate)
+    assert url_guard._scope_tokens == {}
+
+
+def test_un_fil_lance_a_la_main_recoit_la_cle_par_copy_context(scoped):
+    seen = []
+
+    def work():
+        seen.append(url_guard.RESOLUTION_SCOPE.get())
+
+    with url_guard.resolution_scope("org-a"):
+        bare = threading.Thread(target=work)
+        copied = threading.Thread(target=contextvars.copy_context().run, args=(work,))
+    for thread in (bare, copied):
+        thread.start()
+        thread.join(5)
+    assert seen == [None, "org-a"]
