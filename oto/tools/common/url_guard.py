@@ -152,7 +152,7 @@ def _resolve(host: str, port: int) -> list[str]:
 
 #: The resolution threads alive at once, at most (`getaddrinfo` takes no timeout: a resolver that does not answer
 #: leaves its thread running until the system gives up). Past this cap a resolution is refused at once, never queued.
-MAX_RESOLUTION_THREADS = 64
+MAX_RESOLUTION_THREADS = 256
 
 #: The per-domain sub-cap: the resolution threads alive at once for one registrable domain (`_domain_key`), at most, so
 #: that the names of one domain whose resolver does not answer cannot take every slot of `MAX_RESOLUTION_THREADS`,
@@ -236,7 +236,7 @@ def _ip_literal(host: str) -> str | None:
 class _Resolution:
     """One resolution in flight, shared by every caller asking for the same (host, port) while it runs. It holds a
     slot of `slots`, a token of its domain and, when it was started under a key (`scope`), a token of that key in
-    `scope_tokens`, from `take` to `give_back`, which gives them back once only."""
+    `scope_tokens`, from `take` to `give_back`, which gives back only what was taken, once only."""
 
     def __init__(self, key: tuple[str, int], domain: str, slots: threading.BoundedSemaphore,
                  tokens: dict[str, int], *, scope: str | None = None,
@@ -245,7 +245,8 @@ class _Resolution:
             raise ValueError("a resolution under a scope key needs the table of the scope tokens.")
         self._key, self._domain, self._slots, self._tokens = key, domain, slots, tokens
         self._scope, self._scope_tokens = scope, scope_tokens
-        self._holds = False
+        self._holds = False  # the slot is held
+        self._holds_scope = self._holds_domain = False  # the tokens are held
         self._done = threading.Event()
         self.addresses: list[str] | None = None
         self.error: BaseException | None = None
@@ -264,10 +265,12 @@ class _Resolution:
             return _refuse_at_cap("per-domain sub-cap", MAX_RESOLUTIONS_PER_DOMAIN)
         if not self._slots.acquire(blocking=False):
             return _refuse_at_cap("cap", MAX_RESOLUTION_THREADS)
+        self._holds = True  # from the acquisition on, `give_back` returns the slot, whatever follows
         if self._scope is not None:
             self._scope_tokens[self._scope] = self._scope_tokens.get(self._scope, 0) + 1
+            self._holds_scope = True
         self._tokens[self._domain] = self._tokens.get(self._domain, 0) + 1
-        self._holds = True
+        self._holds_domain = True
         _in_flight[self._key] = self
         return None
 
@@ -280,9 +283,12 @@ class _Resolution:
             self._holds = False
             if _in_flight.get(self._key) is self:
                 del _in_flight[self._key]
-            if self._scope is not None:
+            if self._holds_scope:
+                self._holds_scope = False
                 _give_token(self._scope_tokens, self._scope)
-            _give_token(self._tokens, self._domain)
+            if self._holds_domain:
+                self._holds_domain = False
+                _give_token(self._tokens, self._domain)
             self._slots.release()
 
     def abandon(self) -> None:

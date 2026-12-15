@@ -711,8 +711,39 @@ def gated(monkeypatch):
 
 
 def test_le_plafond_est_une_constante_nommee():
-    assert 64 <= url_guard.MAX_RESOLUTION_THREADS <= 128
+    assert url_guard.MAX_RESOLUTION_THREADS == 256
     assert url_guard.MAX_RESOLUTIONS_PER_DOMAIN == 8
+
+
+def test_place_rendue_apres_une_interruption_juste_apres_l_acquisition(monkeypatch):
+    slots = threading.BoundedSemaphore(url_guard.MAX_RESOLUTION_THREADS)
+
+    class Interrupted(dict):
+        def __setitem__(self, key, value):
+            raise KeyboardInterrupt
+
+    tokens, scope_tokens = Interrupted(), {}
+    _fresh_state(monkeypatch)
+    resolution = url_guard._Resolution(("a.example.com", 443), "example.com", slots, tokens,
+                                       scope="org", scope_tokens=scope_tokens)
+    with url_guard._in_flight_lock:
+        with pytest.raises(KeyboardInterrupt):
+            resolution.take()
+    resolution.give_back()
+    resolution.give_back()  # idempotent : rien n'est rendu deux fois
+    assert dict(tokens) == {} and scope_tokens == {} and not url_guard._in_flight
+    for _ in range(url_guard.MAX_RESOLUTION_THREADS):  # la place est revenue : le plafond est de nouveau plein
+        assert slots.acquire(blocking=False)
+    assert not slots.acquire(blocking=False)
+
+
+def test_rien_a_rendre_si_rien_n_a_ete_pris():
+    slots = threading.BoundedSemaphore(1)
+    assert slots.acquire(blocking=False)
+    resolution = url_guard._Resolution(("b.example.com", 443), "example.com", slots, {})
+    assert resolution.take() is not None  # refusé : plafond atteint, rien de pris
+    resolution.give_back()  # ne doit pas relâcher le jeton d'autrui (BoundedSemaphore lèverait)
+    assert not slots.acquire(blocking=False)
 
 
 def test_plafond_atteint_refus_immediat_sans_fil(monkeypatch, capped):
