@@ -137,7 +137,7 @@ def _described(function: dict, arguments: dict, write_instant=lambda value: valu
 
 def test_the_description_is_version_1_1_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.0"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, THREECX)
 
 

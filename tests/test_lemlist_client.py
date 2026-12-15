@@ -1383,6 +1383,12 @@ def test_get_call_and_list_call_statuses_read_their_routes(monkeypatch):
         ("GET", "calls/act_1"), ("GET", "call-statuses")]
 
 
+def test_get_call_escapes_the_call_id(monkeypatch):
+    calls = _calls_of(monkeypatch, {"success": True, "data": {}})
+    lm.LemlistClient(api_key="k").get_call("act_1/../campaigns?x=1#y")
+    assert calls[0]["url"].rsplit("/api/", 1)[1] == "calls/act_1%2F..%2Fcampaigns%3Fx%3D1%23y"
+
+
 class _Signed:
     """A signed-link answer, read in chunks as `stream=True` reads it."""
 
