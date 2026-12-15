@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from ...connectors.files import FileOut, file_output
+from ..common import raise_for_upstream
+from ..http.client import refuse_redirect
 from ._base import _BrevoBase
 
 
@@ -177,6 +180,20 @@ class TransactionalEmailMixin(_BrevoBase):
             "offset": offset, "sort": sort,
         })
         return self._request("GET", "/smtp/templates", params=params)
+
+    def get_template_file(self, template_id: int) -> FileOut:
+        """The HTML of one transactional template as a text file (`template-<id>.txt`, text/plain), written as is.
+
+        Raises `UpstreamHTTPError` when Brevo refuses the call (404: unknown template), `FileOutputError` when the
+        file is refused (`file_missing`: no htmlContent; `file_unreadable`: not a text; `file_too_large`: over
+        4 MB)."""
+        ref = int(template_id)
+        resp = self.session.request("GET", f"{self.BASE_URL}/smtp/templates/{ref}", timeout=30,
+                                    allow_redirects=False, stream=True)
+        refuse_redirect(resp)
+        raise_for_upstream(resp, service="brevo")
+        return file_output("brevo", "get_template_file", answer=resp, args={"template_id": ref},
+                           session=self.session, base_url=self.BASE_URL)
 
     def create_template(
         self,

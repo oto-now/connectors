@@ -291,3 +291,72 @@ def test_une_redirection_est_refusee_jamais_suivie(monkeypatch):
     assert e.value.location == "https://ailleurs.test/v1/x"
     assert "SECRET" not in str(e.value)
     assert len(vus) == 1
+
+
+# --- Le HTML d'un modèle, rendu en fichier texte (RET-017) -------------------
+
+from oto.connectors.files import FileOut, FileOutputError  # noqa: E402
+
+
+class _Stream(_Resp):
+    """Une réponse lue en flux, comme `oto.connectors.files` la lit."""
+
+    headers: dict = {}
+
+    def iter_content(self, size):
+        yield self.content
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def streamed(monkeypatch):
+    """Rend `answer` (dict ou texte brut) avec `status_code`, et note chaque appel."""
+    seen = []
+
+    def answer(payload=None, status_code=200, raw=None):
+        def _request(self, method, url, **kwargs):
+            seen.append({"method": method, "url": url, **kwargs})
+            return _Stream(payload, status_code=status_code, raw=raw)
+        monkeypatch.setattr("requests.Session.request", _request)
+        return seen
+    return answer
+
+
+def test_le_html_d_un_modele_est_un_fichier_texte_ecrit_tel_quel(client, streamed):
+    html = '<p>Bonjour {{ params.PRENOM }}, à bientôt</p>\n<a href="https://example.test">lien</a>'
+    seen = streamed({"id": 12, "name": "Relance", "subject": "Bonjour", "htmlContent": html})
+    result = client.get_template_file(12)
+    assert result == FileOut(name="template-12.txt", content=html.encode("utf-8"), mime="text/plain")
+    assert seen == [{"method": "GET", "url": f"{BASE}/smtp/templates/12", "timeout": 30,
+                     "allow_redirects": False, "stream": True}]
+
+
+def test_un_modele_inconnu_est_une_erreur_de_brevo(client, streamed):
+    streamed({"code": "document_not_found", "message": "Template ID does not exist"}, status_code=404)
+    with pytest.raises(UpstreamHTTPError) as exc:
+        client.get_template_file(12)
+    assert exc.value.status_code == 404 and exc.value.service == "brevo"
+
+
+@pytest.mark.parametrize("payload, raw, code", [
+    ({"id": 12, "name": "Sans HTML"}, None, "file_missing"),
+    ({"id": 12, "htmlContent": ""}, None, "file_missing"),
+    ({"id": 12, "htmlContent": None}, None, "file_missing"),
+    ({"id": 12, "htmlContent": {"blocks": []}}, None, "file_unreadable"),
+    ({"id": 12, "htmlContent": 42}, None, "file_unreadable"),
+    (None, "<html>pas du JSON</html>", "file_unreadable"),
+])
+def test_un_html_absent_ou_qui_n_est_pas_un_texte_est_refuse(client, streamed, payload, raw, code):
+    streamed(payload, raw=raw)
+    with pytest.raises(FileOutputError) as exc:
+        client.get_template_file(12)
+    assert exc.value.code == code
+
+
+def test_un_id_de_modele_non_numerique_est_refuse_avant_tout_envoi(client, streamed):
+    seen = streamed({"htmlContent": "<p>x</p>"})
+    with pytest.raises(ValueError):
+        client.get_template_file("12/../senders")
+    assert seen == []

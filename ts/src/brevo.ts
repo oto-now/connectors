@@ -1313,6 +1313,34 @@ export const getTemplate = defineFunction({
   cost: { per: "request" },
 })
 
+export const getTemplateFile = defineFunction({
+  name: "brevo.get_template_file",
+  connector: "brevo",
+  class: "read",
+  act: false,
+  description: "Get the HTML of one transactional template as a text file of yours (template-<id>.txt, plain text), kept 24 hours: the answer gives its file id, to pass as is to a script or a function that takes a file. Never the HTML itself: written as is, never served as a page. A template without HTML is refused as having no file. Its name and subject: get_template. In French: HTML du modèle en fichier texte, template HTML en fichier, code HTML d'un modèle d'email en fichier.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["template_id"],
+    "properties": {"template_id": {"type": "integer", "minimum": 1, "description": "Template id."}}
+  },
+  examples: [
+    { title: "The HTML of a template as a text file", input: {"template_id": 12} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/smtp/templates/{template_id}",
+    pathParams: ["template_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "text", path: "htmlContent", types: {"txt": ["text/plain"]}, name: { template: "template-{template_id}.txt" }, maxBytes: 4194304 } },
+  cost: { per: "request" },
+})
+
 export const createTemplate = defineFunction({
   name: "brevo.create_template",
   connector: "brevo",
@@ -2518,7 +2546,7 @@ export const connector = defineConnector({
   name: "brevo",
   label: "Brevo",
   namespace: "brevo",
-  version: "2.0.1",
+  version: "2.1.0",
   apiVersion: "v3",
   description: "Brevo (ex Sendinblue), email marketing and transactional email: contacts and their attributes, contact lists and folders, segments, newsletters and email campaigns with their statistics, transactional emails and their events, templates, senders, the remaining email and SMS credits of the account, and the Brevo CRM (deals, companies, tasks, notes). En français : emailing, newsletter, listes de diffusion, listes de contacts, abonnés, désabonnés, campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.",
   logoDomain: "brevo.com",
@@ -2575,6 +2603,7 @@ export const connector = defineConnector({
     listBlockedDomains,
     listTemplates,
     getTemplate,
+    getTemplateFile,
     createTemplate,
     updateTemplate,
     listCampaigns,

@@ -25,7 +25,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `amplitude` | Amplitude | 1.2.1 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
 | `apollo` | Apollo.io | 1.2.2 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
 | `attio` | Attio | 1.3.1 | clé | non | 47 | 28 | 11 | 8 | oui | 47 | non | 0 |
-| `brevo` | Brevo | 2.0.1 | clé | non | 62 | 36 | 16 | 10 | oui | 62 | non | 0 |
+| `brevo` | Brevo | 2.1.0 | clé | non | 63 | 37 | 16 | 10 | oui | 63 | non | 0 |
 | `claap` | Claap | 1.0.2 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
 | `crisp` | Crisp | 1.1.1 | clé | non | 28 | 20 | 5 | 3 | oui | 28 | non | 0 |
 | `dataforseo` | DataForSEO | 1.0.5 | clé | oui | 62 | 59 | 3 | 0 | oui, avec solde | 50 | non | 0 |
@@ -87,7 +87,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.1 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 70** |  |  |  |  | 1672 | 1060 | 372 | 240 |  | 1142 |  | 0 |
+| **total : 70** |  |  |  |  | 1673 | 1061 | 372 | 240 |  | 1143 |  | 0 |
 
 ## Par type
 
@@ -98,4 +98,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 54 | 1535 |
+| clé | 54 | 1536 |

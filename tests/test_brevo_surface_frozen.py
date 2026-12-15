@@ -49,6 +49,7 @@ EXPECTED_MEMBERS = {
     'get_campaign': "(self, campaign_id: 'int', statistics: 'Optional[str]' = None, exclude_html_content: 'bool' = True) -> 'Dict[str, Any]'",
     'get_contact': "(self, identifier: 'str', identifier_type: 'Optional[str]' = None, start_date: 'Optional[str]' = None, end_date: 'Optional[str]' = None) -> 'Dict[str, Any]'",
     'get_list': "(self, list_id: 'int') -> 'Dict[str, Any]'",
+    'get_template_file': "(self, template_id: 'int') -> 'FileOut'",
     'get_transactional_email_content': "(self, uuid: 'str') -> 'Dict[str, Any]'",
     'import_contacts': "(self, list_ids: 'Optional[List[int]]' = None, json_body: 'Optional[List[Dict[str, Any]]]' = None, file_url: 'Optional[str]' = None, file_body: 'Optional[str]' = None, update_existing_contacts: 'bool' = True, empty_contacts_attributes: 'bool' = False, new_list: 'Optional[Dict[str, Any]]' = None, notify_url: 'Optional[str]' = None, disable_notification: 'bool' = True) -> 'Dict[str, Any]'",
     'list_attributes': "(self) -> 'Dict[str, Any]'",

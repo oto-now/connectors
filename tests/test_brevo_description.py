@@ -1,4 +1,4 @@
-"""La description `brevo` 2.0.1 : celle du client existant (`oto.tools.brevo`).
+"""La description `brevo` 2.1.0 : celle du client existant (`oto.tools.brevo`).
 
 Une fonction par requête : une méthode du client qui envoie une seule requête à une seule route est la fonction de son
 nom ; une méthode qui choisit sa route par un argument est une fonction par route, l'argument fixé par la fonction
@@ -17,7 +17,9 @@ nommés, gardés ici :
 - le `limit` des listes, dossiers et segments, des emails transactionnels et de leurs événements, que le client pose
   à 50 quand Brevo en rend 10, 500 ou 2500 sans lui (`BREVO_DEFAULT_DIFFERS`) : la description de l'argument le dit ;
 - ce que `get_account` retire de la réponse, le login du relais SMTP et la clé du suivi d'automatisation
-  (`ACCOUNT_STRIPPED`), retiré de même par le client.
+  (`ACCOUNT_STRIPPED`), retiré de même par le client ;
+- `get_template_file` (2.1.0, RET-017), la route de `get_template` dont le HTML (`htmlContent`) se rend en fichier
+  texte (`output.file`, `from: text`), `template-<id>.txt` en text/plain, par la méthode du même nom (`FILES`).
 Les gardes ci-dessous lisent le client lui-même : une route, un argument ou une clé qu'il ajoute sans la description
 fait échouer le test ; une écriture servie du côté lecture aussi.
 """
@@ -119,6 +121,8 @@ BREVO_DEFAULT_DIFFERS = {
 }
 # Ce que la réponse de `get_account` perd avant l'agent : un identifiant de connexion ou une clé.
 ACCOUNT_STRIPPED = ["relay.data.userName", "marketingAutomation.key"]
+# Les fonctions qui rendent un fichier : la réponse que le faux transport leur rend.
+FILES = {"get_template_file": b'{"id": 12, "name": "Follow-up", "htmlContent": "<p>Hello</p>"}'}
 # Les suppressions : sensibles, `destroy`, et rien d'autre ne part en DELETE.
 DELETES = {"delete_list", "delete_contact"}
 # Ce que le client pose toujours et dont l'absence change ce que fait Brevo : exigé.
@@ -169,7 +173,7 @@ CLASSES = {
         "list_segments", "list_lists", "list_folder_lists", "get_list", "list_contacts_of_list", "list_folders",
         "list_transactional_emails", "get_transactional_email_content", "transactional_events",
         "transactional_report", "transactional_report_by_day", "list_blocked", "list_blocked_domains",
-        "list_templates", "get_template", "list_campaigns", "get_campaign", "campaign_ab_test_result",
+        "list_templates", "get_template", "get_template_file", "list_campaigns", "get_campaign", "campaign_ab_test_result",
         "campaign_shared_url", "crm_list_deals", "crm_list_companies", "crm_list_tasks", "crm_list_notes",
         "crm_get_deal", "crm_get_company", "crm_get_task", "crm_get_note", "pipelines", "task_types",
         "crm_attributes",
@@ -327,6 +331,19 @@ class _Answer:
         return {}
 
 
+class _FileAnswer(_Answer):
+    """La réponse d'une fonction qui rend un fichier : lue en flux par `oto.connectors.files`."""
+
+    def __init__(self, content: bytes):
+        self.content = content
+
+    def iter_content(self, size):
+        yield self.content
+
+    def close(self):
+        pass
+
+
 def _to_client(name: str, arguments: dict) -> tuple[str, dict]:
     """La méthode du client et ses arguments pour un appel de la fonction : route fixée, filtres du CRM remis dans la
     table `filters`, `page` des entreprises remise en `offset`, `fields` déplié."""
@@ -351,7 +368,7 @@ def _sent_by_the_client(name: str, arguments: dict) -> dict:
     def request(self, method, url, **kwargs):
         sent.append({"method": method, "url": url, "params": dict(kwargs.get("params") or {}),
                      "json": kwargs.get("json"), "headers": dict(self.headers), "timeout": kwargs.get("timeout")})
-        return _Answer()
+        return _FileAnswer(FILES[name]) if name in FILES else _Answer()
 
     method, kwargs = _to_client(name, arguments)
     with mock.patch.object(brevo_base.requests.Session, "request", request):
@@ -416,7 +433,7 @@ def _node(function: dict, path: tuple) -> dict:
 
 def test_the_description_is_version_1_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.0.1"
+    assert description["connector"]["version"] == "2.1.0"
     check(description, BREVO)
 
 
@@ -591,7 +608,7 @@ def test_no_pagination_is_declared_and_each_call_costs_one_request():
     l'appelant pagine lui-même, par les arguments du client."""
     for name, function in _functions().items():
         assert "pagination" not in function, name
-        assert ("output" in function) == (name == "get_account"), name
+        assert ("output" in function) == (name in {"get_account", *FILES}), name
         assert function["cost"] == REQUEST, name
         paged = {"limit", "offset"} & set(_parameters(_method(name))) - set(ARGUMENTS_LEFT_OUT.get(name, {}))
         taken = {ARGUMENTS_ADDED.get(name, {}).get(a, a) for a in function["input"]["properties"]}
@@ -728,3 +745,23 @@ def test_the_emails_of_a_period_are_read_from_the_events_without_a_filter():
     assert _valid(functions["transactional_events"], period)
     assert "transactional_events with event requests" in " ".join(
         functions["list_transactional_emails"]["description"].split())
+
+
+def test_the_html_of_a_template_is_a_text_file_and_get_template_still_answers_with_it():
+    """RET-017 : `get_template_file` lit la route de `get_template` et rend `htmlContent` en fichier texte, écrit tel
+    quel ; text/plain seul, jamais un type que le navigateur rend (text/html reste refusé). `get_template` et
+    `list_templates` ne changent pas."""
+    functions = _functions()
+    function = functions["get_template_file"]
+    assert function["class"] == "read"
+    assert function["input"]["required"] == ["template_id"]
+    assert function["call"] == functions["get_template"]["call"] == {"method": "GET",
+                                                                      "path": "/smtp/templates/{template_id}"}
+    assert function["output"] == {"file": {"from": "text", "path": "htmlContent", "types": {"txt": ["text/plain"]},
+                                           "name": {"template": "template-{template_id}.txt"}}}
+    assert "timeout_s" not in function and "refusals" not in function
+    assert "HTML" in function["description"] and "text file" in function["description"]
+    assert "HTML du modèle en fichier texte" in function["description"]
+    assert "output" not in functions["get_template"] and "output" not in functions["list_templates"]
+    entry = python.declared([check(_description(), BREVO)])["brevo"]["get_template_file"]
+    assert entry["file"]["max_bytes"] == 4 * 1024 * 1024

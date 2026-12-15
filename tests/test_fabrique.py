@@ -1650,7 +1650,8 @@ def test_only_the_declared_files_are_carried():
             if "file" in function.get("output", {}):
                 carried[f"{checked.data['connector']['name']}.{function['name']}"] = function["output"]["file"]["from"]
     assert carried == {"aircall.get_call_recording": "url", "aircall.get_call_voicemail": "url",
-                       "allo.get_call_recording": "url", "fod.urban_get_regulation_text": "body",
+                       "allo.get_call_recording": "url", "brevo.get_template_file": "text",
+                       "fod.urban_get_regulation_text": "body",
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
                        "google_drive.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",

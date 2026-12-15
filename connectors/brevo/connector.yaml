@@ -13,6 +13,10 @@
 # objects live under different paths: crm_list, crm_get, crm_create, crm_update (crm_<verb>_deal, _company, _task,
 # _note) and crm_link (crm_link_deal, crm_link_company).
 #
+# One file. get_template_file reads the route of get_template and renders its htmlContent as a text file (output.file,
+# from: text): the HTML, 10 to 20 KB, reaches a script as a temporary file instead of the conversation. Its
+# client method is get_template_file. get_template and list_templates still answer with the HTML.
+#
 # Read and act. Reads stay on the read side. Every call that creates or changes something is served on the act side
 # (class write), create_campaign included: a draft campaign is a record of the account, read by every user of the
 # Brevo app. Ask for a confirmation (class sensitive): everything that sends an email (send_email, send_campaign_test), everything that changes the membership
@@ -102,7 +106,7 @@ connector:
     campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.
   logo_domain: brevo.com
   namespace: brevo
-  version: 2.0.1
+  version: 2.1.0
   api_version: v3
   base_url: https://api.brevo.com/v3
   auth: { kind: api_key, in: header, name: api-key, key: api_key }
@@ -1041,6 +1045,35 @@ functions:
     examples:
       - { title: A template, input: { template_id: 12 } }
     call: { method: GET, path: "/smtp/templates/{template_id}" }
+    cost: *request
+
+  - name: get_template_file
+    class: read
+    description: >-
+      Get the HTML of one transactional template as a text file of yours
+      (template-<id>.txt, plain text), kept 24 hours: the answer gives its
+      file id, to pass as is to a script or a function that takes a file.
+      Never the HTML itself: written as is, never served as a page. A
+      template without HTML is refused as having no file. Its name and
+      subject: get_template. In French: HTML du modèle en fichier texte,
+      template HTML en fichier, code HTML d'un modèle d'email en fichier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [template_id]
+      properties:
+        template_id: *template_id
+    examples:
+      - { title: The HTML of a template as a text file, input: { template_id: 12 } }
+    call: { method: GET, path: "/smtp/templates/{template_id}" }
+    # htmlContent is a string of the JSON answer: written as is in UTF-8 (from: text), in a .txt file served as
+    # text/plain, the HTML types staying refused (docs/conception/fichiers.md). 4 MB at most, that of a JSON answer.
+    output:
+      file:
+        from: text
+        path: htmlContent
+        types: { txt: [text/plain] }
+        name: { template: "template-{template_id}.txt" }
     cost: *request
 
   - name: create_template
