@@ -26,6 +26,7 @@ EXPECTED_MEMBERS = {
     '_request': '(self, method: str, endpoint: str, as_user: Optional[bool] = None, **kwargs) -> Dict[str, Any]',
     '_resolve_token': '(self, as_user: Optional[bool]) -> str',
     'add_reaction': '(self, channel: str, ts: str, name: str) -> Dict[str, Any]',
+    'auth_test': "(self, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'archive_channel': "(self, channel: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'channel_info': '(self, channel: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'create_channel': "(self, name: 'str', is_private: 'Optional[bool]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
@@ -54,7 +55,7 @@ EXPECTED_MEMBERS = {
     'set_channel_topic': "(self, channel: 'str', topic: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'set_usergroup_users': "(self, usergroup: 'str', users: 'Iterable[str]', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'unarchive_channel': "(self, channel: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
-    'update_message': '(self, channel: str, ts: str, text: str = None, blocks: List[Dict] = None) -> Dict[str, Any]',
+    'update_message': '(self, channel: str, ts: str, text: str = None, blocks: List[Dict] = None, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'update_usergroup': "(self, usergroup: 'str', name: 'Optional[str]' = None, handle: 'Optional[str]' = None, description: 'Optional[str]' = None, channels: 'Optional[Iterable[str]]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'usergroup_users': "(self, usergroup: 'str', include_disabled: 'bool' = False, as_user: 'Optional[bool]' = None) -> 'List[str]'",
 }

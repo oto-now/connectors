@@ -75,6 +75,21 @@
 # - create_usergroup, update_usergroup, set_usergroup_users, disable_usergroup, enable_usergroup: the client sends their
 #   body form-encoded (users and channels as comma-separated text), and the format sends a JSON body;
 # - the as_user argument of every method that takes it (one token: the bot token).
+#
+# Two accesses (2.0.0, connectors #384). key: the bot token of the workspace's own app, pasted, as before. oauth: the
+# host's distributed Slack app, installed in one click (Slack OAuth v2, https://slack.com/oauth/v2/authorize then
+# oauth.v2.access, client id and secret as HTTP Basic, PKCE): Slack returns the bot token as access_token at the top
+# level, which the host keeps; no token rotation (refresh: none: the host's app must keep token rotation off, or the
+# token would expire after 12 hours with nothing to renew it; without it, the token lives until the app is
+# uninstalled). The scopes are what the described functions need, no more: not usergroups:write, whose writes the
+# client sends form-encoded and the description leaves out. The scopes go in scope, joined by spaces, which Slack accepts (its consent screen lists them, tried on 2026-12-10). The account
+# is named by the workspace (auth_test, team_id). Two gaps, not blocking: Slack lists the granted scopes joined by
+# commas (a,b,c) where the host splits on spaces, so the account keeps one joined string; and Slack refuses at the token
+# endpoint with HTTP 200 and {ok: false, error} (invalid_code, bad_redirect_uri, bad_client_secret…), which the host
+# reads as an unreadable answer, not as a refused code or a refused application. A major version: an account opened
+# before 2.0.0 retains no access, and the host refuses it until it is given the access key (the host's migration when
+# it takes this version). token_refused and scope_missing say what to do for both accesses: connect again, or set
+# a new token.
 # No rate is declared: Slack limits each method by its own tier (per minute, per workspace and app, chat.postMessage
 # about one message per second per channel), not one rate per token, and the client paces nothing.
 connector:
@@ -82,14 +97,33 @@ connector:
   label: Slack
   logo_domain: slack.com
   namespace: slack
-  version: 1.2.0
+  version: 2.0.1
   api_version: Web API
   base_url: https://slack.com/api
-  auth: { kind: bearer, token: bot_token }
-  credential:
-    - { name: bot_token, label: Bot token (xoxb-), secret: true }
-  # Each workspace installs its own app and brings its token.
-  modes: [byo_user, byo_org]
+  accesses:
+    # The workspace installs its own app and brings its bot token.
+    - name: key
+      label: Bot token of the workspace's own Slack app
+      auth: { kind: bearer, token: bot_token }
+      credential:
+        - { name: bot_token, label: Bot token (xoxb-), secret: true }
+      modes: [byo_user, byo_org]
+    # The host's distributed Slack app, installed in a workspace by a person's consent (Slack OAuth v2): the bot token
+    # is the answer's access_token, at the top level. The person's own token (authed_user) is connectors/slack_user.
+    - name: oauth
+      label: Install the host's Slack app in a workspace
+      auth:
+        kind: oauth2_user
+        authorize_url: https://slack.com/oauth/v2/authorize
+        token_url: https://slack.com/api/oauth.v2.access
+        client_auth: basic
+        scopes: [channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history,
+                 mpim:history, chat:write, channels:join, channels:manage, groups:write, im:write, mpim:write,
+                 reactions:write, users:read, users:read.email, files:read, usergroups:read]
+        pkce: S256
+        refresh: none
+        identity: { function: auth_test, path: team_id }
+      modes: [byo_user]
   # The client waits 60 s for an answer (10 s to connect).
   timeout_s: 60
   # The client's own connection check reads the public channels (oto 1 too, after auth.test).
@@ -97,9 +131,9 @@ connector:
   errors:
     - { status: 200, body: { path: error, equals: [not_authed, invalid_auth, account_inactive, token_revoked, token_expired] },
         code: token_refused, retryable: false, marks_account: credential_rejected,
-        message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. Set a valid xoxb- token again." }
+        message: "Slack refused the bot token: invalid, revoked or expired, or the app was uninstalled. An account connected through Slack: connect it again. A pasted token: set a valid xoxb- token again." }
     - { status: 200, body: { path: error, equals: [missing_scope] }, code: scope_missing, retryable: false,
-        message: "The bot token lacks a scope this method needs (Slack's reference names it): add it to the app, reinstall the app, then set the new token." }
+        message: "The bot token lacks a scope this method needs (Slack's reference names it). An account connected through Slack: connect it again. A pasted token: add the scope to the app, reinstall the app, then set the new token." }
     - { status: 200, body: { path: error, equals: [not_allowed_token_type] }, code: token_type_refused, retryable: false,
         message: "This Slack method does not take a bot token." }
     - { status: 200, body: { path: error, equals: [not_in_channel] }, code: not_in_channel, retryable: false,
@@ -154,6 +188,21 @@ connector:
         message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again." }
 
 functions:
+  # --- Identity ------------------------------------------------------------------
+
+  - name: auth_test
+    class: read
+    description: >-
+      Say which Slack workspace and which identity the app's token acts as:
+      team (the workspace's name), team_id, url, user and user_id (the app's
+      bot user), bot_id. Needs no scope. In French: quel espace slack, identité
+      du compte slack.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: Who the app's token is, input: {} }
+    call: { method: GET, path: /auth.test }
+    cost: { per: request }
+
   # --- Channels ------------------------------------------------------------------
 
   - name: list_channels
@@ -571,7 +620,7 @@ functions:
     cost: *request
 
   - name: invite_to_channel
-    class: write
+    class: sensitive
     description: >-
       Add members to a channel, under the Slack app's name. users is a comma-separated list of
       user ids (U…), 100 at most. The app must be a member of the channel. A guest limited to other channels
@@ -588,6 +637,7 @@ functions:
       - { title: Add two members, input: { channel: C0000000001, users: "U0000000001,U0000000002" } }
     call: { method: POST, path: /conversations.invite, body: { channel: channel, users: users } }
     cost: *request
+    confirm: { summary: "Add {users} to Slack channel {channel}, under the app's name." }
 
   - name: remove_from_channel
     class: sensitive
