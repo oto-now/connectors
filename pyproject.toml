@@ -22,6 +22,7 @@ dependencies = [
     "jsonschema>=4.18",
     # La garde des adresses (`oto.tools.common.url_guard`) borne les fils de résolution par domaine enregistrable : la
     # liste des suffixes publics, embarquée dans le paquet et lue sans réseau, se rafraîchit à ses montées de version.
+    # Une nouvelle version s'adopte après quelques jours de publication, et seulement si sa provenance est vérifiée.
     "publicsuffixlist==1.1.2.20261214",
 ]
 

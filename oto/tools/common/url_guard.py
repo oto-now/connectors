@@ -27,11 +27,14 @@ bundle, and tries at most `MAX_CONNECT_ATTEMPTS` of the checked addresses,
 within one deadline for the whole connection, resolution included (each
 resolution is bounded too). Every resolution, the check's included, runs in a
 thread of its own: at most `MAX_RESOLUTION_THREADS` of them at once, a request
-past that cap refused at once with `REFUSED_HOST` (and counted in the log), at
+past that cap refused at once with `REFUSED_HOST` (and counted in the log, one
+warning a second at most, the refusals in between grouped into the next one), at
 most `MAX_RESOLUTIONS_PER_DOMAIN` of them for one registrable domain (the
 per-domain sub-cap, refused alike; the public suffix list, private section
 included, is the one embedded in the `publicsuffixlist` package, read without
-network and refreshed when that dependency is upgraded), and a request for a (host, port) already being
+network and refreshed when that dependency is upgraded; a new version of that
+dependency is adopted only after a few days of publication, and only once its
+provenance is verified), and a request for a (host, port) already being
 resolved waits for that resolution, within its own timeout, instead of starting
 another; an IP literal is not resolved. A refusal of the transport
 raises `PinRefused`, a `ValueError` that neither urllib3 nor requests catches,
@@ -51,6 +54,7 @@ import logging
 import socket
 import threading
 import time
+from typing import NamedTuple, NoReturn
 from urllib.parse import urlsplit
 
 import requests
@@ -135,15 +139,23 @@ MAX_RESOLUTION_THREADS = 64
 MAX_RESOLUTIONS_PER_DOMAIN = 8
 
 # One slot per live resolution thread: taken without waiting before the thread starts, given back by the thread itself
-# when it ends.
+# when it ends (by its caller when it did not start).
 _resolution_slots = threading.BoundedSemaphore(MAX_RESOLUTION_THREADS)
 
+#: Seconds between two warnings of a refusal at a cap, at least: the refusals in between have no line of their own and
+#: are counted in the next warning.
+REFUSAL_LOG_INTERVAL = 1.0
+
 # Under `_in_flight_lock`: the resolutions in flight, by (host, port); the domain tokens taken, by domain (a domain
-# leaves the table when its last token is given back); the count of resolutions refused at either cap.
+# leaves the table when its last token is given back); the count of resolutions refused at either cap, the count of
+# those refused since the last warning without a line of their own, and the time of that warning (`_clock`, `None`
+# before the first). Nothing is logged and no thread is started under this lock.
 _in_flight: dict[tuple[str, int], "_Resolution"] = {}
 _domain_tokens: dict[str, int] = {}
 _in_flight_lock = threading.Lock()
 _refused_at_cap = 0
+_refused_unlogged = 0
+_refusal_logged_at: float | None = None
 
 
 @functools.cache
@@ -172,9 +184,13 @@ def _ip_literal(host: str) -> str | None:
 
 
 class _Resolution:
-    """One resolution in flight, shared by every caller asking for the same (host, port) while it runs."""
+    """One resolution in flight, shared by every caller asking for the same (host, port) while it runs. It holds a
+    slot of `slots` and a token of its domain from `take` to `give_back`, which gives them back once only."""
 
-    def __init__(self) -> None:
+    def __init__(self, key: tuple[str, int], domain: str, slots: threading.BoundedSemaphore,
+                 tokens: dict[str, int]) -> None:
+        self._key, self._domain, self._slots, self._tokens = key, domain, slots, tokens
+        self._holds = False
         self._done = threading.Event()
         self.addresses: list[str] | None = None
         self.error: BaseException | None = None
@@ -183,20 +199,45 @@ class _Resolution:
         """Whether the resolution has ended within `seconds`."""
         return self._done.wait(max(seconds, 0.0))
 
-    def run(self, key: tuple[str, int], domain: str, slots: threading.BoundedSemaphore,
-            tokens: dict[str, int]) -> None:
-        """The body of the resolution thread: resolve, then leave the in-flight table, give the domain token and the
-        slot back and wake the callers, whatever happened."""
+    def take(self) -> _CapRefusal | None:
+        """Under `_in_flight_lock`: take a domain token and a slot, without waiting, and enter the in-flight table; or,
+        past `MAX_RESOLUTIONS_PER_DOMAIN` for the domain or past the slots, take nothing and return the refusal
+        (`_refuse_at_cap`)."""
+        if self._tokens.get(self._domain, 0) >= MAX_RESOLUTIONS_PER_DOMAIN:
+            return _refuse_at_cap("per-domain sub-cap", MAX_RESOLUTIONS_PER_DOMAIN)
+        if not self._slots.acquire(blocking=False):
+            return _refuse_at_cap("cap", MAX_RESOLUTION_THREADS)
+        self._tokens[self._domain] = self._tokens.get(self._domain, 0) + 1
+        self._holds = True
+        _in_flight[self._key] = self
+        return None
+
+    def give_back(self) -> None:
+        """Leave the in-flight table and give the domain token and the slot back, if still held: a second call does
+        nothing."""
+        with _in_flight_lock:
+            if not self._holds:
+                return
+            self._holds = False
+            if _in_flight.get(self._key) is self:
+                del _in_flight[self._key]
+            _give_domain_token(self._tokens, self._domain)
+            self._slots.release()
+
+    def abandon(self) -> None:
+        """The thread did not start: give back what it would have, and wake the callers already attached."""
+        self.give_back()
+        self.error = OSError("the resolution did not start")
+        self._done.set()
+
+    def run(self) -> None:
+        """The body of the resolution thread: resolve, then give back and wake the callers, whatever happened."""
         try:
-            self.addresses = _resolve(*key)
+            self.addresses = _resolve(*self._key)
         except BaseException as e:  # noqa: BLE001 — handed back to the callers as is
             self.error = e
         finally:
-            with _in_flight_lock:
-                if _in_flight.get(key) is self:
-                    del _in_flight[key]
-                _give_domain_token(tokens, domain)
-            slots.release()
+            self.give_back()
             self._done.set()
 
 
@@ -208,14 +249,33 @@ def _give_domain_token(tokens: dict[str, int], domain: str) -> None:
         tokens[domain] -= 1
 
 
-def _refuse_at_cap(which: str, cap: int) -> PinRefused:
-    """The refusal of a resolution past a cap, counted in the log without the host nor its domain (called under
-    `_in_flight_lock`)."""
-    global _refused_at_cap
+class _CapRefusal(NamedTuple):
+    """A refusal of a resolution past a cap, decided and counted under `_in_flight_lock` (`_refuse_at_cap`); `warning`
+    holds the arguments of its log line when one is due, else `None`."""
+
+    warning: tuple | None
+
+    def raise_(self) -> NoReturn:
+        """Log the warning if one is due, without the host nor its domain, then raise `PinRefused` (`REFUSED_HOST`).
+        Never under `_in_flight_lock`."""
+        if self.warning is not None:
+            _log.warning("url_guard: resolution refused at the %s (%d resolution threads already alive; refused at a "
+                         "cap: %d; grouped into this line since the previous one: %d)", *self.warning)
+        raise PinRefused(REFUSED_HOST)
+
+
+def _refuse_at_cap(which: str, cap: int) -> _CapRefusal:
+    """Under `_in_flight_lock`: count a refusal at a cap. A warning is due at most once per `REFUSAL_LOG_INTERVAL`; the
+    refusals in between are counted into the next one."""
+    global _refused_at_cap, _refused_unlogged, _refusal_logged_at
     _refused_at_cap += 1
-    _log.warning("url_guard: resolution refused at the %s (%d resolution threads already alive; refused at a cap: %d)",
-                 which, cap, _refused_at_cap)
-    return PinRefused(REFUSED_HOST)
+    now = _clock()
+    if _refusal_logged_at is not None and now - _refusal_logged_at < REFUSAL_LOG_INTERVAL:
+        _refused_unlogged += 1
+        return _CapRefusal(None)
+    warning = (which, cap, _refused_at_cap, _refused_unlogged)
+    _refused_unlogged, _refusal_logged_at = 0, now
+    return _CapRefusal(warning)
 
 
 def _resolve_within(host: str, port: int, seconds: float) -> list[str]:
@@ -228,25 +288,23 @@ def _resolve_within(host: str, port: int, seconds: float) -> list[str]:
     if literal is not None:
         return [literal]
     key, domain = (host, port), _domain_key(host)
-    with _in_flight_lock:
-        pending = _in_flight.get(key)
-        if pending is None:
-            tokens, slots = _domain_tokens, _resolution_slots
-            if tokens.get(domain, 0) >= MAX_RESOLUTIONS_PER_DOMAIN:
-                raise _refuse_at_cap("per-domain sub-cap", MAX_RESOLUTIONS_PER_DOMAIN)
-            if not slots.acquire(blocking=False):
-                raise _refuse_at_cap("cap", MAX_RESOLUTION_THREADS)
-            tokens[domain] = tokens.get(domain, 0) + 1
-            pending = _Resolution()
-            thread = threading.Thread(target=pending.run, args=(key, domain, slots, tokens), name="url-guard-resolve",
-                                      daemon=True)
-            try:
-                thread.start()
-            except BaseException:
-                _give_domain_token(tokens, domain)  # no thread to give them back
-                slots.release()
-                raise
-            _in_flight[key] = pending
+    fresh = _Resolution(key, domain, _resolution_slots, _domain_tokens)
+    thread = threading.Thread(target=fresh.run, name="url-guard-resolve", daemon=True)
+    try:
+        with _in_flight_lock:
+            pending = _in_flight.get(key)
+            refusal = fresh.take() if pending is None else None
+        if pending is None and refusal is None:
+            pending = fresh
+            thread.start()
+    except BaseException:
+        # `ident` unset: the thread has not started, nothing else gives back what was taken (`give_back` acts once
+        # only, should the thread start after all).
+        if thread.ident is None:
+            fresh.abandon()
+        raise
+    if refusal is not None:
+        refusal.raise_()
     if not pending.wait(seconds):
         raise TimeoutError("the resolution of the host timed out")
     if pending.error is not None:
@@ -273,7 +331,7 @@ def refuse_redirect(resp, *, service: str) -> None:
 # and no attempt starts once the deadline has passed.
 MAX_CONNECT_ATTEMPTS = 3
 
-# The clock of the deadline (replaced by the tests).
+# The clock of the deadline and of the warnings of a refusal at a cap (replaced by the tests).
 _clock = time.monotonic
 
 

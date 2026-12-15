@@ -665,15 +665,21 @@ def _resolution_threads():
     return [t for t in threading.enumerate() if t.name == "url-guard-resolve"]
 
 
-@pytest.fixture
-def capped(monkeypatch):
-    """Un seul fil de résolution à la fois, une table des résolutions en cours vide et un compteur de refus à zéro ;
-    les fils lancés par le test sont attendus avant de rendre l'état du module."""
-    slots = threading.BoundedSemaphore(1)
-    monkeypatch.setattr(url_guard, "_resolution_slots", slots)
+def _fresh_state(monkeypatch):
     monkeypatch.setattr(url_guard, "_in_flight", {})
     monkeypatch.setattr(url_guard, "_domain_tokens", {})
     monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
+    monkeypatch.setattr(url_guard, "_refused_unlogged", 0)
+    monkeypatch.setattr(url_guard, "_refusal_logged_at", None)
+
+
+@pytest.fixture
+def capped(monkeypatch):
+    """Un seul fil de résolution à la fois, une table des résolutions en cours vide et des compteurs de refus à zéro ;
+    les fils lancés par le test sont attendus avant de rendre l'état du module."""
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(url_guard, "_resolution_slots", slots)
+    _fresh_state(monkeypatch)
     yield slots
     for thread in _resolution_threads():
         thread.join(5)
@@ -725,18 +731,123 @@ def test_plafond_atteint_refus_immediat_sans_fil(monkeypatch, capped):
         capped.release()
 
 
+def _cap_warnings(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == url_guard.__name__ and r.levelno == logging.WARNING]
+
+
 def test_un_refus_au_plafond_est_compte_dans_le_journal_sans_l_hote(monkeypatch, capped, caplog):
     caplog.set_level(logging.WARNING, logger=url_guard.__name__)
     assert capped.acquire(blocking=False)
     try:
-        for _ in range(2):
-            with pytest.raises(ValueError):
-                url_guard.public_addresses(NAME, 443)
+        with pytest.raises(ValueError):
+            url_guard.public_addresses(NAME, 443)
     finally:
         capped.release()
-    warnings = [r for r in caplog.records if r.name == url_guard.__name__ and r.levelno == logging.WARNING]
-    assert [r.getMessage().endswith(f"refused at a cap: {n})") for n, r in enumerate(warnings, 1)] == [True, True]
-    assert not any(NAME in r.getMessage() for r in warnings)
+    warnings = _cap_warnings(caplog)
+    assert len(warnings) == 1 and warnings[0].endswith("refused at a cap: 1; grouped into this line since the previous "
+                                                       "one: 0)")
+    assert NAME not in warnings[0]
+
+
+def test_l_avertissement_de_refus_est_limite_a_une_ligne_par_seconde(monkeypatch, capped, caplog):
+    """Les refus entre deux lignes n'ont pas de ligne à eux : la suivante les compte."""
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    clock = _Clock()
+    monkeypatch.setattr(url_guard, "_clock", clock)
+    assert capped.acquire(blocking=False)
+    lines = []
+    try:
+        for now in (1000.0, 1000.5, 1000.99, 1001.0, 1001.2, 1003.0):
+            clock.now = now
+            with pytest.raises(url_guard.PinRefused):
+                url_guard._resolve_within(NAME, 443, 5)
+            lines.append(len(_cap_warnings(caplog)))
+    finally:
+        capped.release()
+    assert lines == [1, 1, 1, 2, 2, 3]
+    assert [w.split("refused at a cap: ", 1)[1] for w in _cap_warnings(caplog)] == [
+        "1; grouped into this line since the previous one: 0)",
+        "4; grouped into this line since the previous one: 2)",
+        "6; grouped into this line since the previous one: 1)",
+    ]
+    assert url_guard._refused_at_cap == 6 and url_guard._refused_unlogged == 0
+
+
+def test_le_refus_est_journalise_et_le_fil_lance_hors_du_verrou(monkeypatch, capped, gated, caplog):
+    """Un verrou tenu pendant l'appel au journal ou au lancement du fil se voit : `locked()` est noté à ce moment."""
+    seen = {}
+
+    class Noting(logging.Handler):
+        def emit(self, record):
+            seen.setdefault("log", []).append(url_guard._in_flight_lock.locked())
+
+    class NotingThread(threading.Thread):
+        def start(self):
+            seen.setdefault("start", []).append(url_guard._in_flight_lock.locked())
+            super().start()
+
+    handler = Noting(logging.WARNING)
+    url_guard._log.addHandler(handler)
+    monkeypatch.setattr(url_guard.threading, "Thread", NotingThread)
+    try:
+        with pytest.raises(TimeoutError):
+            url_guard._resolve_within(NAME, 443, 0.01)  # prend le seul jeton, le fil reste en vie
+        with pytest.raises(url_guard.PinRefused):
+            url_guard._resolve_within(NAME, 8443, 5)  # refusé au plafond
+    finally:
+        url_guard._log.removeHandler(handler)
+        gated.gate.set()
+    assert seen == {"start": [False], "log": [False]}
+
+
+class _Interrupted(BaseException):
+    """Une interruption asynchrone (comme `KeyboardInterrupt`), qui n'est pas une `Exception`."""
+
+
+def test_le_jeton_n_est_pas_rendu_deux_fois_quand_start_leve(monkeypatch, capped):
+    class FailingStart(threading.Thread):
+        def start(self):
+            raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda *a, **k: pytest.fail("no resolution"))
+    with monkeypatch.context() as patched:
+        patched.setattr(url_guard.threading, "Thread", FailingStart)
+        for _ in range(2):  # un seul jeton : un double rendu lèverait ValueError (BoundedSemaphore)
+            with pytest.raises(RuntimeError):
+                url_guard._resolve_within(NAME, 443, 5)
+    assert _slot_free(capped) and url_guard._domain_tokens == {} and url_guard._in_flight == {}
+
+
+def test_le_jeton_n_est_pas_rendu_deux_fois_quand_une_interruption_suit_le_demarrage(monkeypatch, capped, gated):
+    errors = []
+    monkeypatch.setattr(threading, "excepthook", errors.append)
+
+    class InterruptedAfterStart(threading.Thread):
+        def start(self):
+            super().start()
+            raise _Interrupted()
+
+    with monkeypatch.context() as patched:
+        patched.setattr(url_guard.threading, "Thread", InterruptedAfterStart)
+        with pytest.raises(_Interrupted):
+            url_guard._resolve_within(NAME, 443, 5)
+    # Le fil a démarré : c'est lui, et lui seul, qui rend la place et le jeton.
+    domain = url_guard._domain_key(NAME)
+    assert not _slot_free(capped) and url_guard._domain_tokens == {domain: 1} and (NAME, 443) in url_guard._in_flight
+    gated.gate.set()
+    for thread in _resolution_threads():
+        thread.join(5)
+    assert errors == []
+    assert _slot_free(capped) and url_guard._domain_tokens == {} and url_guard._in_flight == {}
+
+
+def test_rendre_deux_fois_ne_rend_qu_une_fois(capped):
+    resolution = url_guard._Resolution((NAME, 443), "example.test", capped, url_guard._domain_tokens)
+    with url_guard._in_flight_lock:
+        assert resolution.take() is None
+    resolution.give_back()
+    resolution.give_back()
+    assert _slot_free(capped) and url_guard._domain_tokens == {} and url_guard._in_flight == {}
 
 
 @pytest.mark.parametrize("answer", [OSError("name or service not known"), [PUBLIC]])
@@ -886,9 +997,7 @@ def test_un_domaine_sature_ne_bloque_pas_un_autre_domaine(monkeypatch, caplog):
     caplog.set_level(logging.WARNING, logger=url_guard.__name__)
     slots = threading.BoundedSemaphore(4)
     monkeypatch.setattr(url_guard, "_resolution_slots", slots)
-    monkeypatch.setattr(url_guard, "_in_flight", {})
-    monkeypatch.setattr(url_guard, "_domain_tokens", {})
-    monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
+    _fresh_state(monkeypatch)
     monkeypatch.setattr(url_guard, "MAX_RESOLUTIONS_PER_DOMAIN", 2)
     gate, calls = threading.Event(), []
 
@@ -918,6 +1027,7 @@ def test_un_domaine_sature_ne_bloque_pas_un_autre_domaine(monkeypatch, caplog):
         for thread in _resolution_threads():
             thread.join(5)
     assert url_guard._domain_tokens == {} and _slot_free(slots) and url_guard._in_flight == {}
+    # Deux refus dans la même seconde : une ligne, le second compté dans la suivante.
     warnings = [r.getMessage() for r in caplog.records if r.name == url_guard.__name__]
-    assert len(warnings) == 2 and all("per-domain sub-cap" in w and "slow" not in w for w in warnings)
-    assert warnings[-1].endswith("refused at a cap: 2)")
+    assert len(warnings) == 1 and "per-domain sub-cap" in warnings[0] and "slow" not in warnings[0]
+    assert url_guard._refused_at_cap == 2 and url_guard._refused_unlogged == 1
