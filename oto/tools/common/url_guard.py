@@ -74,7 +74,8 @@ While an account key is set (`RESOLUTION_ACCOUNT`), every new resolution also ta
 waiting and under the same lock: at most `MAX_RESOLUTIONS_PER_ACCOUNT` resolution threads alive at once for one
 account, whatever its orgs, past that quota refused at once with `REFUSED_HOST` and counted in the same warning, without
 the key. The token is given back like the others; the account key is inherited, opaque and never logged like the
-org key.
+org key. A nested `resolution_scope(key)` without `account=` keeps the account in place (the quota of the account still
+applies within it); `account=NO_ACCOUNT` lifts it for the block; on the way out, the account before is restored.
 
 `resolve_bounded` is the public face of the bounded resolution, for a host whose own pinned transport judges the
 addresses itself: the same bounds, no judgement of the addresses.
@@ -206,18 +207,46 @@ def _checked_key(key, what: str) -> str:
     return key
 
 
+class _NoAccount:
+    """The type of `NO_ACCOUNT`, one instance only."""
+
+    __slots__ = ()
+    _instance: _NoAccount | None = None
+
+    def __new__(cls) -> _NoAccount:
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __repr__(self) -> str:
+        return "url_guard.NO_ACCOUNT"
+
+
+#: `resolution_scope(key, account=NO_ACCOUNT)`: no account key within the block, whatever the account in place.
+NO_ACCOUNT = _NoAccount()
+
+# The default of `account`: the argument was omitted, the account in place is kept (neither `None` nor `NO_ACCOUNT`).
+_KEEP_ACCOUNT = object()
+
+
 @contextlib.contextmanager
-def resolution_scope(key: str, *, account: str | None = None) -> Iterator[None]:
-    """Set the key of the per-org quota (`MAX_RESOLUTIONS_PER_SCOPE`) and the account key of the per-account quota
-    (`MAX_RESOLUTIONS_PER_ACCOUNT`; `None`: no account key within the block) for the resolutions made within the
-    block, and restore the previous keys on the way out (`ContextVar.reset`), whatever happened. `TypeError` for a key
-    that is not a string, `ValueError` for an empty one; both keys are checked before either is set."""
+def resolution_scope(key: str, *, account: str | _NoAccount = _KEEP_ACCOUNT) -> Iterator[None]:
+    """Set the key of the per-org quota (`MAX_RESOLUTIONS_PER_SCOPE`) for the resolutions made within the block, and
+    the account key of the per-account quota (`MAX_RESOLUTIONS_PER_ACCOUNT`): `account` omitted, the account in place
+    is kept, whatever it is, none included; `account=NO_ACCOUNT`, no account key within the block; a string, that
+    account. On the way out, the previous keys are restored (`ContextVar.reset`), whatever happened. `TypeError` for a
+    key that is not a string (`None` included, for `account`), `ValueError` for an empty one; both keys are checked
+    before either is set."""
     _checked_key(key, "resolution scope")
-    if account is not None:
-        _checked_key(account, "resolution account")
+    if account is _KEEP_ACCOUNT:
+        account_key = RESOLUTION_ACCOUNT.get()
+    elif account is NO_ACCOUNT:
+        account_key = None
+    else:
+        account_key = _checked_key(account, "resolution account")
     token = RESOLUTION_SCOPE.set(key)
     try:
-        account_token = RESOLUTION_ACCOUNT.set(account)
+        account_token = RESOLUTION_ACCOUNT.set(account_key)
         try:
             yield
         finally:

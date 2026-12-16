@@ -1264,7 +1264,8 @@ def test_le_quota_par_compte_est_une_constante_nommee():
     assert url_guard.RESOLUTION_ACCOUNT.get() is None
 
 
-@pytest.mark.parametrize("account, error", [("", ValueError), (12, TypeError), (b"acc", TypeError)])
+@pytest.mark.parametrize("account, error", [("", ValueError), (None, TypeError), (12, TypeError),
+                                            (b"acc", TypeError), (object(), TypeError)])
 def test_le_gestionnaire_refuse_une_cle_de_compte_vide_ou_qui_n_est_pas_une_chaine(account, error):
     with pytest.raises(error):
         with url_guard.resolution_scope("org-a", account=account):
@@ -1272,16 +1273,18 @@ def test_le_gestionnaire_refuse_une_cle_de_compte_vide_ou_qui_n_est_pas_une_chai
     assert url_guard.RESOLUTION_SCOPE.get() is None and url_guard.RESOLUTION_ACCOUNT.get() is None
 
 
-def test_la_sortie_du_gestionnaire_restaure_la_cle_de_compte_precedente():
-    def keys():
-        return url_guard.RESOLUTION_SCOPE.get(), url_guard.RESOLUTION_ACCOUNT.get()
+def _keys():
+    return url_guard.RESOLUTION_SCOPE.get(), url_guard.RESOLUTION_ACCOUNT.get()
 
+
+def test_la_sortie_du_gestionnaire_restaure_la_cle_de_compte_precedente():
+    keys = _keys
     with url_guard.resolution_scope("org-a", account="acc-1"):
         assert keys() == ("org-a", "acc-1")
-        with url_guard.resolution_scope("org-b", account="acc-2"):
+        with url_guard.resolution_scope("org-b", account="acc-2"):  # remplacement
             assert keys() == ("org-b", "acc-2")
         assert keys() == ("org-a", "acc-1")
-        with url_guard.resolution_scope("org-c"):  # sans compte : aucune clé de compte dans le bloc
+        with url_guard.resolution_scope("org-c", account=url_guard.NO_ACCOUNT):  # retrait
             assert keys() == ("org-c", None)
         assert keys() == ("org-a", "acc-1")
         with pytest.raises(RuntimeError):
@@ -1289,6 +1292,32 @@ def test_la_sortie_du_gestionnaire_restaure_la_cle_de_compte_precedente():
                 raise RuntimeError("the tool failed")
         assert keys() == ("org-a", "acc-1")
     assert keys() == (None, None)
+
+
+def test_un_bloc_imbrique_sans_compte_herite_du_compte_en_place():
+    with url_guard.resolution_scope("org-a", account="acc-1"):
+        with url_guard.resolution_scope("org-b"):
+            assert _keys() == ("org-b", "acc-1")
+            with url_guard.resolution_scope("org-c", account=url_guard.NO_ACCOUNT):
+                assert _keys() == ("org-c", None)
+                with url_guard.resolution_scope("org-d"):  # hérite de l'absence de compte en place
+                    assert _keys() == ("org-d", None)
+                assert _keys() == ("org-c", None)
+            assert _keys() == ("org-b", "acc-1")
+            with url_guard.resolution_scope("org-e", account="acc-2"):
+                with url_guard.resolution_scope("org-f"):
+                    assert _keys() == ("org-f", "acc-2")
+            assert _keys() == ("org-b", "acc-1")
+        assert _keys() == ("org-a", "acc-1")
+    with url_guard.resolution_scope("org-a"):  # aucun compte en place : aucun hérité
+        assert _keys() == ("org-a", None)
+    assert _keys() == (None, None)
+
+
+def test_no_account_est_une_sentinelle_unique_au_repr_lisible():
+    assert repr(url_guard.NO_ACCOUNT) == "url_guard.NO_ACCOUNT"
+    assert type(url_guard.NO_ACCOUNT)() is url_guard.NO_ACCOUNT
+    assert not isinstance(url_guard.NO_ACCOUNT, str) and url_guard.NO_ACCOUNT is not None
 
 
 @pytest.fixture
@@ -1354,6 +1383,22 @@ def test_les_quotas_par_org_et_par_compte_s_appliquent_ensemble(accounted, caplo
     assert len(warnings) == 2 and "per-scope quota" in warnings[0] and "per-account quota" in warnings[1]
     _ends(accounted.gate)
     assert url_guard._account_tokens == {} and url_guard._scope_tokens == {} and url_guard._domain_tokens == {}
+
+
+def test_le_quota_par_compte_s_applique_dans_un_bloc_imbrique_herite(accounted):
+    with url_guard.resolution_scope("org-a", account="acc-1"):
+        _slow(["a.slow.example", "b.slow.example"], org="org-a", account="acc-1")
+        with url_guard.resolution_scope("org-b"):  # les capacités ouvrent leur propre bloc, sans compte
+            with pytest.raises(TimeoutError):
+                url_guard._resolve_within("c.slow.example", 443, 0.01)
+            assert url_guard._account_tokens == {"acc-1": 3}
+            with pytest.raises(url_guard.PinRefused):  # l'org a de la place, le compte hérité est plein
+                url_guard._resolve_within("d.slow.example", 443, 5)
+            with url_guard.resolution_scope("org-c", account=url_guard.NO_ACCOUNT):  # retiré : plus de quota de compte
+                assert url_guard._resolve_within("api.other.example", 443, 5) == [PUBLIC]
+    assert url_guard._scope_tokens == {"org-a": 2, "org-b": 1}
+    _ends(accounted.gate)
+    assert url_guard._account_tokens == {} and url_guard._scope_tokens == {}
 
 
 def test_qui_se_rattache_a_une_resolution_en_cours_ne_prend_aucun_jeton_de_compte(monkeypatch, accounted):
