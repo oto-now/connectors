@@ -671,6 +671,7 @@ def _fresh_state(monkeypatch):
     monkeypatch.setattr(url_guard, "_in_flight", {})
     monkeypatch.setattr(url_guard, "_domain_tokens", {})
     monkeypatch.setattr(url_guard, "_scope_tokens", {})
+    monkeypatch.setattr(url_guard, "_account_tokens", {})
     monkeypatch.setattr(url_guard, "_refused_at_cap", 0)
     monkeypatch.setattr(url_guard, "_refused_unlogged", 0)
     monkeypatch.setattr(url_guard, "_refusal_logged_at", None)
@@ -1252,3 +1253,236 @@ def test_un_fil_lance_a_la_main_recoit_la_cle_par_copy_context(scoped):
         thread.start()
         thread.join(5)
     assert seen == [None, "org-a"]
+
+
+# --- Quota de résolutions par compte, clé posée par l'hôte ----------------------------------------------------------
+
+
+def test_le_quota_par_compte_est_une_constante_nommee():
+    assert url_guard.MAX_RESOLUTIONS_PER_ACCOUNT == 32
+    assert url_guard.MAX_RESOLUTION_THREADS // url_guard.MAX_RESOLUTIONS_PER_ACCOUNT == 8
+    assert url_guard.RESOLUTION_ACCOUNT.get() is None
+
+
+@pytest.mark.parametrize("account, error", [("", ValueError), (12, TypeError), (b"acc", TypeError)])
+def test_le_gestionnaire_refuse_une_cle_de_compte_vide_ou_qui_n_est_pas_une_chaine(account, error):
+    with pytest.raises(error):
+        with url_guard.resolution_scope("org-a", account=account):
+            pytest.fail("the block does not run")
+    assert url_guard.RESOLUTION_SCOPE.get() is None and url_guard.RESOLUTION_ACCOUNT.get() is None
+
+
+def test_la_sortie_du_gestionnaire_restaure_la_cle_de_compte_precedente():
+    def keys():
+        return url_guard.RESOLUTION_SCOPE.get(), url_guard.RESOLUTION_ACCOUNT.get()
+
+    with url_guard.resolution_scope("org-a", account="acc-1"):
+        assert keys() == ("org-a", "acc-1")
+        with url_guard.resolution_scope("org-b", account="acc-2"):
+            assert keys() == ("org-b", "acc-2")
+        assert keys() == ("org-a", "acc-1")
+        with url_guard.resolution_scope("org-c"):  # sans compte : aucune clé de compte dans le bloc
+            assert keys() == ("org-c", None)
+        assert keys() == ("org-a", "acc-1")
+        with pytest.raises(RuntimeError):
+            with url_guard.resolution_scope("org-d", account="acc-3"):
+                raise RuntimeError("the tool failed")
+        assert keys() == ("org-a", "acc-1")
+    assert keys() == (None, None)
+
+
+@pytest.fixture
+def accounted(monkeypatch, scoped):
+    """Le montage de `scoped` (quota par org de 2), un quota par compte de 3 et des places pour tous ; chaque refus a
+    sa ligne d'avertissement."""
+    monkeypatch.setattr(url_guard, "_resolution_slots", threading.BoundedSemaphore(16))
+    monkeypatch.setattr(url_guard, "MAX_RESOLUTIONS_PER_ACCOUNT", 3)
+    monkeypatch.setattr(url_guard, "REFUSAL_LOG_INTERVAL", 0.0)
+    return scoped
+
+
+def _slow(names, *, org, account=None):
+    """Une résolution lente par nom, sous la clé `org` et la clé de compte `account` : chacune garde ses jetons."""
+    with url_guard.resolution_scope(org, account=account):
+        for name in names:
+            with pytest.raises(TimeoutError):
+                url_guard._resolve_within(name, 443, 0.01)
+
+
+def test_un_compte_sature_ne_bloque_ni_un_autre_compte_ni_les_appels_sans_compte(accounted, caplog):
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    _slow(["a.slow.example", "b.slow.example"], org="org-a", account="acc-1")
+    _slow(["c.slow.example"], org="org-b", account="acc-1")
+    assert url_guard._account_tokens == {"acc-1": 3}
+    # Le compte est plein, même dans une org qui a encore de la place : refus immédiat, sans résolution.
+    started = time.monotonic()
+    with url_guard.resolution_scope("org-c", account="acc-1"):
+        for name in ("d.slow.example", "api.other.example"):
+            with pytest.raises(url_guard.PinRefused) as refused:
+                url_guard._resolve_within(name, 443, 5)
+            assert str(refused.value) == url_guard.REFUSED_HOST
+        with pytest.raises(url_guard.PinRefused):
+            url_guard.resolve_bounded("www.other.example", 443, 5)
+    assert time.monotonic() - started < 1
+    assert accounted.calls == ["a.slow.example", "b.slow.example", "c.slow.example"]
+    # Un autre compte, la même org sans compte, et un appel sans clé passent.
+    with url_guard.resolution_scope("org-c", account="acc-2"):
+        assert url_guard._resolve_within("api.other.example", 443, 5) == [PUBLIC]
+    with url_guard.resolution_scope("org-c"):
+        assert url_guard._resolve_within("www.other.example", 443, 5) == [PUBLIC]
+    assert url_guard.public_addresses("third.other.example", 443) == [PUBLIC]
+    assert url_guard._account_tokens == {"acc-1": 3}
+    warnings = _cap_warnings(caplog)
+    assert len(warnings) == 3 and all("per-account quota" in w for w in warnings)
+    assert not any("acc-1" in w or "org-c" in w or "other" in w for w in warnings)
+    _ends(accounted.gate)
+    assert url_guard._account_tokens == {} and url_guard._scope_tokens == {} and url_guard._in_flight == {}
+
+
+def test_les_quotas_par_org_et_par_compte_s_appliquent_ensemble(accounted, caplog):
+    caplog.set_level(logging.WARNING, logger=url_guard.__name__)
+    _slow(["a.slow.example", "b.slow.example"], org="org-a", account="acc-1")
+    # L'org est pleine, le compte a encore une place : le quota par org refuse.
+    with url_guard.resolution_scope("org-a", account="acc-1"), pytest.raises(url_guard.PinRefused):
+        url_guard._resolve_within("c.slow.example", 443, 5)
+    _slow(["c.slow.example"], org="org-b", account="acc-1")
+    # L'org a encore une place, le compte est plein : le quota par compte refuse.
+    with url_guard.resolution_scope("org-b", account="acc-1"), pytest.raises(url_guard.PinRefused):
+        url_guard._resolve_within("d.slow.example", 443, 5)
+    assert url_guard._scope_tokens == {"org-a": 2, "org-b": 1} and url_guard._account_tokens == {"acc-1": 3}
+    warnings = _cap_warnings(caplog)
+    assert len(warnings) == 2 and "per-scope quota" in warnings[0] and "per-account quota" in warnings[1]
+    _ends(accounted.gate)
+    assert url_guard._account_tokens == {} and url_guard._scope_tokens == {} and url_guard._domain_tokens == {}
+
+
+def test_qui_se_rattache_a_une_resolution_en_cours_ne_prend_aucun_jeton_de_compte(monkeypatch, accounted):
+    monkeypatch.setattr(url_guard, "MAX_RESOLUTIONS_PER_ACCOUNT", 1)
+    _slow(["a.slow.example"], org="org-a", account="acc-1")
+    # Le même (hôte, port), sous le même compte plein : l'appel attend la résolution en cours, sans refus.
+    _slow(["a.slow.example"], org="org-b", account="acc-1")
+    with url_guard.resolution_scope("org-b", account="acc-1"), pytest.raises(url_guard.PinRefused):
+        url_guard._resolve_within("b.slow.example", 443, 5)
+    assert accounted.calls == ["a.slow.example"] and url_guard._account_tokens == {"acc-1": 1}
+    _ends(accounted.gate)
+    assert url_guard._account_tokens == {}
+
+
+class _InterruptedTable(dict):
+    def __setitem__(self, key, value):
+        raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize("interrupted", ["scope", "account"])
+def test_aucun_jeton_de_compte_ne_fuit_apres_une_interruption_a_l_acquisition(monkeypatch, interrupted):
+    """`scope` : l'interruption tombe juste après l'acquisition du jeton de compte (à l'écriture du jeton de la clé) ;
+    `account` : à l'écriture du jeton de compte lui-même."""
+    _fresh_state(monkeypatch)
+    slots = threading.BoundedSemaphore(1)
+    tokens = {}
+    scope_tokens = _InterruptedTable() if interrupted == "scope" else {}
+    account_tokens = _InterruptedTable() if interrupted == "account" else {}
+    resolution = url_guard._Resolution(("a.example.com", 443), "example.com", slots, tokens, scope="org",
+                                       scope_tokens=scope_tokens, account="acc", account_tokens=account_tokens)
+    with url_guard._in_flight_lock:
+        with pytest.raises(KeyboardInterrupt):
+            resolution.take()
+    assert dict(account_tokens) == ({"acc": 1} if interrupted == "scope" else {})
+    resolution.give_back()
+    resolution.give_back()  # idempotent : rien n'est rendu deux fois
+    assert dict(account_tokens) == {} and dict(scope_tokens) == {} and tokens == {} and not url_guard._in_flight
+    assert _slot_free(slots)
+
+
+def test_rendre_deux_fois_ne_rend_qu_un_jeton_du_compte():
+    slots = threading.BoundedSemaphore(1)
+    account_tokens = {"acc": 1}
+    resolution = url_guard._Resolution((NAME, 443), "example.test", slots, {}, account="acc",
+                                       account_tokens=account_tokens)
+    with url_guard._in_flight_lock:
+        assert resolution.take() is None
+    assert account_tokens == {"acc": 2}
+    resolution.give_back()
+    resolution.give_back()
+    assert account_tokens == {"acc": 1} and _slot_free(slots)
+
+
+def test_une_resolution_sous_une_cle_de_compte_exige_la_table_des_jetons():
+    with pytest.raises(ValueError):
+        url_guard._Resolution((NAME, 443), "example.test", threading.BoundedSemaphore(1), {}, account="acc")
+
+
+def test_la_cle_de_compte_suit_asyncio_to_thread(accounted):
+    seen = {}
+
+    def in_thread(name):
+        seen[name] = url_guard.RESOLUTION_ACCOUNT.get()
+        return url_guard.resolve_bounded(f"{name}.slow.example", 443, 0.01)
+
+    async def tool(name):
+        with pytest.raises(TimeoutError):
+            await asyncio.to_thread(in_thread, name)
+
+    async def main():
+        with url_guard.resolution_scope("org-a", account="acc-1"):
+            await tool("a")
+        await tool("b")
+
+    asyncio.run(main())
+    assert seen == {"a": "acc-1", "b": None}
+    assert url_guard._account_tokens == {"acc-1": 1} and url_guard._scope_tokens == {"org-a": 1}
+    _ends(accounted.gate)
+    assert url_guard._account_tokens == {} and url_guard._scope_tokens == {}
+
+
+# --- Résolution bornée publique -------------------------------------------------------------------------------------
+
+
+def test_resolve_bounded_rend_une_adresse_privee_sans_la_refuser(monkeypatch, capped):
+    def getaddrinfo(host, port, *args, **kwargs):
+        return [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("fd00::1%eth0", port, 0, 0)),
+                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.5", port))]
+
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", getaddrinfo)
+    assert url_guard.resolve_bounded("intranet.example.test", 443, 5) == [(socket.AF_INET, "10.0.0.5"),
+                                                                          (socket.AF_INET6, "fd00::1")]
+    with pytest.raises(ValueError) as refused:  # la garde, elle, refuse le même nom
+        url_guard.public_addresses("intranet.example.test", 443)
+    assert str(refused.value) == url_guard.REFUSED_HOST
+    assert url_guard.resolve_bounded("127.0.0.1", 8443, 5) == [(socket.AF_INET, "127.0.0.1")]
+    assert url_guard._domain_tokens == {} and _slot_free(capped)
+
+
+def test_resolve_bounded_refuse_quand_une_borne_est_pleine(monkeypatch, capped):
+    calls = []
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda *a, **k: calls.append(a) or [])
+    assert capped.acquire(blocking=False)  # le seul jeton global est pris
+    try:
+        started = time.monotonic()
+        with pytest.raises(url_guard.PinRefused) as refused:
+            url_guard.resolve_bounded(NAME, 443, 5)
+        assert str(refused.value) == url_guard.REFUSED_HOST
+        assert time.monotonic() - started < 1 and calls == [] and url_guard._in_flight == {}
+    finally:
+        capped.release()
+
+
+@pytest.mark.parametrize("host, port, seconds, error", [
+    ("", 443, 5, ValueError), (None, 443, 5, TypeError), (b"h.example", 443, 5, TypeError),
+    ("h.example", 0, 5, ValueError), ("h.example", 65536, 5, ValueError), ("h.example", -1, 5, ValueError),
+    ("h.example", True, 5, TypeError), ("h.example", "443", 5, TypeError), ("h.example", 443.0, 5, TypeError),
+    ("h.example", 443, 0, ValueError), ("h.example", 443, -1, ValueError), ("h.example", 443, float("nan"), ValueError),
+    ("h.example", 443, float("inf"), ValueError), ("h.example", 443, "5", TypeError),
+    ("h.example", 443, True, TypeError),
+])
+def test_resolve_bounded_controle_ses_arguments(monkeypatch, host, port, seconds, error):
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda *a, **k: pytest.fail("no resolution"))
+    with pytest.raises(error):
+        url_guard.resolve_bounded(host, port, seconds)
+
+
+def test_resolve_bounded_accepte_les_bornes_du_port(monkeypatch, capped):
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda host, port, *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (PUBLIC, port))])
+    for port in (1, 65535):
+        assert url_guard.resolve_bounded(NAME, port, 0.5) == [(socket.AF_INET, PUBLIC)]
