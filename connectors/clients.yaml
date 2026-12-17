@@ -162,7 +162,6 @@ without_description:
   zapier: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zerobounce: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zoho: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  zohodesk: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/chat: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/docs: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/slides: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }

@@ -80,7 +80,8 @@ NAMES = ('affinity',
          'typeform',
          'wttj_ats',
          'yousign',
-         'zohoanalytics')
+         'zohoanalytics',
+         'zohodesk')
 
 
 def load(name: str) -> dict:
