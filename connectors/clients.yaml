@@ -48,6 +48,9 @@ described_by:
   # La description sirene couvre le client de l'API Sirene de l'INSEE (client.py). Le stock Sirene (stock.py, un
   # service d'oto) et la recherche d'entreprises (entreprises.py, réexportée de france-opendata) ne sont pas décrits.
   sirene/client.py: sirene
+  # La description zohocrm couvre le client de Zoho CRM (client.py). L'échange du jeton (auth.py), commun aux clients de
+  # Zoho, n'est le code d'aucun connecteur.
+  zoho/client.py: zohocrm
 
 without_description:
   # De principe : pas le client d'un service.
@@ -161,7 +164,6 @@ without_description:
   wttj: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zapier: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zerobounce: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  zoho: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zohodesk: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/chat: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/docs: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
