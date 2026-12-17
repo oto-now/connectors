@@ -127,7 +127,7 @@ export const connector = defineConnector({
   name: "discord",
   label: "Discord",
   namespace: "discord",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v10",
   description: "Discord, a messaging app for communities and teams: post a message to a channel of your server under your own bot's name, list the servers the bot is in and their channels. Your organization's own bot token; posting only, the bot never reads messages.",
   logoDomain: "discord.com",
@@ -136,7 +136,7 @@ export const connector = defineConnector({
   credential: [{"name": "bot_token", "label": "Bot token", "secret": true, "holder": "account"}],
   modes: ["byo_org", "byo_user"],
   timeoutMs: 30000,
-  headers: {"User-Agent": "DiscordBot (https://github.com/otomata-tech/oto-core, 1.0.0)"},
+  headers: {"User-Agent": "DiscordBot (https://github.com/oto-now/connectors, 1.0.1)"},
   rateLimit: { requests: 40, intervalMs: 1000 },
   errors: [
     { status: 400, code: "invalid_request", message: "Discord rejected the request: a value is invalid (a message over 2,000 characters, an empty message, a reply_to that is not a message of this channel).", retryable: false },

@@ -34,7 +34,8 @@
 #   which the format does not carry as a secret.
 # - A reply in a thread or under a message: reply_to (a message id of the
 #   same channel); a thread is itself a channel, posted to by its id.
-# - The User-Agent Discord asks of a bot is sent as a constant header.
+# - The User-Agent Discord asks of a bot is sent as a constant header; its version
+#   is the connector's, held equal by a test.
 #
 # Not verified by a real call (no token at hand): that posting over HTTP
 # works for a bot that never opened a gateway connection (Discord's
@@ -54,7 +55,7 @@ connector:
     only, the bot never reads messages.
   logo_domain: discord.com
   namespace: discord
-  version: 1.0.0
+  version: 1.0.1
   api_version: v10
   base_url: https://discord.com/api/v10
   auth: { kind: api_key, in: header, name: Authorization, key: bot_token, prefix: "Bot " }
@@ -62,7 +63,7 @@ connector:
     - { name: bot_token, label: Bot token, secret: true }
   # The organization's own bot, created in its Discord developer portal. No platform key.
   modes: [byo_org, byo_user]
-  headers: { User-Agent: "DiscordBot (https://github.com/otomata-tech/oto-core, 1.0.0)" }
+  headers: { User-Agent: "DiscordBot (https://github.com/oto-now/connectors, 1.0.1)" }
   timeout_s: 30
   rate_limit: { requests: 40, seconds: 1 }
   probe: { function: get_me }

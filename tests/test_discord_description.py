@@ -45,7 +45,8 @@ def test_the_token_goes_with_the_bot_prefix_and_a_bot_user_agent(discord):
     _, parts = _one(discord, "get_me", {}, {"id": "100000000000000009", "username": "reports", "bot": True})
     assert (parts["method"], parts["path"], parts["query"]) == ("GET", "/users/@me", [])
     assert parts["headers"]["authorization"] == f"Bot {TOKEN}"
-    assert parts["headers"]["user-agent"].startswith("DiscordBot (")
+    assert parts["headers"]["user-agent"] == (
+        f"DiscordBot (https://github.com/oto-now/connectors, {discord['connector']['version']})")
 
 
 def test_channels_of_a_server(discord):
