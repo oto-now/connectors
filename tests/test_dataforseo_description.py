@@ -51,7 +51,7 @@ WORST = {
     "backlinks_history": 100000, "backlinks_new_lost": 100000,
     "llm_mentions_search": 1100000, "llm_mentions_top_domains": 1100000, "llm_mentions_top_pages": 1100000,
     "llm_mentions_metrics": 200000, "llm_mentions_history": 200000, "llm_response": 200000,
-    "google_ai_mode": 10000, "ai_keyword_search_volume": 110000,
+    "google_ai_mode": 10000, "ai_keyword_search_volume": 220000,
     "content_search": 30000, "content_summary": 30000,
     "onpage_instant": 150, "onpage_content": 150, "lighthouse": 5000, "onpage_crawl_start": 300000,
     "domain_technologies": 12000, "domains_by_technology": 1212000, "technologies_summary": 24000,
@@ -148,7 +148,7 @@ def _request_parts(parts: dict) -> dict:
 
 def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.5"
+    assert description["connector"]["version"] == "1.0.6"
     check(description, DATAFORSEO)
 
 
