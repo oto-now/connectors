@@ -71,6 +71,7 @@ import * as typeform from "./typeform"
 import * as wttjAts from "./wttj_ats"
 import * as yousign from "./yousign"
 import * as zohoanalytics from "./zohoanalytics"
+import * as zohocrm from "./zohocrm"
 import * as zohodesk from "./zohodesk"
 import type { Connector } from "./types"
 
@@ -146,6 +147,7 @@ export { typeform }
 export { wttjAts }
 export { yousign }
 export { zohoanalytics }
+export { zohocrm }
 export { zohodesk }
 export type * from "./types"
 export * from "./adapters/index"
@@ -224,5 +226,6 @@ export const connectors: readonly Connector[] = [
   wttjAts.connector,
   yousign.connector,
   zohoanalytics.connector,
+  zohocrm.connector,
   zohodesk.connector,
 ]

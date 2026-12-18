@@ -1,0 +1,417 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Zoho CRM REST API v8 (https://www.zoho.com/crm/developer/docs/api/v8/, read 2026-12-18): get-records.html (list and
+# one record), search-records.html, insert-records.html, update-records.html, modules-api.html, field-meta.html,
+# get-related-records.html (the notes of a record), create-notes.html, COQL-Overview.html and
+# Get-Records-through-COQL-Query.html, scopes.html, status-codes.html, api-limits.html, multi-dc.html, refresh.html.
+# The names come from the Python client, oto.tools.zoho (ZohoClient), which this description follows: one function per
+# method, under its name and with its arguments, sending the request the client sends once set to v8
+# (tests/test_zohocrm_description.py plays each example through the engine and through the client, its API_VERSION
+# set to v8, and keeps both equal, the named gaps below included).
+#
+# Qualification
+# - Access: a self client of the Zoho account (Zoho API console, "Self Client"), its client id and secret, and a refresh
+#   token issued to it with the scopes ZohoCRM.modules.ALL (records and notes, read and write),
+#   ZohoCRM.settings.modules.READ and ZohoCRM.settings.fields.READ (modules and fields), ZohoCRM.coql.READ (COQL) and
+#   ZohoSearch.securesearch.READ (search_records). The connection help is the credential labels. The token acts as
+#   the Zoho user who generated the code, with that user's profile and role.
+# - Auth: oauth2_refresh_token. The refresh token is exchanged at accounts.zoho.<dc>/oauth/v2/token (form body,
+#   client id and secret in the body, as the client does: oto.tools.zoho.auth); the access token goes as
+#   Authorization: Zoho-oauthtoken <token> (prefix). Zoho answers 3,600 s, the default too.
+# - Data center: the self client and its refresh token belong to one Zoho region. data_center is a closed choice
+#   without default, as for zohoanalytics; its values are oto 1's for Zoho CRM (com, eu, in, au, jp, ca). The API
+#   host is www.zohoapis.<region>, accounts.zohocloud.ca for Canada's tokens. China (zoho.com.cn) is left out, as in
+#   oto 1; Saudi Arabia too, which the CRM pages do not list.
+# - Rights: those of the Zoho user; a module or a field the profile hides is refused or absent.
+# - Cost: none declared. Zoho CRM counts API credits over a rolling 24 hours, a quota of the plan (5,000 a day on the
+#   free plan, 50,000 plus some per user on paid plans), never a charge per call: 1 credit for a read, 1 per 10
+#   records written, 1 to 3 for a COQL query by its LIMIT. Past the credits, or past the concurrent calls of the plan,
+#   Zoho answers 429 without a documented code: rate_limited, retryable, nothing marked.
+# - Commits: create_record, update_record and create_note write (workflows of the module may run, as Zoho's default
+#   when no trigger is sent, which the client never sends); nothing sends or destroys.
+# - Hidden from the agent: nothing stripped; records carry the people of the CRM (names, e-mails, phones), as oto 1
+#   serves them.
+# - Limits: 200 records a page; the first 2,000 records of a list or a search by page (past them Zoho asks for a
+#   page_token, not described); 100 records or notes written a call; COQL 2,000 rows a call. The client waits 60 s.
+# - Owner: a product sold to many companies.
+#
+# Choices and gaps with the client, kept by the test
+# - fields is required by list_records and list_notes: Zoho v8 refuses a list without it. The client fills, for
+#   list_records, a default list for eleven standard modules when the call gives none (DEFAULT_FIELDS); not taken,
+#   the agent names the fields (list_fields gives them). The client's list_notes takes no fields, nor page: at v8 it
+#   would be refused; the description takes fields, page and per_page.
+# - data is Zoho's data array of records (or notes), one to 100, which the format cannot build from a single object
+#   (an argument wrapped in a list): the client's create_record takes one record and sends {"data": [record]};
+#   update_record takes record_id and the fields and sends {"data": [{"id": record_id, ...}]}, where the description
+#   takes the array, each record with its id; create_note takes title and content and sends
+#   {"data": [{"Note_Title": title, "Note_Content": content}]}, where the description takes the array of notes. For
+#   one record, the request is the client's.
+# - get_record answers Zoho's {data: [record]}; the client unwraps the record. list_modules answers {modules}; the
+#   client unwraps the list. search_records with nothing found: Zoho answers 204, the engine null, the client {}.
+# - list_fields and query_coql have no method in the client: described from Zoho's reference only.
+#
+# Not described here, left to the hand-written client:
+# - delete_record: a deletion, which the agent is not asked to make here.
+#
+# Not verified by a real call: v8 itself (the client and oto 1 call v7); whether v8 asks Parent_Id of a note sent to the
+# record's own Notes address (create-notes.html lists it as mandatory, for both addresses); the body of a 429.
+connector:
+  name: zohocrm
+  label: Zoho CRM
+  description: >-
+    Zoho CRM, a customer relationship manager: the modules of the account
+    (leads, contacts, accounts, deals, custom modules) and their fields, the
+    records of a module (list, read, search, create, update), the notes of a
+    record, and COQL, Zoho's SQL-like query language over the records.
+  logo_domain: zoho.com
+  namespace: zohocrm
+  version: 1.0.0
+  api_version: v8
+  base_urls:
+    setting: data_center
+    values:
+      com: https://www.zohoapis.com/crm/v8
+      eu: https://www.zohoapis.eu/crm/v8
+      in: https://www.zohoapis.in/crm/v8
+      au: https://www.zohoapis.com.au/crm/v8
+      jp: https://www.zohoapis.jp/crm/v8
+      ca: https://www.zohoapis.ca/crm/v8
+  auth:
+    kind: oauth2_refresh_token
+    token_urls:
+      setting: data_center
+      values:
+        com: https://accounts.zoho.com/oauth/v2/token
+        eu: https://accounts.zoho.eu/oauth/v2/token
+        in: https://accounts.zoho.in/oauth/v2/token
+        au: https://accounts.zoho.com.au/oauth/v2/token
+        jp: https://accounts.zoho.jp/oauth/v2/token
+        ca: https://accounts.zohocloud.ca/oauth/v2/token
+    token_request: form
+    client_auth: body
+    client_id: client_id
+    client_secret: client_secret
+    refresh_token: refresh_token
+    expires_in_default: 3600
+    prefix: "Zoho-oauthtoken "
+  credential:
+    - { name: client_id, label: "Client ID (Self Client created in the Zoho API console, api-console.zoho.<your data center>)", secret: true }
+    - { name: client_secret, label: "Client secret (same Self Client)", secret: true }
+    - { name: refresh_token, label: "Refresh token (in the Self Client, generate a code with the scopes ZohoCRM.modules.ALL, ZohoCRM.settings.modules.READ, ZohoCRM.settings.fields.READ, ZohoCRM.coql.READ and ZohoSearch.securesearch.READ, then exchange it for the refresh token)", secret: true }
+  settings:
+    - { name: data_center, label: Data center (the end of your Zoho address), type: choice, choices: [com, eu, in, au, jp, ca] }
+  # A person's own self client, or one shared by a sales team (oto 1).
+  modes: [byo_user, byo_org]
+  # The client waits 60 s for an answer (10 s to connect).
+  timeout_s: 60
+  probe: { function: list_modules }
+  errors:
+    - { status: 401, body: { path: code, equals: [OAUTH_SCOPE_MISMATCH] }, code: scope_missing, retryable: false,
+        message: "The Zoho CRM refresh token lacks a scope this call needs: generate it again with ZohoCRM.modules.ALL, ZohoCRM.settings.modules.READ, ZohoCRM.settings.fields.READ, ZohoCRM.coql.READ and ZohoSearch.securesearch.READ." }
+    - { status: 400, body: { path: code, equals: [DISCRETE_PAGINATION_LIMIT_EXCEEDED, LIMIT_REACHED] }, code: record_limit_reached,
+        retryable: false,
+        message: "Zoho CRM serves the first 2,000 records of a list or a search by page: narrow the criteria, or page a COQL query by its OFFSET." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Zoho CRM rejected the request: check the module, the field API names, the criteria and the values (code and details say which)." }
+    - { status: 401, code: authorization_refused, retryable: false,
+        message: "Zoho CRM refused the access token: check that the refresh token was issued for Zoho CRM and the data center is the account's." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Zoho CRM refused the operation: the Zoho user's profile does not allow it on this module or record." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Zoho CRM found no such module, record or address: check the module API name and the ids." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Zoho CRM refused the call: the organization's API credits of the last 24 hours are used up, or too many calls run at once. Retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Zoho CRM is temporarily unavailable: retry later. A write may have gone through: read before writing again." }
+
+functions:
+  - name: list_modules
+    class: read
+    description: >-
+      List the modules of the Zoho CRM account: {modules: [{api_name,
+      module_name, singular_label, plural_label, api_supported, creatable,
+      editable, ...}]}. api_name is the module every other function takes
+      (Leads, Contacts, Accounts, Deals, or a custom module); skip the modules
+      whose api_supported is false. In French: modules zoho crm, objets du crm
+      zoho, liste des modules zoho.
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+      - title: Every module
+        input: {}
+    call: { method: GET, path: /settings/modules }
+
+  - name: list_fields
+    class: read
+    description: >-
+      List the fields of a module: {fields: [{api_name, field_label,
+      data_type, system_mandatory, pick_list_values, lookup, ...}]}. Read
+      the API names here before naming fields in list_records, a search
+      criteria, a COQL query or a record to write: Zoho takes API names
+      (Last_Name, Account_Name), never labels. In French: champs d'un module
+      zoho, colonnes zoho crm, structure d'un module zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module]
+      properties:
+        module: &module
+          type: string
+          pattern: "^[A-Za-z][A-Za-z0-9_]{0,99}$"
+          description: "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
+    examples:
+      - title: The fields of the contacts
+        input: { module: Contacts }
+    call:
+      method: GET
+      path: /settings/fields
+      query: { module: module }
+
+  - name: list_records
+    class: read
+    description: >-
+      List the records of a module, with the fields asked: {data: [records],
+      info: {page, per_page, count, more_records}}. fields is required by
+      Zoho, at most 50 API names from list_fields. A page holds per_page
+      records (200 at most and by default); ask the next page while
+      info.more_records is true. Only the first 2,000 records are reachable
+      by page: to find records, search_records or query_coql. In French:
+      lister les contacts zoho, lister les leads, liste des affaires zoho,
+      enregistrements d'un module.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, fields]
+      properties:
+        module: *module
+        fields: &fields
+          type: string
+          pattern: "^[A-Za-z0-9_$]+(,[A-Za-z0-9_$]+){0,49}$"
+          description: "Comma-separated field API names, 50 at most: Last_Name,Email,Account_Name."
+        page: &page { type: integer, minimum: 1, description: "Page number, 1 by default; pages reach the first 2,000 records only." }
+        per_page: &per_page { type: integer, minimum: 1, maximum: 200, description: "Records per page, 200 at most and by default." }
+    examples:
+      - title: The first contacts
+        input: { module: Contacts, fields: "First_Name,Last_Name,Email,Account_Name" }
+      - title: The second page of the deals
+        input: { module: Deals, fields: "Deal_Name,Stage,Amount,Closing_Date", page: 2, per_page: 100 }
+    call:
+      method: GET
+      path: "/{module}"
+      query: { page: page, per_page: per_page, fields: fields }
+
+  - name: get_record
+    class: read
+    description: >-
+      Get one record of a module by its id, with every field the user may
+      read: {data: [record]}. Lookups come as {name, id}. In French: fiche
+      d'un contact zoho, lire un enregistrement zoho, détail d'une affaire
+      zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, record_id]
+      properties:
+        module: *module
+        record_id: &record_id
+          type: string
+          pattern: "^[0-9]{1,25}$"
+          description: "The record id: id from list_records, search_records or query_coql."
+    examples:
+      - title: A contact
+        input: { module: Contacts, record_id: "4150868000000624001" }
+    call: { method: GET, path: "/{module}/{record_id}" }
+
+  - name: search_records
+    class: read
+    description: >-
+      Search the records of a module by a criteria: {data: [records], info}.
+      The criteria is (Field_API_Name:operator:value), joined by and / or,
+      10 at most: (Email:equals:ada@example.com),
+      ((Last_Name:starts_with:Dup)and(Lead_Status:equals:Contacted)).
+      Operators: equals, not_equal, starts_with, in, greater_than,
+      greater_equal, less_than, less_equal, between. Nothing found: an empty
+      answer. 2,000 records at most; a record just written may take a moment
+      to be found. In French: chercher un contact zoho, rechercher un lead par
+      email, trouver une affaire zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, criteria]
+      properties:
+        module: *module
+        criteria:
+          type: string
+          minLength: 3
+          personal: true
+          description: "Zoho's criteria: (Field_API_Name:operator:value), joined by and / or."
+        page: *page
+        per_page: *per_page
+    examples:
+      - title: A contact by e-mail
+        input: { module: Contacts, criteria: "(Email:equals:ada@example.com)" }
+      - title: Leads by name and status
+        input: { module: Leads, criteria: "((Last_Name:starts_with:Dup)and(Lead_Status:equals:Contacted))", per_page: 50 }
+    call:
+      method: GET
+      path: "/{module}/search"
+      query: { criteria: criteria, page: page, per_page: per_page }
+
+  - name: create_record
+    class: write
+    description: >-
+      Create records in a module, one to 100: data is Zoho's array of
+      records, each mapping field API names (list_fields) to values; a lookup
+      is {"id": "..."}, a multi-select a list. Answers {data: [{code,
+      details: {id}, message, status}]}, one per record in order; HTTP 207
+      when some failed. The module's workflows run. Search first: Zoho may
+      refuse a duplicate. In French: créer un contact zoho, ajouter un lead,
+      créer une affaire zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, data]
+      properties:
+        module: *module
+        data:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The records to create, field API name to value."
+          items: { type: object, minProperties: 1, personal: true }
+    examples:
+      - title: A contact
+        input: { module: Contacts, data: [{ First_Name: Ada, Last_Name: Example, Email: ada@example.com }] }
+      - title: A deal tied to an account
+        input:
+          module: Deals
+          data: [{ Deal_Name: Spring renewal, Stage: Qualification, Amount: 1200, Account_Name: { id: "4150868000000624010" } }]
+    call:
+      method: POST
+      path: "/{module}"
+      body: { data: data }
+
+  - name: update_record
+    class: write
+    description: >-
+      Change fields of records in a module, one to 100: data is Zoho's array
+      of records, each with its id and the field API names to change; fields
+      not given stay. Answers {data: [{code, details: {id}, message,
+      status}]}, one per record in order; HTTP 207 when some failed. The
+      module's workflows may run. In French: modifier un contact zoho, mettre
+      à jour un lead, changer l'étape d'une affaire.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, data]
+      properties:
+        module: *module
+        data:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The records to change, each with its id."
+          items:
+            type: object
+            required: [id]
+            minProperties: 2
+            personal: true
+            properties:
+              id: *record_id
+    examples:
+      - title: Move a deal to a stage
+        input: { module: Deals, data: [{ id: "4150868000000624020", Stage: Negotiation }] }
+    call:
+      method: PUT
+      path: "/{module}"
+      body: { data: data }
+
+  - name: list_notes
+    class: read
+    description: >-
+      List the notes of a record: {data: [notes], info: {page, per_page,
+      count, more_records}}. fields is required by Zoho:
+      Note_Title,Note_Content,Owner,Created_Time for the usual ones. A page
+      holds per_page notes (200 at most and by default). In French: notes
+      d'un contact zoho, notes d'une affaire, historique des notes zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, record_id, fields]
+      properties:
+        module: *module
+        record_id: *record_id
+        fields: *fields
+        page: *page
+        per_page: *per_page
+    examples:
+      - title: The notes of a deal
+        input: { module: Deals, record_id: "4150868000000624020", fields: "Note_Title,Note_Content,Owner,Created_Time" }
+    call:
+      method: GET
+      path: "/{module}/{record_id}/Notes"
+      query: { fields: fields, page: page, per_page: per_page }
+
+  - name: create_note
+    class: write
+    description: >-
+      Add notes to a record, one to 100: data is Zoho's array of notes, each
+      with Note_Content and an optional Note_Title. Answers {data: [{code,
+      details: {id}, message, status}]}, one per note. In French: ajouter une
+      note zoho, noter un appel sur un contact, commenter une affaire zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [module, record_id, data]
+      properties:
+        module: *module
+        record_id: *record_id
+        data:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: "The notes to add."
+          items:
+            type: object
+            additionalProperties: false
+            required: [Note_Content]
+            properties:
+              Note_Title: { type: string, minLength: 1, personal: true, description: "The note's title." }
+              Note_Content: { type: string, minLength: 1, personal: true, description: "The note's text." }
+    examples:
+      - title: A note on a deal
+        input: { module: Deals, record_id: "4150868000000624020", data: [{ Note_Title: Call, Note_Content: Asked for a quote by Friday. }] }
+    call:
+      method: POST
+      path: "/{module}/{record_id}/Notes"
+      body: { data: data }
+
+  - name: query_coql
+    class: read
+    description: >-
+      Run a COQL query, Zoho's SQL-like SELECT over one module: select
+      Last_Name, Email from Contacts where Account_Name.Account_Name like
+      '%acme%' order by Created_Time desc limit 0, 200. Field API names
+      only, 25 conditions at most in WHERE; LIMIT offset, count
+      pages, 200 rows by default, 2,000 at most a call, 100,000 per criteria.
+      Answers {data: [rows], info: {count, more_records}}; nothing found: an
+      empty answer. Costs 1 to 3 API credits by its LIMIT. In French: requête
+      coql zoho, requête sql zoho crm, filtrer les affaires zoho.
+    input:
+      type: object
+      additionalProperties: false
+      required: [select_query]
+      properties:
+        select_query:
+          type: string
+          minLength: 10
+          personal: true
+          description: "The COQL query: select ... from <module> where ... [order by ...] [limit offset, count]."
+    examples:
+      - title: Open deals of an account
+        input: { select_query: "select Deal_Name, Stage, Amount from Deals where Account_Name = '4150868000000624010' limit 0, 200" }
+    call:
+      method: POST
+      path: /coql
+      body: { select_query: select_query }

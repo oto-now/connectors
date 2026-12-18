@@ -81,6 +81,7 @@ NAMES = ('affinity',
          'wttj_ats',
          'yousign',
          'zohoanalytics',
+         'zohocrm',
          'zohodesk')
 
 

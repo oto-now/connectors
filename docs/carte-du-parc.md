@@ -89,15 +89,16 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.1 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.2 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.1 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
+| `zohocrm` | Zoho CRM | 1.0.0 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.0 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 73** |  |  |  |  | 1718 | 1088 | 386 | 244 |  | 1154 |  | 0 |
+| **total : 74** |  |  |  |  | 1728 | 1095 | 389 | 244 |  | 1154 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
 | connexion d'une personne (OAuth) | 13 | 241 |
-| application du client (OAuth entre machines) | 5 | 35 |
+| application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
