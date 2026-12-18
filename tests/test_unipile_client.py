@@ -1095,3 +1095,68 @@ def test_linkedin_raw_without_query_params_sends_no_such_field():
     c = _client(canned={}, recorder=calls)
     c.linkedin_raw("https://www.linkedin.com/voyager/api/x")
     assert "query_params" not in calls[0][3]
+
+
+# ---- fils v2 : clés documentées présentes avec l'enrichissement ----
+# Un fil LinkedIn v2 porte `id`, `last_message_timestamp` et son interlocuteur en
+# `user` (aucun `attendee_provider_id`) ; l'outil annonce `chat_id`, `timestamp` et
+# `attendee_name`/`attendee_headline`/`attendee_profile_url`. Une projection sur ces
+# noms était refusée (« absent from every item »).
+
+def _fil_v2(cid="c1"):
+    user = {"id": "ACoU1", "object": "User", "display_name": "Jane Doe",
+            "profile_url": "https://www.linkedin.com/in/ACoU1",
+            "description": "CEO at Acme",
+            "specifics": {"network_distance": "FIRST_DEGREE"}}
+    last = {"id": "m1", "chat_id": cid, "timestamp": "2026-12-17T17:40:40.172Z",
+            "sender_id": "ACoU1", "text": "Hello"}
+    return {"object": "Chat", "id": cid, "name": "Jane Doe", "is_1to1": True,
+            "last_message_timestamp": "2026-12-17T17:40:40.172Z",
+            "user_id": "ACoU1", "last_message": last, "user": user}
+
+
+def test_fil_v2_porte_les_cles_documentees():
+    c = _seq_client([("GET", "/acc/inboxes/CLASSIC_PRIMARY/chats",
+                      {"items": [_fil_v2()]})])
+    out = c.list_chats(limit=20, with_attendee_names=True)
+    it = out["items"][0]
+    assert it["chat_id"] == "c1"
+    assert it["timestamp"] == "2026-12-17T17:40:40.172Z"
+    assert it["attendee_name"] == "Jane Doe"
+    assert it["attendee_headline"] == "CEO at Acme"
+    assert it["attendee_profile_url"] == "https://www.linkedin.com/in/ACoU1"
+    # additif : les clés amont restent
+    assert it["id"] == "c1" and it["last_message_timestamp"] and it["user"]["id"] == "ACoU1"
+    assert "attendee_names" not in out, "tout est nommé : rien à signaler"
+    assert all("/contacts" not in call["path"] for call in c._calls), "aucun appel carnet"
+
+
+def test_fil_v2_sans_enrichissement_reste_brut():
+    """`with_attendee_names=False` = la forme amont, celle de la description."""
+    c = _seq_client([("GET", "/acc/inboxes/CLASSIC_PRIMARY/chats",
+                      {"items": [_fil_v2()]})])
+    it = c.list_chats(limit=20)["items"][0]
+    assert not {"chat_id", "timestamp", "attendee_name"} & it.keys()
+
+
+def test_fil_resolu_par_carnet_porte_les_trois_cles_meme_sans_occupation():
+    chats = {"items": [{"id": "c3", "name": None, "attendee_provider_id": "ACo333"}]}
+    c = _seq_client([
+        ("GET", "/acc/inboxes/CLASSIC_PRIMARY/chats", chats),
+        ("GET", "/acc/contacts", {"items": [
+            {"provider_id": "ACo333", "name": "John Smith", "specifics": {}}],
+            "cursor": None}),
+    ])
+    it = c.list_chats(limit=20, with_attendee_names=True)["items"][0]
+    assert it["attendee_name"] == "John Smith"
+    assert "attendee_headline" in it and "attendee_profile_url" in it
+    assert it["chat_id"] == "c3"
+
+
+def test_cles_existantes_jamais_ecrasees():
+    fil = _fil_v2()
+    fil.update(chat_id="amont", timestamp="T0", attendee_name="Déjà nommé")
+    c = _seq_client([("GET", "/acc/inboxes/CLASSIC_PRIMARY/chats", {"items": [fil]})])
+    it = c.list_chats(limit=20, with_attendee_names=True)["items"][0]
+    assert (it["chat_id"], it["timestamp"], it["attendee_name"]) == (
+        "amont", "T0", "Déjà nommé")
