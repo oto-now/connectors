@@ -33,6 +33,10 @@ LEFT_OUT = {
     "remove_list_memberships": "the body is a bare array of ids",
     "create_property": "the body is the definition argument itself",
     "update_property": "the body is the definition argument itself",
+    "list_sequences": "the path depends on user_id (per-user or serviceaccounts family)",
+    "get_sequence": "the path depends on user_id (per-user or serviceaccounts family)",
+    "enroll_in_sequence": "the path depends on user_id (per-user or serviceaccounts family)",
+    "get_contact_enrollment": "the Sequences API wants a user-level token, which the description's credential is not",
 }
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
 ARGUMENTS_LEFT_OUT = {

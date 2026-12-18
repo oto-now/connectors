@@ -48,6 +48,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ._api import SequencesMixin
 
 # Default HubSpot association type (note → object). 202 = Note↔Contact,
 # but the API accepts "HUBSPOT_DEFINED" via the /associations/default endpoint.
@@ -117,8 +118,9 @@ class _RetryBudget:
         self.sleep_left = float(sleep_left)
 
 
-class HubSpotClient:
-    """HubSpot CRM v3 client — generic CRM objects + notes + owners."""
+class HubSpotClient(SequencesMixin):
+    """HubSpot CRM v3 client — generic CRM objects + notes + owners, and sales
+    sequences (`_api/sequences.py`)."""
 
     BASE_URL = "https://api.hubapi.com"
 
