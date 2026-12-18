@@ -64,6 +64,8 @@ from ._api import (
     _NetworkMixin,
     _PremiumMixin,
     _ProfilesMixin,
+    _RecruiterJobsMixin,
+    _RecruiterMixin,
     _SearchMixin,
 )
 from .const import (
@@ -169,6 +171,8 @@ class UnipileClient(
     _NetworkMixin,
     _ContentMixin,
     _PremiumMixin,
+    _RecruiterMixin,
+    _RecruiterJobsMixin,
 ):
     """Unipile API v2 client — hosted LinkedIn (and other IMs)."""
 
@@ -221,11 +225,18 @@ class UnipileClient(
             ) from e
         refuse_redirect(resp)
         if resp.status_code >= 400:
+            body: Any = None
             try:
                 body = resp.json()
                 msg = (body.get("detail") or body.get("message")
                        or body.get("title") or resp.text)
+                # The error type names the cause the text may not (a Recruiter
+                # `session_conflict`, a missing contract…): it stays in the message.
+                kind = body.get("type")
+                if isinstance(kind, str) and kind and kind not in str(msg):
+                    msg = f"{msg} [type: {kind}]"
             except (ValueError, AttributeError):
+                body = body if body is not None else (resp.text or None)
                 msg = resp.text or f"{resp.status_code} {resp.reason}"
             full = self._sanitize(f"Unipile {resp.status_code}: {msg}")
             # 429 = upstream quota (LinkedIn caps company/profile pages ~100/12h per
@@ -235,7 +246,12 @@ class UnipileClient(
             if resp.status_code == 429:
                 raise UnipileRateLimited(full, retry_after=(
                     _retry_after_header(resp.headers) or _parse_retry_after(msg)))
-            raise UnipileError(full, status_code=resp.status_code)
+            if isinstance(body, str):
+                body = self._sanitize(body)
+            elif isinstance(body, dict):
+                body = {k: (self._sanitize(v) if isinstance(v, str) else v)
+                        for k, v in body.items()}
+            raise UnipileError(full, status_code=resp.status_code, body=body)
         if not resp.text:
             return None
         return resp.json()

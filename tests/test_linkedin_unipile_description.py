@@ -37,6 +37,7 @@ from fabrique.typescript import connector_module
 from oto.tools.unipile import client as unipile_client
 from oto.tools.unipile import feed, open_addresses
 from oto.tools.unipile._api.premium import _PremiumMixin
+from oto.tools.unipile._api.recruiter import PEOPLE_SEARCH_FIELDS
 from oto.tools.unipile._api.search import SEARCH_BY_URL_FUNCTIONS, SEARCH_FUNCTIONS, _SearchMixin
 from oto.tools.unipile.client import UnipileClient, UnipileError
 
@@ -68,7 +69,7 @@ PAGINATED = {"list_job_postings", "list_job_applicants", "list_hiring_projects",
 PERSONAL = {
     "resolve_facet": {"keywords"}, "endorse_profile": {"profile_id"}, "get_job_applicant": {"applicant_id"},
     "search_people": {"keywords", "advanced_keywords"}, "search_sales_navigator_people": {"keywords"},
-    "search_recruiter_people": {"keywords"}, "search_by_url": {"url"}, "search_sales_navigator_by_url": {"url"},
+    "search_recruiter_people": {"keywords", "first_name", "last_name", "notes"}, "search_by_url": {"url"}, "search_sales_navigator_by_url": {"url"},
     "search_recruiter_by_url": {"url"}, "list_member_posts": {"identifier"},
 }
 # Les fonctions décrites avant 1.2.0, et l'appel du client qui fait leur requête.
@@ -88,7 +89,28 @@ CLIENT_DEFAULTS = {"resolve_facet": {"limit": 100}}
 VALUES = {
     "facet_type": "SKILL", "keywords": "Microsoft Excel", "limit": 25, "contract_id": "123456789",
     "profile_id": "ACoAAB1x2y3", "skill_endorsement_id": "7", "cursor": "eyJsaW1pdCI6MjV9", "job_id": "4012345678",
-    "applicant_id": "98765", "identifier": "ACoAAB1x2y3",
+    "applicant_id": "98765", "identifier": "ACoAAB1x2y3", "service": "recruiter", "status": ["ACTIVE"],
+    "sort_by": "ALPHABETICAL",
+}
+# Les autres champs de la recherche Recruiter (1.7.0), tels que la référence v2 les nomme : `search` les envoie tels
+# quels par `recruiter_filters`.
+RECRUITER_EVERY = {
+    "spotlights": ["OPEN_TO_WORK"],
+    "job_title": [{"name": "Data engineer", "id": "9", "priority": "MUST_HAVE", "preferences": "OPEN_TO_WORK"}],
+    "occupation": [{"name": "Software engineering", "preferences": "OPEN_TO_WORK"}],
+    "seniority": ["SENIOR"], "years_of_experience": {"min": 3, "max": 10},
+    "years_in_current_position": {"min": 0, "max": 2}, "years_in_current_company": {"min": 0, "max": 3},
+    "workplace_type": ["REMOTE"], "employment_type": ["FULL_TIME"],
+    "company": [{"name": "Sample Co", "id": "1441"}], "past_company": [{"id": "1442"}],
+    "company_size": [{"min": 51, "max": 200}], "school": [{"id": "s-1"}], "field_of_study": [{"id": "f-1"}],
+    "degree": {"include": ["d-1"]}, "graduation_year": {"min": 2010, "max": 2020},
+    "spoken_language": [{"id": "fr", "proficiency": "NATIVE_OR_BILINGUAL"}], "profile_language": ["fr"],
+    "job_function": ["8"], "first_name": ["Jane"], "last_name": ["Doe"], "postal_code": [{"name": "75011", "id": "z-1"}],
+    "postal_code_radius": 25, "recently_joined": [{"min": 2, "max": 7}], "is_military_veteran": False,
+    "recruiting_activity": [{"type": "messages", "priority": "DOESNT_HAVE", "preferences": "PAST_3_MONTHS"}],
+    "hide_previously_viewed": {"timespan": "PAST_MONTH"}, "group": ["g-1"], "is_past_applicant": False,
+    "notes": ["met at meetup"], "tags": {"include": ["t-1"]}, "project": {"exclude": [{"id": "p-1", "title": "Old project"}]},
+    "load_saved_search": {"id": "ss-1", "new_results_only": True}, "load_custom_filter": {"id": "cf-1"},
 }
 # Chaque argument d'une recherche, pour chaque fonction : tous ensemble, puis le curseur seul.
 SEARCH_EVERY = {
@@ -104,7 +126,8 @@ SEARCH_EVERY = {
     "search_recruiter_people": {"keywords": "data engineer", "location": [{"id": "105015875"}],
                                 "current_company": [{"id": "1441"}], "industry": {"include": ["4"]},
                                 "network_distance": [1, 3],
-                                "skills": [{"name": "1234"}, {"name": "5678", "priority": "DOESNT_HAVE"}]},
+                                "skills": [{"name": "1234"}, {"name": "5678", "priority": "DOESNT_HAVE"}],
+                                **RECRUITER_EVERY},
     "search_by_url": {"url": "https://www.linkedin.com/search/results/people/?keywords=x"},
     "search_sales_navigator_by_url": {"url": "https://www.linkedin.com/sales/search/people?query=x"},
     "search_recruiter_by_url": {"url": "https://www.linkedin.com/talent/search?searchContextId=x"},
@@ -172,6 +195,8 @@ def _search_arguments(name: str, arguments: dict) -> dict:
             out["location" if argument == "location" else "company"] = _facet_ids(value, product)
         elif argument == "industry":
             out["industry"] = {"include": value} if product == "classic" else value
+        elif product == "recruiter" and argument in RECRUITER_EVERY:
+            out.setdefault("recruiter_filters", {})[argument] = value
         elif argument == "skills":
             out["skills"] = {"include": [s["name"] for s in value if "priority" not in s],
                              "exclude": [s["name"] for s in value if s.get("priority") == "DOESNT_HAVE"]}
@@ -227,9 +252,9 @@ def _shaped(answer, paths: list[str], items: str | None = None):
     return answer
 
 
-def test_the_description_is_version_1_6_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_7_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.6.0"
+    assert description["connector"]["version"] == "1.7.0"
     check(description, LINKEDIN)
 
 
@@ -271,6 +296,11 @@ def test_each_function_takes_the_arguments_its_client_method_names():
     searched = _named_parameters("search")
     for name in SEARCH["search"]:
         renamed = {"company" if a == "current_company" else a for a in functions[name]["input"]["properties"]}
+        if name == "search_recruiter_people":
+            # 1.7.0 : les autres champs Recruiter passent par `recruiter_filters`, sous le nom de la référence.
+            assert renamed - set(RECRUITER_EVERY) - {"company"} <= searched and "recruiter_filters" in searched
+            assert set(RECRUITER_EVERY) <= set(PEOPLE_SEARCH_FIELDS)
+            continue
         assert renamed <= searched, name
 
 
@@ -412,8 +442,11 @@ def test_open_addresses_are_stripped_description_and_client():
             call = EARLIER[name]
         elif name in SEARCH["search"]:
             call = _client_call(name, {"url": "https://x.test"} if name in BY_URL else {"keywords": "x"})
-        else:
+        elif name in METHODS | CONTENT:
             call = _client_call(name, {a: VALUES[a] for a in function["input"].get("required", [])})
+        else:
+            # Les fonctions Recruiter de 1.7.0 (`tests/test_unipile_recruiter.py`) : leur premier exemple.
+            call = _client_call(name, function["examples"][0]["input"])
         sent, returned = _sent(call, sample)
         assert len(sent) == 1, name
         assert "media.example.test" not in str(returned), name

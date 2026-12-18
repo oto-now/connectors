@@ -43,6 +43,8 @@
 #   request to LinkedIn's internal API relayed by the generic proxy, its
 #   address built from the cursor, its answer (a non-contractual graph) read
 #   by the client's own parsing;
+# - talent_pool_resume_url: the address of a resume (a file behind the API key),
+#   built by the client without a call; the host downloads it with the key;
 # - invite_to_follow_company (an invitation to follow a company page): no
 #   Unipile endpoint either, a raw request to LinkedIn's internal API relayed
 #   by the same proxy, with a batch body the format cannot say.
@@ -74,7 +76,7 @@ connector:
   label: LinkedIn (Unipile)
   logo_domain: www.linkedin.com
   namespace: linkedin_unipile
-  version: 1.6.0
+  version: 1.7.0
   api_version: v2
   base_url: https://api.unipile.com/v2/{account_id}
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -191,15 +193,19 @@ functions:
                    linkedin_recommendations, linkedin_recommendations_preview,
                    linkedin_interests, linkedin_interests_preview,
                    linkedin_recruiting_activity, linkedin_recruiting_activity_preview]
+        variant:
+          enum: [linkedin_classic, linkedin_recruiter, linkedin_sales_navigator]
+          description: "The product the profile is read through; linkedin_recruiter gives the Recruiter profile (contact details and recruiting activity the seat can see)."
     examples:
       - { title: Full profile by slug, input: { identifier: jane-doe-4b2a1c } }
       - { title: Experience and education only, input: { identifier: ACoAAB1x2y3, with_sections: [linkedin_experience, linkedin_education] } }
+      - { title: Recruiter profile, input: { identifier: jane-doe-4b2a1c, variant: linkedin_recruiter } }
     refusals:
       - { code: profile_not_found, when: 404, message: "No LinkedIn profile with this identifier: check the slug of the profile URL, or the provider id." }
     call:
       method: GET
       path: "/users/{identifier}"
-      query: { with_sections: with_sections }
+      query: { with_sections: with_sections, variant: variant }
     output: *profile_output
 
   - name: get_company
@@ -816,11 +822,13 @@ functions:
     class: read
     description: >-
       Search LinkedIn members (candidates) with Recruiter, under the selected
-      contract. Facets take ids already resolved: call resolve_facet first
+      contract; spotlights OPEN_TO_WORK keeps the members open to work. Facets take ids already resolved: call resolve_facet first
       (LOCATION, COMPANY, INDUSTRY, SKILL), keep the relevant ids, then search
       with them; a name instead of an id is refused. A skill is given as
       {name: <SKILL id>}: the field is called name but carries the id, never the
-      label; add priority DOESNT_HAVE to exclude it. Industries can be included
+      label; add priority DOESNT_HAVE to exclude it. This shape (classic facet ids, skill id in name) is the one
+      proven on a real Recruiter seat; the v2 reference describes another (ids from recruiter_search_parameters,
+      a skill as {name: label, id}), not yet run on a real seat. Industries can be included
       or excluded; locations and employers are included only. Recruiter has no
       companies search. For the next page, pass back next_cursor alone, without
       any other argument: the cursor carries the whole search. In French:
@@ -875,18 +883,56 @@ functions:
             properties:
               name: { type: string, pattern: "^[0-9]+$", description: "The SKILL facet id (not its label)." }
               priority: { enum: [DOESNT_HAVE] }
+        # The other fields of the Recruiter people search, copied from the v2 reference
+        # (tests/fixtures/unipile_v2_recruiter_openapi_subset.json): the client sends them as given,
+        # through `recruiter_filters`.
+        spotlights: {"items": {"enum": ["OPEN_TO_WORK", "ACTIVE_TALENT", "REDISCOVERED_CANDIDATES", "INTERNAL_CANDIDATES", "INTERESTED_IN_YOUR_COMPANY", "HAVE_COMPANY_CONNECTIONS"], "type": "string"}, "type": "array"}
+        job_title: {"items": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}, "preferences": {"default": "CURRENT_OR_PAST", "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"], "type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["name"], "type": "object"}, "type": "array"}
+        occupation: {"items": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}, "preferences": {"default": "CURRENT_OR_PAST", "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"], "type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["name"], "type": "object"}, "type": "array"}
+        seniority: {"items": {"enum": ["UNPAID", "TRAINING", "ENTRY", "SENIOR", "MANAGER", "DIRECTOR", "VP", "CXO", "PARTNER", "OWNER"], "type": "string"}, "type": "array"}
+        years_of_experience: {"properties": {"max": {"maximum": 30, "type": "number"}, "min": {"maximum": 30, "type": "number"}}, "required": ["min", "max"], "type": "object"}
+        years_in_current_position: {"properties": {"max": {"maximum": 30, "type": "number"}, "min": {"maximum": 30, "type": "number"}}, "required": ["min", "max"], "type": "object"}
+        years_in_current_company: {"properties": {"max": {"maximum": 30, "type": "number"}, "min": {"maximum": 30, "type": "number"}}, "required": ["min", "max"], "type": "object"}
+        workplace_type: {"items": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}, "type": "array"}
+        employment_type: {"items": {"enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP"], "type": "string"}, "type": "array"}
+        company: {"items": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}, "preferences": {"default": "CURRENT_OR_PAST", "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT"], "type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["name"], "type": "object"}, "type": "array"}
+        past_company: {"items": {"properties": {"id": {"type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["id"], "type": "object"}, "type": "array"}
+        company_size: {"items": {"properties": {"max": {"anyOf": [{"enum": [0], "type": "number"}, {"enum": [10], "type": "number"}, {"enum": [200], "type": "number"}, {"enum": [500], "type": "number"}, {"enum": [1000], "type": "number"}, {"enum": [5000], "type": "number"}, {"enum": [10000], "type": "number"}], "enum": [0, 10, 200, 500, 1000, 5000, 10000], "type": "number"}, "min": {"anyOf": [{"enum": [1], "type": "number"}, {"enum": [51], "type": "number"}, {"enum": [201], "type": "number"}, {"enum": [501], "type": "number"}, {"enum": [1001], "type": "number"}, {"enum": [5001], "type": "number"}, {"enum": [10001], "type": "number"}], "enum": [1, 51, 201, 501, 1001, 5001, 10001], "type": "number"}}, "type": "object"}, "type": "array"}
+        school: {"items": {"properties": {"id": {"type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["id"], "type": "object"}, "type": "array"}
+        field_of_study: {"items": {"properties": {"id": {"type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}}, "required": ["id"], "type": "object"}, "type": "array"}
+        degree: {"properties": {"exclude": {"items": {"type": "string"}, "type": "array"}, "include": {"items": {"type": "string"}, "type": "array"}}, "type": "object"}
+        graduation_year: {"properties": {"max": {"maximum": 2100, "minimum": 1900, "type": "number"}, "min": {"maximum": 2100, "minimum": 1900, "type": "number"}}, "required": ["min", "max"], "type": "object"}
+        spoken_language: {"items": {"properties": {"id": {"type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}, "proficiency": {"enum": ["ELEMENTARY", "LIMITED_WORKING", "PROFESSIONAL_WORKING", "FULL_PROFESSIONAL", "NATIVE_OR_BILINGUAL"], "type": "string"}}, "required": ["id"], "type": "object"}, "type": "array"}
+        profile_language: {"items": {"type": "string"}, "type": "array"}
+        job_function: {"items": {"type": "string"}, "type": "array"}
+        first_name: {"items": {"type": "string"}, "type": "array", "personal": true}
+        last_name: {"items": {"type": "string"}, "type": "array", "personal": true}
+        postal_code: {"items": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "required": ["name", "id"], "type": "object"}, "type": "array"}
+        postal_code_radius: {"anyOf": [{"enum": [1], "type": "number"}, {"enum": [5], "type": "number"}, {"enum": [10], "type": "number"}, {"enum": [25], "type": "number"}, {"enum": [50], "type": "number"}, {"enum": [100], "type": "number"}, {"enum": [200], "type": "number"}], "enum": [1, 5, 10, 25, 50, 100, 200], "type": "number"}
+        recently_joined: {"items": {"properties": {"max": {"anyOf": [{"enum": [1], "type": "number"}, {"enum": [7], "type": "number"}, {"enum": [14], "type": "number"}, {"enum": [30], "type": "number"}, {"enum": [90], "type": "number"}], "enum": [1, 7, 14, 30, 90], "type": "number"}, "min": {"anyOf": [{"enum": [2], "type": "number"}, {"enum": [8], "type": "number"}, {"enum": [15], "type": "number"}, {"enum": [31], "type": "number"}], "enum": [2, 8, 15, 31], "type": "number"}}, "type": "object"}, "type": "array"}
+        is_military_veteran: {"type": "boolean"}
+        recruiting_activity: {"items": {"properties": {"preferences": {"default": "ANYTIME", "enum": ["ANYTIME", "PAST_DAY", "PAST_WEEK", "PAST_2_WEEKS", "PAST_3_MONTHS", "PAST_6_MONTHS", "PAST_YEAR", "PAST_2_YEARS"], "type": "string"}, "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}, "type": {"enum": ["messages", "notes", "projects", "resumes", "reviews"], "type": "string"}}, "required": ["type"], "type": "object"}, "type": "array"}
+        hide_previously_viewed: {"properties": {"timespan": {"enum": ["PAST_MONTH", "PAST_3_MONTHS", "PAST_6_MONTHS", "PAST_YEAR", "PAST_2_YEARS"], "type": "string"}}, "required": ["timespan"], "type": "object"}
+        group: {"items": {"type": "string"}, "type": "array"}
+        is_past_applicant: {"type": "boolean"}
+        notes: {"items": {"type": "string"}, "type": "array", "personal": true}
+        tags: {"properties": {"exclude": {"items": {"type": "string"}, "type": "array"}, "include": {"items": {"type": "string"}, "type": "array"}}, "type": "object"}
+        project: {"properties": {"exclude": {"items": {"properties": {"id": {"type": "string"}, "title": {"type": "string"}}, "required": ["id", "title"], "type": "object"}, "type": "array"}, "include": {"items": {"properties": {"id": {"type": "string"}, "title": {"type": "string"}}, "required": ["id", "title"], "type": "object"}, "type": "array"}}, "type": "object"}
+        load_saved_search: {"properties": {"id": {"type": "string"}, "new_results_only": {"type": "boolean"}}, "required": ["id"], "type": "object"}
+        load_custom_filter: {"properties": {"id": {"type": "string"}}, "required": ["id"], "type": "object"}
         cursor: { type: string, minLength: 1, description: "next_cursor of the previous page, passed alone." }
       dependentSchemas:
         cursor: { maxProperties: 1 }
     examples:
       - { title: Candidates with a skill in a city, input: { keywords: data engineer, location: [{ id: "105015875" }], skills: [{ name: "1234" }] } }
       - { title: Excluding a skill and an industry, input: { skills: [{ name: "1234" }, { name: "5678", priority: DOESNT_HAVE }], industry: { exclude: ["4"] } } }
+      - { title: Open to work candidates for a job title, input: { location: [{ id: "105015875" }], spotlights: [OPEN_TO_WORK], job_title: [{ name: Data engineer, priority: MUST_HAVE, preferences: OPEN_TO_WORK }] } }
       - { title: Next page, input: { cursor: eyJsaW1pdCI6MjUsInN0YXJ0IjoyNX0 } }
     call:
       method: POST
       path: /linkedin/recruiter/search/people
       query: { cursor: cursor }
-      body: { keywords: keywords, location: location, current_company: current_company, industry: industry, network_distance: network_distance, skills: skills }
+      body: { keywords: keywords, location: location, current_company: current_company, industry: industry, network_distance: network_distance, skills: skills, spotlights: spotlights, job_title: job_title, occupation: occupation, seniority: seniority, years_of_experience: years_of_experience, years_in_current_position: years_in_current_position, years_in_current_company: years_in_current_company, workplace_type: workplace_type, employment_type: employment_type, company: company, past_company: past_company, company_size: company_size, school: school, field_of_study: field_of_study, degree: degree, graduation_year: graduation_year, spoken_language: spoken_language, profile_language: profile_language, job_function: job_function, first_name: first_name, last_name: last_name, postal_code: postal_code, postal_code_radius: postal_code_radius, recently_joined: recently_joined, is_military_veteran: is_military_veteran, recruiting_activity: recruiting_activity, hide_previously_viewed: hide_previously_viewed, group: group, is_past_applicant: is_past_applicant, notes: notes, tags: tags, project: project, load_saved_search: load_saved_search, load_custom_filter: load_custom_filter }
     timeout_s: 60
     # Member, company, school and organisation pictures open without a login: they never reach the agent.
     output:
@@ -1093,10 +1139,18 @@ functions:
       Get the InMail credit balance of the connected account: the premium
       messages it can still send to members outside its network. In French:
       crédits inmail restants, solde inmail.
-    input: { type: object, additionalProperties: false, properties: {} }
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        service: { enum: [classic, recruiter, sales_navigator], description: "One LinkedIn product; every subscribed one when omitted." }
     examples:
       - { title: InMail credits, input: {} }
-    call: { method: GET, path: /linkedin/inmail-credits }
+      - { title: Recruiter InMail credits, input: { service: recruiter } }
+    call:
+      method: GET
+      path: /linkedin/inmail-credits
+      query: { service: service }
 
   # --- A member ----------------------------------------------------------------
 
@@ -1258,12 +1312,16 @@ functions:
       properties:
         cursor: { type: string, minLength: 1, description: "next_cursor of the previous page." }
         limit: { type: integer, minimum: 1, maximum: 100, description: "Hiring projects per page." }
+        status: { type: array, minItems: 1, items: { enum: [ACTIVE, CLOSED] }, description: "Project states." }
+        sort_by: { enum: [LAST_USED_BY_ME, MOST_USED_BY_ME, LAST_VIEWED_BY_ME, NEWEST_TO_OLDEST, OLDEST_TO_NEWEST, ALPHABETICAL, REVERSE_ALPHABETICAL], description: "Order of the projects." }
+        keywords: { type: string, minLength: 1, description: "Text to match in the project name." }
     examples:
       - { title: First page of hiring projects, input: { limit: 20 } }
+      - { title: Active projects by name, input: { status: [ACTIVE], sort_by: ALPHABETICAL, keywords: data } }
     call:
       method: GET
       path: /linkedin/recruiter/projects
-      query: { cursor: cursor, limit: limit }
+      query: { cursor: cursor, limit: limit, status: status, sort_by: sort_by, keywords: keywords }
     pagination: { kind: cursor, request_param: cursor, next: next_cursor, max_pages: 10 }
     # The owner's picture opens without a login: it never reaches the agent.
     output:
@@ -1274,6 +1332,2131 @@ functions:
           - id: p-0
             name: Data team
             owner: { first_name: Jane, profile_url: "https://www.example.test/in/o-0", public_picture_url: "https://media.example.test/o-0.jpg" }
+
+  # --- LinkedIn Recruiter: generated from tests/fixtures/unipile_v2_recruiter_openapi_subset.json ---
+
+  - name: recruiter_search_parameters
+    class: read
+    description: 'Find the ids that Recruiter filters take, by type and keywords: job titles, occupations, locations, skills,
+      companies, schools, seats, saved searches… source says where the ids are used: SEARCH (people search and talent-pool
+      search), JOB_POSTING (a job posting), APPLICANTS (the applicants of a project, project_id required), PIPELINE (a project''s
+      pipeline, project_id required, stage_id optional), JOBS (the job list). Each source takes its own types. Distinct from
+      resolve_facet, which serves the classic ids. In French: identifiants des filtres recruiter, paramètres de recherche
+      recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [type, source]
+      properties:
+        type:
+          enum: [COMPANY, CONTRACT, CURRENT_COMPANY, CUSTOM_FILTER, DEGREE, FIELD_OF_STUDY, GROUP, INDUSTRY, JOB_FUNCTION,
+            JOB_TITLE, LOCATION, OCCUPATION, PROFILE_LANGUAGE, PROJECT, SAVED_SEARCH, SCHOOL, SEAT, SKILL, SPOKEN_LANGUAGE,
+            TAG, ZIPCODE]
+          description: Type of filter; each source takes its own types.
+        source:
+          enum: [APPLICANTS, PIPELINE, SEARCH, JOB_POSTING, JOBS]
+          description: Where the ids are used.
+        keywords: {type: string, minLength: 1, description: 'Text to match (a job title, a city…).'}
+        project_id: {type: string, minLength: 1, description: 'Hiring project, for sources APPLICANTS and PIPELINE.'}
+        stage_id: {type: string, minLength: 1, description: 'Pipeline stage, for source PIPELINE.'}
+        limit: {type: integer, minimum: 1, maximum: 100, description: Ids per page.}
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+    examples:
+    - title: Job title ids for a people search
+      input: {type: JOB_TITLE, source: SEARCH, keywords: data engineer}
+    - title: Skill ids among a project's applicants
+      input: {type: SKILL, source: APPLICANTS, project_id: '1234567', keywords: python}
+    call:
+      method: POST
+      path: /linkedin/recruiter/search/parameters
+      query: {limit: limit, cursor: cursor}
+      body: {source: source, type: type, keywords: keywords, project_id: project_id, stage_id: stage_id}
+    pagination: {kind: cursor, request_param: cursor, next: next_cursor, max_pages: 10}
+    output: {items: data}
+
+  - name: get_hiring_project
+    class: read
+    description: 'Get one Recruiter hiring project: name, owner, metadata, its pipeline with the id of each stage (pipeline.stages[].id,
+      for save_candidate_to_pipeline) and its talent pool with the id of each sourcing channel (talent_pool.channels[].id;
+      the RECRUITER_SEARCH one feeds search_talent_pool). In French: détail d''un projet recruiter, étapes du pipeline.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+    examples:
+    - title: One hiring project
+      input: {project_id: '1234567'}
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call: {method: GET, path: '/linkedin/recruiter/projects/{project_id}'}
+    output:
+      strip: [owner.public_picture_url]
+      sample:
+        id: p-0
+        name: Data team
+        owner: {name: Jane, public_picture_url: 'https://media.example.test/o-0.jpg'}
+
+  - name: create_hiring_project
+    class: write
+    description: 'Create a Recruiter hiring project (name and visibility required). Answers its project_id. In French: créer
+      un projet recruiter, nouveau projet de recrutement.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [fields]
+      properties:
+        fields:
+          type: object
+          description: The project, as Unipile names its fields; ids from recruiter_search_parameters.
+          properties:
+            company:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              type: object
+            description: {type: string}
+            employment_status:
+              enum: [FULL_TIME, PART_TIME, CONTRACT, TEMPORARY, OTHER, VOLUNTEER, INTERNSHIP]
+              type: string
+            industry:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_function:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_title:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              required: [id, name]
+              type: object
+            location: {type: string}
+            name: {type: string}
+            seniority_level:
+              enum: [INTERNSHIP, ENTRY_LEVEL, ASSOCIATE, MID_SENIOR_LEVEL, DIRECTOR, EXECUTIVE, NOT_APPLICABLE]
+              type: string
+            visibility:
+              enum: [PRIVATE, PUBLIC]
+              type: string
+          required: [name, visibility]
+          additionalProperties: false
+    examples:
+    - title: A private project
+      input:
+        fields: {name: Data engineers Paris, visibility: PRIVATE}
+    call: {method: POST, path: /linkedin/recruiter/projects, body: fields}
+
+  - name: edit_hiring_project
+    class: write
+    description: 'Change fields of a Recruiter hiring project: name, visibility, description, job title, location… Only the
+      fields given change. In French: modifier un projet recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, fields]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        fields:
+          type: object
+          description: The fields to change.
+          properties:
+            company:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              type: object
+            description: {type: string}
+            employment_status:
+              enum: [FULL_TIME, PART_TIME, CONTRACT, TEMPORARY, OTHER, VOLUNTEER, INTERNSHIP]
+              type: string
+            industry:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_function:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_title:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              required: [id, name]
+              type: object
+            location: {type: string}
+            name: {type: string}
+            seniority_level:
+              enum: [INTERNSHIP, ENTRY_LEVEL, ASSOCIATE, MID_SENIOR_LEVEL, DIRECTOR, EXECUTIVE, NOT_APPLICABLE]
+              type: string
+            visibility:
+              enum: [PRIVATE, PUBLIC]
+              type: string
+          additionalProperties: false
+          minProperties: 1
+    examples:
+    - title: Rename a project
+      input:
+        project_id: '1234567'
+        fields: {name: Data engineers Lyon}
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call: {method: PATCH, path: '/linkedin/recruiter/projects/{project_id}', body: fields}
+
+  - name: list_pipeline_candidates
+    class: read
+    description: 'List the candidates of a Recruiter hiring project''s pipeline, one page at a time, optionally filtered:
+      a stage (stage_id from get_hiring_project), spotlights such as OPEN_TO_WORK, skills, job titles, employers, locations
+      (ids from recruiter_search_parameters with source PIPELINE). Pass back next_cursor to read the next page. In French:
+      candidats du pipeline, pipeline d''un projet recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, filters]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        filters:
+          type: object
+          description: Pipeline filters, as Unipile names them; {} for none.
+          additionalProperties: false
+          properties:
+            added_by:
+              items: {type: string}
+              type: array
+            current_company:
+              items: {type: string}
+              type: array
+            current_location:
+              items: {type: string}
+              type: array
+            job_title:
+              items: {type: string}
+              type: array
+            keywords: {type: string, personal: true}
+            recruiting_activity:
+              anyOf:
+              - properties:
+                  include:
+                    items:
+                      enum: [MESSAGES, NOTES, PROJECTS, RESUMES, REVIEWS, REVIEWS_IN_PROJECT, REVIEWS_REQUESTED_IN_PROJECT]
+                      type: string
+                    type: array
+                  timespan:
+                    default: ANYTIME
+                    enum: [ANYTIME, PAST_DAY, PAST_WEEK, PAST_2_WEEKS, PAST_3_MONTHS, PAST_6_MONTHS, PAST_YEAR, PAST_2_YEARS]
+                    type: string
+                required: [include]
+                type: object
+              - properties:
+                  exclude:
+                    items:
+                      enum: [MESSAGES, NOTES, PROJECTS, RESUMES, REVIEWS, REVIEWS_IN_PROJECT, REVIEWS_REQUESTED_IN_PROJECT]
+                      type: string
+                    type: array
+                  timespan:
+                    default: ANYTIME
+                    enum: [ANYTIME, PAST_DAY, PAST_WEEK, PAST_2_WEEKS, PAST_3_MONTHS, PAST_6_MONTHS, PAST_YEAR, PAST_2_YEARS]
+                    type: string
+                required: [exclude]
+                type: object
+            skills:
+              items: {type: string}
+              type: array
+            sort_by:
+              enum: [LAST_MODIFIED, ALPHABETICAL]
+              type: string
+            spotlights:
+              items:
+                enum: [OPEN_TO_WORK, ACTIVE_TALENT, MISSED_CANDIDATES]
+                type: string
+              type: array
+            stage_id: {type: string}
+            years_of_experience:
+              items:
+                properties:
+                  max:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [2]
+                      type: number
+                    - enum: [5]
+                      type: number
+                    - enum: [10]
+                      type: number
+                    enum: [1, 2, 5, 10]
+                    type: number
+                  min:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [3]
+                      type: number
+                    - enum: [6]
+                      type: number
+                    - enum: [10]
+                      type: number
+                    enum: [1, 3, 6, 10]
+                    type: number
+                type: object
+              type: array
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+        limit: {type: integer, minimum: 1, maximum: 100, description: Candidates per page.}
+    examples:
+    - title: Open-to-work candidates of a project
+      input:
+        project_id: '1234567'
+        filters:
+          spotlights: [OPEN_TO_WORK]
+        limit: 25
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/pipeline
+      query: {cursor: cursor, limit: limit}
+      body: filters
+    output:
+      items: data
+      strip: [profile.public_picture_url, profile.public_picture_url_large, profile.work_experience.company.picture_url, profile.education.school.picture_url,
+        profile.certifications.organization.picture_url, profile.volunteering.organization.picture_url, profile.projects.contributors.public_picture_url,
+        profile.recommendations.user.public_picture_url]
+      sample:
+        data:
+        - id: a-0
+          profile:
+            first_name: Jane
+            public_picture_url: https://media.example.test/a-0.jpg
+            public_picture_url_large: https://media.example.test/a-0-large.jpg
+            work_experience:
+            - company: {name: Sample Co, picture_url: 'https://media.example.test/c-0.png'}
+            education:
+            - school: {name: Sample School, picture_url: 'https://media.example.test/s-0.png'}
+            certifications:
+            - organization: {picture_url: 'https://media.example.test/o-0.png'}
+            volunteering:
+            - organization: {picture_url: 'https://media.example.test/o-1.png'}
+            projects:
+            - contributors:
+              - {public_picture_url: 'https://media.example.test/m-0.jpg'}
+            recommendations:
+            - user: {public_picture_url: 'https://media.example.test/u-0.jpg'}
+
+  - name: save_candidate_to_pipeline
+    class: write
+    description: 'Save a candidate at a stage of a Recruiter hiring project''s pipeline. candidate_id is the candidate_id
+      (or the user id) of a Recruiter search result; stage_id is a pipeline.stages[].id of the project, from get_hiring_project.
+      Nothing is sent to the candidate. In French: ajouter un candidat au pipeline, sauvegarder un candidat dans un projet
+      recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, candidate_id, stage_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        candidate_id: {type: string, minLength: 1, description: candidate_id (or id) of a Recruiter search result., personal: true}
+        stage_id: {type: string, minLength: 1, description: 'Id of the pipeline stage, from get_hiring_project.'}
+    examples:
+    - title: Save a candidate
+      input: {project_id: '1234567', candidate_id: AEMAAB1x2y3, stage_id: '88'}
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project or stage with this id: take them from get_hiring_project.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/pipeline/candidate/save
+      body: {stage_id: stage_id, candidate_id: candidate_id}
+
+  - name: list_talent_pool_applicants
+    class: read
+    description: 'List the applicants of a Recruiter hiring project''s talent pool, one page at a time, optionally filtered:
+      spotlights such as OPEN_TO_WORK, locations, skills, companies, seniority (ids from recruiter_search_parameters with
+      source APPLICANTS). Pass back next_cursor to read the next page. In French: candidats d''un projet recruiter, candidatures
+      du vivier.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, filters]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        filters:
+          type: object
+          description: Talent pool filters, as Unipile names them; {} for none.
+          additionalProperties: false
+          properties:
+            company:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            company_size:
+              items:
+                properties:
+                  max:
+                    anyOf:
+                    - enum: [0]
+                      type: number
+                    - enum: [10]
+                      type: number
+                    - enum: [200]
+                      type: number
+                    - enum: [500]
+                      type: number
+                    - enum: [1000]
+                      type: number
+                    - enum: [5000]
+                      type: number
+                    - enum: [10000]
+                      type: number
+                    enum: [0, 10, 200, 500, 1000, 5000, 10000]
+                    type: number
+                  min:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [51]
+                      type: number
+                    - enum: [201]
+                      type: number
+                    - enum: [501]
+                      type: number
+                    - enum: [1001]
+                      type: number
+                    - enum: [5001]
+                      type: number
+                    - enum: [10001]
+                      type: number
+                    enum: [1, 51, 201, 501, 1001, 5001, 10001]
+                    type: number
+                type: object
+              type: array
+            current_company:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            degree:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            field_of_study:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            industry:
+              items: {type: string}
+              type: array
+            job_function:
+              items: {type: string}
+              type: array
+            job_title:
+              items: {type: string}
+              type: array
+            keywords: {type: string, personal: true}
+            location:
+              items: {type: string}
+              type: array
+            network_distance:
+              items:
+                anyOf:
+                - anyOf:
+                  - enum: [1]
+                    type: number
+                  - enum: [2]
+                    type: number
+                  - enum: [3]
+                    type: number
+                  enum: [1, 2, 3]
+                  type: number
+                - enum: [GROUP]
+                  type: string
+              type: array
+            school:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            seniority:
+              items:
+                enum: [UNPAID, TRAINING, ENTRY, SENIOR, MANAGER, DIRECTOR, VP, CXO, PARTNER, OWNER]
+                type: string
+              type: array
+            skills:
+              items: {type: string}
+              type: array
+            sort_by:
+              enum: [SCREENING_REQUIREMENTS, RELEVANCE, NEWEST_FIRST, ALPHABETICAL]
+              type: string
+            spoken_language:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            spoken_language_proficiency:
+              enum: [ELEMENTARY, LIMITED_WORKING, PROFESSIONAL_WORKING, FULL_PROFESSIONAL, NATIVE_OR_BILINGUAL]
+              type: string
+            spotlights:
+              items:
+                enum: [ACTIVE_TALENT, OPEN_TO_WORK, VERIFIED_APPLICANTS, HIGHLIGHTED_FOR_REVIEW]
+                type: string
+              type: array
+            tags:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            years_in_current_company:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_in_current_position:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_of_experience:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+        limit: {type: integer, minimum: 1, maximum: 100, description: People per page.}
+    examples:
+    - title: Open-to-work people
+      input:
+        project_id: '1234567'
+        filters:
+          spotlights: [OPEN_TO_WORK]
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/talent-pool/applicants
+      query: {cursor: cursor, limit: limit}
+      body: filters
+    output:
+      items: data
+      strip: [profile.public_picture_url, profile.public_picture_url_large, profile.work_experience.company.picture_url, profile.education.school.picture_url,
+        profile.certifications.organization.picture_url, profile.volunteering.organization.picture_url, profile.projects.contributors.public_picture_url,
+        profile.recommendations.user.public_picture_url]
+      sample:
+        data:
+        - id: a-0
+          profile:
+            first_name: Jane
+            public_picture_url: https://media.example.test/a-0.jpg
+            public_picture_url_large: https://media.example.test/a-0-large.jpg
+            work_experience:
+            - company: {name: Sample Co, picture_url: 'https://media.example.test/c-0.png'}
+            education:
+            - school: {name: Sample School, picture_url: 'https://media.example.test/s-0.png'}
+            certifications:
+            - organization: {picture_url: 'https://media.example.test/o-0.png'}
+            volunteering:
+            - organization: {picture_url: 'https://media.example.test/o-1.png'}
+            projects:
+            - contributors:
+              - {public_picture_url: 'https://media.example.test/m-0.jpg'}
+            recommendations:
+            - user: {public_picture_url: 'https://media.example.test/u-0.jpg'}
+
+  - name: list_talent_pool_apply_starters
+    class: read
+    description: 'List the people who started applying (and did not finish) of a Recruiter hiring project''s talent pool,
+      one page at a time, optionally filtered: spotlights such as OPEN_TO_WORK, locations, skills, companies, seniority (ids
+      from recruiter_search_parameters with source APPLICANTS). Pass back next_cursor to read the next page. In French: candidatures
+      commencées, candidats qui ont commencé à postuler.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, filters]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        filters:
+          type: object
+          description: Talent pool filters, as Unipile names them; {} for none.
+          additionalProperties: false
+          properties:
+            company:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            company_size:
+              items:
+                properties:
+                  max:
+                    anyOf:
+                    - enum: [0]
+                      type: number
+                    - enum: [10]
+                      type: number
+                    - enum: [200]
+                      type: number
+                    - enum: [500]
+                      type: number
+                    - enum: [1000]
+                      type: number
+                    - enum: [5000]
+                      type: number
+                    - enum: [10000]
+                      type: number
+                    enum: [0, 10, 200, 500, 1000, 5000, 10000]
+                    type: number
+                  min:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [51]
+                      type: number
+                    - enum: [201]
+                      type: number
+                    - enum: [501]
+                      type: number
+                    - enum: [1001]
+                      type: number
+                    - enum: [5001]
+                      type: number
+                    - enum: [10001]
+                      type: number
+                    enum: [1, 51, 201, 501, 1001, 5001, 10001]
+                    type: number
+                type: object
+              type: array
+            current_company:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            degree:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            field_of_study:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            industry:
+              items: {type: string}
+              type: array
+            job_function:
+              items: {type: string}
+              type: array
+            job_title:
+              items: {type: string}
+              type: array
+            keywords: {type: string, personal: true}
+            location:
+              items: {type: string}
+              type: array
+            network_distance:
+              items:
+                anyOf:
+                - anyOf:
+                  - enum: [1]
+                    type: number
+                  - enum: [2]
+                    type: number
+                  - enum: [3]
+                    type: number
+                  enum: [1, 2, 3]
+                  type: number
+                - enum: [GROUP]
+                  type: string
+              type: array
+            school:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            seniority:
+              items:
+                enum: [UNPAID, TRAINING, ENTRY, SENIOR, MANAGER, DIRECTOR, VP, CXO, PARTNER, OWNER]
+                type: string
+              type: array
+            skills:
+              items: {type: string}
+              type: array
+            sort_by:
+              default: NEWEST_FIRST
+              enum: [NEWEST_FIRST, ALPHABETICAL]
+              type: string
+            spoken_language:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            spoken_language_proficiency:
+              enum: [ELEMENTARY, LIMITED_WORKING, PROFESSIONAL_WORKING, FULL_PROFESSIONAL, NATIVE_OR_BILINGUAL]
+              type: string
+            spotlights:
+              items:
+                enum: [ACTIVE_TALENT, OPEN_TO_WORK, VERIFIED_APPLICANTS, HIGHLIGHTED_FOR_REVIEW]
+                type: string
+              type: array
+            tags:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            years_in_current_company:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_in_current_position:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_of_experience:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+        limit: {type: integer, minimum: 1, maximum: 100, description: People per page.}
+    examples:
+    - title: Open-to-work people
+      input:
+        project_id: '1234567'
+        filters:
+          spotlights: [OPEN_TO_WORK]
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/talent-pool/apply-starters
+      query: {cursor: cursor, limit: limit}
+      body: filters
+    output:
+      items: data
+      strip: [public_picture_url, public_picture_url_large, work_experience.company.picture_url, education.school.picture_url,
+        certifications.organization.picture_url, volunteering.organization.picture_url, projects.contributors.public_picture_url,
+        recommendations.user.public_picture_url]
+      sample:
+        data:
+        - first_name: Jane
+          public_picture_url: https://media.example.test/a-0.jpg
+          public_picture_url_large: https://media.example.test/a-0-large.jpg
+          work_experience:
+          - company: {name: Sample Co, picture_url: 'https://media.example.test/c-0.png'}
+          education:
+          - school: {name: Sample School, picture_url: 'https://media.example.test/s-0.png'}
+          certifications:
+          - organization: {picture_url: 'https://media.example.test/o-0.png'}
+          volunteering:
+          - organization: {picture_url: 'https://media.example.test/o-1.png'}
+          projects:
+          - contributors:
+            - {public_picture_url: 'https://media.example.test/m-0.jpg'}
+          recommendations:
+          - user: {public_picture_url: 'https://media.example.test/u-0.jpg'}
+          id: a-0
+
+  - name: get_talent_pool_applicant
+    class: read
+    description: 'Get one applicant of a Recruiter hiring project''s talent pool: application date, screening answers, has_resume
+      and the applicant''s Recruiter profile (its id, AEM…, names the resume). In French: détail d''un candidat recruiter,
+      candidature d''un projet.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, applicant_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        applicant_id: {type: string, minLength: 1, description: 'Profile ID of the applicant (the reference''s words): profile.id
+            of an item of list_talent_pool_applicants.', personal: true}
+    examples:
+    - title: One applicant
+      input: {project_id: '1234567', applicant_id: AEMAAB1x2y3}
+    refusals:
+    - {code: applicant_not_found, when: 404, message: 'No applicant with this id in this project: take it from list_talent_pool_applicants.'}
+    call: {method: GET, path: '/linkedin/recruiter/projects/{project_id}/talent-pool/applicants/{applicant_id}'}
+    output:
+      strip: [profile.public_picture_url, profile.public_picture_url_large, profile.work_experience.company.picture_url, profile.education.school.picture_url,
+        profile.certifications.organization.picture_url, profile.volunteering.organization.picture_url, profile.projects.contributors.public_picture_url,
+        profile.recommendations.user.public_picture_url]
+      sample:
+        id: a-0
+        profile:
+          first_name: Jane
+          public_picture_url: https://media.example.test/a-0.jpg
+          public_picture_url_large: https://media.example.test/a-0-large.jpg
+          work_experience:
+          - company: {name: Sample Co, picture_url: 'https://media.example.test/c-0.png'}
+          education:
+          - school: {name: Sample School, picture_url: 'https://media.example.test/s-0.png'}
+          certifications:
+          - organization: {picture_url: 'https://media.example.test/o-0.png'}
+          volunteering:
+          - organization: {picture_url: 'https://media.example.test/o-1.png'}
+          projects:
+          - contributors:
+            - {public_picture_url: 'https://media.example.test/m-0.jpg'}
+          recommendations:
+          - user: {public_picture_url: 'https://media.example.test/u-0.jpg'}
+
+  - name: search_talent_pool
+    class: read
+    description: 'Search people from a Recruiter hiring project''s talent pool, with the Recruiter people search filters (spotlights
+      such as OPEN_TO_WORK, job titles with preferences, locations, skills…). filters.channel_id is required: the id of the
+      project''s RECRUITER_SEARCH channel (talent_pool.channels[].id from get_hiring_project). Pass back next_cursor to read
+      the next page. In French: rechercher dans le vivier d''un projet, recherche recruiter dans un projet.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, filters]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        filters:
+          type: object
+          description: The search, as Unipile names its fields, with channel_id.
+          additionalProperties: false
+          properties:
+            channel_id: {type: string}
+            company:
+              items:
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  preferences:
+                    default: CURRENT_OR_PAST
+                    enum: [CURRENT, CURRENT_OR_PAST, PAST, PAST_NOT_CURRENT]
+                    type: string
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [name]
+                type: object
+              type: array
+            company_size:
+              items:
+                properties:
+                  max:
+                    anyOf:
+                    - enum: [0]
+                      type: number
+                    - enum: [10]
+                      type: number
+                    - enum: [200]
+                      type: number
+                    - enum: [500]
+                      type: number
+                    - enum: [1000]
+                      type: number
+                    - enum: [5000]
+                      type: number
+                    - enum: [10000]
+                      type: number
+                    enum: [0, 10, 200, 500, 1000, 5000, 10000]
+                    type: number
+                  min:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [51]
+                      type: number
+                    - enum: [201]
+                      type: number
+                    - enum: [501]
+                      type: number
+                    - enum: [1001]
+                      type: number
+                    - enum: [5001]
+                      type: number
+                    - enum: [10001]
+                      type: number
+                    enum: [1, 51, 201, 501, 1001, 5001, 10001]
+                    type: number
+                type: object
+              type: array
+            current_company:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            degree:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            employment_type:
+              items:
+                enum: [FULL_TIME, PART_TIME, CONTRACT, INTERNSHIP]
+                type: string
+              type: array
+            field_of_study:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            first_name:
+              items: {type: string}
+              type: array
+              personal: true
+            graduation_year:
+              properties:
+                max: {maximum: 2100, minimum: 1900, type: number}
+                min: {maximum: 2100, minimum: 1900, type: number}
+              required: [min, max]
+              type: object
+            group:
+              items: {type: string}
+              type: array
+            hide_previously_viewed:
+              properties:
+                timespan:
+                  enum: [PAST_MONTH, PAST_3_MONTHS, PAST_6_MONTHS, PAST_YEAR, PAST_2_YEARS]
+                  type: string
+              required: [timespan]
+              type: object
+            industry:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            is_military_veteran: {type: boolean}
+            is_past_applicant: {type: boolean}
+            job_function:
+              items: {type: string}
+              type: array
+            job_title:
+              items:
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  preferences:
+                    default: CURRENT_OR_PAST
+                    enum: [CURRENT, CURRENT_OR_PAST, PAST, PAST_NOT_CURRENT, OPEN_TO_WORK]
+                    type: string
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [name]
+                type: object
+              type: array
+            keywords: {type: string, personal: true}
+            last_name:
+              items: {type: string}
+              type: array
+              personal: true
+            load_custom_filter:
+              properties:
+                id: {type: string}
+              required: [id]
+              type: object
+            load_saved_search:
+              properties:
+                id: {type: string}
+                new_results_only: {type: boolean}
+              required: [id]
+              type: object
+            location:
+              items:
+                properties:
+                  id: {type: string}
+                  preferences:
+                    default: CURRENT
+                    enum: [CURRENT, OPEN_TO_RELOCATE_ONLY, CURRENT_OR_OPEN_TO_RELOCATE]
+                    type: string
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            network_distance:
+              items:
+                anyOf:
+                - anyOf:
+                  - enum: [1]
+                    type: number
+                  - enum: [2]
+                    type: number
+                  - enum: [3]
+                    type: number
+                  enum: [1, 2, 3]
+                  type: number
+                - enum: [GROUP]
+                  type: string
+              type: array
+            notes:
+              items: {type: string}
+              type: array
+              personal: true
+            occupation:
+              items:
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  preferences:
+                    default: CURRENT_OR_PAST
+                    enum: [CURRENT, CURRENT_OR_PAST, PAST, PAST_NOT_CURRENT, OPEN_TO_WORK]
+                    type: string
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [name]
+                type: object
+              type: array
+            past_company:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            postal_code:
+              items:
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                required: [name, id]
+                type: object
+              type: array
+            postal_code_radius:
+              anyOf:
+              - enum: [1]
+                type: number
+              - enum: [5]
+                type: number
+              - enum: [10]
+                type: number
+              - enum: [25]
+                type: number
+              - enum: [50]
+                type: number
+              - enum: [100]
+                type: number
+              - enum: [200]
+                type: number
+              enum: [1, 5, 10, 25, 50, 100, 200]
+              type: number
+            profile_language:
+              items: {type: string}
+              type: array
+            project:
+              properties:
+                exclude:
+                  items:
+                    properties:
+                      id: {type: string}
+                      title: {type: string}
+                    required: [id, title]
+                    type: object
+                  type: array
+                include:
+                  items:
+                    properties:
+                      id: {type: string}
+                      title: {type: string}
+                    required: [id, title]
+                    type: object
+                  type: array
+              type: object
+            recently_joined:
+              items:
+                properties:
+                  max:
+                    anyOf:
+                    - enum: [1]
+                      type: number
+                    - enum: [7]
+                      type: number
+                    - enum: [14]
+                      type: number
+                    - enum: [30]
+                      type: number
+                    - enum: [90]
+                      type: number
+                    enum: [1, 7, 14, 30, 90]
+                    type: number
+                  min:
+                    anyOf:
+                    - enum: [2]
+                      type: number
+                    - enum: [8]
+                      type: number
+                    - enum: [15]
+                      type: number
+                    - enum: [31]
+                      type: number
+                    enum: [2, 8, 15, 31]
+                    type: number
+                type: object
+              type: array
+            recruiting_activity:
+              items:
+                properties:
+                  preferences:
+                    default: ANYTIME
+                    enum: [ANYTIME, PAST_DAY, PAST_WEEK, PAST_2_WEEKS, PAST_3_MONTHS, PAST_6_MONTHS, PAST_YEAR, PAST_2_YEARS]
+                    type: string
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                  type:
+                    enum: [messages, notes, projects, resumes, reviews]
+                    type: string
+                required: [type]
+                type: object
+              type: array
+            school:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            seniority:
+              items:
+                enum: [UNPAID, TRAINING, ENTRY, SENIOR, MANAGER, DIRECTOR, VP, CXO, PARTNER, OWNER]
+                type: string
+              type: array
+            skills:
+              items:
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                required: [name]
+                type: object
+              type: array
+            spoken_language:
+              items:
+                properties:
+                  id: {type: string}
+                  priority:
+                    default: CAN_HAVE
+                    enum: [CAN_HAVE, MUST_HAVE, DOESNT_HAVE]
+                    type: string
+                  proficiency:
+                    enum: [ELEMENTARY, LIMITED_WORKING, PROFESSIONAL_WORKING, FULL_PROFESSIONAL, NATIVE_OR_BILINGUAL]
+                    type: string
+                required: [id]
+                type: object
+              type: array
+            spotlights:
+              items:
+                enum: [OPEN_TO_WORK, ACTIVE_TALENT, REDISCOVERED_CANDIDATES, INTERNAL_CANDIDATES, INTERESTED_IN_YOUR_COMPANY,
+                  HAVE_COMPANY_CONNECTIONS]
+                type: string
+              type: array
+            tags:
+              properties:
+                exclude:
+                  items: {type: string}
+                  type: array
+                include:
+                  items: {type: string}
+                  type: array
+              type: object
+            workplace_type:
+              items:
+                enum: [ON_SITE, HYBRID, REMOTE]
+                type: string
+              type: array
+            years_in_current_company:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_in_current_position:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+            years_of_experience:
+              properties:
+                max: {maximum: 30, type: number}
+                min: {maximum: 30, type: number}
+              required: [min, max]
+              type: object
+          required: [channel_id]
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+        limit: {type: integer, minimum: 1, maximum: 100, description: People per page.}
+    examples:
+    - title: Open-to-work people in a project
+      input:
+        project_id: '1234567'
+        filters:
+          channel_id: '555'
+          spotlights: [OPEN_TO_WORK]
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project or channel with this id: take them from get_hiring_project.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/talent-pool/search
+      query: {cursor: cursor, limit: limit}
+      body: filters
+    output:
+      items: data
+      strip: [public_picture_url, public_picture_url_large, work_experience.company.picture_url, education.school.picture_url,
+        certifications.organization.picture_url, volunteering.organization.picture_url, projects.contributors.public_picture_url,
+        recommendations.user.public_picture_url]
+      sample:
+        data:
+        - first_name: Jane
+          public_picture_url: https://media.example.test/a-0.jpg
+          public_picture_url_large: https://media.example.test/a-0-large.jpg
+          work_experience:
+          - company: {name: Sample Co, picture_url: 'https://media.example.test/c-0.png'}
+          education:
+          - school: {name: Sample School, picture_url: 'https://media.example.test/s-0.png'}
+          certifications:
+          - organization: {picture_url: 'https://media.example.test/o-0.png'}
+          volunteering:
+          - organization: {picture_url: 'https://media.example.test/o-1.png'}
+          projects:
+          - contributors:
+            - {public_picture_url: 'https://media.example.test/m-0.jpg'}
+          recommendations:
+          - user: {public_picture_url: 'https://media.example.test/u-0.jpg'}
+          id: a-0
+
+  - name: send_recruiter_inmail
+    class: sensitive
+    effect: send
+    description: 'Start a Recruiter conversation with a member from the connected account: an InMail (spends one InMail credit,
+      see inmail_balance) or, with send_as EMAIL, an email. inbox is a Recruiter inbox id of the account, from list_inboxes;
+      recruiter carries subject and signature (required), visibility, intent, channel_type and an optional scheduled follow_up.
+      attendee_id is the id of a Recruiter search result, passed unchanged (its format is not documented). The member receives it at once. In French: envoyer
+      un inmail recruiter, message à un candidat.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [attendee_id, text, inbox, recruiter]
+      properties:
+        attendee_id: {type: string, minLength: 1, description: 'The id of a Recruiter search result, passed unchanged.', personal: true}
+        text: {type: string, minLength: 1, description: Text of the message.}
+        inbox: {type: string, minLength: 1, description: 'Recruiter inbox id of the account, from list_inboxes.'}
+        recruiter:
+          additionalProperties: false
+          properties:
+            channel_type:
+              enum: [CAREER_SITE, MANUAL_IMPORT, INTERNAL_CANDIDATES, RECRUITER_SEARCH, REFERRAL, JOB_POSTING_RECOMMENDED_MATCHES,
+                AUTOMATED_SOURCING, JOB_POSTING]
+              type: string
+            email: {format: email, type: string, personal: true}
+            follow_up:
+              properties:
+                attachments:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      content: {type: string}
+                      content_type: {type: string}
+                      filename: {type: string}
+                      metadata:
+                        properties:
+                          duration: {type: number}
+                          waveform:
+                            items: {maximum: 100, minimum: 0, type: integer}
+                            maxItems: 64
+                            minItems: 1
+                            type: array
+                        type: object
+                      send_mode:
+                        default: native
+                        enum: [file, native, sticker]
+                        type: string
+                      voice_note: {type: boolean}
+                    required: [content, content_type, filename]
+                    type: object
+                  type: array
+                scheduled_for:
+                  anyOf:
+                  - properties:
+                      days: {maximum: 28, minimum: 3, type: number}
+                      timezone: {default: Your browser time zone., type: string}
+                    required: [days]
+                    type: object
+                  - properties:
+                      timezone: {default: Your browser time zone., type: string}
+                      weeks: {maximum: 4, minimum: 1, type: number}
+                    required: [weeks]
+                    type: object
+                subject: {type: string}
+                text: {type: string}
+              required: [subject, text, scheduled_for]
+              type: object
+            intent:
+              default: HIRE_FOR_CLIENT
+              enum: [HIRE_FOR_CLIENT, HIRE_FOR_OWN_COMPANY]
+              type: string
+            send_as:
+              default: INMAIL
+              enum: [INMAIL, EMAIL]
+              type: string
+            signature: {type: string}
+            subject: {type: string}
+            visibility:
+              default: PRIVATE
+              enum: [PUBLIC, PRIVATE, PROJECT]
+              type: string
+          required: [subject, signature]
+          type: object
+          description: Recruiter options of the conversation.
+    examples:
+    - title: An InMail to a candidate
+      input:
+        attendee_id: id-of-a-search-result
+        text: Hello, would you be open to a data engineer role?
+        inbox: INBOX-0
+        recruiter: {subject: Data engineer role, signature: 'Jane, Sample Co'}
+    refusals:
+    - {code: member_not_found, when: 404, message: 'No member or inbox with this id: take the member from a Recruiter search
+        and the inbox from list_inboxes.'}
+    confirm: {summary: 'Send a Recruiter InMail to {attendee_id} from the connected account (one InMail credit): "{text}".
+        It cannot be unsent here.'}
+    call:
+      method: POST
+      path: /inboxes/{inbox}/chats/send
+      body:
+        users_ids: attendee_id
+        text: text
+        specifics:
+          linkedin: {recruiter: recruiter}
+
+  - name: sign_out_recruiter_session
+    class: sensitive
+    effect: destroy
+    description: 'Sign out of the current Recruiter session of the selected contract. Recruiter calls stop working until the
+      seat signs in again. In French: déconnecter la session recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+    - title: Sign out
+      input: {}
+    confirm: {summary: Sign out of the current Recruiter session of the connected account.}
+    call: {method: POST, path: /linkedin/recruiter/sessions/sign-out}
+
+  - name: sign_out_other_recruiter_sessions
+    class: sensitive
+    effect: destroy
+    description: 'Sign out of every other session of the Recruiter seat, keeping this one: what a session conflict error asks
+      for (the seat is open in another browser). The person using the seat elsewhere is signed out. In French: déconnecter
+      les autres sessions recruiter, conflit de session recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+    - title: Sign out the other sessions
+      input: {}
+    confirm: {summary: Sign out every other session of the Recruiter seat of the connected account (anyone using it elsewhere
+        is signed out).}
+    call: {method: POST, path: /linkedin/recruiter/sessions/sign-out-others}
+
+  - name: list_recruiter_job_postings
+    class: read
+    description: 'List the Recruiter job postings of the connected account and related posters, one page at a time (Unipile
+      lists OPEN ones unless state says otherwise). location, job_poster and contract take ids from recruiter_search_parameters
+      with source JOBS. Distinct from list_job_postings (classic job postings). Pass back next_cursor to read the next page.
+      In French: offres recruiter, annonces du recruteur.'
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          items:
+            default: OPEN
+            enum: [DRAFT, OPEN, CLOSED, REVIEW, SUSPENDED]
+            type: string
+          type: array
+          minItems: 1
+        sort_by:
+          default: LAST_ACCESS_TIME
+          enum: [LAST_ACCESS_TIME, CHRONOLOGICAL, REVERSE_CHRONOLOGICAL]
+          type: string
+        location:
+          items: {type: string}
+          type: array
+          minItems: 1
+        job_poster:
+          items: {type: string}
+          type: array
+          minItems: 1
+        contract:
+          items: {type: string}
+          type: array
+          minItems: 1
+        workplace_type:
+          items:
+            enum: [ON_SITE, REMOTE, HYBRID]
+            type: string
+          type: array
+          minItems: 1
+        cursor: {type: string, minLength: 1, description: next_cursor of the previous page.}
+        limit: {type: integer, minimum: 1, maximum: 100, description: Job postings per page.}
+    examples:
+    - title: Open and draft postings
+      input:
+        state: [OPEN, DRAFT]
+        limit: 20
+    call:
+      method: GET
+      path: /linkedin/recruiter/jobs
+      query: {state: state, sort_by: sort_by, location: location, job_poster: job_poster, contract: contract, workplace_type: workplace_type,
+        cursor: cursor, limit: limit}
+    pagination: {kind: cursor, request_param: cursor, next: next_cursor, max_pages: 10}
+    output: {items: data}
+
+  - name: get_recruiter_job_posting
+    class: read
+    description: 'Get one Recruiter job posting by its id: title, company, location, state, its project_id, views and applications
+      counts. In French: détail d''une offre recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [job_id]
+      properties:
+        job_id: {type: string, minLength: 1, description: 'Id of the job posting, from list_recruiter_job_postings.'}
+    examples:
+    - title: One job posting
+      input: {job_id: '4012345678'}
+    refusals:
+    - {code: job_not_found, when: 404, message: 'No Recruiter job posting with this id: take it from list_recruiter_job_postings.'}
+    call: {method: GET, path: '/linkedin/recruiter/jobs/{job_id}'}
+    output:
+      strip: [company.public_picture_url, hiring_team.public_picture_url, tracking_pixel_url]
+      sample:
+        id: j-0
+        title: Data engineer
+        company: {name: Sample Co, public_picture_url: 'https://media.example.test/c-0.png'}
+        hiring_team:
+        - {name: Jane, public_picture_url: 'https://media.example.test/u-0.jpg'}
+        tracking_pixel_url: https://media.example.test/pixel.gif
+
+  - name: get_project_job_posting
+    class: read
+    description: 'Get the job posting of a Recruiter hiring project. In French: offre d''un projet recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+    examples:
+    - title: The posting of a project
+      input: {project_id: '1234567'}
+    refusals:
+    - {code: job_not_found, when: 404, message: No job posting for this hiring project.}
+    call: {method: GET, path: '/linkedin/recruiter/projects/{project_id}/jobs'}
+    output:
+      strip: [company.public_picture_url, hiring_team.public_picture_url, tracking_pixel_url]
+      sample:
+        id: j-0
+        title: Data engineer
+        company: {name: Sample Co, public_picture_url: 'https://media.example.test/c-0.png'}
+        hiring_team:
+        - {name: Jane, public_picture_url: 'https://media.example.test/u-0.jpg'}
+        tracking_pixel_url: https://media.example.test/pixel.gif
+
+  - name: create_recruiter_job_posting
+    class: write
+    act: false
+    description: 'Draft a Recruiter job posting in an existing hiring project; nothing is published (see publish_recruiter_job_posting).
+      Ids from recruiter_search_parameters with source JOB_POSTING. Answers job_id and project_id. In French: brouillon d''offre
+      recruiter, créer une offre dans un projet.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, fields]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        fields:
+          type: object
+          description: The job posting, as Unipile names its fields.
+          additionalProperties: false
+          properties:
+            additional_compensation:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            apply_method:
+              anyOf:
+              - properties:
+                  method:
+                    enum: [linkedin]
+                    type: string
+                  notification_email: {type: string}
+                  resume_required: {type: boolean}
+                required: [method, notification_email, resume_required]
+                type: object
+              - properties:
+                  method:
+                    enum: [external]
+                    type: string
+                  website_url: {type: string}
+                required: [method, website_url]
+                type: object
+            company:
+              minProperties: 1
+              properties:
+                id: {type: string}
+                name: {type: string}
+              type: object
+            company_job_id: {type: string}
+            description: {minLength: 200, type: string}
+            employment_status:
+              enum: [FULL_TIME, PART_TIME, CONTRACT, TEMPORARY, OTHER, VOLUNTEER, INTERNSHIP]
+              type: string
+            include_poster_info: {default: true, type: boolean}
+            industry:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_function:
+              items: {pattern: '^[A-Z]+$', type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_title:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              required: [id, name]
+              type: object
+            location: {type: string}
+            rejection_settings:
+              properties:
+                reject_out_of_country_applicants: {default: true, type: boolean}
+                reject_unqualified_applicants: {default: true, type: boolean}
+                rejection_template: {type: string}
+                send_rejection_notification: {default: true, type: boolean}
+              type: object
+            salary:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            screening_questions:
+              items:
+                anyOf:
+                - properties:
+                    answer_type:
+                      enum: [numeric]
+                      type: string
+                    max_expectation: {type: number}
+                    min_expectation: {type: number}
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: number}
+                  required: [question, answer_type, suggested_value]
+                  type: object
+                - properties:
+                    answer_type:
+                      enum: [multiple_choices]
+                      type: string
+                    choices:
+                      items: {type: string}
+                      type: array
+                    expected_choices:
+                      items: {type: string}
+                      type: array
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: string}
+                  required: [question, answer_type, choices, expected_choices, suggested_value]
+                  type: object
+              type: array
+            seniority_level:
+              enum: [INTERNSHIP, ENTRY_LEVEL, ASSOCIATE, MID_SENIOR_LEVEL, DIRECTOR, EXECUTIVE, NOT_APPLICABLE]
+              type: string
+            skills:
+              items: {type: string}
+              maxItems: 10
+              type: array
+            tracking_pixel_url: {type: string}
+            workplace_type:
+              enum: [ON_SITE, HYBRID, REMOTE]
+              type: string
+          required: [job_title, company, workplace_type, location, employment_status, seniority_level, description, industry,
+            job_function, apply_method]
+    examples:
+    - title: Draft a posting
+      input:
+        project_id: '1234567'
+        fields:
+          job_title: {id: '9', name: Data engineer}
+          company: {id: '1441'}
+          workplace_type: HYBRID
+          location: '105015875'
+          employment_status: FULL_TIME
+          seniority_level: MID_SENIOR_LEVEL
+          description: <p>We are hiring a data engineer to build our pipelines. We are hiring a data engineer to build our
+            pipelines. We are hiring a data engineer to build our pipelines. We are hiring a data engineer to build our pipelines.
+            We are hiring a data engineer to build our pipelines. </p>
+          industry: ['4']
+          job_function: [ENG]
+          apply_method: {method: external, website_url: 'https://jobs.example.test/de'}
+    refusals:
+    - {code: project_not_found, when: 404, message: 'No hiring project with this id for this account: take it from list_hiring_projects.'}
+    call: {method: POST, path: '/linkedin/recruiter/projects/{project_id}/jobs', body: fields}
+
+  - name: create_recruiter_job_posting_in_new_project
+    class: write
+    description: 'Draft a Recruiter job posting in a new hiring project named by fields.project_name; nothing is published
+      (see publish_recruiter_job_posting). Creates the project. Answers job_id and project_id. In French: nouvelle offre recruiter,
+      créer une offre et son projet.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [fields]
+      properties:
+        fields:
+          type: object
+          description: The job posting and project_name, as Unipile names its fields.
+          properties:
+            additional_compensation:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            apply_method:
+              anyOf:
+              - properties:
+                  method:
+                    enum: [linkedin]
+                    type: string
+                  notification_email: {type: string}
+                  resume_required: {type: boolean}
+                required: [method, notification_email, resume_required]
+                type: object
+              - properties:
+                  method:
+                    enum: [external]
+                    type: string
+                  website_url: {type: string}
+                required: [method, website_url]
+                type: object
+            company:
+              minProperties: 1
+              properties:
+                id: {type: string}
+                name: {type: string}
+              type: object
+            company_job_id: {type: string}
+            description: {minLength: 200, type: string}
+            employment_status:
+              enum: [FULL_TIME, PART_TIME, CONTRACT, TEMPORARY, OTHER, VOLUNTEER, INTERNSHIP]
+              type: string
+            include_poster_info: {default: true, type: boolean}
+            industry:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_function:
+              items: {pattern: '^[A-Z]+$', type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_title:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              required: [id, name]
+              type: object
+            location: {type: string}
+            project_name: {type: string}
+            rejection_settings:
+              properties:
+                reject_out_of_country_applicants: {default: true, type: boolean}
+                reject_unqualified_applicants: {default: true, type: boolean}
+                rejection_template: {type: string}
+                send_rejection_notification: {default: true, type: boolean}
+              type: object
+            salary:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            screening_questions:
+              items:
+                anyOf:
+                - properties:
+                    answer_type:
+                      enum: [numeric]
+                      type: string
+                    max_expectation: {type: number}
+                    min_expectation: {type: number}
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: number}
+                  required: [question, answer_type, suggested_value]
+                  type: object
+                - properties:
+                    answer_type:
+                      enum: [multiple_choices]
+                      type: string
+                    choices:
+                      items: {type: string}
+                      type: array
+                    expected_choices:
+                      items: {type: string}
+                      type: array
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: string}
+                  required: [question, answer_type, choices, expected_choices, suggested_value]
+                  type: object
+              type: array
+            seniority_level:
+              enum: [INTERNSHIP, ENTRY_LEVEL, ASSOCIATE, MID_SENIOR_LEVEL, DIRECTOR, EXECUTIVE, NOT_APPLICABLE]
+              type: string
+            skills:
+              items: {type: string}
+              maxItems: 10
+              type: array
+            tracking_pixel_url: {type: string}
+            workplace_type:
+              enum: [ON_SITE, HYBRID, REMOTE]
+              type: string
+          required: [job_title, company, workplace_type, location, employment_status, seniority_level, description, industry,
+            job_function, apply_method, project_name]
+          additionalProperties: false
+    examples:
+    - title: Draft a posting in a new project
+      input:
+        fields:
+          job_title: {id: '9', name: Data engineer}
+          company: {id: '1441'}
+          workplace_type: HYBRID
+          location: '105015875'
+          employment_status: FULL_TIME
+          seniority_level: MID_SENIOR_LEVEL
+          description: <p>We are hiring a data engineer to build our pipelines. We are hiring a data engineer to build our
+            pipelines. We are hiring a data engineer to build our pipelines. We are hiring a data engineer to build our pipelines.
+            We are hiring a data engineer to build our pipelines. </p>
+          industry: ['4']
+          job_function: [ENG]
+          apply_method: {method: external, website_url: 'https://jobs.example.test/de'}
+          project_name: Data engineers Paris
+    call: {method: POST, path: /linkedin/recruiter/jobs, body: fields}
+
+  - name: edit_recruiter_job_posting
+    class: write
+    description: 'Change fields of a Recruiter job posting; only the fields given change. A live posting changes at once.
+      In French: modifier une offre recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, job_id, fields]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        job_id: {type: string, minLength: 1, description: Id of the job posting.}
+        fields:
+          type: object
+          description: The fields to change.
+          additionalProperties: false
+          properties:
+            additional_compensation:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            apply_method:
+              anyOf:
+              - properties:
+                  method:
+                    enum: [linkedin]
+                    type: string
+                  notification_email: {type: string}
+                  resume_required: {type: boolean}
+                required: [method, notification_email, resume_required]
+                type: object
+              - properties:
+                  method:
+                    enum: [external]
+                    type: string
+                  website_url: {type: string}
+                required: [method, website_url]
+                type: object
+            company:
+              minProperties: 1
+              properties:
+                id: {type: string}
+                name: {type: string}
+              type: object
+            company_job_id: {type: string}
+            description: {minLength: 200, type: string}
+            employment_status:
+              enum: [FULL_TIME, PART_TIME, CONTRACT, TEMPORARY, OTHER, VOLUNTEER, INTERNSHIP]
+              type: string
+            include_poster_info: {default: true, type: boolean}
+            industry:
+              items: {type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_function:
+              items: {pattern: '^[A-Z]+$', type: string}
+              maxItems: 3
+              minItems: 1
+              type: array
+            job_title:
+              properties:
+                id: {type: string}
+                name: {type: string}
+              required: [id, name]
+              type: object
+            location: {type: string}
+            rejection_settings:
+              properties:
+                reject_out_of_country_applicants: {default: true, type: boolean}
+                reject_unqualified_applicants: {default: true, type: boolean}
+                rejection_template: {type: string}
+                send_rejection_notification: {default: true, type: boolean}
+              type: object
+            salary:
+              properties:
+                currency: {pattern: '^[A-Z]{3}$', type: string}
+                max: {type: number}
+                min: {type: number}
+                pay_frequency:
+                  enum: [YEARLY, MONTHLY, HOURLY]
+                  type: string
+              required: [currency, pay_frequency, min, max]
+              type: object
+            screening_questions:
+              items:
+                anyOf:
+                - properties:
+                    answer_type:
+                      enum: [numeric]
+                      type: string
+                    max_expectation: {type: number}
+                    min_expectation: {type: number}
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: number}
+                  required: [question, answer_type, suggested_value]
+                  type: object
+                - properties:
+                    answer_type:
+                      enum: [multiple_choices]
+                      type: string
+                    choices:
+                      items: {type: string}
+                      type: array
+                    expected_choices:
+                      items: {type: string}
+                      type: array
+                    qualification_required: {default: false, type: boolean}
+                    question: {type: string}
+                    suggested_value: {type: string}
+                  required: [question, answer_type, choices, expected_choices, suggested_value]
+                  type: object
+              type: array
+            seniority_level:
+              enum: [INTERNSHIP, ENTRY_LEVEL, ASSOCIATE, MID_SENIOR_LEVEL, DIRECTOR, EXECUTIVE, NOT_APPLICABLE]
+              type: string
+            skills:
+              items: {type: string}
+              maxItems: 10
+              type: array
+            tracking_pixel_url: {type: string}
+            workplace_type:
+              enum: [ON_SITE, HYBRID, REMOTE]
+              type: string
+          minProperties: 1
+    examples:
+    - title: Change the salary
+      input:
+        project_id: '1234567'
+        job_id: '4012345678'
+        fields:
+          salary: {currency: EUR, pay_frequency: YEARLY, min: 50000, max: 65000}
+    refusals:
+    - {code: job_not_found, when: 404, message: No job posting with this id in this project.}
+    call: {method: PATCH, path: '/linkedin/recruiter/projects/{project_id}/jobs/{job_id}', body: fields}
+
+  - name: publish_recruiter_job_posting
+    class: sensitive
+    effect: send
+    description: 'Publish a drafted Recruiter job posting. mode FREE (when the account is eligible) or PROMOTED, which spends
+      money: budget {currency, amount, scope DAILY or TOTAL}, left out when LinkedIn offers no choice or a prepaid job slot
+      is available (recruiter_job_slots_credits). The posting goes live at once. In French: publier une offre recruiter, promouvoir
+      une offre.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, job_id, mode]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        job_id: {type: string, minLength: 1, description: Id of the drafted job posting.}
+        mode:
+          enum: [FREE, PROMOTED]
+          description: FREE, or PROMOTED (paid).
+        budget:
+          properties:
+            amount: {type: number}
+            currency: {maxLength: 3, minLength: 3, type: string}
+            scope:
+              enum: [DAILY, TOTAL]
+              type: string
+          required: [currency, amount, scope]
+          type: object
+          additionalProperties: false
+          description: 'With PROMOTED: what to spend.'
+        bypass_email_verification: {type: boolean, description: Skip the check that the account may post on behalf of the
+            company.}
+    examples:
+    - title: Publish for free
+      input: {project_id: '1234567', job_id: '4012345678', mode: FREE}
+    - title: Promote with a daily budget
+      input:
+        project_id: '1234567'
+        job_id: '4012345678'
+        mode: PROMOTED
+        budget: {currency: EUR, amount: 15, scope: DAILY}
+    refusals:
+    - {code: job_not_found, when: 404, message: No job posting with this id in this project.}
+    confirm: {summary: 'Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}; PROMOTED spends money.
+        It goes live at once.'}
+    call:
+      method: POST
+      path: /linkedin/recruiter/projects/{project_id}/jobs/{job_id}/publish
+      body: {mode: mode, budget: budget, bypass_email_verification: bypass_email_verification}
+
+  - name: close_recruiter_job_posting
+    class: sensitive
+    effect: destroy
+    description: 'Close a live Recruiter job posting: it stops taking applications. In French: fermer une offre recruiter,
+      clôturer une annonce.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, job_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        job_id: {type: string, minLength: 1, description: Id of the job posting.}
+    examples:
+    - title: Close a posting
+      input: {project_id: '1234567', job_id: '4012345678'}
+    refusals:
+    - {code: job_not_found, when: 404, message: No job posting with this id in this project.}
+    confirm: {summary: 'Close Recruiter job posting {job_id} of project {project_id}: it stops taking applications.'}
+    call: {method: POST, path: '/linkedin/recruiter/projects/{project_id}/jobs/{job_id}/close'}
+
+  - name: get_recruiter_job_posting_budget
+    class: read
+    description: 'Get the budget options of a Recruiter job posting: promoted and free. Read it before publish_recruiter_job_posting.
+      In French: budget d''une offre recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [project_id, job_id]
+      properties:
+        project_id: {type: string, minLength: 1, description: 'Id of the hiring project, from list_hiring_projects.'}
+        job_id: {type: string, minLength: 1, description: Id of the job posting.}
+    examples:
+    - title: Budget of a posting
+      input: {project_id: '1234567', job_id: '4012345678'}
+    refusals:
+    - {code: job_not_found, when: 404, message: No job posting with this id in this project.}
+    call: {method: GET, path: '/linkedin/recruiter/projects/{project_id}/jobs/{job_id}/budget'}
+
+  - name: recruiter_job_slots_credits
+    class: read
+    description: 'Get the job slots of the current Recruiter contract: total, used, available. In French: crédits d''offres
+      recruiter, emplacements d''annonces.'
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+    - title: Job slots
+      input: {}
+    call: {method: GET, path: /linkedin/recruiter/job-slots-credits}
+
+  - name: verify_recruiter_company_email
+    class: write
+    description: 'Start the check that the connected member belongs to a company, to post jobs on its behalf: LinkedIn emails
+      a code to email. Answers challenge_id, for submit_recruiter_company_otp. In French: vérifier l''email professionnel,
+      vérification de l''entreprise recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [company_id, email]
+      properties:
+        company_id: {type: string, minLength: 1, description: Numeric id of the company.}
+        email: {type: string, minLength: 1, description: Work email address at the company., personal: true}
+    examples:
+    - title: Verify a work email
+      input: {company_id: '1441', email: jane@example.test}
+    call:
+      method: POST
+      path: /linkedin/recruiter/company/{company_id}/member/verify-email
+      body: {email: email}
+
+  - name: submit_recruiter_company_otp
+    class: write
+    description: 'Finish the company membership check with the code LinkedIn emailed, the same email and the challenge_id
+      from verify_recruiter_company_email. In French: code de vérification recruiter.'
+    input:
+      type: object
+      additionalProperties: false
+      required: [company_id, email, code, challenge_id]
+      properties:
+        company_id: {type: string, minLength: 1, description: Numeric id of the company.}
+        email: {type: string, minLength: 1, description: The email the code was sent to., personal: true}
+        code: {type: string, minLength: 1, description: The code received by email.}
+        challenge_id: {type: string, minLength: 1, description: challenge_id from verify_recruiter_company_email.}
+    examples:
+    - title: Submit the code
+      input: {company_id: '1441', email: jane@example.test, code: '123456', challenge_id: ch-0}
+    call:
+      method: POST
+      path: /linkedin/recruiter/company/{company_id}/member/submit-otp
+      body: {email: email, code: code, challenge_id: challenge_id}
 
 exposure:
   mode: per_connector

@@ -70,6 +70,9 @@ _POST = (
     "quoted_post.specifics.article.picture_url",
     "quoted_post.specifics.job_posting.company.picture_url",
 )
+# A Recruiter profile carried under `profile`: a pipeline candidate, a talent-pool applicant.
+_RECRUITER_APPLICANT = tuple(f"profile.{p}" for p in _RECRUITER_CANDIDATE)
+_RECRUITER_JOB = ("company.public_picture_url", "hiring_team.public_picture_url", "tracking_pixel_url")
 _APPLICANT = (
     "profile.public_picture_url",
     "profile.work_experience.company.picture_url",
@@ -131,6 +134,15 @@ OPEN_ADDRESS_FIELDS: dict[str, tuple[str, ...]] = {
     "list_job_applicants": _APPLICANT,
     "get_job_applicant": _APPLICANT,
     "list_hiring_projects": ("owner.public_picture_url",),
+    # LinkedIn Recruiter (`_api/recruiter.py`, `_api/recruiter_jobs.py`).
+    "get_hiring_project": ("owner.public_picture_url",),
+    "list_pipeline_candidates": _RECRUITER_APPLICANT,
+    "list_talent_pool_applicants": _RECRUITER_APPLICANT,
+    "list_talent_pool_apply_starters": _RECRUITER_CANDIDATE,
+    "get_talent_pool_applicant": _RECRUITER_APPLICANT,
+    "search_talent_pool": _RECRUITER_CANDIDATE,
+    "get_recruiter_job_posting": _RECRUITER_JOB,
+    "get_project_job_posting": _RECRUITER_JOB,
 }
 
 

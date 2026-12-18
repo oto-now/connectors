@@ -9,6 +9,8 @@ from .messaging import _MessagingMixin
 from .network import _NetworkMixin
 from .premium import _PremiumMixin
 from .profiles import _ProfilesMixin
+from .recruiter import _RecruiterMixin
+from .recruiter_jobs import _RecruiterJobsMixin
 from .search import _SearchMixin
 
 __all__ = [
@@ -18,5 +20,7 @@ __all__ = [
     "_NetworkMixin",
     "_PremiumMixin",
     "_ProfilesMixin",
+    "_RecruiterJobsMixin",
+    "_RecruiterMixin",
     "_SearchMixin",
 ]
