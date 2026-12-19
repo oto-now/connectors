@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Data Legal Drive API v1 reference: https://knowledge-base.datalegaldrive.com/en/knowledge/api-integration
+#
+# The endpoint reference (OpenAPI 3.0, served at /api-docs) is only readable
+# with a key: this file describes that call alone, the business endpoints
+# follow from it.
+#
+# Keys are issued by Data Legal Drive support, one pair per entity. The vendor
+# header carries both halves as `accessKey=…;secretKey=…`, which the format
+# declares as a single credential field.
+connector:
+  name: datalegaldrive
+  label: Data Legal Drive
+  namespace: datalegaldrive
+  version: 0.1.0
+  api_version: v1
+  base_url: https://dld.datalegaldrive.com/api/v1
+  auth:
+    kind: api_key
+    header: x-api-key
+    key: api_key
+  credential:
+    - { name: api_key, label: "Entity API key, as accessKey=…;secretKey=…", secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Data Legal Drive rejected the request as invalid: check the arguments." }
+    - { status: 401, code: access_rejected, retryable: false,
+        message: "Data Legal Drive rejected the API key: check both halves, accessKey=…;secretKey=…." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Data Legal Drive refused the operation: the key only reaches the entity it was issued for." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Data Legal Drive object not found, or outside the key's entity." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Data Legal Drive rate limit reached: retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Data Legal Drive is temporarily unavailable: retry later." }
+
+functions:
+  - name: get_api_reference
+    class: read
+    description: >-
+      Return the OpenAPI 3.0 document of the Data Legal Drive API as seen by
+      this key: every endpoint, its parameters and its response shapes. The
+      key is scoped to one entity, so the document describes what that entity
+      exposes. A successful call also proves the key is valid.
+    input:
+      type: object
+      additionalProperties: false
+      properties: {}
+    examples:
+      - title: Read the API reference
+        input: {}
+    call:
+      method: GET
+      path: /api-docs
