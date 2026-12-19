@@ -21,6 +21,7 @@ import * as fod from "./fod"
 import * as folk from "./folk"
 import * as fullenrich from "./fullenrich"
 import * as gmail from "./gmail"
+import * as gocardless from "./gocardless"
 import * as googleCalendar from "./google_calendar"
 import * as googleDocs from "./google_docs"
 import * as googleDrive from "./google_drive"
@@ -98,6 +99,7 @@ export { fod }
 export { folk }
 export { fullenrich }
 export { gmail }
+export { gocardless }
 export { googleCalendar }
 export { googleDocs }
 export { googleDrive }
@@ -178,6 +180,7 @@ export const connectors: readonly Connector[] = [
   folk.connector,
   fullenrich.connector,
   gmail.connector,
+  gocardless.connector,
   googleCalendar.connector,
   googleDocs.connector,
   googleDrive.connector,

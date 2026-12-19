@@ -39,6 +39,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 1.0.1 | clé | oui | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gmail` | Gmail | 2.1.3 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
+| `gocardless` | GoCardless | 1.0.0 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `google_calendar` | Google Calendar | 1.0.3 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
 | `google_drive` | Google Drive | 1.4.3 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
@@ -92,7 +93,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.1 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.0 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.0 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 75** |  |  |  |  | 1772 | 1122 | 403 | 247 |  | 1154 |  | 0 |
+| **total : 76** |  |  |  |  | 1781 | 1131 | 403 | 247 |  | 1154 |  | 0 |
 
 ## Par type
 
@@ -103,4 +104,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 57 | 1604 |
+| clé | 58 | 1613 |

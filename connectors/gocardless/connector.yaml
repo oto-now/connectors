@@ -1,0 +1,344 @@
+# yaml-language-server: $schema=../connector.schema.json
+# GoCardless Pro API, version 2015-07-06 (https://docs.gocardless.com/api-reference, read 2026-12-19: making requests,
+# limits, responses and errors, data conventions, payout items, events): direct debits (SEPA, Bacs and others) of a
+# merchant account. The names come from the Python client, oto.tools.gocardless (GoCardlessClient), which this
+# description follows: one function per method that makes one request, under its name and with its arguments,
+# sending the request the client sends (tests/test_gocardless_description.py plays each example through the engine
+# and through the client and keeps both equal, the named gaps below included).
+#
+# Qualification
+# - Access: the merchant's organisation. An access token created in the GoCardless dashboard (Developers, Create,
+#   Access token), read-only or read-write; read-only is enough here. A token belongs to one environment, live or
+#   sandbox, and works only there.
+# - Auth: bearer (Authorization: Bearer <token>). Every request carries GoCardless-Version: 2015-07-06, the current
+#   version, which the reference requires (missing_version_header otherwise): a constant of connector.headers.
+# - Environment: a closed choice, live (the default, the only host the client calls) or sandbox, which picks the
+#   host: api.gocardless.com or api-sandbox.gocardless.com.
+# - Rights: the token's, over the whole organisation; no per-resource right.
+# - Cost: none per call. No balance.
+# - Commits: nothing. Every function is a read; the client exposes no write, so nothing sends an Idempotency-Key.
+# - Hidden from the agent: nothing stripped. Customers carry names, e-mails and postal addresses, as oto 1 serves
+#   them; bank details (customer bank accounts) are not described.
+# - Limits: the reference says 1,600 requests a minute; 1,000 a minute is declared, the lower figure the client
+#   plans for. Past it, 429 rate_limit_exceeded, safe to retry. GoCardless times a request out at 29 s: the default
+#   30 s is kept. Lists are newest first, 50 a page by default, 500 at most; a page carries meta.cursors.after, the
+#   id of its last item, null on the last page.
+# - Owner: a product sold to many companies.
+#
+# Choices and gaps with the client, kept by the test
+# - The client reads one page of each list and takes no cursor; the description adds after and before (the ids
+#   meta.cursors gives) and pages by after (all_pages, at most 10 pages).
+# - The client always sends limit: 50, GoCardless's default, which the description does not send; 500 for
+#   list_payout_items, where the client also reads every page. The description sends limit when given and reads one
+#   page unless all_pages.
+# - created_gt and created_lt: the client turns a bare date into midnight UTC (2026-05-25T00:00:00.000Z); the
+#   description takes the RFC 3339 date-time only, which the client passes as is.
+# - get_*: the client returns the object under its key (payments, mandates...); the engine returns the answer as is,
+#   {payments: {...}}.
+# - The client calls the live host only; the environment setting is the description's.
+#
+# Not described here, left to the hand-written client:
+# - fetch and fetch_all: a GET on any path, not a function of the service.
+# - payout_detail, payment_party and failed_payments: several requests joined (a payout and its lines; payment,
+#   mandate and customer; the failed payments with their mandate, customer and failure event).
+# - failure_reason: picks the latest failed event of a payment and reshapes it; list_events with payment and
+#   action=failed returns the same events.
+# Not described at all: customers and mandates lists, customer bank accounts, subscriptions, refunds, instalment
+# schedules, billing requests, and every write (create a payment, cancel, retry, refund): the client has none.
+#
+# Not verified by a real call: the reason a revoked token carries under 401 (the reference lists them without the
+# status); the body of a 429.
+connector:
+  name: gocardless
+  label: GoCardless
+  description: >-
+    GoCardless, direct debit collection (SEPA, Bacs and others): the merchant
+    accounts, the payments and their status, mandates, customers, the event
+    timeline (the reason a payment failed), and the bank payouts with their
+    lines, one per payment, failure, chargeback, refund or fee. Read only.
+  logo_domain: gocardless.com
+  namespace: gocardless
+  version: 1.0.0
+  api_version: "2015-07-06"
+  base_urls:
+    setting: environment
+    values:
+      live: https://api.gocardless.com
+      sandbox: https://api-sandbox.gocardless.com
+  auth: { kind: bearer, token: access_token }
+  credential:
+    - { name: access_token, label: "Access token (GoCardless dashboard, Developers, Create, Access token; read-only is enough)", secret: true }
+  settings:
+    - { name: environment, label: "Environment (a token works only in its own: live or sandbox)", type: choice, choices: [live, sandbox], default: live }
+  headers: { GoCardless-Version: "2015-07-06" }
+  modes: [byo_org]
+  rate_limit: { requests: 1000, seconds: 60 }
+  probe: { function: list_creditors }
+  errors:
+    - { status: 401, body: { path: error.errors.0.reason, equals: [unauthorized, access_token_not_found, access_token_not_active, access_token_revoked] },
+        code: token_refused, retryable: false, marks_account: credential_rejected,
+        message: "GoCardless refused the access token: unknown, disabled or revoked, or issued for the other environment (live and sandbox tokens differ)." }
+    - { status: 401, code: authorization_refused, retryable: false,
+        message: "GoCardless refused the authorization: the token is missing or malformed, or its user has been disabled." }
+    - { status: 403, code: forbidden, retryable: false,
+        message: "GoCardless refused this call for this token: its scope or the organisation's features do not allow it." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Not found in GoCardless, or not visible to this token: check the id and the environment." }
+    - { status: 410, code: archived, retryable: false,
+        message: "GoCardless no longer serves this data: the lines of a payout created more than 6 months ago are archived." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "GoCardless rejected the request: a filter or a cursor is invalid (error.errors says which)." }
+    - { status: 422, code: invalid_data, retryable: false,
+        message: "GoCardless refused a value: error.errors names the field." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "GoCardless rate limit reached: wait, then retry." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "GoCardless is temporarily unavailable or timed out: retry later." }
+
+functions:
+  # --- Merchant account ------------------------------------------------------------------------------------------
+
+  - name: list_creditors
+    class: read
+    description: >-
+      The merchant accounts the token collects for (creditors): {creditors:
+      [{id, name, address, country_code, scheme_identifiers,
+      verification_status, ...}]}. Usually one. A cheap call that proves the
+      token and its environment. In French: compte gocardless, créancier
+      gocardless, identifiant créancier sepa.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        limit: &limit { type: integer, minimum: 1, maximum: 500, description: "Items per page, 50 by default, 500 at most." }
+        after: &after { type: string, pattern: &cursor "^[0-9A-Za-z]{2,40}$", description: "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page." }
+        before: &before { type: string, pattern: *cursor, description: "Cursor: meta.cursors.before of a page (the id of its first item); the newer page before it. Not with after." }
+    examples:
+      - { title: The merchant accounts, input: {} }
+    call:
+      method: GET
+      path: /creditors
+      query: { limit: limit, after: after, before: before }
+    pagination: &pages { kind: cursor, request_param: after, next: meta.cursors.after, max_pages: 10 }
+    output: { items: creditors }
+
+  # --- Payments --------------------------------------------------------------------------------------------------
+
+  - name: list_payments
+    class: read
+    description: >-
+      The payments (direct debits), newest first: {payments: [{id, amount
+      (cents), currency, status, charge_date, created_at, description,
+      reference, links: {mandate, creditor, payout, subscription}, ...}]}.
+      status: pending_customer_approval, pending_submission, submitted,
+      confirmed, paid_out, cancelled, customer_approval_denied, failed,
+      charged_back. The reason of a failure is in list_events (payment,
+      action failed). created_gt filters on creation, not on the failure
+      date. In French: prélèvements gocardless, prélèvements échoués,
+      paiements gocardless, impayés sepa.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, pattern: "^[a-z_]{1,40}$", description: "A payment status, e.g. failed, paid_out, charged_back." }
+        limit: *limit
+        mandate: &mandate { type: string, pattern: "^MD[0-9A-Za-z]{1,30}$", description: "A mandate id (MD...)." }
+        customer: &customer { type: string, pattern: "^CU[0-9A-Za-z]{1,30}$", description: "A customer id (CU...)." }
+        created_gt: &created_gt { type: string, pattern: &instant "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$", description: "Created after this instant (exclusive), RFC 3339: 2026-05-25T00:00:00Z." }
+        after: *after
+        before: *before
+    examples:
+      - title: The latest failed direct debits
+        input: { status: failed, limit: 20 }
+      - title: A customer's payments since a date
+        input: { customer: CU000123ABC, created_gt: "2026-05-25T00:00:00.000Z" }
+      - title: The payments of a mandate, next page
+        input: { mandate: MD000456DEF, limit: 100, after: PM000789GHI }
+    call:
+      method: GET
+      path: /payments
+      query: { status: status, limit: limit, mandate: mandate, customer: customer, "created_at[gt]": created_gt,
+               after: after, before: before }
+    pagination: *pages
+    output: { items: payments }
+
+  - name: get_payment
+    class: read
+    description: >-
+      One payment by its id: {payments: {id, amount (cents), amount_refunded,
+      currency, status, charge_date, created_at, description, reference,
+      retry_if_possible, metadata, links: {mandate, creditor, payout,
+      subscription}}}. Its customer is behind the mandate (get_mandate, then
+      get_customer). In French: détail d'un prélèvement gocardless, statut
+      d'un paiement gocardless.
+    input:
+      type: object
+      additionalProperties: false
+      required: [payment_id]
+      properties:
+        payment_id: { type: string, pattern: "^PM[0-9A-Za-z]{1,30}$", description: "The payment id (PM...)." }
+    examples:
+      - { title: A payment, input: { payment_id: PM000789GHI } }
+    call: { method: GET, path: "/payments/{payment_id}" }
+
+  # --- Mandates and customers ------------------------------------------------------------------------------------
+
+  - name: get_mandate
+    class: read
+    description: >-
+      One mandate by its id: {mandates: {id, reference, scheme, status,
+      created_at, next_possible_charge_date, metadata, links: {customer,
+      customer_bank_account, creditor}}}. status says whether it can still be
+      charged (active, cancelled, failed, expired...). In French: mandat sepa
+      gocardless, statut d'un mandat, référence unique de mandat.
+    input:
+      type: object
+      additionalProperties: false
+      required: [mandate_id]
+      properties:
+        mandate_id: { type: string, pattern: "^MD[0-9A-Za-z]{1,30}$", description: "The mandate id (MD...), links.mandate of a payment." }
+    examples:
+      - { title: A payment's mandate, input: { mandate_id: MD000456DEF } }
+    call: { method: GET, path: "/mandates/{mandate_id}" }
+
+  - name: get_customer
+    class: read
+    description: >-
+      One customer by its id: {customers: {id, email, given_name,
+      family_name, company_name, address_line1, city, postal_code,
+      country_code, language, metadata, created_at}}. metadata holds what the
+      merchant stored, e.g. its own customer reference, when it did. In
+      French: client gocardless, débiteur d'un prélèvement, coordonnées d'un
+      payeur.
+    input:
+      type: object
+      additionalProperties: false
+      required: [customer_id]
+      properties:
+        customer_id: { type: string, pattern: "^CU[0-9A-Za-z]{1,30}$", description: "The customer id (CU...), links.customer of a mandate." }
+    examples:
+      - { title: A mandate's customer, input: { customer_id: CU000123ABC } }
+    call: { method: GET, path: "/customers/{customer_id}" }
+
+  # --- Events ----------------------------------------------------------------------------------------------------
+
+  - name: list_events
+    class: read
+    description: >-
+      The event timeline, newest first: {events: [{id, created_at,
+      resource_type, action, details: {origin, cause, description,
+      reason_code, scheme, will_attempt_retry}, links: {payment, mandate,
+      payout, ...}}]}. Why a payment failed: payment and action failed; while
+      will_attempt_retry is true, GoCardless retries by itself. Events older
+      than 18 months are archived. In French: historique gocardless, motif
+      d'échec d'un prélèvement, raison d'un rejet sepa.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        payment: { type: string, pattern: "^PM[0-9A-Za-z]{1,30}$", description: "Events of this payment (PM...)." }
+        mandate: *mandate
+        action: { type: string, pattern: "^[a-z_]{1,60}$", description: "The action, e.g. failed, confirmed, paid_out, charged_back, cancelled, created." }
+        resource_type: { type: string, pattern: "^[a-z_]{1,60}$", description: "The resource type, e.g. payments, mandates, payouts, refunds, subscriptions, customers." }
+        limit: *limit
+        after: *after
+        before: *before
+    examples:
+      - title: Why a payment failed
+        input: { payment: PM000789GHI, action: failed, limit: 10 }
+      - title: The latest mandate events
+        input: { resource_type: mandates }
+    call:
+      method: GET
+      path: /events
+      query: { payment: payment, mandate: mandate, action: action, resource_type: resource_type, limit: limit,
+               after: after, before: before }
+    pagination: *pages
+    output: { items: events }
+
+  # --- Payouts ---------------------------------------------------------------------------------------------------
+
+  - name: list_payouts
+    class: read
+    description: >-
+      The bank payouts, newest first: {payouts: [{id, amount (cents),
+      deducted_fees, currency, status (pending, paid, bounced), reference
+      (the label on the bank statement), arrival_date, created_at, payout_type,
+      links: {creditor, creditor_bank_account}}]}. Its lines are in
+      list_payout_items. In French: versements gocardless, virements
+      gocardless reçus, rapprochement bancaire gocardless.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [pending, paid, bounced], description: "The payout status." }
+        limit: *limit
+        currency: { type: string, pattern: "^[A-Z]{3}$", description: "ISO 4217 code: EUR, GBP..." }
+        reference: { type: string, minLength: 1, maxLength: 140, description: "The exact label carried on the bank statement." }
+        created_gt: *created_gt
+        created_lt: { type: string, pattern: *instant, description: "Created before this instant (exclusive), RFC 3339: 2026-06-01T00:00:00Z." }
+        after: *after
+        before: *before
+    examples:
+      - title: The paid payouts of a month
+        input: { status: paid, created_gt: "2026-05-01T00:00:00Z", created_lt: "2026-06-01T00:00:00Z" }
+      - title: A payout by its bank label
+        input: { reference: "EXAMPLE-PO-0001", currency: EUR }
+    call:
+      method: GET
+      path: /payouts
+      query: { status: status, limit: limit, currency: currency, reference: reference, "created_at[gt]": created_gt,
+               "created_at[lt]": created_lt, after: after, before: before }
+    pagination: *pages
+    output: { items: payouts }
+
+  - name: get_payout
+    class: read
+    description: >-
+      One payout by its id: {payouts: {id, amount (cents), deducted_fees,
+      currency, status, reference, arrival_date, created_at, payout_type,
+      tax_currency, fx, links}}. In French: détail d'un versement
+      gocardless, montant d'un virement gocardless.
+    input:
+      type: object
+      additionalProperties: false
+      required: [payout_id]
+      properties:
+        payout_id: &payout_id { type: string, pattern: "^PO[0-9A-Za-z]{1,30}$", description: "The payout id (PO...)." }
+    examples:
+      - { title: A payout, input: { payout_id: PO000321JKL } }
+    call: { method: GET, path: "/payouts/{payout_id}" }
+
+  - name: list_payout_items
+    class: read
+    description: >-
+      The lines of a payout: {payout_items: [{type, amount (signed cents),
+      links: {payment, mandate, refund}, taxes}]}, one per payment paid out,
+      failure, chargeback, refund or fee (payment_paid_out, payment_failed,
+      payment_charged_back, payment_refunded, refund, refund_funds_returned,
+      gocardless_fee, app_fee, revenue_share, surcharge_fee). Use it to
+      reconcile a payout payment by payment; with limit 500 and all_pages,
+      up to 5,000 lines in one call.
+      Served for payouts created in the last 6 months only (410 beyond). In
+      French: lignes d'un versement gocardless, détail des frais gocardless,
+      rapprocher un virement gocardless.
+    input:
+      type: object
+      additionalProperties: false
+      required: [payout_id]
+      properties:
+        payout_id: *payout_id
+        limit: *limit
+        after: *after
+        before: *before
+    examples:
+      - title: A payout's lines, 500 a page
+        input: { payout_id: PO000321JKL, limit: 500 }
+      - title: The first lines
+        input: { payout_id: PO000321JKL }
+    call:
+      method: GET
+      path: /payout_items
+      query: { payout: payout_id, limit: limit, after: after, before: before }
+    pagination: *pages
+    output: { items: payout_items }
