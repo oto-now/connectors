@@ -1,0 +1,264 @@
+# yaml-language-server: $schema=../connector.schema.json
+# mento.cc keeps the meeting recordings of a person: metadata, participants,
+# transcript, minutes written by an agent, and a headline (title and summary)
+# once the meeting is finalised. The service generates nothing by AI: the
+# transcript comes from the recorder, minutes and headline from an agent.
+# REST API under https://mento.cc/api/v1, JSON, errors as RFC 9457 problem
+# details (application/problem+json, with detail, and code on some refusals).
+# Values read on 2026-12-21 against the service source and its routes.
+#
+# Qualification.
+# - Who holds the access: a person, by their own sign-in. No organization key,
+#   no platform key. A person sees their personal meetings and those of the
+#   teams they belong to, nothing else.
+# - How: OAuth 2.0 authorization code at the service's OIDC provider
+#   (auth.mento.cc), PKCE, client secret in the body. The access token must
+#   target the API resource https://mento.cc/api: the provider requires the
+#   resource indicator (RFC 8707) at the authorization AND at the code
+#   exchange, or it returns an opaque token the API refuses; auth.resource
+#   makes the host set it at the three places (authorization, code exchange,
+#   each renewal). offline_access yields a refresh token, which the provider
+#   only grants with prompt=consent at the authorization (authorize_params).
+#   openid is asked as by every sign-in at this provider.
+# - What a token allows: read:recordings, read only. Every function here is a
+#   read; nothing is written, shared or deleted.
+# - Cost: none, the service bills no call. No quota, no published rate.
+# - Commitments: none (read only).
+# - What the agent must not see: nothing secret in the answers; no address
+#   that opens content without a sign-in (shares and audio files are not
+#   described).
+# - Address: one, fixed.
+# - Owner of the access: a product open to anyone (waiting list), not a
+#   client's own back-office.
+#
+# Five functions. The four reads of meetings, and get_me, the account the
+# token acts as: the identity of the consent (owner_id, the provider's
+# subject, always set; email may be null) and the probe.
+#
+# Pagination: the list and the search answer {items, next_cursor}, 50 items a
+# page, latest first, next_cursor null on the last page.
+#
+# The transcript route answers plain text, unless the request asks JSON by
+# Accept: application/json, as the engine does: then {recording_id, from, to,
+# text}.
+#
+# Errors. 401: the token is refused (expired, revoked, wrong audience), the
+# person signs in again: marks the account. 403 with code "conditions": the
+# current terms of use are not accepted on me.mento.cc; any other 403: the
+# account is not active yet (waiting list), or the sign-in lacks read:recordings. 404: unknown, or not visible to
+# the person (same answer). 422: an invalid argument.
+#
+# Not described: minutes text (read through the meeting's list of minutes,
+# not exposed here), shares, exports, audio, live state, teams, and every
+# write (title, tags, headline, minutes, transcript upload): the service's
+# own client and its MCP server cover them.
+connector:
+  name: mento
+  label: mento
+  description: >-
+    mento.cc keeps the meeting recordings of the signed-in person: metadata,
+    participants, transcript, minutes written by an agent, and a headline
+    (title and summary) once the meeting is finalised. Read only. The person
+    sees their personal meetings and those of the teams they belong to.
+  logo_domain: mento.cc
+  namespace: mento
+  version: 1.0.0
+  api_version: v1
+  base_url: https://mento.cc/api/v1
+  auth:
+    kind: oauth2_user
+    authorize_url: https://auth.mento.cc/oidc/auth
+    token_url: https://auth.mento.cc/oidc/token
+    client_auth: body
+    scopes: [openid, offline_access, "read:recordings"]
+    resource: https://mento.cc/api
+    authorize_params: { prompt: consent }
+    pkce: S256
+    refresh: refresh_token
+    rotates: true
+    identity: { function: get_me, path: owner_id }
+  modes: [byo_user]
+  probe: { function: get_me, non_empty: [owner_id] }
+  errors:
+    - { status: 401, code: authorization_rejected, retryable: false, marks_account: credential_rejected,
+        message: "mento.cc refused the sign-in token (expired, revoked or for another audience): the person must sign in again." }
+    - { status: 403, body: { path: code, equals: [conditions] }, code: conditions_not_accepted, retryable: false,
+        message: "The person has not accepted the current terms of use of mento.cc: they accept them on me.mento.cc, then the call works." }
+    - { status: 403, code: account_not_active, retryable: false,
+        message: "mento.cc refused: the person's account is not active yet (access request awaiting approval), or the sign-in was not granted read:recordings." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Meeting unknown, or not visible to the signed-in person (same answer), or no transcript yet: check the meeting id." }
+    - { status: 422, code: invalid_arguments, retryable: false,
+        message: "mento.cc rejected an argument: a day is YYYY-MM-DD, a position in the transcript is seconds, mm:ss or hh:mm:ss." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "mento.cc is temporarily unavailable: retry later." }
+
+functions:
+  - name: get_me
+    class: read
+    description: >-
+      Get the mento.cc account the sign-in acts as: {owner_id, via, can_write,
+      email (null when not recorded), default_team_id, transcribe_with}.
+      Nothing of the meetings is read. In French: mon compte mento, compte
+      mento connecté.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: Who the sign-in acts as, input: {} }
+    call: { method: GET, path: /me }
+
+  - name: list_meetings
+    class: read
+    description: >-
+      List the meetings visible to the person, latest first: {items, next_cursor}.
+      Each item: id, title (from the recorder), headline (null, or {title,
+      summary, author, updated_at} once finalised; show it instead of the
+      title), started_at, duration_s, participants (names), tags, team (null:
+      personal, or {id, name}), contents (which of transcript, minutes,
+      headline, audio, share it has), excerpt (first line of its latest
+      minutes, or null). Meetings to finalise: has=transcript and
+      lacks=headline. To find a subject, use search_meetings. In French:
+      lister les réunions, mes réunions enregistrées, réunions de la semaine.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        from: &from
+          type: string
+          pattern: "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          description: "Meetings started on or after this day, YYYY-MM-DD."
+        to: &to
+          type: string
+          pattern: "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          description: "Meetings started before this day (excluded), YYYY-MM-DD."
+        participant: &participant
+          type: string
+          minLength: 1
+          maxLength: 100
+          personal: true
+          description: "Only meetings with a participant whose name contains this text, case ignored."
+        team: &team
+          type: string
+          pattern: "^(?:personal|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          description: "Only the meetings of this team (its id, from team.id), or personal for the person's own."
+        has:
+          type: string
+          enum: [transcript, minutes, headline, audio, share]
+          description: "Only meetings that have this content."
+        lacks:
+          type: string
+          enum: [transcript, minutes, headline, audio, share]
+          description: "Only meetings that lack this content."
+        tag:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: "Only meetings with this tag."
+        cursor: &cursor
+          type: string
+          minLength: 1
+          description: "next_cursor of the previous page."
+    examples:
+      - title: Meetings of a week with a participant
+        input: { from: "2026-12-14", to: "2026-12-21", participant: Camille }
+      - title: Meetings to finalise
+        input: { has: transcript, lacks: headline }
+    call:
+      method: GET
+      path: /recordings
+      query: { from: from, to: to, participant: participant, team: team, has: has, lacks: lacks,
+               tag: tag, cursor: cursor }
+    pagination: { kind: cursor, request_param: cursor, next: next_cursor, max_pages: 5 }
+    output: { items: items }
+
+  - name: search_meetings
+    class: read
+    description: >-
+      Search the meetings visible to the person: q is looked up in the
+      transcripts, in French with stemming and web search syntax (words,
+      "exact phrase", or, -excluded); the titles and headlines only match q
+      as a plain substring, case ignored, without that syntax. Answer {items, next_cursor}
+      with the fields of list_meetings, plus snippet: the passages of the
+      transcript that match. Read the whole passage with get_transcript. In
+      French: chercher dans les réunions, retrouver une réunion, ce qui a été
+      dit en réunion.
+    input:
+      type: object
+      additionalProperties: false
+      required: [q]
+      properties:
+        q:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: "Words to look for, web search syntax."
+        from: *from
+        to: *to
+        participant: *participant
+        team: *team
+        cursor: *cursor
+    examples:
+      - title: Where a heat pump was discussed
+        input: { q: "pompe à chaleur" }
+      - title: An exact phrase, in the transcripts only
+        input: { q: "\"pompe à chaleur\"" }
+      - title: Budget talks in December, without the forecast
+        input: { q: "budget -prévisionnel", from: "2026-12-01", to: "2027-01-01" }
+    call:
+      method: GET
+      path: /recordings
+      query: { q: q, from: from, to: to, participant: participant, team: team, cursor: cursor }
+    pagination: { kind: cursor, request_param: cursor, next: next_cursor, max_pages: 5 }
+    output: { items: items }
+
+  - name: get_meeting
+    class: read
+    description: >-
+      Get one meeting: the fields of list_meetings, plus has_transcript,
+      transcription (how it was transcribed: engine, language, participants
+      declared by the recorder...), audio (null, or {status, size_bytes,
+      sha256}; never the file) and minutes ([{name, author, updated_at}]).
+      Read its transcript with get_transcript. In French: détail d'une
+      réunion, fiche d'une réunion.
+    input:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: &id
+          type: string
+          format: uuid
+          description: "The meeting id, from list_meetings or search_meetings."
+    examples:
+      - { title: One meeting, input: { id: "0f6c2d0e-6b1a-4f0e-9a51-2c4d1f7e8a90" } }
+    call: { method: GET, path: "/recordings/{id}" }
+
+  - name: get_transcript
+    class: read
+    description: >-
+      Get the transcript of a meeting, whole or between two positions:
+      {recording_id, from, to, text}. text holds lines "[mm:ss] SPEAKER: text"
+      ([h:mm:ss] past one hour). from is included, to excluded. A long meeting
+      reads better in slices; a 404 also means no transcript yet. In French:
+      transcript d'une réunion, transcription d'une réunion, ce qui s'est dit.
+    input:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: *id
+        from: &position
+          type: string
+          pattern: "^(?:(?:\\d+:)?\\d{1,2}:)?\\d+(?:\\.\\d+)?$"
+          description: "First position: seconds, mm:ss or hh:mm:ss."
+        to:
+          <<: *position
+          description: "Position where the slice stops (excluded): seconds, mm:ss or hh:mm:ss."
+    examples:
+      - { title: The first ten minutes, input: { id: "0f6c2d0e-6b1a-4f0e-9a51-2c4d1f7e8a90", to: "10:00" } }
+      - { title: The whole transcript, input: { id: "0f6c2d0e-6b1a-4f0e-9a51-2c4d1f7e8a90" } }
+    call:
+      method: GET
+      path: "/recordings/{id}/transcript"
+      query: { from: from, to: to }
+
+exposure: { mode: per_connector, tool: mento }

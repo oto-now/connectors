@@ -59,6 +59,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.6.0 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.1 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
 | `malibou` | Malibou | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
+| `mento` | mento | 1.0.0 | connexion d'une personne (OAuth) | non | 5 | 5 | 0 | 0 | oui | 0 | non | 0 |
 | `meta_ads` | Meta Ads | 1.1.1 | clé | non | 8 | 8 | 0 | 0 | non | 0 | non | 0 |
 | `metricool` | Metricool | 1.0.0 | clé | non | 13 | 9 | 1 | 3 | oui | 13 | non | 0 |
 | `microsoft` | Microsoft 365 (SharePoint, OneDrive) | 3.2.3 | connexion d'une personne (OAuth) | non | 13 | 13 | 0 | 0 | non | 13 | oui | 0 |
@@ -93,13 +94,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.1 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.0 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.0 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 76** |  |  |  |  | 1781 | 1131 | 403 | 247 |  | 1154 |  | 0 |
+| **total : 77** |  |  |  |  | 1786 | 1136 | 403 | 247 |  | 1154 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 13 | 241 |
+| connexion d'une personne (OAuth) | 14 | 246 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
