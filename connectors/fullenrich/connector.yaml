@@ -40,7 +40,7 @@ connector:
   label: FullEnrich
   logo_domain: fullenrich.com
   namespace: fullenrich
-  version: 1.0.1
+  version: 2.0.0
   api_version: v2
   base_url: https://app.fullenrich.com/api/v2
   auth:
@@ -48,7 +48,8 @@ connector:
     token: api_key
   credential:
     - { name: api_key, label: API key, secret: true }
-  modes: [platform, byo_user, byo_org]
+  # The user's or the organization's own key. The platform provides none.
+  modes: [byo_user, byo_org]
   # "The API rate limit is 60 API calls per minute. This applies to all API
   # endpoints" (ratelimit.md), a fixed window per calendar minute.
   rate_limit: { requests: 60, seconds: 60 }

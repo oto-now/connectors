@@ -37,7 +37,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `fillout` | Fillout | 1.0.1 | clé | non | 8 | 4 | 1 | 3 | oui | 8 | non | 0 |
 | `fod` | France Open Data | 3.1.0 | clé ou connexion d'une personne (OAuth) | oui | 105 | 105 | 0 | 0 | oui | 105 | non | 0 |
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
-| `fullenrich` | FullEnrich | 1.0.1 | clé | oui | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
+| `fullenrich` | FullEnrich | 2.0.0 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gmail` | Gmail | 2.1.3 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
 | `gocardless` | GoCardless | 1.0.0 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `google_calendar` | Google Calendar | 1.0.3 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
@@ -50,7 +50,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `heyreach` | HeyReach | 1.0.2 | clé | non | 32 | 20 | 4 | 8 | oui | 0 | non | 0 |
 | `higgsfield` | Higgsfield | 1.1.4 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
 | `hubspot` | HubSpot | 1.0.3 | clé | non | 25 | 13 | 7 | 5 | non | 25 | non | 0 |
-| `hunter` | Hunter.io | 1.0.2 | clé | oui | 4 | 1 | 3 | 0 | oui, avec solde | 3 | non | 0 |
+| `hunter` | Hunter.io | 2.0.0 | clé | non | 4 | 1 | 3 | 0 | oui, avec solde | 3 | non | 0 |
 | `instantly` | Instantly | 1.1.1 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.1 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.1 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |

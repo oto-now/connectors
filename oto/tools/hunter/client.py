@@ -37,8 +37,8 @@ class HunterQuotaExhausted(HunterError):
     """Hunter 429: the plan's usage limit is reached, the period's credits are exhausted.
 
     Final for the period (`retryable` false). The message is **neutral**: it says what happened, never what to buy.
-    Who can act depends on whose key it is (a key shared by a platform, or the caller's own), which this library
-    does not know; the consumer that resolved the key rewords it for its user. Hunter's own `details` ("Upgrade your
+    Who can act is the consumer's to say, not this library's: the consumer that resolved the key rewords it for its
+    user. Hunter's own `details` ("Upgrade your
     plan if necessary.") stays out of the message for that reason, kept in `detail`. `retry_after` is the
     `Retry-After` header in seconds when Hunter sends one (undocumented for this case), otherwise `None`.
     """

@@ -1,7 +1,7 @@
 """Hunter 429 (credits of the period exhausted): a typed, neutral refusal.
 
-The key may be the caller's own or one a platform shares: only the consumer that resolved it knows, so the library
-says what happened and never what to buy (Hunter's own `details` advise an upgrade, kept out of the message)."""
+Who may act is the consumer's to say, not the library's: the library says what happened and never what to buy
+(Hunter's own `details` advise an upgrade, kept out of the message)."""
 from __future__ import annotations
 
 import pytest

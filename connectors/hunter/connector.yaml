@@ -31,11 +31,9 @@
 # transient, retried; a 429 is the plan's usage limit, the period's credits exhausted, final ("You have reached your
 # usage limit. Upgrade your plan if necessary."). A 429 whose details contain "usage limit" marks the account
 # quota_exhausted; any other 429 says the same without a mark (never wider than the documented message). The message is
-# neutral on who may act: with a platform key the user cannot change the plan, so buying advice is the host's to give,
-# knowing the mode. The 401 says
-# no valid API key: it marks the account credential_rejected. The 451 (claimed_email) says the person asked Hunter to
-# stop processing their data. A 5xx is not retried, as the client says (retryable false): a paid call may have been
-# billed.
+# neutral on who may act: buying advice is the host's to give. The 401 says no valid API key: it marks the account
+# credential_rejected. The 451 (claimed_email) says the person asked Hunter to stop processing their data. A 5xx is
+# not retried, as the client says (retryable false): a paid call may have been billed.
 #
 # Probe: account_info, as oto 1, a read without argument, free. Its balance is the period's remaining searches,
 # data.requests.searches.remaining (Account Information: "use remaining to see how many requests are left";
@@ -46,14 +44,14 @@ connector:
   label: Hunter.io
   logo_domain: hunter.io
   namespace: hunter
-  version: 1.0.2
+  version: 2.0.0
   api_version: v2
   base_url: https://api.hunter.io/v2
   auth: { kind: bearer, token: api_key }
   credential:
     - { name: api_key, label: API key, secret: true }
-  # As oto 1: a platform key (a daily quota set by the host) or the user's or organization's own key.
-  modes: [platform, byo_user, byo_org]
+  # The user's or the organization's own key. The platform provides none.
+  modes: [byo_user, byo_org]
   # The client waits 60 s for an answer (10 s to connect).
   timeout_s: 60
   rate_limit: { requests: 10, seconds: 1 }

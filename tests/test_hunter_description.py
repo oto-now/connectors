@@ -106,9 +106,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.2"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, HUNTER)
 
 
@@ -118,7 +118,7 @@ def test_one_function_per_client_method_under_its_name():
 
 def test_the_connector_says_what_the_client_does():
     """Clé en Bearer, jamais en query ; délai de lecture de 60 s, celui du client ; le rythme le plus bas de Hunter
-    (10 par seconde, le vérificateur) ; les trois modes d'oto 1 ; sonde par le compte, à solde."""
+    (10 par seconde, le vérificateur) ; la clé du client seulement, aucune de la plateforme ; sonde par le compte, à solde."""
     connector = _description()["connector"]
     assert connector["base_url"] == HunterClient.BASE_URL
     assert connector["auth"] == {"kind": "bearer", "token": "api_key"}
@@ -128,7 +128,7 @@ def test_the_connector_says_what_the_client_does():
     assert "api_key" not in sent["params"]
     assert sent["timeout"] == (10, connector["timeout_s"]) == hunter_client._HTTP_TIMEOUT
     assert connector["rate_limit"] == {"requests": 10, "seconds": 1}
-    assert connector["modes"] == ["platform", "byo_user", "byo_org"]
+    assert connector["modes"] == ["byo_user", "byo_org"]
     assert "headers" not in connector and "query_arrays" not in connector
 
 
