@@ -6,7 +6,7 @@
 Namespace package `oto` (PEP 420, **pas d'`oto/__init__.py`**) :
 
 - `oto.tools.*` — les clients (serper, attio, hunter, google, linkedin via o-browser, pennylane, reddit,
-  slack, gocardless, planity, zoho, sirene/inpi/bodacc/boamp/dvf/culture via france-opendata…).
+  slack, gocardless, planity, zoho, sirene/inpi/bodacc/boamp/dvf via france-opendata…).
   Messagerie (WhatsApp/LinkedIn) = Unipile, côté backend.
 - `oto.tools.common.credentials` — **le secret est toujours fourni par le consommateur.** Un constructeur
   reçoit son secret en paramètre et l'exige par `require(valeur, "NOM")`, qui lève `MissingCredential("NOM")`.

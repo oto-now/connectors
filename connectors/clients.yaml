@@ -102,7 +102,6 @@ without_description:
   clearbit: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   cloro: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   cognism: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  culture: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   dpe: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   dvf: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   figma: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
