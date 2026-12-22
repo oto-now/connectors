@@ -156,6 +156,21 @@ def test_sorte_de_modele_sans_modele_refusee():
         TextScrubber("sel").scrub_many(["Martin Durand"], ("person",))
 
 
+@pytest.mark.parametrize("adresse", [
+    "https://openrouter.ai/api/v1", "https://eu.openrouter.ai/api/v1/", "https://OpenRouter.ai./api/v1",
+])
+def test_openrouter_est_refuse_avant_tout_envoi(adresse, appels):
+    """Il répartit les demandes entre des hébergeurs dont certains gardent les textes."""
+    with pytest.raises(ValueError, match="OpenRouter"):
+        ChatSpanDetector(adresse, "cle", "un-modele")
+    assert not appels
+
+
+@pytest.mark.parametrize("adresse", ["https://openrouter.ai.exemple/v1", "https://monopenrouter.ai/v1"])
+def test_un_nom_voisin_d_openrouter_passe(adresse):
+    assert ChatSpanDetector(adresse, "cle", "un-modele").base_url == adresse
+
+
 @pytest.mark.parametrize("reponse", [_Reponse(500), _Reponse(200, contenu="pas du json")])
 def test_un_modele_en_echec_leve(monkeypatch, reponse):
     monkeypatch.setattr(requests, "post", lambda *a, **k: reponse)
