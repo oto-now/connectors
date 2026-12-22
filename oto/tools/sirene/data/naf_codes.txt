@@ -115,7 +115,7 @@
 14.20Z: Fabrication d'articles en fourrure
 14.31Z: Fabrication d'articles chaussants à mailles
 14.39Z: Fabrication d'autres articles à mailles
-15.11Z: "Apprêt et tannage des cuirs
+15.11Z: Apprêt et tannage des cuirs ; préparation et teinture des fourrures
 15.12Z: Fabrication d'articles de voyage, de maroquinerie et de sellerie
 15.20Z: Fabrication de chaussures
 16.10A: Sciage et rabotage du bois, hors imprégnation
@@ -124,7 +124,7 @@
 16.22Z: Fabrication de parquets assemblés
 16.23Z: Fabrication de charpentes et d'autres menuiseries
 16.24Z: Fabrication d'emballages en bois
-16.29Z: "Fabrication d'objets divers en bois
+16.29Z: Fabrication d'objets divers en bois ; fabrication d'objets en liège, vannerie et sparterie
 17.11Z: Fabrication de pâte à papier
 17.12Z: Fabrication de papier et de carton
 17.21A: Fabrication de carton ondulé
@@ -213,7 +213,7 @@
 25.29Z: Fabrication d'autres réservoirs, citernes et conteneurs métalliques
 25.30Z: Fabrication de générateurs de vapeur, à l'exception des chaudières pour le chauffage central
 25.40Z: Fabrication d'armes et de munitions
-25.50A: "Forge, estampage, matriçage
+25.50A: Forge, estampage, matriçage ; métallurgie des poudres
 25.50B: Découpage, emboutissage
 25.61Z: Traitement et revêtement des métaux
 25.62A: Décolletage
@@ -687,7 +687,7 @@
 88.10C: Aide par le travail
 88.91A: Accueil de jeunes enfants
 88.91B: Accueil ou accompagnement sans hébergement d’enfants handicapés
-88.99A: "Autre accueil ou accompagnement sans hébergement d’enfants
+88.99A: Autre accueil ou accompagnement sans hébergement d’enfants et d’adolescents
 88.99B: Action sociale sans hébergement n.c.a.
 90.01Z: Arts du spectacle vivant
 90.02Z: Activités de soutien au spectacle vivant

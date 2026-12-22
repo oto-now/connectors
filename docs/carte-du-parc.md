@@ -35,7 +35,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `elevenlabs` | ElevenLabs | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
 | `emailbison` | EmailBison | 1.0.3 | clé | non | 42 | 23 | 11 | 8 | oui | 0 | non | 0 |
 | `fillout` | Fillout | 1.0.1 | clé | non | 8 | 4 | 1 | 3 | oui | 8 | non | 0 |
-| `fod` | France Open Data | 3.1.0 | clé ou connexion d'une personne (OAuth) | oui | 105 | 105 | 0 | 0 | oui | 105 | non | 0 |
+| `fod` | France Open Data | 3.2.0 | clé ou connexion d'une personne (OAuth) | oui | 105 | 105 | 0 | 0 | oui | 105 | non | 0 |
 | `folk` | folk | 1.0.2 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 2.0.0 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gmail` | Gmail | 2.1.3 | connexion d'une personne (OAuth) | non | 15 | 8 | 4 | 3 | non | 15 | oui | 0 |
@@ -82,7 +82,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `sellsy` | Sellsy | 1.0.2 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `seranking` | SE Ranking | 1.1.1 | clé | non | 24 | 11 | 13 | 0 | oui, avec solde | 11 | non | 0 |
 | `serper` | Serper | 1.1.1 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |
-| `sirene` | INSEE Sirene | 1.0.1 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
+| `sirene` | INSEE Sirene | 1.0.2 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `skipcall` | Skipcall | 1.0.0 | clé | non | 44 | 27 | 14 | 3 | oui | 0 | non | 0 |
 | `slack` | Slack | 2.0.1 | clé ou connexion d'une personne (OAuth) | non | 24 | 10 | 6 | 8 | oui | 24 | non | 0 |
