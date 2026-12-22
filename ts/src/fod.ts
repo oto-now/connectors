@@ -56,7 +56,7 @@ export const companySearch = defineFunction({
         "type": "array",
         "minItems": 1,
         "items": {"type": "string", "pattern": "^[0-9]{2}\\.[0-9]{2}[A-Z]$"},
-        "description": "Main activity codes. The source moves from NAF rev. 2 (69.10Z, legal activities) to NAF 2025 (69.10Y) in early 2027, and refuses a code of the list it does not hold: search again with the code of the other list."
+        "description": "Main activity codes. The source is to move from NAF rev. 2 (69.10Z, legal activities) to NAF 2025 (69.10Y), on a date it has not announced, and refuses a code of the list it does not hold: search again with the code of the other list."
       },
       "departement": {
         "type": "string",
@@ -688,7 +688,7 @@ export const companySearchEstablishments = defineFunction({
       "naf": {
         "type": "string",
         "pattern": "^[0-9]{2}\\.?[0-9]{2}[A-Z]$",
-        "description": "Main activity code of the establishment, with or without the dot. The stock moves from NAF rev. 2 (47.11F) to NAF 2025 (47.11K) in early 2027; naf_nomenclature on any record says its list (NAFRev2 or NAF25). An empty answer may mean a code of the other list."
+        "description": "Main activity code of the establishment, with or without the dot. The stock moves from NAF rev. 2 (47.11F) to NAF 2025 (47.11K) in early 2027; naf_nomenclature on a record says its list (NAFRev2 or NAF25). An empty answer may mean a code of the other list. Closed establishments keep their former code: a NAF 2025 code does not find them."
       },
       "code_commune": {
         "type": "string",
@@ -739,7 +739,7 @@ export const companySearchEstablishments = defineFunction({
   ],
   refusals: [
     { code: "stock_scan_too_long", when: 504, message: "The scan of the SIRENE stock was stopped after 90 s: narrow it (a department or a postal code, a shorter list) rather than retrying unchanged." },
-    { code: "naf_code_replaced", when: 400, message: "Nothing was searched: this is a former NAF rev. 2 code and the SIRENE stock is now in NAF 2025. Search with each NAF 2025 code that replaces it; INSEE publishes the official correspondence table (NAF rev. 2 to NAF 2025).", body: {"path": "code", "equals": ["naf_ancienne_nomenclature"]} },
+    { code: "naf_code_replaced", when: 400, message: "Nothing was searched: this is a former NAF rev. 2 code, and active establishments are now in NAF 2025. Search with each NAF 2025 code that replaces it; INSEE publishes the official correspondence table (NAF rev. 2 to NAF 2025).", body: {"path": "code", "equals": ["naf_ancienne_nomenclature"]} },
     { code: "naf_code_unknown", when: 400, message: "Nothing was searched: this code is in neither NAF 2025 nor NAF rev. 2. Check it.", body: {"path": "code", "equals": ["naf_inconnu"]} },
   ],
   request: {

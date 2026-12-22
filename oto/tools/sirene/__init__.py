@@ -19,8 +19,8 @@ def load_naf_codes(nomenclature: Optional[str] = None) -> Dict[str, str]:
     Load the labels of the French activity codes.
 
     Args:
-        nomenclature: "NAF25" (NAF 2025) or "NAFRev2" (NAF rev. 2) for the codes of one of them; both by default, to label
-            any code the register gives: closed companies and past periods keep their NAF rev. 2 code.
+        nomenclature: "NAF25" (NAF 2025) or "NAFRev2" (NAF rev. 2) for the codes of one of them; both by default, since
+            closed companies and past periods keep their NAF rev. 2 code. A code older than NAF rev. 2 has no label.
 
     Returns:
         Dict mapping code to label (e.g., {'62.10Y': 'Activités de programmation informatique'})

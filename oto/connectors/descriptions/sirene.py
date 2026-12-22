@@ -63,17 +63,17 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                                'digits). Returns {header, etablissement: {siret, siren, nic, '
                                'etablissementSiege, dateCreationEtablissement, '
                                'trancheEffectifsEtablissement, statutDiffusionEtablissement, '
-                               'adresseEtablissement {numeroVoie..., libelleVoie..., codePostal..., '
-                               'libelleCommune...}, uniteLegale {denominationUniteLegale, '
-                               'categorieJuridiqueUniteLegale, activitePrincipaleUniteLegale, ...}, '
-                               'periodesEtablissement [{dateFin, etatAdministratifEtablissement (A active, F '
-                               'closed), activitePrincipaleEtablissement, enseigne1..., ...}]}}; the current '
-                               'period has dateFin null. nomenclatureActivitePrincipale... tells the code '
-                               'list: NAF25 (62.10Y), or NAFRev2 (62.01Z) for closed units and past periods. '
-                               'Free; 30 calls per minute per key. A unit under partial diffusion (statut P) '
-                               'comes back with fields masked: its data must not be redistributed whole nor '
-                               "used for prospecting. In French: fiche d'un établissement, chercher un "
-                               "siret, adresse d'un établissement.",
+                               'adresseEtablissement {codePostal..., libelleCommune..., ...}, uniteLegale '
+                               '{denominationUniteLegale, categorieJuridiqueUniteLegale, '
+                               'activitePrincipaleUniteLegale, ...}, periodesEtablissement [{dateFin, '
+                               'etatAdministratifEtablissement (A active, F closed), '
+                               'activitePrincipaleEtablissement, enseigne1..., ...}]}}; the current period '
+                               'has dateFin null. nomenclatureActivitePrincipale... tells the code list: '
+                               'NAFRev2 (62.01Z), then NAF25 (62.10Y) from January 2027, except closed or '
+                               'dormant units and past periods. Free; 30 calls per minute. A unit under '
+                               'partial diffusion (statut P) comes back with fields masked: its data must '
+                               "not be redistributed whole nor used for prospecting. In French: fiche d'un "
+                               "établissement, chercher un siret, adresse d'un établissement.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['siret'],
@@ -88,18 +88,18 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                 'description': 'Fetch one French legal unit (company) from the Sirene register by its SIREN '
                                '(9 digits). Returns {header, uniteLegale: {siren, dateCreationUniteLegale, '
                                'trancheEffectifsUniteLegale, categorieEntreprise, '
-                               'statutDiffusionUniteLegale, prenom1UniteLegale, periodesUniteLegale '
-                               '[{dateFin, etatAdministratifUniteLegale (A active, C ceased), '
-                               'denominationUniteLegale, nomUniteLegale, categorieJuridiqueUniteLegale, '
+                               'statutDiffusionUniteLegale, ..., periodesUniteLegale [{dateFin, '
+                               'etatAdministratifUniteLegale (A active, C ceased), denominationUniteLegale, '
+                               'nomUniteLegale, categorieJuridiqueUniteLegale, '
                                'activitePrincipaleUniteLegale, nicSiegeUniteLegale, ...}]}}; the current '
-                               'period has dateFin null. The headquarters SIRET is the SIREN and the current '
-                               'nicSiegeUniteLegale: fetch it for its address. '
-                               'nomenclatureActivitePrincipale... tells the code list: NAF25 (62.10Y), or '
-                               'NAFRev2 (62.01Z) for ceased units and past periods. Free; 30 calls per '
-                               'minute per key. A unit under partial diffusion (statut P) comes back with '
-                               'fields masked: its data must not be redistributed whole nor used for '
-                               "prospecting. In French: fiche d'une entreprise par son siren, chercher un "
-                               "siren, forme juridique d'une société.",
+                               'period has dateFin null. The headquarters SIRET is the SIREN followed by the '
+                               'current nicSiegeUniteLegale. nomenclatureActivitePrincipale... tells the '
+                               'code list: NAFRev2 (62.01Z), then NAF25 (62.10Y) from January 2027, except '
+                               'ceased or dormant units and past periods. Free; 30 calls per minute. A unit '
+                               'under partial diffusion (statut P) comes back with fields masked: its data '
+                               'must not be redistributed whole nor used for prospecting. In French: fiche '
+                               "d'une entreprise par son siren, chercher un siren, forme juridique d'une "
+                               'société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['siren'],

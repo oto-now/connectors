@@ -1,7 +1,7 @@
 """
 NAF code suggestion using Groq AI.
 
-Suggests appropriate NAF 2025 codes from activity descriptions: the nomenclature in force since 1 January 2027. A NAF
+Suggests appropriate NAF 2025 codes from activity descriptions: the nomenclature in force on 1 January 2027. A NAF
 rev. 2 code (62.01Z) is never suggested nor valid here.
 """
 
@@ -98,7 +98,7 @@ class NAFSuggester:
 Activity (may be written in French): "{description}"
 
 Pick 1-{limit} EXACT NAF 2025 codes from the list. Reply in JSON:
-{{"suggestions": [{{"code": "62.10Y", "label": "description", "confidence": 0.9, "reason": "why"}}]}}"""
+{{"suggestions": [{{"code": "XX.XXY", "label": "description", "confidence": 0.9, "reason": "why"}}]}}"""
 
         try:
             result = self.groq.complete_json(

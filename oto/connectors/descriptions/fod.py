@@ -113,12 +113,12 @@ DESCRIPTION = {'connector': {'name': 'fod',
                                                  'minItems': 1,
                                                  'items': {'type': 'string',
                                                            'pattern': '^[0-9]{2}\\.[0-9]{2}[A-Z]$'},
-                                                 'description': 'Main activity codes. The source moves from '
-                                                                'NAF rev. 2 (69.10Z, legal activities) to '
-                                                                'NAF 2025 (69.10Y) in early 2027, and '
-                                                                'refuses a code of the list it does not '
-                                                                'hold: search again with the code of the '
-                                                                'other list.'},
+                                                 'description': 'Main activity codes. The source is to move '
+                                                                'from NAF rev. 2 (69.10Z, legal activities) '
+                                                                'to NAF 2025 (69.10Y), on a date it has not '
+                                                                'announced, and refuses a code of the list '
+                                                                'it does not hold: search again with the '
+                                                                'code of the other list.'},
                                          'departement': {'type': 'string',
                                                          'pattern': '^([0-9]{2}|2A|2B|97[1-6])$',
                                                          'description': 'Department code, such as 33, 2A or '
@@ -741,9 +741,11 @@ DESCRIPTION = {'connector': {'name': 'fod',
                                                                 'with or without the dot. The stock moves '
                                                                 'from NAF rev. 2 (47.11F) to NAF 2025 '
                                                                 '(47.11K) in early 2027; naf_nomenclature on '
-                                                                'any record says its list (NAFRev2 or '
-                                                                'NAF25). An empty answer may mean a code of '
-                                                                'the other list.'},
+                                                                'a record says its list (NAFRev2 or NAF25). '
+                                                                'An empty answer may mean a code of the '
+                                                                'other list. Closed establishments keep '
+                                                                'their former code: a NAF 2025 code does not '
+                                                                'find them.'},
                                          'code_commune': {'type': 'string',
                                                           'pattern': '^([0-9]{2}|2A|2B)[0-9]{3}$',
                                                           'description': "INSEE code of the establishment's "
@@ -827,8 +829,8 @@ DESCRIPTION = {'connector': {'name': 'fod',
                              {'code': 'naf_code_replaced',
                               'when': 400,
                               'body': {'path': 'code', 'equals': ['naf_ancienne_nomenclature']},
-                              'message': 'Nothing was searched: this is a former NAF rev. 2 code and the '
-                                         'SIRENE stock is now in NAF 2025. Search with each NAF 2025 code '
+                              'message': 'Nothing was searched: this is a former NAF rev. 2 code, and active '
+                                         'establishments are now in NAF 2025. Search with each NAF 2025 code '
                                          'that replaces it; INSEE publishes the official correspondence '
                                          'table (NAF rev. 2 to NAF 2025).'},
                              {'code': 'naf_code_unknown',

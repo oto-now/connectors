@@ -49,5 +49,5 @@ def test_the_suggester_drops_a_former_code_and_shows_none_to_the_model():
     assert [(s.code, s.label) for s in suggester.suggest("développement de logiciels")] == [
         ("62.10Y", "Activités de programmation informatique")]
     listed = groq.complete_json.call_args.kwargs["user_prompt"]
-    assert "62.10Y" in listed and not any(f"{code}:" in listed for code in load_naf_codes("NAFRev2"))
+    assert "62.10Y:" in listed and not any(f"{code}:" in listed for code in load_naf_codes("NAFRev2"))
     assert suggester.validate_code("62.01Z") is None
