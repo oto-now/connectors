@@ -17,7 +17,8 @@ Served through OpenRouter (`/v1/systemone`) today; `base_url` and `path` can be 
 to call TypeSafe directly (same request and response schema).
 
 Every request only admits the zero-data-retention endpoint of the model (`ROUTING`): a
-model without one is refused by OpenRouter, never served by an endpoint that keeps the state.
+model without one is refused by OpenRouter, never served by the `typesafe` endpoint, which keeps
+the state.
 
 Requires: requests
 """
@@ -43,7 +44,10 @@ SERVED_PUBLISHERS = ("typesafe/", "~typesafe/")
 #: Sent with EVERY request, not a parameter. OpenRouter serves these models through two
 #: endpoints of the same provider: `typesafe` keeps prompts, `typesafe/zdr` does not. The
 #: full slug is needed (`typesafe` alone matches both); `zdr` also refuses the endpoint if
-#: OpenRouter stops listing it as zero retention.
+#: OpenRouter drops it from its zero-retention list. ⚠️ That list also holds "Safety
+#: Retention" endpoints (prompts may be kept, only to prevent abuse), which `zdr` admits
+#: unless the OpenRouter account or guardrail is set to "ZDR only". `typesafe/zdr` is not one
+#: of them (`safety_retention: false` in /api/v1/endpoints/zdr, 2026-12-22).
 ROUTING = {"only": ["typesafe/zdr"], "zdr": True}
 
 
