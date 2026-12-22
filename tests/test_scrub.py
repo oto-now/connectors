@@ -105,7 +105,8 @@ class _Reponse:
 def appels(monkeypatch):
     vus = []
 
-    def post(url, headers, json, timeout):
+    def post(url, headers, json, timeout, allow_redirects):
+        assert allow_redirects is False
         vus.append((url, headers, json))
         doc = __import__("json").loads(json["messages"][1]["content"])
         items = []
@@ -158,6 +159,11 @@ def test_sorte_de_modele_sans_modele_refusee():
 
 @pytest.mark.parametrize("adresse", [
     "https://openrouter.ai/api/v1", "https://eu.openrouter.ai/api/v1/", "https://OpenRouter.ai./api/v1",
+    # Lues autrement par `urlsplit`, et envoyées à OpenRouter par `requests`.
+    "https://openrouter%2eai/api/v1", "https://%6fpenrouter.ai/v1", "https://openrouter.ai%2e/v1",
+    "https://openrouter.ai\\api\\v1", "https://openrouter.ai\\@modele.exemple/v1",
+    "\u00a0https://openrouter.ai/v1", "\u3000https://eu.openrouter.ai/v1",
+    "https://cle@openrouter.ai:443/v1",
 ])
 def test_openrouter_est_refuse_avant_tout_envoi(adresse, appels):
     """Il répartit les demandes entre des hébergeurs dont certains gardent les textes."""
@@ -166,12 +172,19 @@ def test_openrouter_est_refuse_avant_tout_envoi(adresse, appels):
     assert not appels
 
 
-@pytest.mark.parametrize("adresse", ["https://openrouter.ai.exemple/v1", "https://monopenrouter.ai/v1"])
+@pytest.mark.parametrize("adresse", ["https://openrouter.ai.exemple/v1", "https://monopenrouter.ai/v1",
+                                     "http://127.0.0.1:8000/v1", "https://modele.exemple/openrouter.ai/v1"])
 def test_un_nom_voisin_d_openrouter_passe(adresse):
     assert ChatSpanDetector(adresse, "cle", "un-modele").base_url == adresse
 
 
-@pytest.mark.parametrize("reponse", [_Reponse(500), _Reponse(200, contenu="pas du json")])
+@pytest.mark.parametrize("adresse", ["modele.exemple/v1", "https:///v1"])
+def test_une_adresse_illisible_leve_a_la_construction(adresse):
+    with pytest.raises(ValueError):
+        ChatSpanDetector(adresse, "cle", "un-modele")
+
+
+@pytest.mark.parametrize("reponse", [_Reponse(307), _Reponse(500), _Reponse(200, contenu="pas du json")])
 def test_un_modele_en_echec_leve(monkeypatch, reponse):
     monkeypatch.setattr(requests, "post", lambda *a, **k: reponse)
     with pytest.raises(ModelDetectionError):
