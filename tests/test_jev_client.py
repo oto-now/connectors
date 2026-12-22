@@ -52,7 +52,8 @@ def test_decide_posts_to_systemone_with_dated_snapshot(capture):
     _client().decide({"a": "b"}, {"q": NOUL})
     assert capture["url"] == "https://openrouter.ai/api/v1/systemone"
     body = capture["kwargs"]["json"]
-    assert body == {"model": jv.DEFAULT_MODEL, "state": {"a": "b"}, "questions": {"q": NOUL}}
+    assert body == {"model": jv.DEFAULT_MODEL, "state": {"a": "b"}, "questions": {"q": NOUL},
+                    "provider": {"only": ["typesafe/zdr"], "zdr": True}}
     # The DATED snapshot, not the bare id: a calibrated threshold must not drift.
     assert jv.DEFAULT_MODEL == "typesafe/jev-1.13-20260917"
 
@@ -65,6 +66,26 @@ def test_base_url_override_for_direct_typesafe(capture):
 def test_explicit_model_wins(capture):
     _client().decide({"a": "b"}, {"q": NOUL}, model="~typesafe/jev-latest")
     assert capture["kwargs"]["json"]["model"] == "~typesafe/jev-latest"
+
+
+@pytest.mark.parametrize("model", [None, "typesafe/jev-router", "~typesafe/jev-latest"])
+def test_every_model_only_admits_the_zero_retention_endpoint(model, capture):
+    """⚠️ The full slug: `typesafe` alone also matches the endpoint that keeps prompts."""
+    _client().decide({"a": "b"}, {"q": NOUL}, model=model)
+    assert capture["kwargs"]["json"]["provider"] == {"only": ["typesafe/zdr"], "zdr": True}
+
+
+def test_no_zero_retention_endpoint_is_a_refusal_without_a_second_try(monkeypatch):
+    calls = []
+
+    def refused(self, url, **kw):
+        calls.append(kw["json"])
+        return _Resp(404, {"error": {"message": "No endpoints found"}})
+
+    monkeypatch.setattr(jv.requests.Session, "post", refused)
+    with pytest.raises(UpstreamHTTPError) as e:
+        _client().decide({"a": "b"}, {"q": NOUL})
+    assert e.value.status_code == 404 and len(calls) == 1
 
 
 def test_upstream_error_is_typed(monkeypatch):
