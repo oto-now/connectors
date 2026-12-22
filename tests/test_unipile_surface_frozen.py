@@ -41,6 +41,7 @@ EXPECTED_MEMBERS = {
     '_request': "(self, method: 'str', path: 'str', params: 'Optional[dict]' = None, json: 'Optional[dict]' = None, timeout: 'Optional[tuple]' = None) -> 'Any'",
     '_resolve_company_slugs': "(self, name: 'str', limit: 'int' = 5) -> 'list[str]'",
     '_sanitize': "(self, msg: 'str') -> 'str'",
+    '_sanitize_all': "(self, value: 'Any') -> 'Any'",
     '_with_mentions': "(self, text: 'str', mentions: 'Optional[Sequence[Any]]') -> 'str'",
     'account_alive': "(self, account_id: 'str') -> 'bool'",
     'account_id': "(self) -> 'str'",

@@ -205,6 +205,14 @@ class UnipileClient(
             return msg.replace(acct, "<account>")
         return msg
 
+    def _sanitize_all(self, value: Any) -> Any:
+        """`_sanitize` on every string of a JSON value, keys included, at any depth."""
+        if isinstance(value, dict):
+            return {self._sanitize(k): self._sanitize_all(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._sanitize_all(v) for v in value]
+        return self._sanitize(value)
+
     def _request(
         self,
         method: str,
@@ -246,12 +254,7 @@ class UnipileClient(
             if resp.status_code == 429:
                 raise UnipileRateLimited(full, retry_after=(
                     _retry_after_header(resp.headers) or _parse_retry_after(msg)))
-            if isinstance(body, str):
-                body = self._sanitize(body)
-            elif isinstance(body, dict):
-                body = {k: (self._sanitize(v) if isinstance(v, str) else v)
-                        for k, v in body.items()}
-            raise UnipileError(full, status_code=resp.status_code, body=body)
+            raise UnipileError(full, status_code=resp.status_code, body=self._sanitize_all(body))
         if not resp.text:
             return None
         return resp.json()

@@ -393,6 +393,17 @@ def test_an_error_keeps_unipile_status_and_body():
     assert ACCOUNT not in str(error.body)
 
 
+@pytest.mark.parametrize("body, masked", [
+    ({"detail": "x", "errors": [{"path": f"/v2/{ACCOUNT}/x", "seen": [ACCOUNT, 3, None]}], "by": {ACCOUNT: {"id": ACCOUNT}}},
+     {"detail": "x", "errors": [{"path": "/v2/<account>/x", "seen": ["<account>", 3, None]}],
+      "by": {"<account>": {"id": "<account>"}}}),
+    ([f"unknown {ACCOUNT}", {"account_id": ACCOUNT}], ["unknown <account>", {"account_id": "<account>"}]),
+])
+def test_the_account_is_masked_at_every_depth_of_an_error_body(body, masked):
+    _, raised = _sent(lambda c: pytest.raises(UnipileError, c.recruiter_job_slots_credits), body, 422)
+    assert raised.value.body == masked
+
+
 def _open_paths(schema, prefix=()):
     """Les clés d'une réponse qui portent une adresse ouverte sans connexion, par leur chemin."""
     out = set()
@@ -476,7 +487,9 @@ def _described(function: dict, arguments: dict):
             out = {}
             for api, a in table.items():
                 if isinstance(a, dict):
-                    out[api] = fill(a)
+                    # Un argument absent ne crée aucun parent (`corps-de-requete.md`).
+                    if inner := fill(a):
+                        out[api] = inner
                 elif a in arguments:
                     out[api] = arguments[a]
             return out
@@ -484,19 +497,32 @@ def _described(function: dict, arguments: dict):
     return call["method"], BASE + path, query, body
 
 
+def _client_arguments(name: str, arguments: dict) -> dict:
+    """Les arguments d'une fonction décrite, tels que la méthode du client les prend : les options d'un InMail sont
+    décrites une à une, pour que la confirmation les nomme, et le client les prend en un objet `recruiter`."""
+    if name != "send_recruiter_inmail":
+        return arguments
+    options = {k: v for k, v in arguments.items() if k in recruiter.INMAIL_FIELDS}
+    later = {k: v for k, v in arguments.items() if k.startswith("follow_up_")}
+    rest = {k: v for k, v in arguments.items() if k not in options and k not in later}
+    if later:
+        options["follow_up"] = {k.removeprefix("follow_up_"): v for k, v in later.items()}
+    return {**rest, "recruiter": options}
+
+
 @pytest.mark.parametrize("name", sorted((_methods(_RecruiterMixin) | _methods(_RecruiterJobsMixin))
                                         - set(NOT_DESCRIBED)))
 def test_each_recruiter_function_sends_what_the_client_sends(name):
     function = _functions()[name]
-    params = set(function["input"]["properties"])
+    params = set(_client_arguments(name, dict.fromkeys(function["input"]["properties"])))
     import inspect
     signature = inspect.signature(getattr(UnipileClient, name))
     assert params == {p for p in signature.parameters if p != "self"}, name
     required = {p for p, v in signature.parameters.items() if p != "self" and v.default is inspect.Parameter.empty}
-    assert set(function["input"].get("required", [])) == required, name
+    assert set(_client_arguments(name, dict.fromkeys(function["input"].get("required", [])))) == required, name
     for example in function["examples"]:
         jsonschema.validate(example["input"], function["input"])
-        sent, _ = _sent(lambda c: getattr(c, name)(**example["input"]), None, 200)
+        sent, _ = _sent(lambda c: getattr(c, name)(**_client_arguments(name, example["input"])), None, 200)
         assert len(sent) == 1, name
         request = sent[0]
         assert (request["method"], request["url"], request["params"] or {}, request["json"]) == \
@@ -518,6 +544,24 @@ def test_what_spends_or_ends_something_is_confirmed_first():
             assert function["confirm"]["summary"], name
         else:
             assert function["class"] in ("read", "write") and "confirm" not in function, name
+
+
+def test_the_confirmation_names_what_goes_out_and_what_it_costs():
+    functions = _functions()
+    inmail = functions["send_recruiter_inmail"]
+    later = {"follow_up_subject", "follow_up_text", "follow_up_scheduled_for"}
+    properties = set(inmail["input"]["properties"])
+    assert (set(recruiter.INMAIL_FIELDS) - {"follow_up"}) | later <= properties and "follow_up" not in properties
+    given = inmail["examples"][0]["input"]
+    jsonschema.validate(given, inmail["input"])
+    assert "follow_up" not in _described(inmail, given)[3]["specifics"]["linkedin"]["recruiter"]
+    for alone in ({"follow_up_text": "x"}, {"follow_up_scheduled_for": {"days": 3}}):
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate({**given, **alone}, inmail["input"])
+    named = set(re.findall(r"{(\w+)}", inmail["confirm"]["summary"]))
+    assert named == {"attendee_id", "subject", "text", "send_as", "email"} | later
+    publish = functions["publish_recruiter_job_posting"]
+    assert {"mode", "budget"} <= set(re.findall(r"{(\w+)}", publish["confirm"]["summary"]))
 
 
 def test_the_enums_the_description_lists_are_the_reference():

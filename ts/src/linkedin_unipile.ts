@@ -2894,11 +2894,11 @@ export const sendRecruiterInmail = defineFunction({
   connector: "linkedin_unipile",
   class: "sensitive",
   act: true,
-  description: "Start a Recruiter conversation with a member from the connected account: an InMail (spends one InMail credit, see inmail_balance) or, with send_as EMAIL, an email. inbox is a Recruiter inbox id of the account, from list_inboxes; recruiter carries subject and signature (required), visibility, intent, channel_type and an optional scheduled follow_up. attendee_id is the id of a Recruiter search result, passed unchanged (its format is not documented). The member receives it at once. In French: envoyer un inmail recruiter, message à un candidat.",
+  description: "Start a Recruiter conversation with a member from the connected account: an InMail (spends one InMail credit, see inmail_balance) or, with send_as EMAIL, an email. inbox is a Recruiter inbox id of the account, from list_inboxes; subject and signature are required. follow_up_subject, follow_up_text and follow_up_scheduled_for, given together, schedule a SECOND message, which goes out later without another call. attendee_id is the id of a Recruiter search result, passed unchanged (its format is not documented). The member receives it at once. In French: envoyer un inmail recruiter, message à un candidat.",
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["attendee_id", "text", "inbox", "recruiter"],
+    "required": ["attendee_id", "text", "inbox", "subject", "signature"],
     "properties": {
       "attendee_id": {
         "type": "string",
@@ -2912,96 +2912,63 @@ export const sendRecruiterInmail = defineFunction({
         "minLength": 1,
         "description": "Recruiter inbox id of the account, from list_inboxes."
       },
-      "recruiter": {
-        "additionalProperties": false,
-        "properties": {
-          "channel_type": {
-            "enum": [
-              "CAREER_SITE",
-              "MANUAL_IMPORT",
-              "INTERNAL_CANDIDATES",
-              "RECRUITER_SEARCH",
-              "REFERRAL",
-              "JOB_POSTING_RECOMMENDED_MATCHES",
-              "AUTOMATED_SOURCING",
-              "JOB_POSTING"
-            ],
-            "type": "string"
+      "channel_type": {
+        "enum": [
+          "CAREER_SITE",
+          "MANUAL_IMPORT",
+          "INTERNAL_CANDIDATES",
+          "RECRUITER_SEARCH",
+          "REFERRAL",
+          "JOB_POSTING_RECOMMENDED_MATCHES",
+          "AUTOMATED_SOURCING",
+          "JOB_POSTING"
+        ],
+        "type": "string"
+      },
+      "email": {
+        "format": "email",
+        "type": "string",
+        "personal": true,
+        "description": "With send_as EMAIL: the address to use instead of the primary email of the profile."
+      },
+      "follow_up_subject": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Subject of a SECOND message, sent later by LinkedIn (Recruiter Pro contracts only)."
+      },
+      "follow_up_text": {"type": "string", "minLength": 1, "description": "Text of the second message."},
+      "follow_up_scheduled_for": {
+        "description": "When the second message goes out, from now.",
+        "anyOf": [
+          {
+            "properties": {"days": {"maximum": 28, "minimum": 3, "type": "number"}, "timezone": {"type": "string"}},
+            "required": ["days"],
+            "type": "object",
+            "additionalProperties": false
           },
-          "email": {"format": "email", "type": "string", "personal": true},
-          "follow_up": {
-            "properties": {
-              "attachments": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "content": {"type": "string"},
-                    "content_type": {"type": "string"},
-                    "filename": {"type": "string"},
-                    "metadata": {
-                      "properties": {
-                        "duration": {"type": "number"},
-                        "waveform": {
-                          "items": {"maximum": 100, "minimum": 0, "type": "integer"},
-                          "maxItems": 64,
-                          "minItems": 1,
-                          "type": "array"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "send_mode": {"default": "native", "enum": ["file", "native", "sticker"], "type": "string"},
-                    "voice_note": {"type": "boolean"}
-                  },
-                  "required": ["content", "content_type", "filename"],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "scheduled_for": {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "days": {"maximum": 28, "minimum": 3, "type": "number"},
-                      "timezone": {"default": "Your browser time zone.", "type": "string"}
-                    },
-                    "required": ["days"],
-                    "type": "object"
-                  },
-                  {
-                    "properties": {
-                      "timezone": {"default": "Your browser time zone.", "type": "string"},
-                      "weeks": {"maximum": 4, "minimum": 1, "type": "number"}
-                    },
-                    "required": ["weeks"],
-                    "type": "object"
-                  }
-                ]
-              },
-              "subject": {"type": "string"},
-              "text": {"type": "string"}
-            },
-            "required": ["subject", "text", "scheduled_for"],
-            "type": "object"
-          },
-          "intent": {
-            "default": "HIRE_FOR_CLIENT",
-            "enum": ["HIRE_FOR_CLIENT", "HIRE_FOR_OWN_COMPANY"],
-            "type": "string"
-          },
-          "send_as": {"default": "INMAIL", "enum": ["INMAIL", "EMAIL"], "type": "string"},
-          "signature": {"type": "string"},
-          "subject": {"type": "string"},
-          "visibility": {"default": "PRIVATE", "enum": ["PUBLIC", "PRIVATE", "PROJECT"], "type": "string"}
-        },
-        "required": ["subject", "signature"],
-        "type": "object",
-        "description": "Recruiter options of the conversation."
-      }
+          {
+            "properties": {"weeks": {"maximum": 4, "minimum": 1, "type": "number"}, "timezone": {"type": "string"}},
+            "required": ["weeks"],
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
+      },
+      "intent": {"default": "HIRE_FOR_CLIENT", "enum": ["HIRE_FOR_CLIENT", "HIRE_FOR_OWN_COMPANY"], "type": "string"},
+      "send_as": {"default": "INMAIL", "enum": ["INMAIL", "EMAIL"], "type": "string"},
+      "signature": {"type": "string", "minLength": 1, "description": "Signature of the sender."},
+      "subject": {"type": "string", "minLength": 1, "description": "Subject of the message."},
+      "visibility": {"default": "PRIVATE", "enum": ["PUBLIC", "PRIVATE", "PROJECT"], "type": "string"}
+    },
+    "dependentRequired": {
+      "follow_up_subject": ["follow_up_text", "follow_up_scheduled_for"],
+      "follow_up_text": ["follow_up_subject", "follow_up_scheduled_for"],
+      "follow_up_scheduled_for": ["follow_up_subject", "follow_up_text"]
     }
   },
   examples: [
-    { title: "An InMail to a candidate", input: {"attendee_id": "id-of-a-search-result", "text": "Hello, would you be open to a data engineer role?", "inbox": "INBOX-0", "recruiter": {"subject": "Data engineer role", "signature": "Jane, Sample Co"}} },
+    { title: "An InMail to a candidate", input: {"attendee_id": "id-of-a-search-result", "text": "Hello, would you be open to a data engineer role?", "inbox": "INBOX-0", "subject": "Data engineer role", "signature": "Jane, Sample Co"} },
+    { title: "An email, with a second message a week later", input: {"attendee_id": "id-of-a-search-result", "text": "Hello, would you be open to a data engineer role?", "inbox": "INBOX-0", "subject": "Data engineer role", "signature": "Jane, Sample Co", "send_as": "EMAIL", "email": "candidate@example.test", "follow_up_subject": "Following up", "follow_up_text": "Any thoughts?", "follow_up_scheduled_for": {"weeks": 1}} },
   ],
   refusals: [
     { code: "member_not_found", when: 404, message: "No member or inbox with this id: take the member from a Recruiter search and the inbox from list_inboxes." },
@@ -3011,10 +2978,10 @@ export const sendRecruiterInmail = defineFunction({
     path: "/inboxes/{inbox}/chats/send",
     pathParams: ["inbox"],
     query: {},
-    body: {"users_ids": "attendee_id", "text": "text", "specifics": {"linkedin": {"recruiter": "recruiter"}}},
+    body: {"users_ids": "attendee_id", "text": "text", "specifics": {"linkedin": {"recruiter": {"subject": "subject", "signature": "signature", "visibility": "visibility", "intent": "intent", "send_as": "send_as", "email": "email", "channel_type": "channel_type", "follow_up": {"subject": "follow_up_subject", "text": "follow_up_text", "scheduled_for": "follow_up_scheduled_for"}}}}},
     headers: {},
   },
-  confirm: { summary: "Send a Recruiter InMail to {attendee_id} from the connected account (one InMail credit): \"{text}\". It cannot be unsent here." },
+  confirm: { summary: "Start a Recruiter conversation with {attendee_id} from the connected account, subject \"{subject}\": \"{text}\". Sent as: {send_as} (INMAIL unless EMAIL is given; an InMail spends one credit). Email address given: {email}. SECOND MESSAGE, sent later without another confirmation: scheduled for {follow_up_scheduled_for}, subject \"{follow_up_subject}\", text \"{follow_up_text}\". It cannot be unsent here." },
 })
 
 export const signOutRecruiterSession = defineFunction({
@@ -3713,7 +3680,7 @@ export const publishRecruiterJobPosting = defineFunction({
     body: {"mode": "mode", "budget": "budget", "bypass_email_verification": "bypass_email_verification"},
     headers: {},
   },
-  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}; PROMOTED spends money. It goes live at once." },
+  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}, budget {budget}. PROMOTED spends money, or a prepaid job slot, even when no budget is given. It goes live at once." },
 })
 
 export const closeRecruiterJobPosting = defineFunction({
