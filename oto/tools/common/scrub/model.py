@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit
 
 import requests
+from urllib3.util import parse_url
 
 from ..credentials import require
 
@@ -106,7 +106,8 @@ class ChatSpanDetector:
                       "response_format": {"type": "json_object"},
                       "messages": [{"role": "system", "content": system},
                                    {"role": "user", "content": json.dumps(doc, ensure_ascii=False)}]},
-                timeout=self.timeout)
+                # A redirect would carry the texts to a host nobody declared: a 3xx is refused below.
+                timeout=self.timeout, allow_redirects=False)
         except requests.RequestException as e:
             raise ModelDetectionError(f"model endpoint unreachable: {type(e).__name__}") from e
         if r.status_code != 200:
@@ -122,8 +123,11 @@ class ChatSpanDetector:
 
 
 def _is_router(base_url: str) -> bool:
-    """OpenRouter, its regional addresses included."""
-    host = (urlsplit(base_url).hostname or "").rstrip(".")
+    """OpenRouter, its regional addresses included. The host is read from the address
+    `requests` will send to, not from the text given: another parser can read another host
+    (`openrouter%2eai`, a leading non-breaking space). An unreadable address raises."""
+    sent = requests.Request("POST", f"{base_url}/chat/completions").prepare().url
+    host = (parse_url(sent).host or "").lower().rstrip(".")
     return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 
 
