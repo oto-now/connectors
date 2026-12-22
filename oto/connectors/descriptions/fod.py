@@ -4,8 +4,8 @@ DESCRIPTION = {'connector': {'name': 'fod',
                'label': 'France Open Data',
                'logo': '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',
                'namespace': 'fod',
-               'version': '3.2.0',
-               'api_version': 'france-opendata-service b2f88d1 (routes unversioned)',
+               'version': '3.3.0',
+               'api_version': 'france-opendata-service bc0ae82 (routes unversioned)',
                'base_url': 'https://data.oto.zone',
                'accesses': [{'name': 'key',
                              'label': 'FOD API key of the organization',
@@ -118,7 +118,8 @@ DESCRIPTION = {'connector': {'name': 'fod',
                                                                 'to NAF 2025 (69.10Y), on a date it has not '
                                                                 'announced, and refuses a code of the list '
                                                                 'it does not hold: search again with the '
-                                                                'code of the other list.'},
+                                                                'code of the other list, which the activity '
+                                                                'code lookup gives.'},
                                          'departement': {'type': 'string',
                                                          'pattern': '^([0-9]{2}|2A|2B|97[1-6])$',
                                                          'description': 'Department code, such as 33, 2A or '
@@ -711,6 +712,39 @@ DESCRIPTION = {'connector': {'name': 'fod',
                 'call': {'method': 'GET', 'path': '/api/sirene/info'},
                 'output': {'strip': ['path']},
                 'cost': {'per': 'request'}},
+               {'name': 'company_get_activity_code',
+                'class': 'read',
+                'description': 'Get what a French activity code (NAF, also called APE) means, the list it '
+                               'belongs to, and the NAF 2025 codes that replace a former NAF rev. 2 code: '
+                               '{naf_demande, nomenclature, libelle, correspondance, successeurs: [{naf, '
+                               'libelle, part_mesuree, officiel}], part_hors_table}. nomenclature is NAFRev2 '
+                               'or NAF25; a NAF 2025 code has no successeurs. part_mesuree is the share, '
+                               'from 0 to 1, of the active establishments of the former code that received '
+                               'the new one, largest first, null when there are none. Choose by that share, '
+                               "not by correspondance (unique, multiple) or officiel, which describe INSEE's "
+                               'official table only: a unique code can have sent most of its establishments '
+                               'elsewhere. Use it to convert a code before a search: search with each '
+                               'successor, or say which small shares were left out. In French: '
+                               'correspondance NAF 2008 vers NAF 2025, nouveau code APE.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['code'],
+                          'properties': {'code': {'type': 'string',
+                                                  'pattern': '^[0-9]{2}\\.?[0-9]{2}[A-Z]$',
+                                                  'description': 'One activity code of either list, with or '
+                                                                 'without the dot, capital letter last '
+                                                                 '(62.02A, 6202A, 62.20G).'}}},
+                'examples': [{'title': 'What replaces a former code', 'input': {'code': '62.02A'}},
+                             {'title': 'Meaning of a NAF 2025 code', 'input': {'code': '62.20G'}}],
+                'refusals': [{'code': 'activity_code_not_found',
+                              'when': 'the response is null',
+                              'message': 'This code is in neither NAF 2025 nor NAF rev. 2. Check it: older '
+                                         'lists are not held.'}],
+                'expect': [{'kind': 'non_empty',
+                            'refusal': 'activity_code_not_found',
+                            'path': 'naf_demande'}],
+                'call': {'method': 'GET', 'path': '/api/sirene/naf/{code}'},
+                'cost': {'per': 'request'}},
                {'name': 'company_search_establishments',
                 'class': 'read',
                 'description': 'Enumerate French establishments in the SIRENE stock (head offices and '
@@ -743,9 +777,11 @@ DESCRIPTION = {'connector': {'name': 'fod',
                                                                 '(47.11K) in early 2027; naf_nomenclature on '
                                                                 'a record says its list (NAFRev2 or NAF25). '
                                                                 'An empty answer may mean a code of the '
-                                                                'other list. Closed establishments keep '
-                                                                'their former code: a NAF 2025 code does not '
-                                                                'find them.'},
+                                                                'other list. The activity code lookup gives '
+                                                                'the NAF 2025 codes that replace a former '
+                                                                'one: search with each. Closed '
+                                                                'establishments keep their former code: a '
+                                                                'NAF 2025 code does not find them.'},
                                          'code_commune': {'type': 'string',
                                                           'pattern': '^([0-9]{2}|2A|2B)[0-9]{3}$',
                                                           'description': "INSEE code of the establishment's "
@@ -776,7 +812,11 @@ DESCRIPTION = {'connector': {'name': 'fod',
                                          'active_only': {'type': 'boolean',
                                                          'default': True,
                                                          'description': 'false also returns closed '
-                                                                        'establishments.'},
+                                                                        'establishments. avertissement in '
+                                                                        'the answer then says when the '
+                                                                        'activity code reaches only the '
+                                                                        'closed ones (former code) or only '
+                                                                        'the active ones (NAF 2025 code).'},
                                          'sieges_only': {'type': 'boolean',
                                                          'default': False,
                                                          'description': 'true keeps head offices only.'},
@@ -830,9 +870,9 @@ DESCRIPTION = {'connector': {'name': 'fod',
                               'when': 400,
                               'body': {'path': 'code', 'equals': ['naf_ancienne_nomenclature']},
                               'message': 'Nothing was searched: this is a former NAF rev. 2 code, and active '
-                                         'establishments are now in NAF 2025. Search with each NAF 2025 code '
-                                         'that replaces it; INSEE publishes the official correspondence '
-                                         'table (NAF rev. 2 to NAF 2025).'},
+                                         'establishments are now in NAF 2025. Get the codes that replace it '
+                                         'from the activity code lookup, then search with each. For closed '
+                                         'establishments, search with this code and active_only false.'},
                              {'code': 'naf_code_unknown',
                               'when': 400,
                               'body': {'path': 'code', 'equals': ['naf_inconnu']},
