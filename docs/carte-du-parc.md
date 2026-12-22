@@ -56,7 +56,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `klaviyo` | Klaviyo | 1.0.1 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
 | `lemlist` | lemlist | 2.0.0 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
 | `linear` | Linear | 1.0.1 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
-| `linkedin_unipile` | LinkedIn (Unipile) | 1.6.0 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
+| `linkedin_unipile` | LinkedIn (Unipile) | 1.6.1 | clé de l'hôte | oui | 29 | 25 | 1 | 3 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.1 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
 | `malibou` | Malibou | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
 | `mento` | mento | 1.0.0 | connexion d'une personne (OAuth) | non | 5 | 5 | 0 | 0 | oui | 0 | non | 0 |
