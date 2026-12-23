@@ -19,9 +19,10 @@ families:
 described_by:
   # La description linkedin_unipile couvre tout le client : le transport commun, profils, entreprises, relations,
   # invitations, posts, messagerie, la recherche (facettes, et `search` en huit fonctions, écart décidé par le mainteneur),
-  # le fil d'actualité, les produits premium (contrats, InMail, offres d'emploi, candidats, projets Recruiter) et les
-  # adresses ouvertes retirées des réponses. Restent au client, nommées dans la description, les méthodes que le format
-  # ne sait pas dire (member_action, get_feed).
+  # le fil d'actualité, les produits premium (contrats, InMail, offres d'emploi, candidats, projets Recruiter), LinkedIn
+  # Recruiter (paramètres, projets, pipeline, vivier, InMail, offres, sessions) et les adresses ouvertes retirées des
+  # réponses. Restent au client, nommées dans la description, les méthodes que le format ne sait pas dire
+  # (member_action, get_feed, talent_pool_resume_url).
   unipile/client.py: linkedin_unipile
   unipile/const.py: linkedin_unipile
   unipile/errors.py: linkedin_unipile
@@ -32,6 +33,8 @@ described_by:
   unipile/_api/messaging.py: linkedin_unipile
   unipile/_api/search.py: linkedin_unipile
   unipile/_api/premium.py: linkedin_unipile
+  unipile/_api/recruiter.py: linkedin_unipile
+  unipile/_api/recruiter_jobs.py: linkedin_unipile
   unipile/feed.py: linkedin_unipile
   unipile/open_addresses.py: linkedin_unipile
   google/gmail: gmail

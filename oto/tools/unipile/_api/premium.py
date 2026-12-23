@@ -30,9 +30,12 @@ class _PremiumMixin:
             self._acct(f"/linkedin/contracts/{quote(contract_id, safe='')}/select"),
         )
 
-    def inmail_balance(self) -> dict:
-        """InMail balance. v2: `GET /linkedin/inmail-credits`. Response `{object, credits}`."""
-        return self._request("GET", self._acct("/linkedin/inmail-credits"))
+    def inmail_balance(self, service: Optional[str] = None) -> dict:
+        """InMail balance. v2: `GET /linkedin/inmail-credits`. Response `{object, credits}`.
+        `service` (classic, recruiter, sales_navigator) narrows it to one product; all of them
+        otherwise."""
+        params = {"service": service} if service else None
+        return self._request("GET", self._acct("/linkedin/inmail-credits"), params=params)
 
     def endorse_profile(self, profile_id: str, skill_endorsement_id: int) -> dict:
         """v2: `POST /linkedin/member/{member_id}/endorse-skill`, body
@@ -62,21 +65,14 @@ class _PremiumMixin:
         if api == "recruiter" and action in (
             "addCandidateToPipeline", "addApplicantToPipeline"
         ):
-            if not hiring_project_id:
+            # v2 body `{stage_id, candidate_id}`: the stage is an id read on the
+            # project's pipeline, never a default — a missing one is refused.
+            if not hiring_project_id or not stage:
                 raise UnipileError(
-                    "recruiter pipeline: hiring_project_id required."
+                    "recruiter pipeline: hiring_project_id and stage (a pipeline stage "
+                    "id of the project) required."
                 )
-            body: dict[str, Any] = {"user_id": user_id}
-            if stage:
-                body["stage"] = stage
-            return self._request(
-                "POST",
-                self._acct(
-                    f"/linkedin/recruiter/projects/"
-                    f"{quote(hiring_project_id, safe='')}/pipeline/candidate/save"
-                ),
-                json=body,
-            )
+            return self.save_candidate_to_pipeline(hiring_project_id, user_id, stage)
         raise UnipileError(
             f"member_action: combination api={api!r} action={action!r} "
             "not mapped."
@@ -123,12 +119,23 @@ class _PremiumMixin:
         ))
 
     def list_hiring_projects(self, cursor: Optional[str] = None,
-                            limit: Optional[int] = None) -> dict:
+                            limit: Optional[int] = None,
+                            status: Optional[list[str]] = None,
+                            sort_by: Optional[str] = None,
+                            keywords: Optional[str] = None) -> dict:
+        """Recruiter hiring projects. `status` ACTIVE and/or CLOSED; `sort_by` one of the
+        reference's orders (LAST_USED_BY_ME, NEWEST_TO_OLDEST, ALPHABETICAL…)."""
         params: dict[str, Any] = {}
         if cursor:
             params["cursor"] = cursor
         if limit:
             params["limit"] = limit
+        if status:
+            params["status"] = list(status)
+        if sort_by:
+            params["sort_by"] = sort_by
+        if keywords:
+            params["keywords"] = keywords
         return without_open_addresses("list_hiring_projects", self._norm(self._request(
             "GET", self._acct("/linkedin/recruiter/projects"), params=params
         )), listed=True)

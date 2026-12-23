@@ -11,10 +11,17 @@ from oto.tools.unipile import UnipileClient
 from oto.tools.unipile.client import UnipileError
 
 
-def _client(rec=None):
+def _client(rec=None, lookups=None):
     c = UnipileClient(api_key="k", account_id="acc")
 
     def fake(method, path, params=None, json=None, timeout=None):
+        if path.endswith("/linkedin/recruiter/search/parameters"):
+            # The Recruiter parameters answer the names of a Recruiter search (v2 reference).
+            if lookups is not None:
+                lookups.append(json)
+            kw = json["keywords"]
+            return {"object": "LinkedinSearchParametersList",
+                    "data": [{"object": "SearchParameter", "id": f"id-{kw}", "name": kw}]}
         if rec is not None:
             rec.append({"method": method, "path": path, "json": json})
         return {"data": []}
@@ -74,6 +81,19 @@ def test_industry_recruiter_is_object():
     _client(rec).search(keywords="x", api="recruiter",
                         industry={"include": ["Tech"], "exclude": ["Bank"]})
     assert rec[0]["json"]["industry"] == {"include": ["id-Tech"], "exclude": ["id-Bank"]}
+
+
+def test_recruiter_names_are_resolved_by_the_recruiter_parameters():
+    """B (`recruiter_lookup="recruiter"`) : les noms passent par `POST /linkedin/recruiter/search/
+    parameters` (source SEARCH), la source de ces ids selon la référence. A (défaut) garde la
+    recherche de facettes classique, prouvée sur un vrai siège (tests ci-dessus)."""
+    rec, lookups = [], []
+    _client(rec, lookups).search(keywords="x", api="recruiter", recruiter_lookup="recruiter",
+                                 location=["Paris"],
+                                 company=["Acme"], skills=["Excel"],
+                                 industry={"include": ["Tech"]})
+    assert lookups == [{"source": "SEARCH", "type": t, "keywords": k} for t, k in (
+        ("LOCATION", "Paris"), ("INDUSTRY", "Tech"), ("COMPANY", "Acme"), ("SKILL", "Excel"))]
 
 
 def test_skills_recruiter_name_holds_id():
