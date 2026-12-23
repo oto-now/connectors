@@ -18,6 +18,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
+from urllib3.util import parse_url
 
 from ..credentials import require
 
@@ -55,6 +56,9 @@ class ChatSpanDetector:
 
     Args:
         base_url: root of the endpoint, up to (and without) `/chat/completions`.
+            OpenRouter is refused: it spreads requests over several hosts, some of which
+            keep the texts, unless each request names a host and asks for zero data
+            retention, which this client does not do. Give the address of one host.
         api_key: bearer key of the endpoint.
         model: the model name the endpoint serves.
         timeout: seconds allowed to one request.
@@ -64,6 +68,11 @@ class ChatSpanDetector:
     def __init__(self, base_url: str, api_key: str, model: str, *,
                  timeout: float = 20.0, workers: int = 4):
         self.base_url = require(base_url, "base_url").rstrip("/")
+        if _is_router(self.base_url):
+            raise ValueError(
+                "base_url: OpenRouter is not accepted for the detection of sensitive "
+                "passages: it may send the texts to a host that keeps them. Give the "
+                "address of one host whose retention you know.")
         self._api_key = require(api_key, "api_key")
         self.model = require(model, "model")
         self.timeout = timeout
@@ -97,7 +106,8 @@ class ChatSpanDetector:
                       "response_format": {"type": "json_object"},
                       "messages": [{"role": "system", "content": system},
                                    {"role": "user", "content": json.dumps(doc, ensure_ascii=False)}]},
-                timeout=self.timeout)
+                # A redirect would carry the texts to a host nobody declared: a 3xx is refused below.
+                timeout=self.timeout, allow_redirects=False)
         except requests.RequestException as e:
             raise ModelDetectionError(f"model endpoint unreachable: {type(e).__name__}") from e
         if r.status_code != 200:
@@ -110,6 +120,15 @@ class ChatSpanDetector:
                     if int(it["i"]) in wanted and it.get("kind") in kinds]
         except (ValueError, KeyError, IndexError, TypeError) as e:
             raise ModelDetectionError("model answer unreadable") from e
+
+
+def _is_router(base_url: str) -> bool:
+    """OpenRouter, its regional addresses included. The host is read from the address
+    `requests` will send to, not from the text given: another parser can read another host
+    (`openrouter%2eai`, a leading non-breaking space). An unreadable address raises."""
+    sent = requests.Request("POST", f"{base_url}/chat/completions").prepare().url
+    host = (parse_url(sent).host or "").lower().rstrip(".")
+    return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 
 
 def _batches(texts: list[str]) -> list[list[int]]:

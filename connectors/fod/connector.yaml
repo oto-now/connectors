@@ -208,12 +208,35 @@
 # (a character INPI cannot search, no word left once the INPI operators et,
 # ou, sauf are dropped, more than ten words, a word under two characters in
 # prefixe mode) is a named refusal. An unknown filing number answers null.
+#
+# Activity codes, 2026-12-22. INSEE moves the Sirene register from NAF rev. 2 to
+# NAF 2025 on 5-6 January 2027; no code belongs to both lists. Three cases:
+# - the SIRENE stock moves when FOD loads the new file, not on a fixed date.
+#   Its full records say their list in naf_nomenclature (NAFRev2, NAF25, or an
+#   older one for units closed long ago); the short forms (headquarters
+#   addresses, establishments by SIRET) give naf without it. Units closed
+#   before are expected to keep their former code (FOD measures it on the first
+#   NAF 2025 file). From then on, with active_only true, FOD refuses a former
+#   code by a 400 {code: naf_ancienne_nomenclature, successeurs: [...]}, and a
+#   code of neither list by {code: naf_inconnu}; with active_only false it
+#   answers, with avertissement {code: naf_fermes_seulement or
+#   naf_actifs_seulement, message, successeurs} beside items. A shape FOD has
+#   settled and not yet put in service on this date; until then such a code
+#   finds nothing. The successors are not copied into the refusal, whose
+#   message is fixed: company_get_activity_code gives them, in service on
+#   2026-12-22 (read in the service source at bc0ae82, app/naf.py, and in its
+#   OpenAPI). INSEE's table alone would mislead: for 81.10Z it gives 81.10Y,
+#   and 98 % of the active establishments received 94.99Y;
+# - company_search follows the national search engine, whose date is unknown; it
+#   refuses, by an ordinary 400, a code its own list does not hold;
+# - electricity and greenhouse gas reports keep the codes their publishers
+#   (Enedis, ADEME) give.
 connector:
   name: fod
   label: France Open Data
   namespace: fod
-  version: 3.1.0
-  api_version: "france-opendata-service b2f88d1 (routes unversioned)"
+  version: 3.3.0
+  api_version: "france-opendata-service bc0ae82 (routes unversioned)"
   base_url: https://data.oto.zone
   accesses:
     - name: key
@@ -315,7 +338,7 @@ functions:
           type: array
           minItems: 1
           items: { type: string, pattern: "^[0-9]{2}\\.[0-9]{2}[A-Z]$" }
-          description: "Main activity codes (NAF rev. 2, such as 69.10Z for legal activities, 68.20B for letting of non-residential property)."
+          description: "Main activity codes. The source is to move from NAF rev. 2 (69.10Z, legal activities) to NAF 2025 (69.10Y), on a date it has not announced, and refuses a code of the list it does not hold: search again with the code of the other list, which the activity code lookup gives."
         departement: &departement { type: string, pattern: "^([0-9]{2}|2A|2B|97[1-6])$", description: "Department code, such as 33, 2A or 974." }
         code_postal: { type: string, pattern: "^[0-9]{5}$", description: "Postal code of an establishment." }
         commune: { type: string, pattern: "^([0-9]{2}|2A|2B)[0-9]{3}$", description: "INSEE code of the commune of an establishment (not its name, not its postal code)." }
@@ -343,8 +366,8 @@ functions:
     examples:
       - title: An SCI by its name in Gironde
         input: { query: Les Tilleuls, nature_juridique: ["6540"], departement: "33" }
-      - title: SELARLs in legal activities in Bordeaux
-        input: { naf: ["69.10Z"], commune: "33063", nature_juridique: ["5485"], per_page: 10 }
+      - title: SELARLs in Bordeaux
+        input: { commune: "33063", nature_juridique: ["5485"], per_page: 10 }
     call:
       method: POST
       path: /api/fr/entreprises/search
@@ -775,6 +798,40 @@ functions:
     output: { strip: [path] }
     cost: { per: request }
 
+  - name: company_get_activity_code
+    class: read
+    description: >-
+      Get what a French activity code (NAF, also called APE) means, the list it
+      belongs to, and the NAF 2025 codes that replace a former NAF rev. 2 code:
+      {naf_demande, nomenclature, libelle, correspondance, successeurs: [{naf,
+      libelle, part_mesuree, officiel}], part_hors_table}. nomenclature is
+      NAFRev2 or NAF25; a NAF 2025 code has no successeurs. part_mesuree is the
+      share, from 0 to 1, of the active establishments of the former code that
+      received the new one, largest first, null when there are none. Choose by
+      that share, not by correspondance (unique, multiple) or officiel, which
+      describe INSEE's official table only: a unique code can have sent most of
+      its establishments elsewhere. Use it to convert a code before a search:
+      search with each successor, or say which small shares were left out. In
+      French: correspondance NAF 2008 vers NAF 2025, nouveau code APE.
+    input:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, pattern: "^[0-9]{2}\\.?[0-9]{2}[A-Z]$", description: "One activity code of either list, with or without the dot, capital letter last (62.02A, 6202A, 62.20G)." }
+    examples:
+      - title: What replaces a former code
+        input: { code: "62.02A" }
+      - title: Meaning of a NAF 2025 code
+        input: { code: "62.20G" }
+    refusals:
+      - { code: activity_code_not_found, when: "the response is null",
+          message: "This code is in neither NAF 2025 nor NAF rev. 2. Check it: older lists are not held." }
+    expect:
+      - { kind: non_empty, refusal: activity_code_not_found, path: naf_demande }
+    call: { method: GET, path: "/api/sirene/naf/{code}" }
+    cost: { per: request }
+
   - name: company_search_establishments
     class: read
     description: >-
@@ -803,13 +860,13 @@ functions:
         - { required: [denomination] }
         - { required: [enseigne] }
       properties:
-        naf: { type: string, pattern: "^[0-9]{2}\\.?[0-9]{2}[A-Z]$", description: "Main activity code of the establishment (NAF rev. 2), with or without the dot: 47.11F or 4711F." }
+        naf: { type: string, pattern: "^[0-9]{2}\\.?[0-9]{2}[A-Z]$", description: "Main activity code of the establishment, with or without the dot. The stock moves from NAF rev. 2 (47.11F) to NAF 2025 (47.11K) in early 2027; naf_nomenclature on a record says its list (NAFRev2 or NAF25). An empty answer may mean a code of the other list. The activity code lookup gives the NAF 2025 codes that replace a former one: search with each. Closed establishments keep their former code: a NAF 2025 code does not find them." }
         code_commune: { type: string, pattern: "^([0-9]{2}|2A|2B)[0-9]{3}$", description: "INSEE code of the establishment's commune; Paris, Lyon and Marseille by arrondissement (13201, not 13055)." }
         code_postal: { type: string, pattern: "^[0-9]{5}$", description: "Postal code of the establishment." }
         departement: { type: string, pattern: "^([0-9]{2}|97[1-6])$", description: "Start of the establishment's postal code: two digits in mainland France (20 for Corsica, not 2A or 2B), three overseas (971)." }
         denomination: { type: string, minLength: 2, maxLength: 120, description: "Part of the establishment's usual name, case ignored; rarely filled." }
         enseigne: { type: string, minLength: 2, maxLength: 120, description: "Part of one of the establishment's signs (enseigne), case ignored: carrefour express." }
-        active_only: { type: boolean, default: true, description: "false also returns closed establishments." }
+        active_only: { type: boolean, default: true, description: "false also returns closed establishments. avertissement in the answer then says when the activity code reaches only the closed ones (former code) or only the active ones (NAF 2025 code)." }
         sieges_only: { type: boolean, default: false, description: "true keeps head offices only." }
         tranche_effectifs:
           type: array
@@ -819,13 +876,17 @@ functions:
         limit: { type: integer, minimum: 1, maximum: 1000, default: 100 }
         offset: { type: integer, minimum: 0, default: 0, description: "Establishments skipped: the next page is offset + limit." }
     examples:
-      - title: Supermarkets of the Bouches-du-Rhône
-        input: { naf: 47.11F, departement: "13", limit: 200 }
+      - title: Sites of a supermarket brand in the Bouches-du-Rhône
+        input: { enseigne: carrefour, departement: "13", limit: 200 }
       - title: Head offices of 100 to 499 employees in Gironde
         input: { departement: "33", sieges_only: true, tranche_effectifs: ["22", "31", "32"] }
     refusals:
       - &stock_scan_timeout { code: stock_scan_too_long, when: 504,
           message: "The scan of the SIRENE stock was stopped after 90 s: narrow it (a department or a postal code, a shorter list) rather than retrying unchanged." }
+      - { code: naf_code_replaced, when: 400, body: { path: code, equals: [naf_ancienne_nomenclature] },
+          message: "Nothing was searched: this is a former NAF rev. 2 code, and active establishments are now in NAF 2025. Get the codes that replace it from the activity code lookup, then search with each. For closed establishments, search with this code and active_only false." }
+      - { code: naf_code_unknown, when: 400, body: { path: code, equals: [naf_inconnu] },
+          message: "Nothing was searched: this code is in neither NAF 2025 nor NAF rev. 2. Check it." }
     call:
       method: POST
       path: /api/sirene/search
@@ -909,7 +970,7 @@ functions:
       stock of legal units, in one scan: {items: {siren: {siren,
       denomination, sigle, nom, nom_usage, etat, date_creation,
       categorie_entreprise, annee_categorie_entreprise, tranche_effectifs,
-      categorie_juridique, naf, nic_siege, ess, societe_mission,
+      categorie_juridique, naf, naf_nomenclature, nic_siege, ess, societe_mission,
       caractere_employeur, statut_diffusion, ...}}, count}. denomination is
       the company name (null for a sole trader, whose name is nom).
       categorie_entreprise (PME, ETI, GE) is computed by INSEE over the
@@ -1007,7 +1068,7 @@ functions:
     description: >-
       List every establishment of one French company from the SIRENE stock,
       head office first, then the latest: [{siret, is_siege, etat,
-      denomination, enseigne_1, naf, tranche_effectifs, code_postal,
+      denomination, enseigne_1, naf, naf_nomenclature, tranche_effectifs, code_postal,
       libelle_commune, code_commune, ...}]. Use it to map the sites,
       branches or shops of a company. Empty list when the SIREN is unknown
       or, with active_only, has no open establishment. In French: établissements
@@ -1433,7 +1494,7 @@ functions:
           type: array
           minItems: 1
           items: { type: string, pattern: "^[0-9]{2}$" }
-          description: "NAF divisions, two digits (86 = health, 24 = metallurgy): the only precise sector filter."
+          description: "NAF divisions as the source publishes them, two digits (86 = health, 24 = metallurgy): the only precise sector filter."
         secteur: &enedis_secteur { type: string, enum: [INDUSTRIE, TERTIAIRE, AGRICULTURE], description: "Coarse sector: a hospital and an office tower are both TERTIAIRE." }
         min_mwh: { type: number, minimum: 0, description: "Minimum annual consumption of a row, MWh." }
         max_mwh: { type: number, minimum: 0, description: "Maximum annual consumption of a row, MWh." }
@@ -1704,7 +1765,7 @@ functions:
       additionalProperties: false
       properties:
         siren: *siren
-        naf: { type: string, pattern: "^[0-9]{2}(\\.?[0-9]{2}[A-Z])?$", description: "NAF code (86.10Z or 8610Z), or a two-digit division (86) for all its classes." }
+        naf: { type: string, pattern: "^[0-9]{2}(\\.?[0-9]{2}[A-Z])?$", description: "NAF code as the source publishes it (86.10Z or 8610Z), or a two-digit division (86) for all its classes." }
         annee: { type: integer, minimum: 2000, description: "Reporting year, not the publication year." }
         departement: *departement
         obligee: { type: boolean, description: "true: only organisations under the legal obligation (over 500 staff, large local authorities, the State)." }

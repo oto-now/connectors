@@ -60,6 +60,7 @@ GET /api/sante/transparence/declarations
 GET /api/sante/transparence/par-entreprise
 GET /api/sirene/etablissements/{siren}
 GET /api/sirene/info
+GET /api/sirene/naf/{code}
 GET /api/sirene/siege/{siren}
 GET /api/sirene/siret/{siret}
 GET /api/urba/annuaire

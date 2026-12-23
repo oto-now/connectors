@@ -8,7 +8,7 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                'logo_domain': 'insee.fr',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADxklEQVR42u2az4scRRTHP6+q5seuLJiDB4+egusfIHiJBw/iSQxZ/4CIIAiKkugK0gxIwIuSg5fgKYLIztUccnPBi4iCHkbRZGAvESMqEjYz011Vz0PPxrjpmczE3XF+1PcyQ3fPVNe33vvWe68eJCQkJKwwZHFeVQVEy8+xU9K0rMsGReX+K18+pxM8tzAuoJkaaUn86hX9YK3Gs/sFATBVj5rS9qMUnH7yY/np4Lf3G8PNMwHtznCBhMfWazyeR3AVSxYBC3gFNTSmGcMthAtEBr2CmAdCodgKO1ZRRIVgFV06AhBEBCOgIve6gJbXpfw6HcyqC6ybdi8+lVWYYAV2n0DZkrBkBIjutvAraAFlFHbyfd3w8Jw4LCPWVgyqDUT73Lh+Tr74J4JbZAIyhBaaBx51a3wmjTFyE8GtQ95nF3iaMxjahKVwAesI0XOLwBrldiMV4VhQsKL8tXQiqB4Rh0NwQxuoiiRFwEYmE8sFE8GjyOgmE9slJWD+xHBmBGSZmk4H2dwcH611Oki7TZwVWcdOwMvPYC61CcWPvLRZ443iBwY6Qh8EwmaNxjtbvHZhh6vDHCcsNAF/3rgjlI8065wMCmaEEkSFZh1yzwmAX24df7o+MxcQoSg8MUR80BHjCr7wOGtmF23OjABVhDKTM1UZ3TCrMwhGdXaFmpXPBhMBiYBEQCIgEZAISAQkAhIBiYBEQCIgEZAIIB2OcowFcQWClDW+yoLHwT2RQ4VTQVEiEKkolkh5XxDifBBQnhrpoYJ4o+6wPmDH1ARt3cGgT+3QrVrdYVzAWKmsJGEArxgppqsmuWOZvkEQmoeu7uUFX/uA1xHjCvi8wEXDTYA/NoYkKr/2PXs+EkKF2x60yERQwnT1RHfk7VwWqzl9iVwEaFO+0IUduQxcnubvWm3JAWKTN38fcP7E+vgzBddDfrtGH2CSBqmjJUBRDBGDDQPOdt+Wz8nUcOdFVLJsMvNstdC7D0ae+lB68y6CihBNHRv2ebW7LZ+eytTttsTfrQLlxB60T5BJ24lm3iSlCME0cP4273a35SPumTz/tUdK59kCgmngQo+L3bfkPXbUssXc9wYdVSDkzRou9vjk+nl5nTNq2Zrdweb/agGqeLtOLdzmysPXOEumptySF6tb2zyg10fbpBZ7fPmQ8OI3l6Qo5VsiLHkuoOBNExMHfBfh9PfnZP/f290S5wLiUKmxEQv2xPNCd1tulqInAVYgGzRCVM+34nn+523pLvrkp0emZih2oCqsLA5IWE2s8sonJCQkLBn+Bq4cct0VOyVXAAAAAElFTkSuQmCC',
                'namespace': 'sirene',
-               'version': '1.0.1',
+               'version': '1.0.2',
                'api_version': '3.11',
                'base_url': 'https://api.insee.fr/api-sirene/3.11',
                'auth': {'kind': 'api_key',
@@ -59,16 +59,18 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                            'message': 'The INSEE Sirene API is unavailable or busy: retry later.'}]},
  'functions': [{'name': 'get_siret',
                 'class': 'read',
-                'description': 'Fetch one French establishment from the official Sirene register by its '
-                               'SIRET (14 digits). Returns {header, etablissement: {siret, siren, nic, '
+                'description': 'Fetch one French establishment from the Sirene register by its SIRET (14 '
+                               'digits). Returns {header, etablissement: {siret, siren, nic, '
                                'etablissementSiege, dateCreationEtablissement, '
                                'trancheEffectifsEtablissement, statutDiffusionEtablissement, '
-                               'adresseEtablissement {numeroVoie..., libelleVoie..., codePostal..., '
-                               'libelleCommune...}, uniteLegale {denominationUniteLegale, '
-                               'categorieJuridiqueUniteLegale, activitePrincipaleUniteLegale, ...}, '
-                               'periodesEtablissement [{dateFin, etatAdministratifEtablissement (A active, F '
-                               'closed), activitePrincipaleEtablissement, enseigne1..., ...}]}}; the current '
-                               'period has dateFin null. Free; 30 calls per minute per key. A unit under '
+                               'adresseEtablissement {codePostal..., libelleCommune..., ...}, uniteLegale '
+                               '{denominationUniteLegale, categorieJuridiqueUniteLegale, '
+                               'activitePrincipaleUniteLegale, ...}, periodesEtablissement [{dateFin, '
+                               'etatAdministratifEtablissement (A active, F closed), '
+                               'activitePrincipaleEtablissement, enseigne1..., ...}]}}; the current period '
+                               'has dateFin null. nomenclatureActivitePrincipale... tells the code list: '
+                               'NAFRev2 (62.01Z), then NAF25 (62.10Y) from January 2027, except closed or '
+                               'dormant units and past periods. Free; 30 calls per minute. A unit under '
                                'partial diffusion (statut P) comes back with fields masked: its data must '
                                "not be redistributed whole nor used for prospecting. In French: fiche d'un "
                                "établissement, chercher un siret, adresse d'un établissement.",
@@ -83,19 +85,21 @@ DESCRIPTION = {'connector': {'name': 'sirene',
                 'call': {'method': 'GET', 'path': '/siret/{siret}'}},
                {'name': 'get_by_siren',
                 'class': 'read',
-                'description': 'Fetch one French legal unit (company) from the official Sirene register by '
-                               'its SIREN (9 digits). Returns {header, uniteLegale: {siren, '
-                               'dateCreationUniteLegale, trancheEffectifsUniteLegale, categorieEntreprise, '
-                               'statutDiffusionUniteLegale, prenom1UniteLegale, periodesUniteLegale '
-                               '[{dateFin, etatAdministratifUniteLegale (A active, C ceased), '
-                               'denominationUniteLegale, nomUniteLegale, categorieJuridiqueUniteLegale, '
+                'description': 'Fetch one French legal unit (company) from the Sirene register by its SIREN '
+                               '(9 digits). Returns {header, uniteLegale: {siren, dateCreationUniteLegale, '
+                               'trancheEffectifsUniteLegale, categorieEntreprise, '
+                               'statutDiffusionUniteLegale, ..., periodesUniteLegale [{dateFin, '
+                               'etatAdministratifUniteLegale (A active, C ceased), denominationUniteLegale, '
+                               'nomUniteLegale, categorieJuridiqueUniteLegale, '
                                'activitePrincipaleUniteLegale, nicSiegeUniteLegale, ...}]}}; the current '
-                               'period has dateFin null. The headquarters SIRET is the SIREN followed by '
-                               'nicSiegeUniteLegale of the current period: fetch it by SIRET for its '
-                               'address. Free; 30 calls per minute per key. A unit under partial diffusion '
-                               '(statut P) comes back with fields masked: its data must not be redistributed '
-                               "whole nor used for prospecting. In French: fiche d'une entreprise par son "
-                               "siren, chercher un siren, forme juridique d'une société.",
+                               'period has dateFin null. The headquarters SIRET is the SIREN followed by the '
+                               'current nicSiegeUniteLegale. nomenclatureActivitePrincipale... tells the '
+                               'code list: NAFRev2 (62.01Z), then NAF25 (62.10Y) from January 2027, except '
+                               'ceased or dormant units and past periods. Free; 30 calls per minute. A unit '
+                               'under partial diffusion (statut P) comes back with fields masked: its data '
+                               'must not be redistributed whole nor used for prospecting. In French: fiche '
+                               "d'une entreprise par son siren, chercher un siren, forme juridique d'une "
+                               'société.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['siren'],

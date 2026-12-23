@@ -16,6 +16,10 @@ question costs ~48 tokens, so send the whole rubric in one call. Every response 
 Served through OpenRouter (`/v1/systemone`) today; `base_url` and `path` can be overridden
 to call TypeSafe directly (same request and response schema).
 
+Every request only admits the zero-data-retention endpoint of the model (`ROUTING`): a
+model without one is refused by OpenRouter, never served by the `typesafe` endpoint, which keeps
+the state.
+
 Requires: requests
 """
 from __future__ import annotations
@@ -37,6 +41,15 @@ DEFAULT_MODEL = "typesafe/jev-1.13-20260917"
 #: The only model publishers this client serves: the key never reaches a text model.
 SERVED_PUBLISHERS = ("typesafe/", "~typesafe/")
 
+#: Sent with EVERY request, not a parameter. OpenRouter serves these models through two
+#: endpoints of the same provider: `typesafe` keeps prompts, `typesafe/zdr` does not. The
+#: full slug is needed (`typesafe` alone matches both); `zdr` also refuses the endpoint if
+#: OpenRouter drops it from its zero-retention list. ⚠️ That list also holds "Safety
+#: Retention" endpoints (prompts may be kept, only to prevent abuse), which `zdr` admits
+#: unless the OpenRouter account or guardrail is set to "ZDR only". `typesafe/zdr` is not one
+#: of them (`safety_retention: false` in /api/v1/endpoints/zdr, 2026-12-22).
+ROUTING = {"only": ["typesafe/zdr"], "zdr": True}
+
 
 class JevClient:
     """Jev client (System One / Decisions), Bearer auth with an OpenRouter `sk-or-…` key."""
@@ -49,7 +62,8 @@ class JevClient:
         Args:
             api_key: OpenRouter key.
             base_url: API root (default OpenRouter; the only setting to change to call
-                TypeSafe directly).
+                TypeSafe directly, where `ROUTING` means nothing: retention then
+                depends on the settings of the TypeSafe account).
             path: decision request path under that root.
         """
         self.api_key = require(api_key, "OPENROUTER_API_KEY")
@@ -85,7 +99,9 @@ class JevClient:
             questions: `{name: {"type": "noul|choice|score", "instructions": str,
                 "criteria": …}}`. `criteria` is a dict for `noul` (keys `true` /
                 `false`) and `choice` (one key per option), an ordered LIST for `score`.
-            model: another model id (default: the dated snapshot).
+            model: another model id (default: the dated snapshot). OpenRouter lists no
+                endpoint for `typesafe/jev-router` nor `~typesafe/jev-latest`: a call
+                that names one of them may be refused (404). Name a version instead.
             timeout: read budget, in seconds.
 
         Returns:
@@ -96,13 +112,14 @@ class JevClient:
         Raises:
             ValueError: question with an unknown type, or without `criteria`.
             UpstreamHTTPError: upstream refusal (400 invalid rubric or state over
-                32,000 tokens, 401 key, 402 no credits, 429, 5xx).
+                32,000 tokens, 401 key, 402 no credits, 404 no zero-data-retention
+                endpoint for this model or this account, 429, 5xx).
         """
         name = model or DEFAULT_MODEL
         self.check_model(name)
         self.check_questions(questions)
-        return self._post({"model": name, "state": state, "questions": questions},
-                          timeout=timeout)
+        return self._post({"model": name, "state": state, "questions": questions,
+                           "provider": ROUTING}, timeout=timeout)
 
     # --- guards -------------------------------------------------------------
 

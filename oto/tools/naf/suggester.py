@@ -1,7 +1,8 @@
 """
 NAF code suggestion using Groq AI.
 
-Suggests appropriate NAF codes from activity descriptions.
+Suggests appropriate NAF 2025 codes from activity descriptions: the nomenclature in force on 1 January 2027. A NAF
+rev. 2 code (62.01Z) is never suggested nor valid here.
 """
 
 from dataclasses import dataclass
@@ -26,7 +27,7 @@ class NAFSuggester:
     Suggest NAF codes from activity descriptions using AI.
 
     Uses Groq for fast inference with validation against
-    the official 732 NAF codes list.
+    the official list of 747 NAF 2025 codes.
     """
 
     def __init__(self, groq_client: GroqClient = None):
@@ -41,9 +42,9 @@ class NAFSuggester:
 
     @property
     def naf_codes(self) -> dict:
-        """Lazy load NAF codes."""
+        """Lazy load NAF 2025 codes."""
         if self._naf_codes is None:
-            self._naf_codes = load_naf_codes()
+            self._naf_codes = load_naf_codes("NAF25")
         return self._naf_codes
 
     def _get_sections_overview(self) -> str:
@@ -86,18 +87,18 @@ class NAFSuggester:
         sections_text = self._get_sections_overview()
 
         system_prompt = (
-            "You are an expert in the French NAF classification. "
+            "You are an expert in the French NAF 2025 classification. "
             "Reply only with valid JSON. "
-            "Use ONLY the exact codes from the list provided."
+            "Use ONLY NAF 2025 codes, as in the list provided; never a former NAF rev. 2 code such as 62.01Z."
         )
 
-        user_prompt = f"""NAF codes by section (examples):
+        user_prompt = f"""NAF 2025 codes by section (examples):
 {sections_text}
 
 Activity (may be written in French): "{description}"
 
-Pick 1-{limit} EXACT NAF codes from the list. Reply in JSON:
-{{"suggestions": [{{"code": "XX.XXZ", "label": "description", "confidence": 0.9, "reason": "why"}}]}}"""
+Pick 1-{limit} EXACT NAF 2025 codes from the list. Reply in JSON:
+{{"suggestions": [{{"code": "XX.XXY", "label": "description", "confidence": 0.9, "reason": "why"}}]}}"""
 
         try:
             result = self.groq.complete_json(
@@ -129,12 +130,12 @@ Pick 1-{limit} EXACT NAF codes from the list. Reply in JSON:
 
     def validate_code(self, code: str) -> Optional[str]:
         """
-        Validate a NAF code.
+        Validate a NAF 2025 code.
 
         Args:
             code: NAF code to validate
 
         Returns:
-            Label if valid, None if invalid
+            Label if valid, None if invalid (a NAF rev. 2 code is)
         """
         return self.naf_codes.get(code)
