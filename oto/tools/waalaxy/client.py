@@ -31,10 +31,11 @@ Methods return the parsed JSON body as-is (`None` for an empty 204).
   errors?, requestId}`; `code` comes from a closed list (`problem_code`).
 - **Rate limits** (per account): 60 requests/min, bulk writes 30/hour,
   20 campaigns and 20 cloud imports a day, one import at a time, email finder
-  20/min and 300/day. A 429 carries `Retry-After`: the client waits and
-  retries when the wait is short (`_RETRY_MAX_WAIT`, at most `_RETRY_MAX`
-  times — a 429 is refused before any effect, so a write is never doubled),
-  otherwise raises with `retry_after` set.
+  20/min and 300/day. A 429 carries `Retry-After`: a READ waits and retries
+  when the wait is short (`_RETRY_MAX_WAIT`, at most `_RETRY_MAX` times),
+  otherwise raises with `retry_after` set. A write is never retried: the
+  documentation does not say that a 429 comes before any effect.
+- **Redirects** are never followed: a 3xx answer is an error.
 - **Pagination**: `offset` + `limit` (1–100, default 50), answer `{items,
   hasMore, total?}` — `iter_pages` walks it.
 - ⚠️ `add_prospects` (legacy) and `import_prospects_by_url` answer **HTTP 200
@@ -50,6 +51,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.url_guard import refuse_redirect
 from ._api.campaigns import CampaignsMixin
 from ._api.misc import MiscMixin
 from ._api.prospects import ProspectsMixin
@@ -72,6 +74,8 @@ ADD_TO_CAMPAIGN_CODES = (
 CUSTOM_VARIABLE_MAX_LEN = 1000
 
 PLAN_UPGRADE_REQUIRED = "PLAN_UPGRADE_REQUIRED"
+#: The reads sent as a POST; every other method than GET writes.
+_POST_READS = frozenset({"/v1/prospects/search"})
 
 
 def problem_code(err: BaseException) -> Optional[str]:
@@ -98,7 +102,7 @@ class WaalaxyClient(CampaignsMixin, ProspectsMixin, MiscMixin):
     BASE_URL = BASE_URL
 
     _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
-    _RETRY_MAX = 2            # retries of a 429 whose Retry-After is short
+    _RETRY_MAX = 2            # retries of a READ on a 429 whose Retry-After is short
     _RETRY_MAX_WAIT = 10.0    # seconds: a longer Retry-After raises at once
     _RETRY_DEFAULT_WAIT = 2.0  # a 429 without a readable Retry-After
     _sleep: Callable[[float], None] = staticmethod(time.sleep)
@@ -112,15 +116,18 @@ class WaalaxyClient(CampaignsMixin, ProspectsMixin, MiscMixin):
     def _request(self, method: str, path: str, *, json: Any = None,
                  params: Optional[Dict[str, Any]] = None) -> Any:
         query = {k: v for k, v in (params or {}).items() if v is not None} or None
+        reads = method == "GET" or path in _POST_READS
         attempt = 0
         while True:
             resp = requests.request(method, f"{self.BASE_URL}{path}", headers=self._headers(),
-                                    json=json, params=query, timeout=self._HTTP_TIMEOUT)
+                                    json=json, params=query, timeout=self._HTTP_TIMEOUT,
+                                    allow_redirects=False)
+            refuse_redirect(resp, service="waalaxy")
             if resp.status_code < 400:
                 break
             err = UpstreamHTTPError.from_response(resp, service="waalaxy", method=method,
                                                   url=f"{self.BASE_URL}{path}")
-            if resp.status_code == 429 and attempt < self._RETRY_MAX:
+            if reads and resp.status_code == 429 and attempt < self._RETRY_MAX:
                 wait = err.retry_after if err.retry_after is not None else self._RETRY_DEFAULT_WAIT
                 if wait <= self._RETRY_MAX_WAIT:
                     attempt += 1

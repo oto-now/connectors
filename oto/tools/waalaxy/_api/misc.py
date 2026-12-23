@@ -26,7 +26,7 @@ class MiscMixin:
     def get_message_template(self, message_template_id: str) -> Any:
         """`GET /v1/message-templates/{id}` — one template with text and attachments."""
         return self._request(
-            "GET", f"/v1/message-templates/{c.seg(message_template_id, 'message_template_id')}")
+            "GET", f"/v1/message-templates/{c.object_id(message_template_id, 'message_template_id')}")
 
     def create_message_template(self, template: Dict[str, Any]) -> Any:
         """`POST /v1/message-templates` — `template` is one of
@@ -50,14 +50,14 @@ class MiscMixin:
         c.choice(c.required(changes.get("type"), "changes.type"), "changes.type",
                  c.TEMPLATE_TYPES)
         return self._request(
-            "PUT", f"/v1/message-templates/{c.seg(message_template_id, 'message_template_id')}",
+            "PUT", f"/v1/message-templates/{c.object_id(message_template_id, 'message_template_id')}",
             json=changes)
 
     def delete_message_template(self, message_template_id: str) -> Any:
         """`DELETE /v1/message-templates/{id}` — for good; 409 `TEMPLATE_IN_USE` while
         a running, paused or draft campaign uses it."""
         return self._request(
-            "DELETE", f"/v1/message-templates/{c.seg(message_template_id, 'message_template_id')}")
+            "DELETE", f"/v1/message-templates/{c.object_id(message_template_id, 'message_template_id')}")
 
     # --- email sending ------------------------------------------------------
 
@@ -88,8 +88,8 @@ class MiscMixin:
             raise ValueError(f"a {kind} import needs quantity from 1 to 1000")
         return c.compact({
             "kind": kind, "url": c.required(url, "url"), "quantity": quantity,
-            "prospectListId": c.required(prospect_list_id, "prospect_list_id"),
-            "campaignId": campaign_id or None,
+            "prospectListId": c.object_id(prospect_list_id, "prospect_list_id"),
+            "campaignId": c.optional_id(campaign_id, "campaign_id"),
             "canCreateDuplicates": can_create_duplicates,
             "moveDuplicatesToOtherList": move_duplicates_to_other_list})
 
@@ -124,7 +124,7 @@ class MiscMixin:
     def cancel_import(self, import_id: str) -> Any:
         """`DELETE /v1/imports/{id}` — stop the import in progress; prospects already
         added stay."""
-        return self._request("DELETE", f"/v1/imports/{c.seg(import_id, 'import_id')}")
+        return self._request("DELETE", f"/v1/imports/{c.object_id(import_id, 'import_id')}")
 
     # --- working settings ---------------------------------------------------
 

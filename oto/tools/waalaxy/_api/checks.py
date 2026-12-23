@@ -2,6 +2,7 @@
 before any request, so a refused call costs none of the account's rate limit."""
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import quote
 
@@ -25,6 +26,25 @@ WEEK_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
 IN_CAMPAIGN_DNC = ("remove_from_campaign", "skip")
 IN_CAMPAIGN_DELETE = ("delete", "skip")
 
+_ID = re.compile(r"[0-9a-fA-F]{24}")
+_SHORT_KEY = re.compile(r"\w[\w.-]{0,99}")
+#: Argument → where its value is read, for the message of a refused one.
+_SOURCES = {
+    "campaign_id": "the `id` of a campaign, as the campaign list gives it",
+    "campaign_ids": "the `id` of campaigns, as the campaign list gives them",
+    "prospect_list_id": "the `id` of a prospect list, as the prospect lists give it",
+    "from_prospect_list_id": "the `id` of a prospect list, as the prospect lists give it",
+    "to_prospect_list_id": "the `id` of a prospect list, as the prospect lists give it",
+    "prospect_id": "the `id` of a prospect, as a prospect search gives it",
+    "prospect_ids": "the `id` of prospects, as a prospect search gives them",
+    "sequence_template_id": "the `id` of a sequence template, as their list gives it",
+    "message_template_id": "the `id` of a message template, as their list gives it",
+    "email_account_id": "the `id` of an email account, as their list gives it",
+    "import_id": "the `importId` of the import in progress",
+    "step_id": "the `id` of a step, as its campaign gives it",
+    "key": "the `key` of a custom variable, as their list gives it",
+}
+
 
 def required(value: Any, name: str) -> Any:
     if value is None or value == "" or value == [] or value == {}:
@@ -32,9 +52,38 @@ def required(value: Any, name: str) -> Any:
     return value
 
 
-def seg(value: Any, name: str) -> str:
-    """A required id, escaped to stay ONE path segment."""
-    return quote(str(required(value, name)), safe="")
+def _refused(value: Any, name: str, shape: str) -> ValueError:
+    source = _SOURCES.get(name)
+    return ValueError(f"{name} must be {shape}" + (f": {source}" if source else "")
+                      + f" (got {str(value)[:60]!r})")
+
+
+def object_id(value: Any, name: str) -> str:
+    """A required Waalaxy id: 24 hexadecimal characters, surrounding spaces removed."""
+    required(value, name)
+    text = value.strip() if isinstance(value, str) else ""
+    if not _ID.fullmatch(text):
+        raise _refused(value, name, "24 hexadecimal characters")
+    return text
+
+
+def optional_id(value: Any, name: str) -> Optional[str]:
+    """`object_id`, or `None` when the argument is left out (`None`). An empty string is
+    refused: dropping it would silently change what the call covers."""
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        raise ValueError(f"{name} is empty: leave it out, or give {_SOURCES[name]}")
+    return object_id(value, name)
+
+
+def short_key(value: Any, name: str) -> str:
+    """A required step id or custom variable key (1 to 100 characters)."""
+    required(value, name)
+    text = value.strip() if isinstance(value, str) else ""
+    if not _SHORT_KEY.fullmatch(text):
+        raise _refused(value, name, "1 to 100 letters or digits")
+    return quote(text, safe="")
 
 
 def choice(value: Optional[str], name: str, allowed: Iterable[str]) -> Optional[str]:
@@ -52,14 +101,14 @@ def page(offset: Optional[int], limit: Optional[int]) -> Dict[str, Any]:
 
 
 def ids(values: Optional[List[str]], name: str, maximum: int = MAX_IDS) -> List[str]:
+    if isinstance(values, str):
+        raise ValueError(f"{name} must be a list of ids")
     values = list(values or [])
     if not values:
         raise ValueError(f"{name} must contain at least one id")
     if len(values) > maximum:
         raise ValueError(f"{name}: at most {maximum} ids per call (got {len(values)})")
-    if not all(isinstance(v, str) and v for v in values):
-        raise ValueError(f"{name} must be a list of non-empty string ids")
-    return values
+    return [object_id(v, name) for v in values]
 
 
 def compact(body: Dict[str, Any]) -> Dict[str, Any]:

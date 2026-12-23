@@ -27,7 +27,7 @@ class ProspectsMixin:
 
     def get_prospect_list(self, prospect_list_id: str) -> Any:
         """`GET /v1/prospect-lists/{id}` — one list."""
-        return self._request("GET", f"/v1/prospect-lists/{c.seg(prospect_list_id, 'prospect_list_id')}")
+        return self._request("GET", f"/v1/prospect-lists/{c.object_id(prospect_list_id, 'prospect_list_id')}")
 
     def create_prospect_list(self, name: str, *, icon_color: Optional[str] = None) -> Any:
         """`POST /v1/prospect-lists` — an empty list (409 `NAME_TAKEN` on a used name)."""
@@ -42,7 +42,7 @@ class ProspectsMixin:
         body = c.compact({"name": name, "iconColor": icon_color})
         if not body:
             raise ValueError("give name or icon_color")
-        return self._request("PUT", f"/v1/prospect-lists/{c.seg(prospect_list_id, 'prospect_list_id')}",
+        return self._request("PUT", f"/v1/prospect-lists/{c.object_id(prospect_list_id, 'prospect_list_id')}",
                              json=body)
 
     def delete_prospect_list(self, prospect_list_id: str) -> Any:
@@ -50,7 +50,7 @@ class ProspectsMixin:
         (they leave their campaigns; only Waalaxy support restores, within 14 days).
         Refused while an import fills it, and for the do-not-contact list."""
         return self._request("DELETE",
-                             f"/v1/prospect-lists/{c.seg(prospect_list_id, 'prospect_list_id')}")
+                             f"/v1/prospect-lists/{c.object_id(prospect_list_id, 'prospect_list_id')}")
 
     # --- prospects: read ----------------------------------------------------
 
@@ -71,7 +71,8 @@ class ProspectsMixin:
         prospectionState, inCampaign, tags, customVariables, importedAt}], hasMore,
         total?}`."""
         return self._request("POST", "/v1/prospects/search", json=c.compact({
-            "prospectListId": prospect_list_id, "search": search, "filters": filters,
+            "prospectListId": c.optional_id(prospect_list_id, "prospect_list_id"),
+            "search": search, "filters": filters,
             "sort": sort, **c.page(offset, limit)}))
 
     def list_prospect_filter_options(self, filter: str, *,
@@ -84,12 +85,13 @@ class ProspectsMixin:
         hasMore}`."""
         c.choice(c.required(filter, "filter"), "filter", c.FILTERS)
         return self._request("GET", "/v1/prospects/filter-options", params={
-            "filter": filter, "prospectListId": prospect_list_id, "search": search,
+            "filter": filter, "search": search,
+            "prospectListId": c.optional_id(prospect_list_id, "prospect_list_id"),
             **c.page(offset, limit)})
 
     def get_prospect(self, prospect_id: str) -> Any:
         """`GET /v1/prospects/{id}` — one prospect (same shape as a search item)."""
-        return self._request("GET", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}")
+        return self._request("GET", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}")
 
     def list_custom_variables(self) -> Any:
         """`GET /v1/custom-variables` — `{items: [{key, label}]}`."""
@@ -98,7 +100,7 @@ class ProspectsMixin:
     def get_prospect_email_search(self, prospect_id: str) -> Any:
         """`GET /v1/prospects/{id}/find-email` — `{prospectId, status, email?}`, status
         ∈ not_started, searching, waiting_credits, email_found, email_not_found, failed."""
-        return self._request("GET", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}/find-email")
+        return self._request("GET", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}/find-email")
 
     # --- prospects: write ---------------------------------------------------
 
@@ -115,14 +117,14 @@ class ProspectsMixin:
         if unknown:
             raise ValueError(f"unknown prospect fields {sorted(unknown)}; allowed: "
                              f"{sorted(allowed)}")
-        return self._request("PUT", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}",
+        return self._request("PUT", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}",
                              json=fields)
 
     def set_prospect_state(self, prospect_id: str, state: str) -> Any:
         """`PUT /v1/prospects/{id}/state` — replied, interested, not_interested,
         later_interested, finalized, or `none` to clear it."""
         c.choice(c.required(state, "state"), "state", c.PROSPECTION_STATES)
-        return self._request("PUT", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}/state",
+        return self._request("PUT", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}/state",
                              json={"state": state})
 
     def create_custom_variable(self, label: str) -> Any:
@@ -136,14 +138,14 @@ class ProspectsMixin:
         if value is None or len(str(value)) > c.CUSTOM_VARIABLE_MAX_LEN:
             raise ValueError(f"value is required and at most {c.CUSTOM_VARIABLE_MAX_LEN} chars")
         return self._request(
-            "PUT", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}"
-                   f"/custom-variables/{c.seg(key, 'key')}", json={"value": str(value)})
+            "PUT", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}"
+                   f"/custom-variables/{c.short_key(key, 'key')}", json={"value": str(value)})
 
     @staticmethod
     def build_move_body(from_prospect_list_id: str, to_prospect_list_id: str,
                         prospect_ids: List[str]) -> Dict[str, Any]:
-        return {"fromProspectListId": c.required(from_prospect_list_id, "from_prospect_list_id"),
-                "toProspectListId": c.required(to_prospect_list_id, "to_prospect_list_id"),
+        return {"fromProspectListId": c.object_id(from_prospect_list_id, "from_prospect_list_id"),
+                "toProspectListId": c.object_id(to_prospect_list_id, "to_prospect_list_id"),
                 "prospectIds": c.ids(prospect_ids, "prospect_ids")}
 
     def move_prospects(self, from_prospect_list_id: str, to_prospect_list_id: str,
@@ -158,7 +160,7 @@ class ProspectsMixin:
                                   prospects_in_campaign: str) -> Dict[str, Any]:
         c.choice(c.required(prospects_in_campaign, "prospects_in_campaign"),
                  "prospects_in_campaign", c.IN_CAMPAIGN_DNC)
-        return {"prospectListId": c.required(prospect_list_id, "prospect_list_id"),
+        return {"prospectListId": c.object_id(prospect_list_id, "prospect_list_id"),
                 "prospectIds": c.ids(prospect_ids, "prospect_ids"),
                 "prospectsInCampaign": prospects_in_campaign}
 
@@ -176,7 +178,7 @@ class ProspectsMixin:
                                     prospects_in_campaign: str) -> Dict[str, Any]:
         c.choice(c.required(prospects_in_campaign, "prospects_in_campaign"),
                  "prospects_in_campaign", c.IN_CAMPAIGN_DELETE)
-        return {"prospectListId": c.required(prospect_list_id, "prospect_list_id"),
+        return {"prospectListId": c.object_id(prospect_list_id, "prospect_list_id"),
                 "prospectIds": c.ids(prospect_ids, "prospect_ids"),
                 "prospectsInCampaign": prospects_in_campaign}
 
@@ -201,7 +203,7 @@ class ProspectsMixin:
         if len(prospects) > c.MAX_IMPORT_BY_URL:
             raise ValueError(f"at most {c.MAX_IMPORT_BY_URL} prospects per call "
                              f"(got {len(prospects)})")
-        c.required(prospect_list_id, "prospect_list_id")
+        prospect_list_id = c.object_id(prospect_list_id, "prospect_list_id")
         allowed = set(_PROSPECT_FIELDS) | {"linkedinUrl", "customVariables"}
         for i, p in enumerate(prospects):
             if not isinstance(p, dict) or not p.get("linkedinUrl"):
@@ -220,7 +222,7 @@ class ProspectsMixin:
                     raise ValueError(f"prospects[{i}] custom variable {v['label']!r} exceeds "
                                      f"{c.CUSTOM_VARIABLE_MAX_LEN} chars")
         return c.compact({"prospects": prospects, "prospectListId": prospect_list_id,
-                          "campaignId": campaign_id or None,
+                          "campaignId": c.optional_id(campaign_id, "campaign_id"),
                           "allowDuplicates": None if allow_duplicates is None else bool(allow_duplicates),
                           "moveDuplicates": None if move_duplicates is None else bool(move_duplicates),
                           "integrationName": integration_name or None})
@@ -248,4 +250,4 @@ class ProspectsMixin:
         team, given back when nothing is found; 409 `NO_CREDITS_LEFT`). Runs in the
         background: 202 `{prospectId, status, email?}`; poll
         `get_prospect_email_search`. 20/min, 300/day."""
-        return self._request("POST", f"/v1/prospects/{c.seg(prospect_id, 'prospect_id')}/find-email")
+        return self._request("POST", f"/v1/prospects/{c.object_id(prospect_id, 'prospect_id')}/find-email")
