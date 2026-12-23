@@ -11,6 +11,7 @@ posting is drafted first, then published.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -105,6 +106,12 @@ class _RecruiterJobsMixin:
             raise UnipileError(f"publish recruiter job posting: mode must be {' or '.join(PUBLISH_MODES)}.")
         if budget is not None and mode != "PROMOTED":
             raise UnipileError("publish recruiter job posting: a budget goes with mode PROMOTED only.")
+        if budget is not None:
+            amount, currency = budget.get("amount"), budget.get("currency")
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not amount > 0:
+                raise UnipileError("publish recruiter job posting: budget.amount must be a positive number.")
+            if not re.fullmatch(r"[A-Z]{3}", str(currency or "")):
+                raise UnipileError("publish recruiter job posting: budget.currency must be three capital letters (EUR).")
         body: dict[str, Any] = {"mode": mode}
         if budget is not None:
             body["budget"] = budget

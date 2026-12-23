@@ -222,6 +222,12 @@ class _RecruiterMixin:
         missing = [k for k in ("subject", "signature") if not options.get(k)]
         if missing:
             raise UnipileError(f"recruiter InMail: {', '.join(missing)} required.")
+        blank = [k for k, v in (("text", text), ("subject", options["subject"]), ("signature", options["signature"]))
+                 if not str(v or "").strip()]
+        if blank:
+            raise UnipileError(f"recruiter InMail: {', '.join(blank)} is blank.")
+        if options.get("email") and options.get("send_as") != "EMAIL":
+            raise UnipileError("recruiter InMail: email goes with send_as EMAIL only.")
         body = {"users_ids": attendee_id, "text": text,
                 "specifics": {"linkedin": {"recruiter": options}}}
         return self._request("POST", self._acct(f"/inboxes/{_q(inbox)}/chats/send"), json=body)

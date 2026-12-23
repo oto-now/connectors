@@ -362,6 +362,11 @@ def test_the_resume_is_an_address_under_the_account_never_a_request():
                                       recruiter={"subject": "s", "signature": "x", "project_id": "p"}),
     lambda c: c.publish_recruiter_job_posting("p-0", "j-0", mode="FREE", budget={"amount": 1}),
     lambda c: c.publish_recruiter_job_posting("p-0", "j-0", mode="PAID"),
+    lambda c: c.publish_recruiter_job_posting("p-0", "j-0", mode="PROMOTED", budget={**BUDGET, "amount": -1}),
+    lambda c: c.publish_recruiter_job_posting("p-0", "j-0", mode="PROMOTED", budget={**BUDGET, "currency": "zz?"}),
+    lambda c: c.send_recruiter_inmail("AEM", "  ", inbox="INBOX-0", recruiter={"subject": "s", "signature": "x"}),
+    lambda c: c.send_recruiter_inmail("AEM", "Hi", inbox="INBOX-0", recruiter={
+        "subject": "s", "signature": "x", "email": "a@example.test"}),
     lambda c: c.create_recruiter_job_posting("p-0", {"description": "x"}),
     lambda c: c.create_recruiter_job_posting_in_new_project(JOB),
     lambda c: c.create_hiring_project({"name": "x"}),
@@ -497,9 +502,22 @@ def _described(function: dict, arguments: dict):
     return call["method"], BASE + path, query, body
 
 
+REJECTION = ("reject_out_of_country_applicants", "reject_unqualified_applicants", "rejection_template",
+             "send_rejection_notification")
+
+
 def _client_arguments(name: str, arguments: dict) -> dict:
     """Les arguments d'une fonction décrite, tels que la méthode du client les prend : les options d'un InMail sont
-    décrites une à une, pour que la confirmation les nomme, et le client les prend en un objet `recruiter`."""
+    décrites une à une, pour que la confirmation les nomme, et le client les prend en un objet `recruiter` ; de même les
+    champs modifiés d'une offre, qu'il prend en un objet `fields`."""
+    if name == "edit_recruiter_job_posting":
+        ids = {k: v for k, v in arguments.items() if k in ("project_id", "job_id")}
+        fields = {k: v for k, v in arguments.items() if k not in ids}
+        rejection = {k: fields.pop(k) for k in REJECTION if k in fields}
+        if rejection:
+            fields["rejection_settings"] = rejection
+        # `required` ne nomme aucun champ : `minProperties` en exige un.
+        return {**ids, "fields": fields}
     if name != "send_recruiter_inmail":
         return arguments
     options = {k: v for k, v in arguments.items() if k in recruiter.INMAIL_FIELDS}
@@ -529,8 +547,10 @@ def test_each_recruiter_function_sends_what_the_client_sends(name):
             _described(function, example["input"]), (name, example["title"])
 
 
-# Ce qui se confirme avant de partir : de l'argent, un crédit InMail, une offre en ligne qui ferme, une session.
+# Ce qui se confirme avant de partir : de l'argent, un crédit InMail, un email, une offre en ligne qui change (des
+# candidats peuvent être refusés et prévenus) ou qui ferme, une session.
 SENSITIVE = {"send_recruiter_inmail": "send", "publish_recruiter_job_posting": "send",
+             "edit_recruiter_job_posting": "send", "verify_recruiter_company_email": "send",
              "close_recruiter_job_posting": "destroy", "sign_out_recruiter_session": "destroy",
              "sign_out_other_recruiter_sessions": "destroy"}
 
@@ -558,10 +578,52 @@ def test_the_confirmation_names_what_goes_out_and_what_it_costs():
     for alone in ({"follow_up_text": "x"}, {"follow_up_scheduled_for": {"days": 3}}):
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate({**given, **alone}, inmail["input"])
-    named = set(re.findall(r"{(\w+)}", inmail["confirm"]["summary"]))
-    assert named == {"attendee_id", "subject", "text", "send_as", "email"} | later
-    publish = functions["publish_recruiter_job_posting"]
-    assert {"mode", "budget"} <= set(re.findall(r"{(\w+)}", publish["confirm"]["summary"]))
+
+
+@pytest.mark.parametrize("name", sorted(SENSITIVE))
+def test_the_confirmation_names_every_argument_that_goes_out(name):
+    function = _functions()[name]
+    named = set(re.findall(r"{(\w+)}", function["confirm"]["summary"]))
+    assert named == set(function["input"].get("properties", {})), name
+
+
+def test_the_fields_of_a_job_posting_are_all_arguments_of_the_edit():
+    function = _functions()["edit_recruiter_job_posting"]
+    fields = OPS["editRecruiterJobPosting"]["requestBody"]["properties"]
+    assert set(fields["rejection_settings"]["properties"]) == set(REJECTION)
+    assert set(function["input"]["properties"]) == (
+        {"project_id", "job_id"} | (set(fields) - {"rejection_settings"}) | set(REJECTION))
+    # Un défaut écrit ici partirait comme un changement que personne n'a demandé.
+    assert not [k for k, v in function["input"]["properties"].items() if "default" in v]
+
+
+INMAIL = {"attendee_id": "AEM", "text": "Hi", "inbox": "INBOX-0", "subject": "s", "signature": "x"}
+PUBLISH = {"project_id": "p", "job_id": "j", "mode": "PROMOTED"}
+BUDGET = {"currency": "EUR", "amount": 15, "scope": "DAILY"}
+
+
+@pytest.mark.parametrize("name,given,accepted", [
+    ("send_recruiter_inmail", INMAIL, True),
+    ("send_recruiter_inmail", {**INMAIL, "text": " \n "}, False),
+    ("send_recruiter_inmail", {**INMAIL, "subject": " "}, False),
+    ("send_recruiter_inmail", {**INMAIL, "signature": " "}, False),
+    ("send_recruiter_inmail", {**INMAIL, "send_as": "EMAIL", "email": "a@example.test"}, True),
+    ("send_recruiter_inmail", {**INMAIL, "send_as": "INMAIL", "email": "a@example.test"}, False),
+    ("send_recruiter_inmail", {**INMAIL, "email": "a@example.test"}, False),
+    ("send_recruiter_inmail", {**INMAIL, "follow_up_subject": "s", "follow_up_text": "t",
+                               "follow_up_scheduled_for": {"days": 3, "timezone": "Mars/Olympus"}}, False),
+    ("publish_recruiter_job_posting", {**PUBLISH, "budget": BUDGET}, True),
+    ("publish_recruiter_job_posting", PUBLISH, True),
+    ("publish_recruiter_job_posting", {**PUBLISH, "mode": "FREE"}, True),
+    ("publish_recruiter_job_posting", {**PUBLISH, "mode": "FREE", "budget": BUDGET}, False),
+    ("publish_recruiter_job_posting", {**PUBLISH, "budget": {**BUDGET, "amount": -1}}, False),
+    ("publish_recruiter_job_posting", {**PUBLISH, "budget": {**BUDGET, "amount": 0}}, False),
+    ("publish_recruiter_job_posting", {**PUBLISH, "budget": {**BUDGET, "currency": "zz?"}}, False),
+    ("edit_recruiter_job_posting", {"project_id": "p", "job_id": "j"}, False),
+    ("edit_recruiter_job_posting", {"project_id": "p", "job_id": "j", "location": "1"}, True),
+])
+def test_what_the_input_accepts(name, given, accepted):
+    assert jsonschema.Draft202012Validator(_functions()[name]["input"]).is_valid(given) is accepted
 
 
 def test_the_enums_the_description_lists_are_the_reference():

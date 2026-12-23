@@ -2906,7 +2906,7 @@ export const sendRecruiterInmail = defineFunction({
         "description": "The id of a Recruiter search result, passed unchanged.",
         "personal": true
       },
-      "text": {"type": "string", "minLength": 1, "description": "Text of the message."},
+      "text": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Text of the message."},
       "inbox": {
         "type": "string",
         "minLength": 1,
@@ -2929,25 +2929,26 @@ export const sendRecruiterInmail = defineFunction({
         "format": "email",
         "type": "string",
         "personal": true,
-        "description": "With send_as EMAIL: the address to use instead of the primary email of the profile."
+        "description": "With send_as EMAIL only: the address to use instead of the primary email of the profile."
       },
       "follow_up_subject": {
         "type": "string",
         "minLength": 1,
+        "pattern": "\\S",
         "description": "Subject of a SECOND message, sent later by LinkedIn (Recruiter Pro contracts only)."
       },
-      "follow_up_text": {"type": "string", "minLength": 1, "description": "Text of the second message."},
+      "follow_up_text": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Text of the second message."},
       "follow_up_scheduled_for": {
         "description": "When the second message goes out, from now.",
         "anyOf": [
           {
-            "properties": {"days": {"maximum": 28, "minimum": 3, "type": "number"}, "timezone": {"type": "string"}},
+            "properties": {"days": {"maximum": 28, "minimum": 3, "type": "number"}},
             "required": ["days"],
             "type": "object",
             "additionalProperties": false
           },
           {
-            "properties": {"weeks": {"maximum": 4, "minimum": 1, "type": "number"}, "timezone": {"type": "string"}},
+            "properties": {"weeks": {"maximum": 4, "minimum": 1, "type": "number"}},
             "required": ["weeks"],
             "type": "object",
             "additionalProperties": false
@@ -2956,15 +2957,17 @@ export const sendRecruiterInmail = defineFunction({
       },
       "intent": {"default": "HIRE_FOR_CLIENT", "enum": ["HIRE_FOR_CLIENT", "HIRE_FOR_OWN_COMPANY"], "type": "string"},
       "send_as": {"default": "INMAIL", "enum": ["INMAIL", "EMAIL"], "type": "string"},
-      "signature": {"type": "string", "minLength": 1, "description": "Signature of the sender."},
-      "subject": {"type": "string", "minLength": 1, "description": "Subject of the message."},
+      "signature": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Signature of the sender."},
+      "subject": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Subject of the message."},
       "visibility": {"default": "PRIVATE", "enum": ["PUBLIC", "PRIVATE", "PROJECT"], "type": "string"}
     },
     "dependentRequired": {
       "follow_up_subject": ["follow_up_text", "follow_up_scheduled_for"],
       "follow_up_text": ["follow_up_subject", "follow_up_scheduled_for"],
       "follow_up_scheduled_for": ["follow_up_subject", "follow_up_text"]
-    }
+    },
+    "if": {"required": ["email"]},
+    "then": {"properties": {"send_as": {"const": "EMAIL"}}, "required": ["send_as"]}
   },
   examples: [
     { title: "An InMail to a candidate", input: {"attendee_id": "id-of-a-search-result", "text": "Hello, would you be open to a data engineer role?", "inbox": "INBOX-0", "subject": "Data engineer role", "signature": "Jane, Sample Co"} },
@@ -2981,7 +2984,7 @@ export const sendRecruiterInmail = defineFunction({
     body: {"users_ids": "attendee_id", "text": "text", "specifics": {"linkedin": {"recruiter": {"subject": "subject", "signature": "signature", "visibility": "visibility", "intent": "intent", "send_as": "send_as", "email": "email", "channel_type": "channel_type", "follow_up": {"subject": "follow_up_subject", "text": "follow_up_text", "scheduled_for": "follow_up_scheduled_for"}}}}},
     headers: {},
   },
-  confirm: { summary: "Start a Recruiter conversation with {attendee_id} from the connected account, subject \"{subject}\": \"{text}\". Sent as: {send_as} (INMAIL unless EMAIL is given; an InMail spends one credit). Email address given: {email}. SECOND MESSAGE, sent later without another confirmation: scheduled for {follow_up_scheduled_for}, subject \"{follow_up_subject}\", text \"{follow_up_text}\". It cannot be unsent here." },
+  confirm: { summary: "Start a Recruiter conversation with {attendee_id} from the connected account, inbox {inbox}, subject \"{subject}\": \"{text}\". Signed: \"{signature}\". Sent as: {send_as} (INMAIL unless EMAIL is given; an InMail spends one credit). Email address: {email}. Visibility: {visibility} (PRIVATE unless given). Intent: {intent} (HIRE_FOR_CLIENT unless given). Channel: {channel_type}. Second message, sent later without another confirmation (none unless a date is given here): {follow_up_scheduled_for}, subject \"{follow_up_subject}\", text \"{follow_up_text}\". It cannot be unsent here." },
 })
 
 export const signOutRecruiterSession = defineFunction({
@@ -3480,13 +3483,13 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
 export const editRecruiterJobPosting = defineFunction({
   name: "linkedin_unipile.edit_recruiter_job_posting",
   connector: "linkedin_unipile",
-  class: "write",
+  class: "sensitive",
   act: true,
-  description: "Change fields of a Recruiter job posting; only the fields given change. A live posting changes at once. In French: modifier une offre recruiter.",
+  description: "Change fields of a Recruiter job posting; only the fields given change. A live posting changes at once, and its rejection settings can reject applicants and write to them. In French: modifier une offre recruiter.",
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["project_id", "job_id", "fields"],
+    "required": ["project_id", "job_id"],
     "properties": {
       "project_id": {
         "type": "string",
@@ -3494,131 +3497,120 @@ export const editRecruiterJobPosting = defineFunction({
         "description": "Id of the hiring project, from list_hiring_projects."
       },
       "job_id": {"type": "string", "minLength": 1, "description": "Id of the job posting."},
-      "fields": {
-        "type": "object",
-        "description": "The fields to change.",
-        "additionalProperties": false,
+      "additional_compensation": {
         "properties": {
-          "additional_compensation": {
-            "properties": {
-              "currency": {"pattern": "^[A-Z]{3}$", "type": "string"},
-              "max": {"type": "number"},
-              "min": {"type": "number"},
-              "pay_frequency": {"enum": ["YEARLY", "MONTHLY", "HOURLY"], "type": "string"}
-            },
-            "required": ["currency", "pay_frequency", "min", "max"],
-            "type": "object"
-          },
-          "apply_method": {
-            "anyOf": [
-              {
-                "properties": {
-                  "method": {"enum": ["linkedin"], "type": "string"},
-                  "notification_email": {"type": "string"},
-                  "resume_required": {"type": "boolean"}
-                },
-                "required": ["method", "notification_email", "resume_required"],
-                "type": "object"
-              },
-              {
-                "properties": {"method": {"enum": ["external"], "type": "string"}, "website_url": {"type": "string"}},
-                "required": ["method", "website_url"],
-                "type": "object"
-              }
-            ]
-          },
-          "company": {
-            "minProperties": 1,
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
-            "type": "object"
-          },
-          "company_job_id": {"type": "string"},
-          "description": {"minLength": 200, "type": "string"},
-          "employment_status": {
-            "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
-            "type": "string"
-          },
-          "include_poster_info": {"default": true, "type": "boolean"},
-          "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
-          "job_function": {"items": {"pattern": "^[A-Z]+$", "type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
-          "job_title": {
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
-            "required": ["id", "name"],
-            "type": "object"
-          },
-          "location": {"type": "string"},
-          "rejection_settings": {
-            "properties": {
-              "reject_out_of_country_applicants": {"default": true, "type": "boolean"},
-              "reject_unqualified_applicants": {"default": true, "type": "boolean"},
-              "rejection_template": {"type": "string"},
-              "send_rejection_notification": {"default": true, "type": "boolean"}
-            },
-            "type": "object"
-          },
-          "salary": {
-            "properties": {
-              "currency": {"pattern": "^[A-Z]{3}$", "type": "string"},
-              "max": {"type": "number"},
-              "min": {"type": "number"},
-              "pay_frequency": {"enum": ["YEARLY", "MONTHLY", "HOURLY"], "type": "string"}
-            },
-            "required": ["currency", "pay_frequency", "min", "max"],
-            "type": "object"
-          },
-          "screening_questions": {
-            "items": {
-              "anyOf": [
-                {
-                  "properties": {
-                    "answer_type": {"enum": ["numeric"], "type": "string"},
-                    "max_expectation": {"type": "number"},
-                    "min_expectation": {"type": "number"},
-                    "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "number"}
-                  },
-                  "required": ["question", "answer_type", "suggested_value"],
-                  "type": "object"
-                },
-                {
-                  "properties": {
-                    "answer_type": {"enum": ["multiple_choices"], "type": "string"},
-                    "choices": {"items": {"type": "string"}, "type": "array"},
-                    "expected_choices": {"items": {"type": "string"}, "type": "array"},
-                    "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "string"}
-                  },
-                  "required": ["question", "answer_type", "choices", "expected_choices", "suggested_value"],
-                  "type": "object"
-                }
-              ]
-            },
-            "type": "array"
-          },
-          "seniority_level": {
-            "enum": [
-              "INTERNSHIP",
-              "ENTRY_LEVEL",
-              "ASSOCIATE",
-              "MID_SENIOR_LEVEL",
-              "DIRECTOR",
-              "EXECUTIVE",
-              "NOT_APPLICABLE"
-            ],
-            "type": "string"
-          },
-          "skills": {"items": {"type": "string"}, "maxItems": 10, "type": "array"},
-          "tracking_pixel_url": {"type": "string"},
-          "workplace_type": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}
+          "currency": {"pattern": "^[A-Z]{3}$", "type": "string"},
+          "max": {"type": "number"},
+          "min": {"type": "number"},
+          "pay_frequency": {"enum": ["YEARLY", "MONTHLY", "HOURLY"], "type": "string"}
         },
-        "minProperties": 1
-      }
-    }
+        "required": ["currency", "pay_frequency", "min", "max"],
+        "type": "object"
+      },
+      "apply_method": {
+        "anyOf": [
+          {
+            "properties": {
+              "method": {"enum": ["linkedin"], "type": "string"},
+              "notification_email": {"type": "string"},
+              "resume_required": {"type": "boolean"}
+            },
+            "required": ["method", "notification_email", "resume_required"],
+            "type": "object"
+          },
+          {
+            "properties": {"method": {"enum": ["external"], "type": "string"}, "website_url": {"type": "string"}},
+            "required": ["method", "website_url"],
+            "type": "object"
+          }
+        ]
+      },
+      "company": {
+        "minProperties": 1,
+        "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+        "type": "object"
+      },
+      "company_job_id": {"type": "string"},
+      "description": {"minLength": 200, "type": "string"},
+      "employment_status": {
+        "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
+        "type": "string"
+      },
+      "include_poster_info": {"type": "boolean"},
+      "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+      "job_function": {"items": {"pattern": "^[A-Z]+$", "type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+      "job_title": {
+        "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+        "required": ["id", "name"],
+        "type": "object"
+      },
+      "location": {"type": "string"},
+      "reject_out_of_country_applicants": {"type": "boolean", "description": "Reject applicants from another country."},
+      "reject_unqualified_applicants": {"type": "boolean", "description": "Reject applicants who fail a required screening question."},
+      "rejection_template": {"type": "string", "description": "Text of the rejection sent to applicants."},
+      "send_rejection_notification": {"type": "boolean", "description": "Send rejected applicants a rejection."},
+      "salary": {
+        "properties": {
+          "currency": {"pattern": "^[A-Z]{3}$", "type": "string"},
+          "max": {"type": "number"},
+          "min": {"type": "number"},
+          "pay_frequency": {"enum": ["YEARLY", "MONTHLY", "HOURLY"], "type": "string"}
+        },
+        "required": ["currency", "pay_frequency", "min", "max"],
+        "type": "object"
+      },
+      "screening_questions": {
+        "items": {
+          "anyOf": [
+            {
+              "properties": {
+                "answer_type": {"enum": ["numeric"], "type": "string"},
+                "max_expectation": {"type": "number"},
+                "min_expectation": {"type": "number"},
+                "qualification_required": {"default": false, "type": "boolean"},
+                "question": {"type": "string"},
+                "suggested_value": {"type": "number"}
+              },
+              "required": ["question", "answer_type", "suggested_value"],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "answer_type": {"enum": ["multiple_choices"], "type": "string"},
+                "choices": {"items": {"type": "string"}, "type": "array"},
+                "expected_choices": {"items": {"type": "string"}, "type": "array"},
+                "qualification_required": {"default": false, "type": "boolean"},
+                "question": {"type": "string"},
+                "suggested_value": {"type": "string"}
+              },
+              "required": ["question", "answer_type", "choices", "expected_choices", "suggested_value"],
+              "type": "object"
+            }
+          ]
+        },
+        "type": "array"
+      },
+      "seniority_level": {
+        "enum": [
+          "INTERNSHIP",
+          "ENTRY_LEVEL",
+          "ASSOCIATE",
+          "MID_SENIOR_LEVEL",
+          "DIRECTOR",
+          "EXECUTIVE",
+          "NOT_APPLICABLE"
+        ],
+        "type": "string"
+      },
+      "skills": {"items": {"type": "string"}, "maxItems": 10, "type": "array"},
+      "tracking_pixel_url": {"type": "string"},
+      "workplace_type": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}
+    },
+    "minProperties": 3
   },
   examples: [
-    { title: "Change the salary", input: {"project_id": "1234567", "job_id": "4012345678", "fields": {"salary": {"currency": "EUR", "pay_frequency": "YEARLY", "min": 50000, "max": 65000}}} },
+    { title: "Change the salary", input: {"project_id": "1234567", "job_id": "4012345678", "salary": {"currency": "EUR", "pay_frequency": "YEARLY", "min": 50000, "max": 65000}} },
+    { title: "Reject unqualified applicants without writing to them", input: {"project_id": "1234567", "job_id": "4012345678", "reject_unqualified_applicants": true, "reject_out_of_country_applicants": false, "send_rejection_notification": false} },
   ],
   refusals: [
     { code: "job_not_found", when: 404, message: "No job posting with this id in this project." },
@@ -3628,9 +3620,10 @@ export const editRecruiterJobPosting = defineFunction({
     path: "/linkedin/recruiter/projects/{project_id}/jobs/{job_id}",
     pathParams: ["project_id", "job_id"],
     query: {},
-    body: "fields",
+    body: {"additional_compensation": "additional_compensation", "apply_method": "apply_method", "company": "company", "company_job_id": "company_job_id", "description": "description", "employment_status": "employment_status", "include_poster_info": "include_poster_info", "industry": "industry", "job_function": "job_function", "job_title": "job_title", "location": "location", "salary": "salary", "screening_questions": "screening_questions", "seniority_level": "seniority_level", "skills": "skills", "tracking_pixel_url": "tracking_pixel_url", "workplace_type": "workplace_type", "rejection_settings": {"reject_out_of_country_applicants": "reject_out_of_country_applicants", "reject_unqualified_applicants": "reject_unqualified_applicants", "send_rejection_notification": "send_rejection_notification", "rejection_template": "rejection_template"}},
     headers: {},
   },
+  confirm: { summary: "Change Recruiter job posting {job_id} of project {project_id}; a live posting changes at once, and what is not given stays as it is. Applicants, who may be rejected and written to (once one of these four is given, each of the first three is true unless given false): reject out of country {reject_out_of_country_applicants}, reject unqualified {reject_unqualified_applicants}, send them a rejection {send_rejection_notification}, its text \"{rejection_template}\". Posting: additional compensation {additional_compensation}, apply method {apply_method}, company {company}, company job id {company_job_id}, employment status {employment_status}, include poster info {include_poster_info}, industry {industry}, job function {job_function}, job title {job_title}, location {location}, salary {salary}, seniority level {seniority_level}, skills {skills}, tracking pixel url {tracking_pixel_url}, workplace type {workplace_type}, screening questions {screening_questions}, description {description}." },
 })
 
 export const publishRecruiterJobPosting = defineFunction({
@@ -3653,17 +3646,19 @@ export const publishRecruiterJobPosting = defineFunction({
       "mode": {"enum": ["FREE", "PROMOTED"], "description": "FREE, or PROMOTED (paid)."},
       "budget": {
         "properties": {
-          "amount": {"type": "number"},
-          "currency": {"maxLength": 3, "minLength": 3, "type": "string"},
+          "amount": {"type": "number", "exclusiveMinimum": 0},
+          "currency": {"pattern": "^[A-Z]{3}$", "type": "string"},
           "scope": {"enum": ["DAILY", "TOTAL"], "type": "string"}
         },
         "required": ["currency", "amount", "scope"],
         "type": "object",
         "additionalProperties": false,
-        "description": "With PROMOTED: what to spend."
+        "description": "With PROMOTED only: what to spend."
       },
       "bypass_email_verification": {"type": "boolean", "description": "Skip the check that the account may post on behalf of the company."}
-    }
+    },
+    "if": {"required": ["budget"]},
+    "then": {"properties": {"mode": {"const": "PROMOTED"}}}
   },
   examples: [
     { title: "Publish for free", input: {"project_id": "1234567", "job_id": "4012345678", "mode": "FREE"} },
@@ -3680,7 +3675,7 @@ export const publishRecruiterJobPosting = defineFunction({
     body: {"mode": "mode", "budget": "budget", "bypass_email_verification": "bypass_email_verification"},
     headers: {},
   },
-  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}, budget {budget}. PROMOTED spends money, or a prepaid job slot, even when no budget is given. It goes live at once." },
+  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}, budget {budget}. PROMOTED spends money, or a prepaid job slot, even when no budget is given. Skip the check that the account may post on behalf of the company: {bypass_email_verification}. It goes live at once." },
 })
 
 export const closeRecruiterJobPosting = defineFunction({
@@ -3778,7 +3773,7 @@ export const recruiterJobSlotsCredits = defineFunction({
 export const verifyRecruiterCompanyEmail = defineFunction({
   name: "linkedin_unipile.verify_recruiter_company_email",
   connector: "linkedin_unipile",
-  class: "write",
+  class: "sensitive",
   act: true,
   description: "Start the check that the connected member belongs to a company, to post jobs on its behalf: LinkedIn emails a code to email. Answers challenge_id, for submit_recruiter_company_otp. In French: vérifier l'email professionnel, vérification de l'entreprise recruiter.",
   schema: {
@@ -3798,7 +3793,9 @@ export const verifyRecruiterCompanyEmail = defineFunction({
   examples: [
     { title: "Verify a work email", input: {"company_id": "1441", "email": "jane@example.test"} },
   ],
-  refusals: [],
+  refusals: [
+    { code: "company_not_found", when: 404, message: "No company with this id: check company_id, the numeric id of the company." },
+  ],
   request: {
     method: "POST",
     path: "/linkedin/recruiter/company/{company_id}/member/verify-email",
@@ -3807,6 +3804,7 @@ export const verifyRecruiterCompanyEmail = defineFunction({
     body: {"email": "email"},
     headers: {},
   },
+  confirm: { summary: "Have LinkedIn email a verification code to {email}, to check that the connected member belongs to company {company_id}." },
 })
 
 export const submitRecruiterCompanyOtp = defineFunction({
@@ -3829,7 +3827,9 @@ export const submitRecruiterCompanyOtp = defineFunction({
   examples: [
     { title: "Submit the code", input: {"company_id": "1441", "email": "jane@example.test", "code": "123456", "challenge_id": "ch-0"} },
   ],
-  refusals: [],
+  refusals: [
+    { code: "check_not_found", when: 404, message: "No check in progress with this company_id and challenge_id: start again with verify_recruiter_company_email." },
+  ],
   request: {
     method: "POST",
     path: "/linkedin/recruiter/company/{company_id}/member/submit-otp",
