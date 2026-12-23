@@ -39,7 +39,8 @@
 # - Labs (dataforseo_labs/google): 0.012 a request plus 0.00012 a result; historical_rank_overview 0.12 plus 0.0012;
 #   a list of up to 1000 rows is 132000 (limit is required, at most 1000);
 # - Backlinks and content analysis: 0.024 a request plus 0.000036 a result;
-# - Google Ads search volume 0.09; ai_keyword_data 0.01 plus 0.0001 a result; LLM mentions 0.1 plus 0.001 a result;
+# - Google Ads search volume 0.09; ai_keyword_data 0.02 plus 0.0002 a result (re-read 2026-12-11);
+#   LLM mentions 0.1 plus 0.001 a result;
 # - LLM responses 0.0006 plus the model's tokens, unbounded by the price list: 200000 assumed;
 # - technologies 0.012, plus 0.0012 a result for the lists (limit at most 1000, where the API takes 10000);
 # - on-page: a page 0.00015 (instant, content parsing, each crawled page), Lighthouse 0.005, the crawl reports free;
@@ -72,7 +73,7 @@ connector:
   label: DataForSEO
   logo_domain: dataforseo.com
   namespace: dataforseo
-  version: 1.0.5
+  version: 1.0.6
   api_version: v3
   base_url: https://api.dataforseo.com/v3
   auth: { kind: basic, username: login, password: password }
@@ -1406,7 +1407,7 @@ functions:
     class: read
     description: >-
       How often up to 1000 keywords are asked to AI assistants, with a monthly
-      trend. Billed 0.01 USD plus 0.0001 a keyword. In French: volume de
+      trend. Billed 0.02 USD plus 0.0002 a keyword. In French: volume de
       recherche ia, mots-clés demandés aux assistants ia.
     input:
       type: object
@@ -1428,7 +1429,7 @@ functions:
       body: *keywords_location_body
       body_list: true
     output: *envelope
-    cost: { per: request, quantity: 110000, unit: microdollars, settle: *settle }
+    cost: { per: request, quantity: 220000, unit: microdollars, settle: *settle }
 
   # --- Content analysis ------------------------------------------------------------------------------------------------
   - name: content_search
