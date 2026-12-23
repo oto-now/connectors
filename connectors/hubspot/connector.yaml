@@ -39,6 +39,10 @@
 #   add_and_remove_list_memberships does both;
 # - create_property and update_property: the body is the definition argument itself (its keys at the top level),
 #   which body does not say (it maps a key of the body to an argument);
+# - the sales sequences (list_sequences, get_sequence, enroll_in_sequence, get_contact_enrollment, in
+#   _api/sequences.py): the Sequences API only takes a user-level token with the automation.sequences.read and
+#   automation.sequences.enrollments.write scopes, and the path of three of them depends on user_id (per-user or
+#   serviceaccounts family), which call does not say;
 # - the filters argument of search_objects, which the client wraps in filterGroups ([{filters}]), a nesting that
 #   body does not say. Since 1.0.1 the client also takes filter_groups, HubSpot's native form sent as is in
 #   filterGroups, which the description declares: the agent filters with one group for AND, several for OR. The
