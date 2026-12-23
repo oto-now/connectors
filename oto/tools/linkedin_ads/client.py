@@ -23,10 +23,14 @@ Qualification (docs/conception/concevoir-un-connecteur.md, step 1):
   records for `search` and `dateRange` — and a creative's URN goes encoded in the path.
 
 Scope: ad accounts and the caller's role on each, campaign groups, campaigns (with
-their budget, bid and targeting), creatives, and adAnalytics (analytics finder for one
-pivot, statistics finder for two or three). Not here: any write; query tunneling (a
-POST — facets are capped instead, `MAX_FACET_VALUES`); the attributed-revenue finder;
-resolving targeting URNs into names; lead forms; audiences.
+their budget, bid and targeting), creatives, adAnalytics (analytics finder for one
+pivot, statistics finder for two or three), and the READ side of Matched Audiences
+(DMP segments of an account, one segment, its LinkedIn destination status — these
+need the separate `rw_dmp_segments` scope, see `auth.AUDIENCE_SCOPES`). Not here: any
+write (Matched Audiences writes live in `audiences.py`, a subclass, so that this
+module stays GET-only); query tunneling (a POST — facets are capped instead,
+`MAX_FACET_VALUES`); the attributed-revenue finder; resolving targeting URNs into
+names; lead forms.
 
 One method = one endpoint; responses are returned as LinkedIn sends them, the only
 shaping being a search page reduced to `{elements, next_page_token}`.
@@ -87,6 +91,10 @@ MAX_PIVOTS = 3
 MAX_FACET_VALUES = 20
 MAX_PAGE_SIZE = 1000
 MAX_CREATIVE_PAGE_SIZE = 100
+#: `count` of a DMP segment page (Rest.li offset paging: `start` + `count`).
+MAX_SEGMENT_PAGE_SIZE = 100
+#: The only destination a DMP segment is onboarded to today.
+SEGMENT_DESTINATION = "LINKEDIN"
 
 _DIGITS = re.compile(r"^\d{1,20}$")
 _METRIC = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
@@ -133,6 +141,14 @@ def entity_id(value: Any, kind: str) -> str:
         text = text[len(prefix):]
     if not _DIGITS.match(text):
         raise ValueError(f"`{kind}_id` must be digits or {prefix}<digits>; got {value!r}.")
+    return text
+
+
+def dmp_segment_id(value: Any) -> str:
+    """A DMP segment id as digits (the `x-restli-id` of its creation)."""
+    text = str(value).strip() if value is not None and not isinstance(value, bool) else ""
+    if not _DIGITS.match(text):
+        raise ValueError(f"`segment_id` must be digits; got {value!r}.")
     return text
 
 
@@ -382,3 +398,31 @@ class LinkedInAdsClient:
             *[(name, restli_list(values)) for name, values in facets if values],
             ("fields", ",".join(["dateRange", "pivotValues", *metrics])),
         ])
+
+    # --- Matched Audiences: reads (scope `rw_dmp_segments`) ----------------------------
+
+    def list_segments(self, account_id: Any, start: Optional[int] = None,
+                      count: Optional[int] = None) -> dict:
+        """DMP segments of one account (`q=account`), Rest.li offset paging: `start`
+        (0-based) and `count` (≤ 100). Each element carries its `destinations` with
+        their `status` and `destinationSegmentId` (the `urn:li:adSegment` campaigns
+        target)."""
+        if start is not None and (isinstance(start, bool) or not isinstance(start, int)
+                                  or start < 0):
+            raise ValueError(f"`start` must be an integer ≥ 0; got {start!r}.")
+        return self._get("/dmpSegments", [
+            ("q", "account"), ("account", _enc(urn(account_id, "account"))),
+            ("start", None if start is None else str(start)),
+            ("count", _page_size(count, MAX_SEGMENT_PAGE_SIZE))])
+
+    def get_segment(self, segment_id: Any) -> dict:
+        """One DMP segment: name, type, account, `inputCount` (entities pushed so far)
+        and its destinations."""
+        return self._get(f"/dmpSegments/{dmp_segment_id(segment_id)}")
+
+    def get_segment_destination(self, segment_id: Any) -> dict:
+        """The segment's LinkedIn destination: `status` (BUILDING, UPDATING, READY,
+        FAILED, ARCHIVED, EXPIRED), `destinationSegmentId`, and the matched audience
+        size once READY."""
+        return self._get(f"/dmpSegments/{dmp_segment_id(segment_id)}"
+                         f"/destinations/{SEGMENT_DESTINATION}")
