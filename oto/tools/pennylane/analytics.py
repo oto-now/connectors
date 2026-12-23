@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
+
 # What can carry categories → its path on the API.
 CATEGORIZABLE = {
     "supplier_invoice": "supplier_invoices",
@@ -34,7 +36,7 @@ def _path(target: str, target_id: int) -> str:
     if target not in CATEGORIZABLE:
         raise ValueError(f"target: {target!r} carries no categories "
                          f"(expected: {', '.join(CATEGORIZABLE)})")
-    return f"{CATEGORIZABLE[target]}/{int(target_id)}/categories"
+    return f"{CATEGORIZABLE[target]}/{integer_id(target_id, 'target_id')}/categories"
 
 
 def _weight(value) -> str:
@@ -64,7 +66,7 @@ class AnalyticsMixin:
         if category_group_id is None:
             return self.fetch_all_pages("categories", max_pages=max_pages)
         return self.fetch_all_pages(
-            f"category_groups/{int(category_group_id)}/categories", max_pages=max_pages)
+            f"category_groups/{integer_id(category_group_id, 'category_group_id')}/categories", max_pages=max_pages)
 
     def get_categories_of(self, target: str, target_id: int) -> list:
         """The categories of one object, each with its `weight`. `target`:
@@ -89,5 +91,5 @@ class AnalyticsMixin:
             unknown = set(category) - {"id", "weight"}
             if unknown:
                 raise ValueError(f"categories: unknown key(s) {sorted(unknown)}")
-            body.append({"id": int(category["id"]), "weight": _weight(category["weight"])})
+            body.append({"id": integer_id(category["id"], "category id"), "weight": _weight(category["weight"])})
         return self._appel("PUT", _path(target, target_id), data=body)

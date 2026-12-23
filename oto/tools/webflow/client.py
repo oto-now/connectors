@@ -32,6 +32,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 
@@ -90,17 +91,17 @@ class WebflowClient:
     # --- Site ---
 
     def get_site(self) -> Dict:
-        return self._request("GET", f"sites/{self.site_id}")
+        return self._request("GET", f"sites/{seg(self.site_id, 'site_id')}")
 
     # --- Collections ---
 
     def list_collections(self) -> List[Dict]:
-        return self._request("GET", f"sites/{self.site_id}/collections").get("collections", [])
+        return self._request("GET", f"sites/{seg(self.site_id, 'site_id')}/collections").get("collections", [])
 
     def get_collection(self, collection_id: str) -> Dict:
         """Returns the collection schema (including `fields[]` — needed to
         validate the `fieldData` keys before a create/update)."""
-        return self._request("GET", f"collections/{collection_id}")
+        return self._request("GET", f"collections/{seg(collection_id, 'collection_id')}")
 
     # --- Items (staged — draft/unpublished by default) ---
 
@@ -117,7 +118,7 @@ class WebflowClient:
         if cms_locale_id:
             params["cmsLocaleId"] = cms_locale_id
         params.update(filters)
-        return self._request("GET", f"collections/{collection_id}/items", params=params)
+        return self._request("GET", f"collections/{seg(collection_id, 'collection_id')}/items", params=params)
 
     def list_all_items(self, collection_id: str, *, cap: int = 500, **kwargs) -> List[Dict]:
         """Paginates `list_items` (page=100) until exhausted or `cap` items —
@@ -138,23 +139,23 @@ class WebflowClient:
         return items[:cap]
 
     def get_item(self, collection_id: str, item_id: str) -> Dict:
-        return self._request("GET", f"collections/{collection_id}/items/{item_id}")
+        return self._request("GET", f"collections/{seg(collection_id, 'collection_id')}/items/{seg(item_id, 'item_id')}")
 
     def create_items(self, collection_id: str, items: List[Dict]) -> Dict:
         """`items` = list of `{fieldData: {...}, isArchived?, isDraft?, cmsLocaleId?}`."""
         return self._request(
-            "POST", f"collections/{collection_id}/items", json={"items": items},
+            "POST", f"collections/{seg(collection_id, 'collection_id')}/items", json={"items": items},
         )
 
     def update_items(self, collection_id: str, items: List[Dict]) -> Dict:
         """`items` = list of `{id, fieldData?, isArchived?, isDraft?}`."""
         return self._request(
-            "PATCH", f"collections/{collection_id}/items", json={"items": items},
+            "PATCH", f"collections/{seg(collection_id, 'collection_id')}/items", json={"items": items},
         )
 
     def delete_items(self, collection_id: str, item_ids: List[str]) -> Dict:
         return self._request(
-            "DELETE", f"collections/{collection_id}/items",
+            "DELETE", f"collections/{seg(collection_id, 'collection_id')}/items",
             json={"items": [{"id": i} for i in item_ids]},
         )
 
@@ -162,7 +163,7 @@ class WebflowClient:
         """Moves STAGED items to LIVE — the only call of this client that
         touches the public site."""
         return self._request(
-            "POST", f"collections/{collection_id}/items/publish",
+            "POST", f"collections/{seg(collection_id, 'collection_id')}/items/publish",
             json={"itemIds": item_ids},
         )
 
@@ -191,10 +192,10 @@ class WebflowClient:
 
     def list_webhooks(self) -> List[Dict]:
         return self._request(
-            "GET", f"sites/{self.site_id}/webhooks").get("webhooks", [])
+            "GET", f"sites/{seg(self.site_id, 'site_id')}/webhooks").get("webhooks", [])
 
     def get_webhook(self, webhook_id: str) -> Dict:
-        return self._request("GET", f"webhooks/{webhook_id}")
+        return self._request("GET", f"webhooks/{seg(webhook_id, 'webhook_id')}")
 
     def create_webhook(self, trigger_type: str, url: str,
                         filter: Optional[Dict] = None) -> Dict:
@@ -204,10 +205,10 @@ class WebflowClient:
         if filter is not None:
             body["filter"] = filter
         return self._request(
-            "POST", f"sites/{self.site_id}/webhooks", json=body)
+            "POST", f"sites/{seg(self.site_id, 'site_id')}/webhooks", json=body)
 
     def delete_webhook(self, webhook_id: str) -> None:
-        self._request("DELETE", f"webhooks/{webhook_id}")
+        self._request("DELETE", f"webhooks/{seg(webhook_id, 'webhook_id')}")
 
     # --- Forms & submissions ---
     #
@@ -231,33 +232,33 @@ class WebflowClient:
 
     def list_forms(self, *, offset: int = 0, limit: int = 100) -> Dict:
         return self._request(
-            "GET", f"sites/{self.site_id}/forms",
+            "GET", f"sites/{seg(self.site_id, 'site_id')}/forms",
             params={"offset": offset, "limit": min(limit, 100)})
 
     def get_form(self, form_id: str) -> Dict:
-        return self._request("GET", f"forms/{form_id}")
+        return self._request("GET", f"forms/{seg(form_id, 'form_id')}")
 
     def list_form_submissions(self, form_id: str, *, offset: int = 0,
                                limit: int = 100) -> Dict:
         return self._request(
-            "GET", f"sites/{self.site_id}/forms/{form_id}/submissions",
+            "GET", f"sites/{seg(self.site_id, 'site_id')}/forms/{seg(form_id, 'form_id')}/submissions",
             params={"offset": offset, "limit": min(limit, 100)})
 
     def get_form_submission(self, submission_id: str) -> Dict:
         return self._request(
-            "GET", f"sites/{self.site_id}/form_submissions/{submission_id}")
+            "GET", f"sites/{seg(self.site_id, 'site_id')}/form_submissions/{seg(submission_id, 'submission_id')}")
 
     def update_form_submission(self, submission_id: str,
                                 form_submission_data: Dict) -> Dict:
         """`form_submission_data` touches ONLY the hidden fields declared
         in the form's schema — never the data submitted by the visitor."""
         return self._request(
-            "PATCH", f"sites/{self.site_id}/form_submissions/{submission_id}",
+            "PATCH", f"sites/{seg(self.site_id, 'site_id')}/form_submissions/{seg(submission_id, 'submission_id')}",
             json={"formSubmissionData": form_submission_data})
 
     def delete_form_submission(self, submission_id: str) -> None:
         self._request(
-            "DELETE", f"sites/{self.site_id}/form_submissions/{submission_id}")
+            "DELETE", f"sites/{seg(self.site_id, 'site_id')}/form_submissions/{seg(submission_id, 'submission_id')}")
 
     # --- Pages ---
     #
@@ -290,12 +291,12 @@ class WebflowClient:
         if locale_id:
             params["localeId"] = locale_id
         return self._request(
-            "GET", f"sites/{self.site_id}/pages", params=params)
+            "GET", f"sites/{seg(self.site_id, 'site_id')}/pages", params=params)
 
     def get_page(self, page_id: str) -> Dict:
         """Metadata of ONE page (title/slug/seo/openGraph) — not its content
         (see `get_page_content`)."""
-        return self._request("GET", f"pages/{page_id}")
+        return self._request("GET", f"pages/{seg(page_id, 'page_id')}")
 
     def update_page(self, page_id: str, *, title: Optional[str] = None,
                      slug: Optional[str] = None, seo: Optional[Dict] = None,
@@ -313,9 +314,11 @@ class WebflowClient:
             body["seo"] = seo
         if open_graph is not None:
             body["openGraph"] = open_graph
+        if locale_id is not None and not locale_id:
+            raise ValueError("update_page: `locale_id` is empty; leave it out to write the primary locale.")
         params = {"localeId": locale_id} if locale_id else {}
         return self._request(
-            "PUT", f"pages/{page_id}", json=body, params=params)
+            "PUT", f"pages/{seg(page_id, 'page_id')}", json=body, params=params)
 
     def get_page_content(self, page_id: str, *, offset: int = 0,
                           limit: int = 100,
@@ -326,7 +329,7 @@ class WebflowClient:
         if locale_id:
             params["localeId"] = locale_id
         return self._request(
-            "GET", f"pages/{page_id}/dom", params=params)
+            "GET", f"pages/{seg(page_id, 'page_id')}/dom", params=params)
 
     def update_page_content(self, page_id: str, nodes: List[Dict], *,
                              locale_id: str) -> Dict:
@@ -350,7 +353,7 @@ class WebflowClient:
                 "way to edit a page body via the API — only reading "
                 "(get_page_content) works then.")
         return self._request(
-            "POST", f"pages/{page_id}/dom", json={"nodes": nodes},
+            "POST", f"pages/{seg(page_id, 'page_id')}/dom", json={"nodes": nodes},
             params={"localeId": locale_id})
 
     def publish_site(self, *, custom_domains: Optional[List[str]] = None,
@@ -370,4 +373,4 @@ class WebflowClient:
                 "publish_to_webflow_subdomain=True — at least one publish "
                 "target must be designated.")
         return self._request(
-            "POST", f"sites/{self.site_id}/publish", json=body)
+            "POST", f"sites/{seg(self.site_id, 'site_id')}/publish", json=body)

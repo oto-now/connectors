@@ -20,6 +20,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 
 class RecruiteeClient:
@@ -44,7 +45,7 @@ class RecruiteeClient:
         })
 
     def _request(self, method: str, path: str, **kwargs) -> Any:
-        url = f"{self.BASE_URL}/c/{self.company_id}{path}"
+        url = f"{self.BASE_URL}/c/{seg(self.company_id, 'company_id')}{path}"
         resp = self.session.request(method, url, timeout=30, **kwargs)
         raise_for_upstream(resp, service="recruitee")
         return resp.json() if resp.content else {}
@@ -69,7 +70,7 @@ class RecruiteeClient:
 
     def get_candidate(self, candidate_id: int) -> Dict[str, Any]:
         """Fetch a candidate by id."""
-        return self._request("GET", f"/candidates/{candidate_id}")
+        return self._request("GET", f"/candidates/{seg(candidate_id, 'candidate_id')}")
 
     def create_candidate(
         self, candidate: Dict[str, Any], offer_ids: Optional[List[int]] = None,
@@ -89,7 +90,7 @@ class RecruiteeClient:
     def add_note(self, candidate_id: int, body: str) -> Dict[str, Any]:
         """Add a note to a candidate."""
         return self._request(
-            "POST", f"/candidates/{candidate_id}/notes",
+            "POST", f"/candidates/{seg(candidate_id, 'candidate_id')}/notes",
             json={"note": {"body": body}})
 
     # --- Offers (jobs) ----------------------------------------------------
@@ -108,4 +109,4 @@ class RecruiteeClient:
 
     def get_offer(self, offer_id: int) -> Dict[str, Any]:
         """Fetch an offer (job) by id."""
-        return self._request("GET", f"/offers/{offer_id}")
+        return self._request("GET", f"/offers/{seg(offer_id, 'offer_id')}")

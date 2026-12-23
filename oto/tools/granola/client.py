@@ -39,6 +39,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BASE_URL = "https://public-api.granola.ai"
@@ -147,7 +148,7 @@ class GranolaClient:
         The download address (`url`) of each attached photo is dropped:
         anyone holding it can view the photo.
         """
-        return _without_attachment_address(self._get(f"/v1/notes/{note_id}", **params))
+        return _without_attachment_address(self._get(f"/v1/notes/{seg(note_id, 'note_id')}", **params))
 
     def get_transcript(self, note_id: str, **params: Any) -> Any:
         """GET /v1/notes/{note_id}/transcript — a note's transcript, paginated.
@@ -156,7 +157,7 @@ class GranolaClient:
             note_id: the note id (`not_...`).
             **params: `cursor`, `page_size` (1-100, default 50).
         """
-        return self._get(f"/v1/notes/{note_id}/transcript", **params)
+        return self._get(f"/v1/notes/{seg(note_id, 'note_id')}/transcript", **params)
 
     # ================================================================
     # Folders
@@ -208,8 +209,8 @@ class GranolaClient:
         """PATCH /v1/webhook-endpoints/{webhook_endpoint_id} — change url/scopes/
         events/folder_ids/enabled. All fields optional; only supplied ones change.
         Answered without any signing secret."""
-        return _without_secret(self._patch(f"/v1/webhook-endpoints/{webhook_endpoint_id}", body))
+        return _without_secret(self._patch(f"/v1/webhook-endpoints/{seg(webhook_endpoint_id, 'webhook_endpoint_id')}", body))
 
     def delete_webhook_endpoint(self, webhook_endpoint_id: str) -> Any:
         """DELETE /v1/webhook-endpoints/{webhook_endpoint_id} — stop deliveries to this endpoint."""
-        return self._delete(f"/v1/webhook-endpoints/{webhook_endpoint_id}")
+        return self._delete(f"/v1/webhook-endpoints/{seg(webhook_endpoint_id, 'webhook_endpoint_id')}")

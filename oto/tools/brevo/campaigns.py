@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from ._base import _BrevoBase
+from ._base import _BrevoBase, _number
 
 
 class CampaignsMixin(_BrevoBase):
@@ -54,7 +54,7 @@ class CampaignsMixin(_BrevoBase):
         params = self._clean({
             "statistics": statistics, "excludeHtmlContent": exclude_html_content})
         return self._request(
-            "GET", f"/emailCampaigns/{int(campaign_id)}", params=params or None)
+            "GET", f"/emailCampaigns/{_number(campaign_id, 'campaign_id')}", params=params or None)
 
     def create_campaign(
         self,
@@ -96,7 +96,7 @@ class CampaignsMixin(_BrevoBase):
         (`htmlContent`, `scheduledAt`, `recipients`…). Empty body (204) on success.
         """
         return self._request(
-            "PUT", f"/emailCampaigns/{int(campaign_id)}", json=self._clean(fields))
+            "PUT", f"/emailCampaigns/{_number(campaign_id, 'campaign_id')}", json=self._clean(fields))
 
     def send_campaign_test(self, campaign_id: int,
                            email_to: List[str]) -> Dict[str, Any]:
@@ -105,14 +105,14 @@ class CampaignsMixin(_BrevoBase):
         These addresses must exist as contacts of the Brevo account. Does
         **not** send the campaign to its real recipients.
         """
-        return self._request("POST", f"/emailCampaigns/{int(campaign_id)}/sendTest",
+        return self._request("POST", f"/emailCampaigns/{_number(campaign_id, 'campaign_id')}/sendTest",
                              json={"emailTo": email_to})
 
     def campaign_ab_test_result(self, campaign_id: int) -> Dict[str, Any]:
         """A/B test result (winner, criterion, stats per variant)."""
         return self._request(
-            "GET", f"/emailCampaigns/{int(campaign_id)}/abTestCampaignResult")
+            "GET", f"/emailCampaigns/{_number(campaign_id, 'campaign_id')}/abTestCampaignResult")
 
     def campaign_shared_url(self, campaign_id: int) -> Dict[str, Any]:
         """Public share URL (browser view) of a sent campaign."""
-        return self._request("GET", f"/emailCampaigns/{int(campaign_id)}/sharedUrl")
+        return self._request("GET", f"/emailCampaigns/{_number(campaign_id, 'campaign_id')}/sharedUrl")

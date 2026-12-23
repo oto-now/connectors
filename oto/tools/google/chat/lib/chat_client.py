@@ -13,6 +13,8 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import require
+from ....common.path_segment import PathSegmentRefused, path_segment as seg
+from ..._requests import GoogleRequest
 
 # Least privilege: one scope per call this client makes, nothing that edits or
 # deletes (no `chat.messages`, which also allows update, delete and reactions).
@@ -38,7 +40,8 @@ class ChatClient:
     """
 
     def __init__(self, credentials: Optional[Credentials] = None):
-        self.service = build('chat', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('chat', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
 
     def list_spaces(self, filter_: Optional[str] = None, max_results: int = 100) -> list[dict]:
         """List spaces (rooms + DMs) the authenticated user belongs to.
@@ -84,6 +87,8 @@ class ChatClient:
         name = user if user.startswith('users/') else f'users/{user}'
         try:
             space = self.service.spaces().findDirectMessage(name=name).execute()
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise ChatClientError(
                 f"No direct message space found with {user!r}. "
@@ -99,7 +104,7 @@ class ChatClient:
             text: Message text (Chat basic formatting supported: *bold*, _italic_).
         """
         msg = self.service.spaces().messages().create(
-            parent=space, body={'text': text},
+            parent=seg(space, "space", slashes="kept"), body={'text': text},
         ).execute()
         return {
             'name': msg.get('name', ''),

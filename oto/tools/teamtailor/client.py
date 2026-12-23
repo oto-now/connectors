@@ -21,6 +21,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.plain_path import plain_path
 
 # Pinned Teamtailor API version (mandatory header). Bump it deliberately.
 _API_VERSION = "20210218"
@@ -49,7 +50,7 @@ class TeamtailorClient:
 
     def call(self, method: str, path: str, **kwargs) -> Any:
         """Raw JSON:API call (generic escape hatch). `path` starts with `/`."""
-        url = f"{self.BASE_URL}{path}"
+        url = f"{self.BASE_URL}/{plain_path(path.removeprefix('/'), 'path')}"
         resp = self.session.request(method, url, timeout=30, **kwargs)
         raise_for_upstream(resp, service="teamtailor")
         return resp.json() if resp.content else {}

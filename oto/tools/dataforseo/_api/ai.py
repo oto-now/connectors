@@ -9,6 +9,7 @@ optional `search_filter` (`include`|`exclude`), `search_scope` (e.g.
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+from ...common.path_segment import path_segment as seg
 
 _MENTIONS = "/ai_optimization/llm_mentions"
 LLM_ENGINES = ("chat_gpt", "claude", "gemini", "perplexity")
@@ -96,7 +97,7 @@ class AiMixin:
         model's tokens plus DataForSEO's fee."""
         if engine not in LLM_ENGINES:
             raise ValueError(f"engine must be one of {', '.join(LLM_ENGINES)}")
-        return self._live(f"/ai_optimization/{engine}/llm_responses/live", {
+        return self._live(f"/ai_optimization/{seg(engine, 'engine')}/llm_responses/live", {
             "user_prompt": user_prompt, "model_name": model_name, "web_search": web_search,
             "web_search_country_iso_code": web_search_country_iso_code,
             "max_output_tokens": max_output_tokens, **(options or {})})
@@ -106,7 +107,7 @@ class AiMixin:
         `llm_response` accepts. Free."""
         if engine not in LLM_ENGINES:
             raise ValueError(f"engine must be one of {', '.join(LLM_ENGINES)}")
-        return self._task("GET", f"/ai_optimization/{engine}/llm_responses/models")
+        return self._task("GET", f"/ai_optimization/{seg(engine, 'engine')}/llm_responses/models")
 
     def google_ai_mode(
         self, keyword: str, location_code: Optional[int] = None,

@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from ...common.path_segment import path_segment
+
 #: The most rows one page of an index returns (`per_page`).
 INDEX_PAGE_MAX = 500
 
@@ -16,8 +18,8 @@ _CURSOR = re.compile(r"^[A-Za-z0-9_=-]+$")
 def uuid(name: str, value: Any) -> str:
     ident = value.strip() if isinstance(value, str) else ""
     if not _UUID.match(ident):
-        raise ValueError(f"`{name}` must be a Pipecorn id (a UUID); got {value!r}.")
-    return ident
+        raise ValueError(f"`{name}` must be a Pipecorn id (a UUID).")
+    return path_segment(ident, name)
 
 
 def page_query(page: Optional[int], per_page: Optional[int], cursor: Optional[str],
@@ -34,7 +36,7 @@ def page_query(page: Optional[int], per_page: Optional[int], cursor: Optional[st
         params.append(("per_page", per_page))
     if cursor is not None:
         if not isinstance(cursor, str) or not _CURSOR.match(cursor.strip()):
-            raise ValueError(f"`cursor` must be the `pagination.next_cursor` a page returned; got {cursor!r}.")
+            raise ValueError("`cursor` must be the `pagination.next_cursor` a page returned.")
         params.append(("cursor", cursor.strip()))
     query = "&".join(f"{k}={str(v).lower() if isinstance(v, bool) else v}" for k, v in params)
     return f"?{query}" if query else ""

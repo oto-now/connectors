@@ -10,6 +10,7 @@ does not have it. The safeguard sits with the vendor; this client does not get a
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _UsersMixin:
@@ -22,7 +23,7 @@ class _UsersMixin:
 
     def get_user(self, uuid: str) -> Any:
         """GET /v1/users/{uuid} — one user. Scope `read_users`."""
-        return self._request("GET", f"/users/{uuid}")
+        return self._request("GET", f"/users/{seg(uuid, 'uuid')}")
 
     def create_user(self, payload: Dict[str, Any]) -> Any:
         """POST /v1/users — creates a user. Scope `write_users`.
@@ -42,7 +43,7 @@ class _UsersMixin:
         `active=True` **reactivates** a deactivated user, which takes back a
         license — it is a billing write, just like creation.
         """
-        return self._request("PATCH", f"/users/{uuid}", json=dict(payload))
+        return self._request("PATCH", f"/users/{seg(uuid, 'uuid')}", json=dict(payload))
 
     def deactivate_user(self, uuid: str) -> Any:
         """DELETE /v1/users/{uuid} — **deactivates** (does not delete). Scope `write_users`.
@@ -52,4 +53,4 @@ class _UsersMixin:
         The HTTP verb says « delete », the effect is a deactivation: it is the name
         of this method that is accurate, and deliberately so.
         """
-        return self._request("DELETE", f"/users/{uuid}")
+        return self._request("DELETE", f"/users/{seg(uuid, 'uuid')}")

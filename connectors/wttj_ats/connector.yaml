@@ -5,7 +5,7 @@ connector:
   label: Welcome to the Jungle ATS
   logo_domain: welcometothejungle.com
   namespace: wttj_ats
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1 external
   base_url: https://www.welcomekit.co/api/v1/external
   auth:
@@ -77,6 +77,7 @@ functions:
     call:
       method: GET
       path: /organizations/{reference}
+      path_slashes: { reference: refused }
       query: { offices: offices, websites: websites }
 
   - name: list_jobs
@@ -142,6 +143,7 @@ functions:
     call:
       method: GET
       path: /jobs/{reference}
+      path_slashes: { reference: refused }
       query: { stages: stages, office: office, candidates_count: candidates_count,
                organization: organization, websites: websites,
                application_fields: application_fields }
@@ -207,6 +209,7 @@ functions:
     call:
       method: GET
       path: /candidates/{reference}
+      path_slashes: { reference: refused }
       query: { stage: stage, tags: tags }
 
   - name: create_candidate
@@ -320,6 +323,7 @@ functions:
     call:
       method: PUT
       path: /candidates/{reference}
+      path_slashes: { reference: refused }
       body: { job_stage_id: job_stage_id, archived: archived, email: email, firstname: firstname,
               lastname: lastname, phone: phone, subtitle: subtitle, tag_list: tag_list,
               cover_letter: cover_letter, comment: comment, referrer: referrer,

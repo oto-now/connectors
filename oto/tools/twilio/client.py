@@ -40,6 +40,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 from ._api._common import Form, form, page_size  # noqa: F401 — re-exported
 from ._api.calls import CallsMixin
 from ._api.messages import MessagesMixin
@@ -138,7 +139,7 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
 
     @property
     def account_path(self) -> str:
-        return f"{API_ROOT}/Accounts/{self.account_sid}"
+        return f"{API_ROOT}/Accounts/{seg(self.account_sid, 'account_sid')}"
 
     def _send(self, method: str, path: str, *, params: Optional[dict] = None,
               data: Optional[Form] = None, max_bytes: Optional[int] = None) -> Any:

@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from ..const import (MEETING_DATE_FILTERS, MEETING_ORDERS, MEETING_ORIGINS)
+from ...common.path_segment import path_segment as seg
 
 
 class _MeetingsMixin:
@@ -41,7 +42,7 @@ class _MeetingsMixin:
 
     def get_meeting_event(self, uuid: str) -> Any:
         """GET /v1/meeting_events/{uuid} — one meeting. Scope `read_meeting_events`."""
-        return self._request("GET", f"/meeting_events/{uuid}")
+        return self._request("GET", f"/meeting_events/{seg(uuid, 'uuid')}")
 
     def create_meeting_event(self, payload: Dict[str, Any]) -> Any:
         """POST /v1/meeting_events — declares a meeting. Scope `write_meeting_events`.
@@ -57,7 +58,7 @@ class _MeetingsMixin:
 
     def delete_meeting_event(self, uuid: str) -> Any:
         """DELETE /v1/meeting_events/{uuid} — removes a meeting. Scope `write_meeting_events`."""
-        return self._request("DELETE", f"/meeting_events/{uuid}")
+        return self._request("DELETE", f"/meeting_events/{seg(uuid, 'uuid')}")
 
     def launch_meeting_assistant(self, uuid: str,
                                  stop_task: Optional[bool] = None) -> Any:
@@ -75,5 +76,5 @@ class _MeetingsMixin:
         body: Dict[str, Any] = {}
         if stop_task is not None:
             body["stop_task"] = stop_task
-        return self._request("POST", f"/meeting_events/{uuid}/launch_bot",
+        return self._request("POST", f"/meeting_events/{seg(uuid, 'uuid')}/launch_bot",
                              json=body or None)

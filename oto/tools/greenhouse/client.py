@@ -20,6 +20,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 
 class GreenhouseClient:
@@ -75,7 +76,7 @@ class GreenhouseClient:
 
     def get_candidate(self, candidate_id: int) -> Dict[str, Any]:
         """Fetch a candidate by id (with their applications)."""
-        return self._request("GET", f"/candidates/{candidate_id}")
+        return self._request("GET", f"/candidates/{seg(candidate_id, 'candidate_id')}")
 
     def add_candidate(
         self, candidate: Dict[str, Any], on_behalf_of: int,
@@ -104,7 +105,7 @@ class GreenhouseClient:
         """
         body_obj = {"user_id": user_id, "body": body, "visibility": visibility}
         return self._request(
-            "POST", f"/candidates/{candidate_id}/activity_feed/notes",
+            "POST", f"/candidates/{seg(candidate_id, 'candidate_id')}/activity_feed/notes",
             json=body_obj, on_behalf_of=user_id)
 
     # --- Jobs ---------------------------------------------------------------
@@ -120,7 +121,7 @@ class GreenhouseClient:
 
     def get_job(self, job_id: int) -> Dict[str, Any]:
         """Fetch a job by id."""
-        return self._request("GET", f"/jobs/{job_id}")
+        return self._request("GET", f"/jobs/{seg(job_id, 'job_id')}")
 
     # --- Applications -------------------------------------------------------
 
@@ -138,7 +139,7 @@ class GreenhouseClient:
 
     def get_application(self, application_id: int) -> Dict[str, Any]:
         """Fetch an application by id."""
-        return self._request("GET", f"/applications/{application_id}")
+        return self._request("GET", f"/applications/{seg(application_id, 'application_id')}")
 
     # --- Users (recruiters) -------------------------------------------------
 

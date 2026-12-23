@@ -43,6 +43,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from ..common.integer_id import integer_id
 from ..common import raise_for_upstream
 from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect, require_guarded
 from ..common.credentials import require
@@ -223,7 +224,7 @@ class ThreeCXClient:
         Returns:
             `{"content": bytes, "content_type": str, "filename": str}`.
         """
-        rec_id = int(rec_id)
+        rec_id = integer_id(rec_id, "rec_id")
         resp = self._request(f"/Recordings/Pbx.DownloadRecording(recId={rec_id})",
                              accept="audio/*")
         return {"content": resp.content,

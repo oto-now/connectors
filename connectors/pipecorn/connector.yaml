@@ -92,7 +92,7 @@ connector:
   label: Pipecorn
   logo_domain: pipecorn.com
   namespace: pipecorn
-  version: 1.3.0
+  version: 1.3.1
   api_version: v2
   base_url: https://app.pipecorn.com/api/v2
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }

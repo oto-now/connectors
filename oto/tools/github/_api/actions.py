@@ -29,6 +29,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from ..const import RUN_STATUSES
+from ...common.path_segment import path_segment as seg
 
 
 class _ActionsMixin:
@@ -43,7 +44,7 @@ class _ActionsMixin:
 
         ⚠️ Returns `{total_count, workflows: [...]}`, not an array.
         """
-        return self._get(f"/repos/{owner}/{repo}/actions/workflows", None,
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/workflows", None,
                          per_page, page)
 
     def get_workflow(self, owner: str, repo: str, workflow: Any) -> Any:
@@ -53,7 +54,7 @@ class _ActionsMixin:
         (`ci.yml`) — the file name is more stable over time.
         """
         return self._request(
-            "GET", f"/repos/{owner}/{repo}/actions/workflows/{workflow}")
+            "GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/workflows/{seg(workflow, 'workflow')}")
 
     def dispatch_workflow(self, owner: str, repo: str, workflow: Any,
                           ref: str, inputs: Optional[Dict[str, Any]] = None) -> Any:
@@ -78,7 +79,7 @@ class _ActionsMixin:
             body["inputs"] = inputs
         return self._request(
             "POST",
-            f"/repos/{owner}/{repo}/actions/workflows/{workflow}/dispatches",
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/workflows/{seg(workflow, 'workflow')}/dispatches",
             json=body)
 
     # --- runs -------------------------------------------------------------------
@@ -104,9 +105,9 @@ class _ActionsMixin:
         a single parameter — it is indeed the API that is like this.
         """
         self._check_choice("status", status, RUN_STATUSES)
-        path = (f"/repos/{owner}/{repo}/actions/workflows/{workflow}/runs"
+        path = (f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/workflows/{seg(workflow, 'workflow')}/runs"
                 if workflow is not None
-                else f"/repos/{owner}/{repo}/actions/runs")
+                else f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs")
         return self._get(path, {
             "actor": actor, "branch": branch, "event": event,
             "status": status, "created": created, "head_sha": head_sha},
@@ -119,7 +120,7 @@ class _ActionsMixin:
         failed. `conclusion` is `null` while the work is not finished.
         """
         return self._request("GET",
-                             f"/repos/{owner}/{repo}/actions/runs/{run_id}")
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}")
 
     def cancel_workflow_run(self, owner: str, repo: str, run_id: Any) -> Any:
         """POST /…/actions/runs/{run_id}/cancel — **CANCELS a run in progress**.
@@ -128,7 +129,7 @@ class _ActionsMixin:
         requested, not yet effective.
         """
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/actions/runs/{run_id}/cancel")
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}/cancel")
 
     def rerun_workflow_run(self, owner: str, repo: str, run_id: Any,
                            enable_debug_logging: Optional[bool] = None) -> Any:
@@ -141,7 +142,7 @@ class _ActionsMixin:
         body = ({"enable_debug_logging": enable_debug_logging}
                 if enable_debug_logging is not None else None)
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/actions/runs/{run_id}/rerun",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}/rerun",
             json=body)
 
     def rerun_failed_jobs(self, owner: str, repo: str, run_id: Any,
@@ -155,7 +156,7 @@ class _ActionsMixin:
                 if enable_debug_logging is not None else None)
         return self._request(
             "POST",
-            f"/repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs",
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}/rerun-failed-jobs",
             json=body)
 
     def delete_workflow_run(self, owner: str, repo: str, run_id: Any) -> Any:
@@ -165,7 +166,7 @@ class _ActionsMixin:
         cannot be deleted (cancel it first).
         """
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/actions/runs/{run_id}")
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}")
 
     # --- jobs ---------------------------------------------------------------------
 
@@ -178,13 +179,13 @@ class _ActionsMixin:
         `filter="all"` includes previous attempts (default: `latest`).
         ⚠️ Returns `{total_count, jobs: [...]}`, not an array.
         """
-        return self._get(f"/repos/{owner}/{repo}/actions/runs/{run_id}/jobs",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}/jobs",
                          {"filter": filter}, per_page, page)
 
     def get_job(self, owner: str, repo: str, job_id: Any) -> Any:
         """GET /repos/{owner}/{repo}/actions/jobs/{job_id} — a job and its steps."""
         return self._request("GET",
-                             f"/repos/{owner}/{repo}/actions/jobs/{job_id}")
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/jobs/{seg(job_id, 'job_id')}")
 
     def get_job_logs_url(self, owner: str, repo: str, job_id: Any) -> Optional[str]:
         """GET /…/actions/jobs/{job_id}/logs — the SIGNED URL of a job's logs.
@@ -199,7 +200,7 @@ class _ActionsMixin:
         are kept for a limited time).
         """
         resp = self._request(
-            "GET", f"/repos/{owner}/{repo}/actions/jobs/{job_id}/logs",
+            "GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/jobs/{seg(job_id, 'job_id')}/logs",
             raw=True)
         return (getattr(resp, "headers", None) or {}).get("Location")
 
@@ -217,15 +218,15 @@ class _ActionsMixin:
         ⚠️ An artifact **expires** (90 days by default): `expired: true` flags
         an entry whose content can no longer be downloaded.
         """
-        path = (f"/repos/{owner}/{repo}/actions/runs/{run_id}/artifacts"
+        path = (f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/runs/{seg(run_id, 'run_id')}/artifacts"
                 if run_id is not None
-                else f"/repos/{owner}/{repo}/actions/artifacts")
+                else f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/artifacts")
         return self._get(path, {"name": name}, per_page, page)
 
     def get_artifact(self, owner: str, repo: str, artifact_id: Any) -> Any:
         """GET /repos/{owner}/{repo}/actions/artifacts/{id} — one artifact."""
         return self._request(
-            "GET", f"/repos/{owner}/{repo}/actions/artifacts/{artifact_id}")
+            "GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/artifacts/{seg(artifact_id, 'artifact_id')}")
 
     def get_artifact_download_url(self, owner: str, repo: str,
                                   artifact_id: Any,
@@ -238,11 +239,11 @@ class _ActionsMixin:
         """
         resp = self._request(
             "GET",
-            f"/repos/{owner}/{repo}/actions/artifacts/{artifact_id}/{archive_format}",
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/artifacts/{seg(artifact_id, 'artifact_id')}/{seg(archive_format, 'archive_format')}",
             raw=True)
         return (getattr(resp, "headers", None) or {}).get("Location")
 
     def delete_artifact(self, owner: str, repo: str, artifact_id: Any) -> Any:
         """DELETE /repos/{owner}/{repo}/actions/artifacts/{id} — delete an artifact."""
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/actions/artifacts/{artifact_id}")
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/actions/artifacts/{seg(artifact_id, 'artifact_id')}")

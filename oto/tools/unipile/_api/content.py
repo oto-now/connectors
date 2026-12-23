@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import re
 from typing import Any, Optional, Sequence
-from urllib.parse import quote
 
 from ..const import FEED_QUERY_ID, _slug_from_company_url
 from ..errors import UnipileError
 from ..feed import _unpack_cursor, parse_feed
 from ..open_addresses import without_open_addresses
 from ..post_refs import comment_image, native_post_id, reaction_type
+from ...common.path_segment import path_segment as seg
 
 # `{{0}}`, `{{1}}`… in a post or comment text: the place of `mentions[i]`.
 _PLACEHOLDER = re.compile(r"\{\{\s*(\d+)\s*\}\}")
@@ -79,13 +79,13 @@ class _ContentMixin:
         if limit:
             params["limit"] = limit
         return without_open_addresses("list_member_posts", self._norm(self._request(
-            "GET", self._acct(f"/users/{quote(self._member_id(identifier), safe='')}/posts"),
+            "GET", self._acct(f"/users/{seg(self._member_id(identifier), 'identifier', slashes='refused')}/posts"),
             params=params,
         )), listed=True)
 
     def get_post(self, post_id: str) -> dict:
         return without_open_addresses("get_post", self._request(
-            "GET", self._acct(f"/posts/{quote(post_id, safe='')}")
+            "GET", self._acct(f"/posts/{seg(post_id, 'post_id', slashes='refused')}")
         ))
 
     def list_comments(self, post_id: str, offset: Optional[int] = None,
@@ -110,9 +110,9 @@ class _ContentMixin:
 
     def _engagement_page(self, what: str, post_id: str, offset: Optional[int],
                          limit: Optional[int], comment_id: Optional[str]) -> dict:
-        path = f"/posts/{quote(post_id, safe='')}"
+        path = f"/posts/{seg(post_id, 'post_id', slashes='refused')}"
         if comment_id:
-            path += f"/comments/{quote(comment_id, safe='')}"
+            path += f"/comments/{seg(comment_id, 'comment_id', slashes='refused')}"
         params: dict[str, Any] = {}
         if offset:
             params["offset"] = offset
@@ -176,7 +176,7 @@ class _ContentMixin:
             if not ref:
                 raise UnipileError("Unipile post: empty post id", status_code=400)
             return ref
-        post = self._request("GET", self._acct(f"/posts/{quote(native, safe='')}"))
+        post = self._request("GET", self._acct(f"/posts/{seg(native, 'post_id', slashes='refused')}"))
         ref = str((post or {}).get("id") or "")
         if not ref:
             raise UnipileError(f"Unipile post: no post id for {post_id!r}", status_code=404)
@@ -206,9 +206,9 @@ class _ContentMixin:
         body: dict[str, Any] = {"text": self._with_mentions(text, mentions)}
         if image is not None:
             body["attachments"] = [comment_image(image)]
-        path = f"/posts/{quote(self._post_ref(post_id), safe='')}/comments"
-        if comment_id:
-            path += f"/{quote(str(comment_id), safe='')}"
+        path = f"/posts/{seg(self._post_ref(post_id), 'post_id', slashes='refused')}/comments"
+        if comment_id is not None:
+            path += f"/{seg(comment_id, 'comment_id', slashes='refused')}"
         return self._request("POST", self._acct(path), json=body)
 
     def react_post(self, post_id: str, value: str = "LIKE") -> dict:
@@ -217,7 +217,7 @@ class _ContentMixin:
         are mapped to it."""
         reaction = reaction_type(value)
         return self._request(
-            "POST", self._acct(f"/posts/{quote(self._post_ref(post_id), safe='')}/reactions"),
+            "POST", self._acct(f"/posts/{seg(self._post_ref(post_id), 'post_id', slashes='refused')}/reactions"),
             json={"reaction": reaction},
         )
 
@@ -294,7 +294,7 @@ class _ContentMixin:
         if limit:
             params["limit"] = limit
         return self._norm(self._request(
-            "GET", self._acct(f"/users/{quote(uid, safe='')}/followers"),
+            "GET", self._acct(f"/users/{seg(uid, 'user_id', slashes='refused')}/followers"),
             params=params,
         ))
 
@@ -308,7 +308,7 @@ class _ContentMixin:
         if limit:
             params["limit"] = limit
         return self._norm(self._request(
-            "GET", self._acct(f"/users/{quote(uid, safe='')}/following"),
+            "GET", self._acct(f"/users/{seg(uid, 'user_id', slashes='refused')}/following"),
             params=params,
         ))
 
@@ -321,7 +321,7 @@ class _ContentMixin:
         if limit:
             params["limit"] = limit
         return self._norm(self._request(
-            "GET", self._acct(f"/users/{quote(self._member_id(identifier), safe='')}/comments"),
+            "GET", self._acct(f"/users/{seg(self._member_id(identifier), 'identifier', slashes='refused')}/comments"),
             params=params,
         ))
 
@@ -334,7 +334,7 @@ class _ContentMixin:
         if limit:
             params["limit"] = limit
         return self._norm(self._request(
-            "GET", self._acct(f"/users/{quote(self._member_id(identifier), safe='')}/reactions"),
+            "GET", self._acct(f"/users/{seg(self._member_id(identifier), 'identifier', slashes='refused')}/reactions"),
             params=params,
         ))
 

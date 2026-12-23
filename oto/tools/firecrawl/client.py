@@ -15,12 +15,27 @@ Requires: requests
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Optional
 
 import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.next_url import get_next
+from ..common.path_segment import path_segment as seg
+
+
+#: A job's id (crawl, extraction): a UUID, the format Firecrawl documents for each.
+_JOB_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+_NEXT_PATH = re.compile(rf"/v2/crawl/(?i:{_JOB_ID.pattern})")
+
+
+def _job(job_id: str) -> str:
+    if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+        raise ValueError("not a Firecrawl job id (a UUID): pass the `id` the job's start returned, unchanged.")
+    return seg(job_id, "job_id")
 
 
 class FirecrawlClient:
@@ -43,8 +58,10 @@ class FirecrawlClient:
     # --- transport ----------------------------------------------------------
 
     def _request(self, method: str, path: str, *, timeout: int = 120, **kwargs) -> Dict[str, Any]:
-        url = path if path.startswith("http") else f"{self.BASE_URL}{path}"
-        resp = self.session.request(method, url, timeout=timeout, **kwargs)
+        return self._read(self.session.request(method, f"{self.BASE_URL}{path}", timeout=timeout, **kwargs))
+
+    @staticmethod
+    def _read(resp: requests.Response) -> Dict[str, Any]:
         raise_for_upstream(resp, service="firecrawl")
         return resp.json() if resp.content else {}
 
@@ -177,19 +194,22 @@ class FirecrawlClient:
             crawl_id: id returned by `crawl`.
             next_url: `next` URL from a previous response — the response is
                 capped at 10 MB, `next` is used to fetch the next slice.
-                Passing `next_url` ignores `crawl_id`.
+                Passing `next_url` ignores `crawl_id`. Followed on Firecrawl's
+                host only, redirects aside (`common.next_url`).
 
         Returns: `{status: scraping|completed|failed, total, completed,
             creditsUsed, expiresAt, next?, data: [pages]}`.
         """
-        if not next_url and not crawl_id:
+        if next_url:
+            return self._read(get_next(self.session, next_url, base_url=self.BASE_URL, timeout=timeout,
+                                       path=_NEXT_PATH))
+        if not crawl_id:
             raise ValueError("crawl_status: crawl_id or next_url required.")
-        path = next_url or f"/crawl/{crawl_id}"
-        return self._request("GET", path, timeout=timeout)
+        return self._request("GET", f"/crawl/{_job(crawl_id)}", timeout=timeout)
 
     def cancel_crawl(self, crawl_id: str, timeout: int = 60) -> Dict[str, Any]:
         """DELETE /crawl/{id} — stop a running crawl (stops credit consumption)."""
-        return self._request("DELETE", f"/crawl/{crawl_id}", timeout=timeout)
+        return self._request("DELETE", f"/crawl/{_job(crawl_id)}", timeout=timeout)
 
     # --- map (sync) ---------------------------------------------------------
 
@@ -303,4 +323,4 @@ class FirecrawlClient:
 
         Returns: `{success, status: processing|completed|failed, data?, sources?}`.
         """
-        return self._request("GET", f"/extract/{job_id}", timeout=timeout)
+        return self._request("GET", f"/extract/{_job(job_id)}", timeout=timeout)

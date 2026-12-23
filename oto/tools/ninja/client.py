@@ -15,6 +15,7 @@ from typing import Any, Optional
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 
 
 _DEFAULT_BASE_URL = "https://mcp.oto.cx"
@@ -89,10 +90,10 @@ class NinjaClient:
     # --- API keys per provider ----------------------------------------------
 
     def get_api_key(self, provider: str) -> dict:
-        return self._req("GET", f"/api/settings/api-keys/{provider}")
+        return self._req("GET", f"/api/settings/api-keys/{seg(provider, 'provider')}")
 
     def set_api_key(self, provider: str, key: str) -> dict:
-        return self._req("POST", f"/api/settings/api-keys/{provider}", json={"key": key})
+        return self._req("POST", f"/api/settings/api-keys/{seg(provider, 'provider')}", json={"key": key})
 
     def delete_api_key(self, provider: str) -> dict:
-        return self._req("DELETE", f"/api/settings/api-keys/{provider}")
+        return self._req("DELETE", f"/api/settings/api-keys/{seg(provider, 'provider')}")

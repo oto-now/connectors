@@ -48,6 +48,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 # Default HubSpot association type (note → object). 202 = Note↔Contact,
 # but the API accepts "HUBSPOT_DEFINED" via the /associations/default endpoint.
@@ -267,7 +268,7 @@ class HubSpotClient:
             params["associations"] = ",".join(associations)
         if after:
             params["after"] = after
-        return self._request("GET", f"/crm/v3/objects/{object_type}", params=params)
+        return self._request("GET", f"/crm/v3/objects/{seg(object_type, 'object_type')}", params=params)
 
     def get_object(
         self,
@@ -283,7 +284,7 @@ class HubSpotClient:
         if associations:
             params["associations"] = ",".join(associations)
         return self._request(
-            "GET", f"/crm/v3/objects/{object_type}/{object_id}",
+            "GET", f"/crm/v3/objects/{seg(object_type, 'object_type')}/{seg(object_id, 'object_id')}",
             params=params or None,
         )
 
@@ -335,7 +336,7 @@ class HubSpotClient:
         if after:
             body["after"] = after
         return self._request(
-            "POST", f"/crm/v3/objects/{object_type}/search", json=body,
+            "POST", f"/crm/v3/objects/{seg(object_type, 'object_type')}/search", json=body,
         )
 
     def create_object(
@@ -348,20 +349,20 @@ class HubSpotClient:
         body: Dict[str, Any] = {"properties": properties}
         if associations:
             body["associations"] = associations
-        return self._request("POST", f"/crm/v3/objects/{object_type}", json=body)
+        return self._request("POST", f"/crm/v3/objects/{seg(object_type, 'object_type')}", json=body)
 
     def update_object(
         self, object_type: str, object_id: str, properties: Dict[str, Any],
     ) -> Dict[str, Any]:
         """Update (PATCH) an object's properties."""
         return self._request(
-            "PATCH", f"/crm/v3/objects/{object_type}/{object_id}",
+            "PATCH", f"/crm/v3/objects/{seg(object_type, 'object_type')}/{seg(object_id, 'object_id')}",
             json={"properties": properties},
         )
 
     def delete_object(self, object_type: str, object_id: str) -> Dict[str, Any]:
         """Archive an object (HubSpot recycle bin)."""
-        return self._request("DELETE", f"/crm/v3/objects/{object_type}/{object_id}")
+        return self._request("DELETE", f"/crm/v3/objects/{seg(object_type, 'object_type')}/{seg(object_id, 'object_id')}")
 
     def batch_read_objects(
         self,
@@ -455,7 +456,7 @@ class HubSpotClient:
             if id_property:
                 body["idProperty"] = id_property
             page = self._request(
-                "POST", f"/crm/v3/objects/{object_type}/batch/read",
+                "POST", f"/crm/v3/objects/{seg(object_type, 'object_type')}/batch/read",
                 json=body, _budget=budget)
             out.extend((page or {}).get("results") or [])
 
@@ -479,7 +480,7 @@ class HubSpotClient:
         """List the `to_object_type` objects associated with an object (e.g. a contact's deals)."""
         return self._request(
             "GET",
-            f"/crm/v3/objects/{object_type}/{object_id}/associations/{to_object_type}",
+            f"/crm/v3/objects/{seg(object_type, 'object_type')}/{seg(object_id, 'object_id')}/associations/{seg(to_object_type, 'to_object_type')}",
         )
 
     # --- Notes (engagement attached to an object) ---------------------------
@@ -497,7 +498,7 @@ class HubSpotClient:
         if known is not None:
             return known
         labels = self._request(
-            "GET", f"/crm/v4/associations/notes/{object_type}/labels")
+            "GET", f"/crm/v4/associations/notes/{seg(object_type, 'object_type')}/labels")
         results = labels.get("results") or []
         for entry in results:
             if entry.get("category") == "HUBSPOT_DEFINED":
@@ -559,14 +560,14 @@ class HubSpotClient:
         if properties:
             params["properties"] = ",".join(properties)
         return self._request(
-            "GET", f"/crm/v3/properties/{object_type}", params=params)
+            "GET", f"/crm/v3/properties/{seg(object_type, 'object_type')}", params=params)
 
     def get_property(
         self, object_type: str, property_name: str, archived: bool = False,
     ) -> Dict[str, Any]:
         """Fetch ONE property by its internal name."""
         return self._request(
-            "GET", f"/crm/v3/properties/{object_type}/{property_name}",
+            "GET", f"/crm/v3/properties/{seg(object_type, 'object_type')}/{seg(property_name, 'property_name')}",
             params={"archived": str(archived).lower()})
 
     def create_property(
@@ -575,24 +576,24 @@ class HubSpotClient:
         """Create a property. `definition` = {name, label, type, fieldType,
         groupName, options?} (see the HubSpot Properties docs)."""
         return self._request(
-            "POST", f"/crm/v3/properties/{object_type}", json=definition)
+            "POST", f"/crm/v3/properties/{seg(object_type, 'object_type')}", json=definition)
 
     def update_property(
         self, object_type: str, property_name: str, definition: Dict[str, Any],
     ) -> Dict[str, Any]:
         """Update (PATCH) a property."""
         return self._request(
-            "PATCH", f"/crm/v3/properties/{object_type}/{property_name}",
+            "PATCH", f"/crm/v3/properties/{seg(object_type, 'object_type')}/{seg(property_name, 'property_name')}",
             json=definition)
 
     def delete_property(self, object_type: str, property_name: str) -> Dict[str, Any]:
         """Archive a property."""
         return self._request(
-            "DELETE", f"/crm/v3/properties/{object_type}/{property_name}")
+            "DELETE", f"/crm/v3/properties/{seg(object_type, 'object_type')}/{seg(property_name, 'property_name')}")
 
     def list_property_groups(self, object_type: str) -> Dict[str, Any]:
         """List the property groups (record tabs) of an object type."""
-        return self._request("GET", f"/crm/v3/properties/{object_type}/groups")
+        return self._request("GET", f"/crm/v3/properties/{seg(object_type, 'object_type')}/groups")
 
     # --- Lists (= HubSpot "segments") ---------------------------------------
     # `/crm/v3/lists`; the v1 API (`/contacts/v1/lists`) has been sunset since
@@ -639,7 +640,7 @@ class HubSpotClient:
     def get_list(self, list_id: str, include_filters: bool = False) -> Dict[str, Any]:
         """Fetch a list by id. `include_filters` returns its `filterBranch`."""
         return self._request(
-            "GET", f"/crm/v3/lists/{list_id}",
+            "GET", f"/crm/v3/lists/{seg(list_id, 'list_id')}",
             params={"includeFilters": str(include_filters).lower()})
 
     def get_lists(
@@ -659,7 +660,7 @@ class HubSpotClient:
         """Fetch a list by its name (within a given object type)."""
         return self._request(
             "GET",
-            f"/crm/v3/lists/object-type-id/{object_type_id}/name/{list_name}",
+            f"/crm/v3/lists/object-type-id/{seg(object_type_id, 'object_type_id')}/name/{seg(list_name, 'list_name', slashes='refused')}",
             params={"includeFilters": str(include_filters).lower()})
 
     def search_lists(
@@ -692,7 +693,7 @@ class HubSpotClient:
     ) -> Dict[str, Any]:
         """Rename a list (the name goes in a query param, not in the body)."""
         return self._request(
-            "PUT", f"/crm/v3/lists/{list_id}/update-list-name",
+            "PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/update-list-name",
             params={
                 "listName": list_name,
                 "includeFilters": str(include_filters).lower(),
@@ -706,7 +707,7 @@ class HubSpotClient:
     ) -> Dict[str, Any]:
         """Replace the criteria tree of a DYNAMIC/SNAPSHOT list."""
         return self._request(
-            "PUT", f"/crm/v3/lists/{list_id}/update-list-filters",
+            "PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/update-list-filters",
             params={
                 "enrollObjectsInWorkflows": str(enroll_objects_in_workflows).lower(),
             },
@@ -714,11 +715,11 @@ class HubSpotClient:
 
     def delete_list(self, list_id: str) -> Dict[str, Any]:
         """Delete a list — restorable for 90 days (`restore_list`)."""
-        return self._request("DELETE", f"/crm/v3/lists/{list_id}")
+        return self._request("DELETE", f"/crm/v3/lists/{seg(list_id, 'list_id')}")
 
     def restore_list(self, list_id: str) -> Dict[str, Any]:
         """Restore a deleted list (90-day window)."""
-        return self._request("PUT", f"/crm/v3/lists/{list_id}/restore")
+        return self._request("PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/restore")
 
     # --- Memberships (members of a list) ------------------------------------
 
@@ -730,7 +731,7 @@ class HubSpotClient:
         if after:
             params["after"] = after
         return self._request(
-            "GET", f"/crm/v3/lists/{list_id}/memberships", params=params)
+            "GET", f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships", params=params)
 
     def add_list_memberships(
         self, list_id: str, record_ids: List[str],
@@ -740,14 +741,14 @@ class HubSpotClient:
         ⚠️ The body is a BARE ARRAY of ids (`["1","2"]`), not an object.
         """
         return self._request(
-            "PUT", f"/crm/v3/lists/{list_id}/memberships/add", json=record_ids)
+            "PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships/add", json=record_ids)
 
     def remove_list_memberships(
         self, list_id: str, record_ids: List[str],
     ) -> Dict[str, Any]:
         """Remove records from a list (body = bare array of ids)."""
         return self._request(
-            "PUT", f"/crm/v3/lists/{list_id}/memberships/remove", json=record_ids)
+            "PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships/remove", json=record_ids)
 
     def add_and_remove_list_memberships(
         self,
@@ -757,7 +758,7 @@ class HubSpotClient:
     ) -> Dict[str, Any]:
         """Add AND remove in a single operation (a single list revision)."""
         return self._request(
-            "PUT", f"/crm/v3/lists/{list_id}/memberships/add-and-remove",
+            "PUT", f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships/add-and-remove",
             json={
                 "recordIdsToAdd": record_ids_to_add or [],
                 "recordIdsToRemove": record_ids_to_remove or [],
@@ -765,7 +766,7 @@ class HubSpotClient:
 
     def delete_all_list_memberships(self, list_id: str) -> Dict[str, Any]:
         """Empty a list of ALL its members (the list itself survives)."""
-        return self._request("DELETE", f"/crm/v3/lists/{list_id}/memberships")
+        return self._request("DELETE", f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships")
 
     def add_memberships_from_list(
         self, list_id: str, source_list_id: str,
@@ -773,7 +774,7 @@ class HubSpotClient:
         """Copy the members of another list (HubSpot cap: 100,000)."""
         return self._request(
             "PUT",
-            f"/crm/v3/lists/{list_id}/memberships/add-from/{source_list_id}")
+            f"/crm/v3/lists/{seg(list_id, 'list_id')}/memberships/add-from/{seg(source_list_id, 'source_list_id')}")
 
     def get_record_memberships(
         self, object_type_id: str, record_id: str,
@@ -781,4 +782,4 @@ class HubSpotClient:
         """Lists that ONE record belongs to."""
         return self._request(
             "GET",
-            f"/crm/v3/lists/records/{object_type_id}/{record_id}/memberships")
+            f"/crm/v3/lists/records/{seg(object_type_id, 'object_type_id')}/{seg(record_id, 'record_id')}/memberships")

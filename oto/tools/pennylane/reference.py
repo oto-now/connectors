@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
 from ._calls import body, pages
 
 
@@ -26,12 +27,12 @@ class ReferenceMixin:
                                        cursor: Optional[str] = None,
                                        max_pages: Optional[int] = None) -> list:
         """`GET /category_groups/{id}/categories`."""
-        return pages(self, f"category_groups/{int(category_group_id)}/categories",
+        return pages(self, f"category_groups/{integer_id(category_group_id, 'category_group_id')}/categories",
                      limit=limit, cursor=cursor, max_pages=max_pages)
 
     def get_category_group(self, category_group_id: int) -> dict:
         """`GET /category_groups/{id}` — with its kind and categories."""
-        return self.fetch(f"category_groups/{int(category_group_id)}")
+        return self.fetch(f"category_groups/{integer_id(category_group_id, 'category_group_id')}")
 
     def create_category_group(self, label: str, kind: Optional[str] = None) -> dict:
         """`POST /category_groups` — kind: profit_and_loss, treasury or building."""
@@ -40,19 +41,19 @@ class ReferenceMixin:
     def update_category_group(self, category_group_id: int, label: str,
                               kind: Optional[str] = None) -> dict:
         """`PUT /category_groups/{id}` — `label` required even when unchanged."""
-        return self.put(f"category_groups/{int(category_group_id)}",
+        return self.put(f"category_groups/{integer_id(category_group_id, 'category_group_id')}",
                         body(label=label, kind=kind))
 
     def get_category(self, category_id: int) -> dict:
         """`GET /categories/{id}`."""
-        return self.fetch(f"categories/{int(category_id)}")
+        return self.fetch(f"categories/{integer_id(category_id, 'category_id')}")
 
     def create_category(self, label: str, category_group_id: int,
                         direction: Optional[str] = None, analytical_code: Optional[str] = None,
                         ledger_account_id: Optional[int] = None) -> dict:
         """`POST /categories` — in one axis; `direction` for treasury axes."""
         return self.post("categories", body(
-            label=label, category_group_id=int(category_group_id), direction=direction,
+            label=label, category_group_id=integer_id(category_group_id, "category_group_id"), direction=direction,
             analytical_code=analytical_code, ledger_account_id=ledger_account_id))
 
     def update_category(self, category_id: int, label: Optional[str] = None,
@@ -63,13 +64,13 @@ class ReferenceMixin:
                       ledger_account_id=ledger_account_id)
         if not fields:
             raise ValueError("update_category: nothing to change")
-        return self.put(f"categories/{int(category_id)}", fields)
+        return self.put(f"categories/{integer_id(category_id, 'category_id')}", fields)
 
     # --- journals and chart of accounts ---
 
     def get_journal(self, journal_id: int) -> dict:
         """`GET /journals/{id}`."""
-        return self.fetch(f"journals/{int(journal_id)}")
+        return self.fetch(f"journals/{integer_id(journal_id, 'journal_id')}")
 
     def create_journal(self, code: str, label: str) -> dict:
         """`POST /journals` — `code` of 2 to 5 letters."""
@@ -77,7 +78,7 @@ class ReferenceMixin:
 
     def get_ledger_account(self, ledger_account_id: int) -> dict:
         """`GET /ledger_accounts/{id}`."""
-        return self.fetch(f"ledger_accounts/{int(ledger_account_id)}")
+        return self.fetch(f"ledger_accounts/{integer_id(ledger_account_id, 'ledger_account_id')}")
 
     def create_ledger_account(self, number: str, label: str, vat_rate: Optional[str] = None,
                               country_alpha2: Optional[str] = None) -> dict:
@@ -91,7 +92,7 @@ class ReferenceMixin:
         fields = body(label=label, letterable=letterable)
         if not fields:
             raise ValueError("update_ledger_account: nothing to change")
-        return self.put(f"ledger_accounts/{int(ledger_account_id)}", fields)
+        return self.put(f"ledger_accounts/{integer_id(ledger_account_id, 'ledger_account_id')}", fields)
 
     # --- products ---
 
@@ -108,7 +109,7 @@ class ReferenceMixin:
         sent = body(**fields)
         if not sent:
             raise ValueError("update_product: nothing to change")
-        return self.put(f"products/{int(product_id)}", sent)
+        return self.put(f"products/{integer_id(product_id, 'product_id')}", sent)
 
     # --- settings of the company ---
 

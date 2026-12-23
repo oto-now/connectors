@@ -20,6 +20,7 @@ from fabrique import python
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
 from oto.connectors.declared import DECLARED
+from oto.tools.common.path_segment import path_segment
 from oto.tools.hubspot.client import HubSpotClient
 
 HUBSPOT = CONNECTORS / "hubspot" / "connector.yaml"
@@ -97,7 +98,8 @@ def _client_endpoints() -> dict[str, tuple[str, str]]:
     for name in _public_methods():
         found = re.findall(r'self\._request\(\s*"([A-Z]+)",\s*f?"([^"]+)"', inspect.getsource(getattr(HubSpotClient, name)))
         if len(found) == 1:
-            endpoints[name] = found[0]
+            method, path = found[0]
+            endpoints[name] = (method, re.sub(r"\{seg\((\w+), [^{}]*\)\}", r"{\1}", path))
     return endpoints
 
 
@@ -140,7 +142,7 @@ def _described(function: dict, arguments: dict) -> tuple[str, str, dict, dict]:
     properties = function["input"]["properties"]
     given = {**{a: p["default"] for a, p in properties.items() if "default" in p},
              **{a: v for a, v in CLIENT_FILLS.items() if a in properties}, **arguments}
-    path = call["path"].format(**{a: given[a] for a in re.findall(r"{(\w+)}", call["path"])})
+    path = call["path"].format(**{a: path_segment(given[a], a) for a in re.findall(r"{(\w+)}", call["path"])})
     query = {api: _in_query(given[a]) for api, a in call.get("query", {}).items() if a in given}
     body = {api: given[a] for api, a in call.get("body", {}).items() if a in given}
     return call["method"], HubSpotClient.BASE_URL + path, query, body
@@ -151,9 +153,9 @@ def _client_view(sent: tuple[str, str, dict, dict]) -> tuple[str, str, dict, dic
     return method, url, {k: (_in_query(v) if isinstance(v, (bool, list)) else v) for k, v in params.items()}, body
 
 
-def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_4_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.3"
+    assert description["connector"]["version"] == "1.0.4"
     check(description, HUBSPOT)
 
 

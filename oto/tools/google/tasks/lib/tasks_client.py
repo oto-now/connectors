@@ -6,6 +6,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import require
+from ..._requests import GoogleRequest
 
 SCOPES = ['https://www.googleapis.com/auth/tasks']
 
@@ -22,7 +23,8 @@ class TasksClient:
     """
 
     def __init__(self, credentials: Optional[Credentials] = None):
-        self.service = build('tasks', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('tasks', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
 
     def list_tasklists(self, max_results: int = 100) -> list[dict]:
         """List the user's task lists."""

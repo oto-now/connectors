@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from ..const import _SCRAPE_TIMEOUT, _sections_param, _slug_from_company_url
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 
 # A member profile address: `[https://][xx.|www.]linkedin.com/in/<slug>[/…][?…][#…]`.
@@ -44,9 +45,9 @@ def _member_path_segment(identifier: str) -> str:
     raw = _member_slug(identifier)
     slug = unicodedata.normalize("NFC", unquote(raw))
     if slug.isascii():
-        return quote(slug, safe="")
-    in_address = _ESCAPE.sub(lambda m: m.group(0).lower(), quote(slug, safe=""))
-    return quote(in_address, safe="")
+        return seg(slug, "identifier")
+    in_address = _ESCAPE.sub(lambda m: m.group(0).lower(), seg(slug, "identifier", safe=""))
+    return seg(in_address, "identifier", slashes="refused")
 
 
 def _comparable(identifier: Any) -> str:
@@ -115,7 +116,7 @@ class _ProfilesMixin:
         """Raw company GET + #153 anti-mismatch guard. Raises as is
         (404 included) — the resolution fallback lives in `get_company`."""
         data = self._request(
-            "GET", self._acct(f"/linkedin/company/{quote(identifier, safe='')}"),
+            "GET", self._acct(f"/linkedin/company/{seg(identifier, 'identifier', slashes='refused')}"),
             timeout=_SCRAPE_TIMEOUT,
         )
         if not self._identity_ok(identifier, data, "CompanyProfile"):

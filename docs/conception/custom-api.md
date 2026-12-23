@@ -32,7 +32,7 @@ Une organisation décrit un outil que le catalogue n'a pas, et ses agents appell
 
 `validate(document) -> list[Problem]` rend **tous** les problèmes, chacun avec son code, son chemin à points et son message ; une liste vide, et la définition peut s'enregistrer. Une définition refusée ne s'enregistre jamais à moitié ; l'hôte monte `version` à chaque enregistrement. Trois temps :
 
-1. le profil, sur toute valeur : `custom_api_key_not_allowed` (la clé nommée), `custom_api_auth_not_supported`, `custom_api_base_url_not_https`, `custom_api_base_url_internal`, `custom_api_name_reserved`, `custom_api_header_authenticates`, `custom_api_too_large`, `custom_api_example_missing` ;
+1. le profil, sur toute valeur : `custom_api_key_not_allowed` (la clé nommée), `custom_api_auth_not_supported`, `custom_api_base_url_not_https`, `custom_api_base_url_internal`, `custom_api_name_reserved`, `custom_api_header_authenticates` (un en-tête qui authentifie, route la requête ou en dit la forme ; ces deux derniers ne portent pas non plus la clé), `custom_api_too_large`, `custom_api_example_missing` ;
 2. le schéma du format, chaque erreur avec son chemin (`custom_api_schema_invalid`), sauf là où le profil a déjà nommé le problème ;
 3. sur un document que le schéma accepte : chaque exemple contre l'entrée de sa fonction (`custom_api_example_invalid`) ; puis, si rien n'a été trouvé, les règles du format dont le profil a besoin, chacune `custom_api_rule_broken`, son propre code dans `rule` quand elle en a un (`body_key_twice`, `strip_path_overlaps`…).
 

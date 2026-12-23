@@ -168,7 +168,8 @@ def _client_endpoints() -> dict[str, tuple[str, str]]:
     for name in _public_methods():
         found = re.findall(r'self\._request\(\s*"([A-Z]+)",\s*f?"([^"]+)"', inspect.getsource(getattr(ApolloClient, name)))
         if len(found) == 1:
-            endpoints[name] = (found[0][0], "/" + found[0][1])
+            path = re.sub(r"{seg\((\w+), '\1'\)}", r"{\1}", found[0][1])
+            endpoints[name] = (found[0][0], "/" + path)
     return endpoints
 
 
@@ -234,7 +235,7 @@ def _client_view(sent: tuple) -> tuple:
 
 def test_the_description_is_version_1_2_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.2"
+    assert description["connector"]["version"] == "1.2.3"
     check(description, APOLLO)
 
 

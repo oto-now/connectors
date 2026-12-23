@@ -6,12 +6,25 @@ from typing import Callable, Any, Optional
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..common import raise_for_upstream
 from .auth import ZohoAuthError, cred_key, get_access_token, invalidate
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
 __all__ = ["ZohoAuthError", "ZohoClient"]
+
+
+#: Resources of the API that stand at the place of a module.
+RESERVED_MODULES = frozenset({"settings", "coql", "users", "org", "files"})
+#: Those that `list_records` and `get_record` read like a module.
+READABLE = frozenset({"users", "org"})
+
+
+def _module(module: Any, *, readable: frozenset = frozenset()) -> str:
+    if isinstance(module, str) and module.lower() in RESERVED_MODULES - readable:
+        raise ValueError("module must be the API name of a module, from list_modules: this word is reserved.")
+    return seg(module, "module", pattern="[A-Za-z][A-Za-z0-9_]*")
 
 
 class ZohoClient:
@@ -131,11 +144,11 @@ class ZohoClient:
                     f"Pass --fields explicitly. Known modules: {', '.join(self.DEFAULT_FIELDS)}"
                 )
         params: dict[str, Any] = {"page": page, "per_page": per_page, "fields": fields}
-        return self._request("GET", module, params=params)
+        return self._request("GET", _module(module, readable=READABLE), params=params)
 
     def get_record(self, module: str, record_id: str) -> dict:
         """Get a single record."""
-        data = self._request("GET", f"{module}/{record_id}")
+        data = self._request("GET", f"{_module(module, readable=READABLE)}/{seg(record_id, 'record_id')}")
         records = data.get("data", [])
         return records[0] if records else {}
 
@@ -152,30 +165,30 @@ class ZohoClient:
             "page": page,
             "per_page": per_page,
         }
-        return self._request("GET", f"{module}/search", params=params)
+        return self._request("GET", f"{_module(module)}/search", params=params)
 
     def create_record(self, module: str, data: dict) -> dict:
         """Create a record."""
         body = {"data": [data]}
-        return self._request("POST", module, json=body)
+        return self._request("POST", _module(module), json=body)
 
     def update_record(self, module: str, record_id: str, data: dict) -> dict:
         """Update a record."""
         body = {"data": [{"id": record_id, **data}]}
-        return self._request("PUT", module, json=body)
+        return self._request("PUT", _module(module), json=body)
 
     def delete_record(self, module: str, record_id: str) -> dict:
         """Delete a record."""
-        return self._request("DELETE", f"{module}/{record_id}")
+        return self._request("DELETE", f"{_module(module)}/{seg(record_id, 'record_id')}")
 
     # --- Notes ---
 
     def list_notes(self, module: str, record_id: str) -> list[dict]:
         """List notes for a record."""
-        data = self._request("GET", f"{module}/{record_id}/Notes")
+        data = self._request("GET", f"{_module(module)}/{seg(record_id, 'record_id')}/Notes")
         return data.get("data", [])
 
     def create_note(self, module: str, record_id: str, title: str, content: str) -> dict:
         """Add a note to a record."""
         body = {"data": [{"Note_Title": title, "Note_Content": content}]}
-        return self._request("POST", f"{module}/{record_id}/Notes", json=body)
+        return self._request("POST", f"{_module(module)}/{seg(record_id, 'record_id')}/Notes", json=body)

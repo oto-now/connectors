@@ -40,6 +40,7 @@ import requests
 import yaml
 from jsonschema import Draft202012Validator
 
+from oto.tools.common.request_headers import reserved_header
 from oto.tools.common.url_guard import PinRefused, assert_public_https_url, pinned_session, require_guarded
 
 from . import problems as p
@@ -47,7 +48,7 @@ from .naming import class_of, confirmation, identifier
 from .openapi_connector import COOKIE_PARAMETER, propose
 from .openapi_refs import RefRefused, example_of, inline, resolve
 from .problems import Problem
-from .profile import FORBIDDEN_HEADERS, MAX_FUNCTIONS
+from .profile import IDENTITY_HEADERS, MAX_FUNCTIONS
 
 MAX_BYTES = 5 * 1024 * 1024
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -275,7 +276,12 @@ def parts(document: dict, path: str, method: str, item: dict, operation: dict, l
                 raise _Skip(COOKIE_PARAMETER, f"the cookie {api_name!r} is required")
             deduced.append({"path": f"cookie.{api_name}", "value": None, "why": "an optional cookie is left out"})
             continue
-        if where == "header" and str(api_name).lower() in FORBIDDEN_HEADERS:
+        if where == "header" and reserved_header(str(api_name)):
+            deduced.append(
+                {"path": f"header.{api_name}", "value": None, "why": "it routes or frames the request"}
+            )
+            continue
+        if where == "header" and str(api_name).lower() in IDENTITY_HEADERS:
             deduced.append(
                 {"path": f"header.{api_name}", "value": None, "why": "the authentication sends it, from the account"}
             )

@@ -10,6 +10,7 @@ import io
 import tempfile
 
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
+from .....common.path_segment import path_segment as seg
 
 
 class _PresentationsMixin:
@@ -27,12 +28,14 @@ class _PresentationsMixin:
         Returns:
             dict: Presentation resource with id, title, etc.
         """
+        if folder_id is not None:
+            seg(folder_id, 'folder_id')
         if template_id:
             # Copy template presentation
             copy_metadata = {
                 'name': title
             }
-            if folder_id:
+            if folder_id is not None:
                 copy_metadata['parents'] = [folder_id]
 
             copied_file = self.drive_service.files().copy(
@@ -46,7 +49,7 @@ class _PresentationsMixin:
             presentation = self.slides_service.presentations().get(
                 presentationId=presentation_id).execute()
 
-        elif folder_id:
+        elif folder_id is not None:
             # Create file in Drive first, then use Slides API
             file_metadata = {
                 'name': title,
@@ -81,6 +84,7 @@ class _PresentationsMixin:
             file_id: ID of the file
             folder_id: ID of the target folder
         """
+        seg(folder_id, 'folder_id')
         # Get current parents
         file = self.drive_service.files().get(
             fileId=file_id, fields='parents').execute()
@@ -109,7 +113,8 @@ class _PresentationsMixin:
             'name': folder_name,
             'mimeType': 'application/vnd.google-apps.folder'
         }
-        if parent_folder_id:
+        if parent_folder_id is not None:
+            seg(parent_folder_id, 'parent_folder_id')
             file_metadata['parents'] = [parent_folder_id]
 
         folder = self.drive_service.files().create(
@@ -142,7 +147,7 @@ class _PresentationsMixin:
 
     def get_presentation_url(self, presentation_id):
         """Get the URL to view/edit a presentation"""
-        return f"https://docs.google.com/presentation/d/{presentation_id}/edit"
+        return f"https://docs.google.com/presentation/d/{seg(presentation_id, 'presentation_id')}/edit"
 
     def get_slide_ids(self, presentation_id):
         """
@@ -193,7 +198,8 @@ class _PresentationsMixin:
             'name': name,
             'mimeType': 'application/vnd.google-apps.presentation',
         }
-        if folder_id:
+        if folder_id is not None:
+            seg(folder_id, 'folder_id')
             body['parents'] = [folder_id]
         f = self.drive_service.files().create(
             body=body, media_body=media, fields='id', supportsAllDrives=True,

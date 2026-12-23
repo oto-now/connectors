@@ -74,7 +74,7 @@ connector:
   label: LinkedIn (Unipile)
   logo_domain: www.linkedin.com
   namespace: linkedin_unipile
-  version: 1.6.0
+  version: 1.6.2
   api_version: v2
   base_url: https://api.unipile.com/v2/{account_id}
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -199,6 +199,7 @@ functions:
     call:
       method: GET
       path: "/users/{identifier}"
+      path_slashes: { identifier: refused }
       query: { with_sections: with_sections }
     output: *profile_output
 
@@ -224,7 +225,7 @@ functions:
       - { title: Company page by numeric id, input: { identifier: "1441" } }
     refusals:
       - { code: company_not_found, when: 404, message: "No LinkedIn company with this identifier: check the slug in the company page URL." }
-    call: { method: GET, path: "/linkedin/company/{identifier}" }
+    call: { method: GET, path: "/linkedin/company/{identifier}", path_slashes: { identifier: refused } }
     # Company pages can hang while LinkedIn queues the request: fail at 60 s, as the Python client does.
     timeout_s: 60
     # The pictures of the company, of its acquirer and of its investors open without a login: they never reach the agent.
@@ -317,7 +318,7 @@ functions:
       - { title: One post, input: { post_id: "urn:li:activity:7251234567890123456" } }
     refusals:
       - { code: post_not_found, when: 404, message: "No LinkedIn post with this id, or it is not visible to this account." }
-    call: { method: GET, path: "/posts/{post_id}" }
+    call: { method: GET, path: "/posts/{post_id}", path_slashes: { post_id: refused } }
     # Author, event, article and company pictures open without a login: they never reach the agent.
     output:
       strip: [author.public_picture_url, reposted_by.public_picture_url, event.public_picture_url,
@@ -375,6 +376,7 @@ functions:
     call:
       method: GET
       path: "/users/{identifier}/posts"
+      path_slashes: { identifier: refused }
       query: { limit: limit, cursor: cursor }
     pagination: { kind: cursor, request_param: cursor, next: next_cursor, max_pages: 10 }
     # Author, event, article and company pictures open without a login: they never reach the agent.
@@ -470,6 +472,7 @@ functions:
     call:
       method: GET
       path: "/chats/{chat_id}/messages"
+      path_slashes: { chat_id: encoded }
       query: { limit: limit }
     # The pictures of the senders open without a login: they never reach the agent. An attachment's
     # address points to the Unipile API, behind its key: it stays.
@@ -541,6 +544,7 @@ functions:
     call:
       method: POST
       path: "/chats/{chat_id}/messages/send"
+      path_slashes: { chat_id: encoded }
       body: { text: text }
 
   # --- Search ------------------------------------------------------------------
@@ -1125,6 +1129,7 @@ functions:
     call:
       method: POST
       path: "/linkedin/member/{profile_id}/endorse-skill"
+      path_slashes: { profile_id: refused }
       body: { skill_id: skill_endorsement_id }
 
   # --- Job postings and applicants ---------------------------------------------

@@ -8,7 +8,7 @@ depend on nothing from the client.
 Three refusals, all raised BEFORE the network because the 400 they would avoid
 names no field on the PayFit side:
 
-- an identifier that would rewrite the URL (`../absences`, `id?x=1`);
+- an identifier of another form than the ones of the spec;
 - a month that is not `AAAAMM` — the `2026-01` form, the only one a human
   writes spontaneously, is refused by the API;
 - a page size outside 1..50.
@@ -18,10 +18,12 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Optional
 
+from ..common.path_segment import path_segment
+
 MAX_LIMIT = 50
 # Identifiers in the spec are Mongo ObjectIds, UUIDs or digits: a path segment
 # is refused unless it is made of those characters only.
-_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_ID = r"[A-Za-z0-9_-]{1,64}"
 # A month, as every dated endpoint of this API wants it: YYYYMM, January = "01".
 _MONTH = re.compile(r"2\d{3}(0[1-9]|1[0-2])")
 
@@ -32,10 +34,8 @@ def clean(params: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def ident(value: Any, name: str) -> str:
-    text = str(value) if value is not None else ""
-    if not _ID.fullmatch(text):
-        raise ValueError(f"{name} is invalid — got {value!r}.")
-    return text
+    """Validated identifier."""
+    return path_segment(value, name, pattern=_ID)
 
 
 def month(value: Any, name: str = "date") -> str:

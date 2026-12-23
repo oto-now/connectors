@@ -214,7 +214,7 @@ def _valid(function: dict, arguments: dict) -> bool:
 
 def test_the_description_is_version_1_3_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.3.0"
+    assert description["connector"]["version"] == "1.3.1"
     check(description, PIPECORN)
 
 

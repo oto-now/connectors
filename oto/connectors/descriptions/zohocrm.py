@@ -8,7 +8,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                               "Zoho's SQL-like query language over the records.",
                'logo_domain': 'zoho.com',
                'namespace': 'zohocrm',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v8',
                'base_urls': {'setting': 'data_center',
                              'values': {'com': 'https://www.zohoapis.com/crm/v8',
@@ -122,6 +122,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'}}},
@@ -141,6 +142,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'fields'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -178,6 +180,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'record_id'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -203,6 +206,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'criteria'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -243,6 +247,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'data'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -279,6 +284,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'data'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -315,6 +321,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'record_id', 'fields'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},
@@ -353,6 +360,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                           'required': ['module', 'record_id', 'data'],
                           'properties': {'module': {'type': 'string',
                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]{0,99}$',
+                                                    'not': {'pattern': '^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$'},
                                                     'description': "The module's API name: api_name from "
                                                                    'list_modules (Leads, Contacts, Accounts, '
                                                                    'Deals...).'},

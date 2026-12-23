@@ -40,7 +40,7 @@ connector:
   label: FullEnrich
   logo_domain: fullenrich.com
   namespace: fullenrich
-  version: 1.0.1
+  version: 1.0.2
   api_version: v2
   base_url: https://app.fullenrich.com/api/v2
   auth:

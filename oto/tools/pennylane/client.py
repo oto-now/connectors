@@ -26,6 +26,7 @@ from typing import Optional
 
 import requests
 
+from ..common.plain_path import plain_path
 from ..common.credentials import require
 from ..common import FieldFilter
 from ..common.errors import raise_for_upstream
@@ -33,12 +34,13 @@ from .analytics import AnalyticsMixin
 from .bank import BankMixin
 from .documents import DocumentsMixin
 from .exports import ExportsMixin
-from .invoicing import InvoicingMixin
+from .invoicing import InvoicingMixin, invoices_path
 from .ledger import LedgerMixin
 from .parties import PartiesMixin
 from .quotes import QuotesMixin
 from .reference import ReferenceMixin
 from .supplier_invoices import SupplierInvoicesMixin
+from ..common.path_segment import path_segment as seg
 
 
 def _is_outstanding(transaction) -> bool:
@@ -117,7 +119,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
         catch the exception we just raised and turn it back into a
         value — the exact defect being closed.
         """
-        url = f"{self.BASE_URL}/{endpoint}"
+        url = f"{self.BASE_URL}/{plain_path(endpoint, 'endpoint')}"
 
         for attempt in range(retries):
             try:
@@ -309,7 +311,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
         Reversible accounting link, not a new entry. invoice_type is
         "customer" (sales) or "supplier" (purchases).
         """
-        endpoint = f"{invoice_type}_invoices/{invoice_id}/matched_transactions"
+        endpoint = f"{invoices_path(invoice_type)}/{seg(invoice_id, 'invoice_id')}/matched_transactions"
         return self.post(endpoint, {"transaction_id": transaction_id})
 
     # --- File Attachments ---
@@ -398,7 +400,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
 
     def update_customer(self, customer_id: int, **fields) -> dict:
         """Update a customer. Accepts any top-level field (name, vat_number, emails, billing_address, etc.)."""
-        return self.put(f"company_customers/{customer_id}", fields)
+        return self.put(f"company_customers/{seg(customer_id, 'customer_id')}", fields)
 
     # --- Suppliers ---
     # NB: unlike customers (`company_customers`), the v2 supplier resource is `suppliers`
@@ -416,7 +418,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
 
     def get_supplier(self, supplier_id: int) -> dict:
         """Retrieve a single supplier by id."""
-        return self.fetch(f"suppliers/{supplier_id}")
+        return self.fetch(f"suppliers/{seg(supplier_id, 'supplier_id')}")
 
     # --- Products ---
 
@@ -426,7 +428,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
 
     def get_product(self, product_id: int) -> dict:
         """One product by id."""
-        return self.fetch(f"products/{product_id}")
+        return self.fetch(f"products/{seg(product_id, 'product_id')}")
 
     def list_invoice_templates(self, max_pages: Optional[int] = None) -> list:
         """List customer invoice templates (models — scope
@@ -543,7 +545,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
 
         Dedicated v2 endpoint — the only working way to link (the create-time
         `credited_invoice_id` attribute is broken upstream)."""
-        return self.post(f"customer_invoices/{invoice_id}/link_credit_note",
+        return self.post(f"customer_invoices/{seg(invoice_id, 'invoice_id')}/link_credit_note",
                          {"credit_note_id": credit_note_id})
 
     def find_invoice_by_external_reference(self, external_reference: str) -> Optional[dict]:
@@ -566,7 +568,7 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
 
     def update_invoice(self, invoice_id: int, **fields) -> dict:
         """Update a draft invoice. Accepts any field (customer_id, date, deadline, etc.)."""
-        return self.put(f"customer_invoices/{invoice_id}", fields)
+        return self.put(f"customer_invoices/{seg(invoice_id, 'invoice_id')}", fields)
 
     def update_invoice_line(self, invoice_id: int, line_id: int, **fields) -> dict:
         """Update a line on a draft invoice (quantity, raw_currency_unit_price, label, ...).
@@ -575,24 +577,24 @@ class PennylaneClient(AnalyticsMixin, BankMixin, DocumentsMixin, ExportsMixin, I
         avoids clients having to know the shape.
         """
         body = {"invoice_lines": {"update": [{"id": line_id, **fields}]}}
-        return self.put(f"customer_invoices/{invoice_id}", body)
+        return self.put(f"customer_invoices/{seg(invoice_id, 'invoice_id')}", body)
 
     def finalize_invoice(self, invoice_id: int) -> dict:
         """Finalize a draft invoice."""
-        return self.put(f"customer_invoices/{invoice_id}/finalize", {})
+        return self.put(f"customer_invoices/{seg(invoice_id, 'invoice_id')}/finalize", {})
 
     def delete_invoice(self, invoice_id: int) -> dict:
         """Delete a draft customer invoice. Only drafts can be deleted;
         finalized invoices must be cancelled with a credit note instead."""
-        return self.delete(f"customer_invoices/{invoice_id}")
+        return self.delete(f"customer_invoices/{seg(invoice_id, 'invoice_id')}")
 
     def send_invoice(self, invoice_id: int) -> dict:
         """Send a finalized invoice to the customer by email (uses customer's email on file)."""
-        return self.post(f"customer_invoices/{invoice_id}/send_by_email", {})
+        return self.post(f"customer_invoices/{seg(invoice_id, 'invoice_id')}/send_by_email", {})
 
     def get_invoice_lines(self, invoice_id: int) -> list:
         """Get the lines of a customer invoice."""
-        data = self.fetch(f"customer_invoices/{invoice_id}/invoice_lines")
+        data = self.fetch(f"customer_invoices/{seg(invoice_id, 'invoice_id')}/invoice_lines")
         return data.get("items", []) if isinstance(data, dict) else []
 
     # --- Aggregates ---

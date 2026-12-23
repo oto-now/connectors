@@ -37,6 +37,7 @@ from urllib.parse import urlencode
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment
 from ..http.client import refuse_redirect
 from . import scopes as _scopes
 
@@ -93,7 +94,7 @@ def _tenant(tenant: str) -> str:
     if not _TENANT_FORM.match(value):
         raise ValueError(
             f"tenant {tenant!r} is not a tenant id, a domain or 'organizations'")
-    return value
+    return path_segment(value, "tenant")
 
 
 def _authority(tenant: str) -> str:

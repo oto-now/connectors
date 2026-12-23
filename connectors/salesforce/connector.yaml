@@ -60,7 +60,7 @@ connector:
   label: Salesforce
   logo_domain: www.salesforce.com
   namespace: salesforce
-  version: 1.0.2
+  version: 1.0.3
   api_version: v60.0
   base_url: "{instance_url}/services/data/v60.0"
   auth:

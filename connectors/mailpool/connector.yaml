@@ -29,7 +29,7 @@ connector:
   label: Mailpool
   logo_domain: mailpool.ai
   namespace: mailpool
-  version: 2.0.1
+  version: 2.0.2
   api_version: v1
   base_url: https://app.mailpool.io/v1/api
   auth:

@@ -20,13 +20,13 @@ from __future__ import annotations
 
 import time
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote
 
 import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
 from ..common.errors import retry_after_seconds
+from ..common.path_segment import PathSegmentRefused, path_segment
 
 _HTTP_TIMEOUT = (10, 120)  # (connect, read) — downloads can be large
 BASE_URL = "https://graph.microsoft.com/v1.0"
@@ -40,9 +40,17 @@ _sleep = time.sleep
 
 
 def segment(value: str, name: str) -> str:
-    """An id as one URL path segment: required, every reserved character
-    percent-encoded (Teams ids carry `:` and `@`, Outlook ids `=`)."""
-    return quote(require(value, name), safe="")
+    """Validated identifier, as one URL path segment: every reserved character
+    percent-encoded (Teams ids carry `:` and `@`)."""
+    return path_segment(value, name, safe="")
+
+
+def outlook_segment(value: str, name: str, *, slashes: str = "refused") -> str:
+    """Validated Outlook identifier (folder, message, attachment, calendar, event):
+    base64, whose `=` is percent-encoded. Microsoft does not say how it reads a `/`
+    in one: a read sends it (`slashes="encoded"`), a write only through
+    `GraphBase._written`."""
+    return path_segment(value, name, slashes=slashes, safe="")
 
 
 class GraphBase:
@@ -97,6 +105,28 @@ class GraphBase:
         if resp.status_code == 204 or not (resp.content or b"").strip():
             return None
         return resp.json()
+
+    def _written(self, collection: str, value: str, name: str) -> str:
+        """The path of the Outlook object a write is about: `{collection}/{value}`.
+
+        An identifier that holds a `/` is first read at this very path, and written
+        only if Graph gives back an object of exactly this id: the proof that it read
+        the `/` as part of the value. Any other identifier costs no request."""
+        if not isinstance(value, str) or "/" not in value or "%" in value:
+            return f"{collection}/{outlook_segment(value, name)}"
+        path = f"{collection}/{outlook_segment(value, name, slashes='encoded')}"
+        resp = self._send("GET", path, params={"$select": "id"}, allow_redirects=False)
+        if resp.status_code >= 400 and resp.status_code not in (400, 404):
+            raise_for_upstream(resp, service="microsoft")
+        try:
+            read = resp.json() if resp.status_code == 200 else None
+        except ValueError:
+            read = None
+        if not isinstance(read, dict) or "value" in read or read.get("id") != value:
+            raise PathSegmentRefused(
+                f"{name} holds a slash, and Microsoft did not give back the object of this very id: nothing was "
+                "written. Take its current id from a list or a search, or make this change in Outlook.")
+        return path
 
     def _paged(self, path: str, params: Optional[Dict[str, Any]] = None, *, limit: int,
                page_size: Optional[int] = DEFAULT_PAGE_SIZE, **kwargs: Any

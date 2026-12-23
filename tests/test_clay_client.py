@@ -64,6 +64,9 @@ def test_401_type():
     ("https://api.clay.com.evil.io/x", False),
     ("https://evilclay.com/x", False),
     ("", False),
+    ("https://other.example\\@x.clay.com/a", False),
+    ("https://other.example/@x.clay.com", False),
+    ("https://API.clay.com:443/a", True),
 ])
 def test_garde_hote(url, ok):
     assert is_clay_webhook_url(url) is ok

@@ -46,12 +46,13 @@ from __future__ import annotations
 
 import json
 from typing import Any, Dict, List, Optional, Sequence
-from urllib.parse import quote, urlparse
 
 import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
+from ..common.next_url import get_next
+from ..common.path_segment import path_segment
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read)
 _BASE_URL = "https://api.minari.ai/v1"
@@ -85,15 +86,9 @@ CALL_STATUSES_RETURNED = CALL_STATUSES[:-1]
 _CONTACT_IDENTIFYING_FIELDS = ("firstName", "lastName", "email")
 
 
-def _id(value: Any) -> str:
-    """Escape an identifier before pasting it into a URL path.
-
-    These ids come from an agent. Unescaped, a `call_id` containing `?` or `#`
-    adds parameters to the request or truncates the path: the server then answers
-    a DIFFERENT question than the one asked. `safe=""` lets `/` be escaped
-    too — an id never has a segment.
-    """
-    return quote(str(value), safe="")
+def _id(value: Any, name: str) -> str:
+    """Validated identifier, percent-encoded for its place in a URL path."""
+    return path_segment(value, name, slashes="refused")
 
 
 class MinariClient:
@@ -170,30 +165,9 @@ class MinariClient:
         return self._request("GET", path, params=params)
 
     def next_page(self, next_url: str) -> Any:
-        """Follow the `next_url` of a paginated response — it is an ABSOLUTE URL.
-
-        The URL is checked against the configured host before being followed:
-        following a URL returned by upstream without validating it would turn a
-        third-party-controlled response into an arbitrary outbound request (SSRF), with our
-        `Authorization` header on it.
-        """
-        parsed = urlparse(next_url)
-        expected = urlparse(self.base_url)
-        if (parsed.scheme, parsed.netloc) != (expected.scheme, expected.netloc):
-            raise ValueError(
-                f"`next_url` points outside the configured host "
-                f"({parsed.scheme}://{parsed.netloc} ≠ {self.base_url}) — not followed.")
-        # `allow_redirects=False`: without it the guard above is worthless —
-        # requests follows redirects by default, so a conforming `next_url`
-        # that answers `302 → elsewhere` would carry our `Authorization` there. An
-        # upstream that redirects its own pagination link is already abnormal.
-        resp = self.session.get(next_url, timeout=_HTTP_TIMEOUT,
-                                allow_redirects=False)
-        if 300 <= resp.status_code < 400:
-            raise ValueError(
-                f"`next_url` redirects (HTTP {resp.status_code} to "
-                f"{resp.headers.get('Location')!r}) — not followed: the target of a "
-                "redirect is no longer the one that was validated.")
+        """Follow the `next_url` of a paginated response — it is an ABSOLUTE URL, followed on the
+        configured host only, redirects aside (`common.next_url`)."""
+        resp = get_next(self.session, next_url, base_url=self.base_url, timeout=_HTTP_TIMEOUT)
         self._raise(resp)
         return self._body(resp)
 
@@ -267,7 +241,7 @@ class MinariClient:
     def get_call(self, call_id: str) -> Any:
         """GET /calls/{id} — the full record: complete transcript + detailed
         objections (category, summary, salesperson's reply, outcome)."""
-        return self._get(f"/calls/{_id(call_id)}")
+        return self._get(f"/calls/{_id(call_id, 'call_id')}")
 
     def get_call_transcript(self, call_id: str) -> Any:
         """GET /calls/{id}/transcript — the transcript only.
@@ -275,7 +249,7 @@ class MinariClient:
         `transcript` is `null` when the call did not connect or the
         transcription is still in progress: this is not an error.
         """
-        return self._get(f"/calls/{_id(call_id)}/transcript")
+        return self._get(f"/calls/{_id(call_id, 'call_id')}/transcript")
 
     def call_recording_status(self, call_id: str) -> Dict[str, Any]:
         """Recording availability, WITHOUT pulling the audio.
@@ -289,7 +263,7 @@ class MinariClient:
         stream, to open with the same Bearer; for a SHAREABLE link without a key,
         use the call record's `public_call_link` instead.
         """
-        url = f"{self.base_url}/calls/{_id(call_id)}/recording"
+        url = f"{self.base_url}/calls/{_id(call_id, 'call_id')}/recording"
         # The session header announces `application/json`; here we expect audio
         # first. Without this override, a server that negotiates content
         # might answer 406 — or serve a JSON error that we would read as
@@ -342,7 +316,7 @@ class MinariClient:
     def get_list(self, list_id: str) -> Any:
         """GET /lists/{id} — the list and ALL its contacts (up to 1500), with
         their notes. No pagination: the response can be large."""
-        return self._get(f"/lists/{_id(list_id)}")
+        return self._get(f"/lists/{_id(list_id, 'list_id')}")
 
     def create_list(self, *, name: str, assigned_to: int,
                     contacts: Sequence[Dict[str, Any]],
@@ -363,7 +337,7 @@ class MinariClient:
 
     def delete_list(self, list_id: str) -> Any:
         """DELETE /lists/{id} — delete the list. Irreversible."""
-        return self._request("DELETE", f"/lists/{_id(list_id)}")
+        return self._request("DELETE", f"/lists/{_id(list_id, 'list_id')}")
 
     # --- contacts -----------------------------------------------------------
 
@@ -375,7 +349,7 @@ class MinariClient:
         request fail: the excess contacts are ignored and counted in
         `skippedCount`. A non-zero `skippedCount` therefore needs to be read.
         """
-        return self._request("POST", f"/lists/{_id(list_id)}/contacts", json_body={
+        return self._request("POST", f"/lists/{_id(list_id, 'list_id')}/contacts", json_body={
             "contacts": self._check_contacts(contacts),
             "updateExistingContacts": update_existing_contacts,
         })
@@ -389,7 +363,7 @@ class MinariClient:
         ids = list(contact_ids or [])
         if not ids:
             raise ValueError("`contact_ids` is empty — nothing to remove.")
-        return self._request("DELETE", f"/lists/{_id(list_id)}/contacts",
+        return self._request("DELETE", f"/lists/{_id(list_id, 'list_id')}/contacts",
                              json_body={"contactIds": ids})
 
     # --- custom fields ------------------------------------------------------

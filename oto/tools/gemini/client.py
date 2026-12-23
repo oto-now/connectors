@@ -32,6 +32,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment
 from ..http.client import refuse_redirect
 
 
@@ -52,7 +53,7 @@ class GeminiClient:
         self.model = model
 
     def _url(self, model: str, method: str) -> str:
-        return f"{self.BASE_URL}/models/{model}:{method}"
+        return f"{self.BASE_URL}/models/{path_segment(model, 'model')}:{method}"
 
     def _headers(self) -> Dict[str, str]:
         return {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}

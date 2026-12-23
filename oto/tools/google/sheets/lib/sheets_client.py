@@ -13,6 +13,7 @@ from oto.tools.common.credentials import require
 from ._api import _ChartsMixin, _DataMixin, _LayoutMixin, _TabsMixin
 from ._common import (SheetsClientError, _col_row, _column_index,  # noqa: F401 — re-exported
                       _column_letters, _split_range, _tab_title)
+from ..._requests import GoogleRequest
 
 
 SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
@@ -33,7 +34,8 @@ class SheetsClient(_TabsMixin, _LayoutMixin, _DataMixin, _ChartsMixin):
 
     def __init__(self, credentials=None):
         """`credentials`: Google credentials provided by the consumer (required)."""
-        self.service = build('sheets', 'v4', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('sheets', 'v4', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
         self.sheets = self.service.spreadsheets()
 
     def create(self, title: str, sheets: Optional[List[str]] = None) -> dict:

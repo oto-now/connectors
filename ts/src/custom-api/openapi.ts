@@ -9,7 +9,8 @@
 //
 // Le profil hôte (`./host`) lit les mêmes opérations par le même parcours (`walk`, `parts`).
 
-import { FORBIDDEN_HEADERS, MAX_FUNCTIONS, type SchemaCompiler } from "./profile"
+import { IDENTITY_HEADERS, MAX_FUNCTIONS, type SchemaCompiler } from "./profile"
+import { reservedHeader } from "./headers"
 import { COOKIE_PARAMETER, propose, type Deduced } from "./openapi-connector"
 import { RefRefused, exampleOf, inline, resolve } from "./openapi-refs"
 import { classOf, confirmation, cut, identifier, length } from "./naming"
@@ -206,7 +207,11 @@ export function parts(document: Json, path: string, method: string, item: Json, 
       deduced.push({ path: `cookie.${apiName}`, value: null, why: "an optional cookie is left out" })
       continue
     }
-    if (where === "header" && FORBIDDEN_HEADERS.includes(String(apiName).toLowerCase())) {
+    if (where === "header" && reservedHeader(String(apiName))) {
+      deduced.push({ path: `header.${apiName}`, value: null, why: "it routes or frames the request" })
+      continue
+    }
+    if (where === "header" && IDENTITY_HEADERS.includes(String(apiName).toLowerCase())) {
       deduced.push({ path: `header.${apiName}`, value: null, why: "the authentication sends it, from the account" })
       continue
     }

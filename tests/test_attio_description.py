@@ -169,7 +169,7 @@ VALUES_OF = {"list_tasks": {"sort": "created_at:desc", "limit": 100}, "list_meet
 FEWEST = {"update_list": {"name": "Pipeline 2027"}}
 # Plus étroit que le client, qui laisse passer : motifs d'identifiant, listes fermées, bornes, paires.
 NARROWER = {
-    "get_record": [{"object": "companies/x", "record_id": UUID}, {"object": "companies", "record_id": "r1"}],
+    "get_record": [{"object": "companies", "record_id": "r1"}],
     "list_records": [{"object": "companies", "sort": [{"attribute": "name", "direction": "up"}]},
                      {"object": "companies", "limit": 0}],
     "search_records": [{"object": "people"}, {"object": "people", "filters": {}}],
@@ -197,6 +197,7 @@ NARROWER = {
 }
 # Ce que le client refuse lui-même (ValueError avant tout envoi), et que le schéma refuse aussi.
 CLIENT_REFUSES = {
+    "get_record": [{"object": "companies/x", "record_id": UUID}, {"object": "companies", "record_id": ".."}],
     "list_notes": [{"limit": 51}, {"limit": 0}],
     "list_tasks": [{"limit": 1001}, {"sort": "due_at:asc"}],
     "list_meetings": [{"limit": 201}, {"sort": "start"}],
@@ -334,9 +335,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_3_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_3_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.3.1"
+    assert description["connector"]["version"] == "1.3.2"
     check(description, ATTIO)
 
 

@@ -22,6 +22,7 @@ from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
 from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect, require_guarded
 from . import activity_views, database_views
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -379,7 +380,7 @@ class LemlistClient:
 
     def get_campaign(self, campaign_id: str) -> Dict[str, Any]:
         """Get campaign details."""
-        return self._request("GET", f"campaigns/{campaign_id}")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}")
 
     def create_campaign(
         self,
@@ -450,7 +451,7 @@ class LemlistClient:
         ALREADY `running` (see `create_campaign`), this call is in practice only
         useful to RESUME a paused campaign.
         """
-        return self._request("POST", f"campaigns/{campaign_id}/start")
+        return self._request("POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/start")
 
     def pause_campaign(self, campaign_id: str) -> Dict[str, Any]:
         """Pause a campaign — LE vrai interrupteur.
@@ -463,7 +464,7 @@ class LemlistClient:
         campaign created by the API is born `running`, it is THIS action — not
         `start_campaign` — that decides whether it can send.
         """
-        return self._request("POST", f"campaigns/{campaign_id}/pause")
+        return self._request("POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/pause")
 
     def duplicate_campaign(self, campaign_id: str, name: str = None) -> Dict[str, Any]:
         """Copy a campaign — sequence steps, schedules and AI templates included.
@@ -472,7 +473,7 @@ class LemlistClient:
         copied). Without `name` lemlist appends " Copy" to the original.
         """
         body = {"name": name} if name is not None else {}
-        return self._request("POST", f"campaigns/{campaign_id}/duplicate", json=body)
+        return self._request("POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/duplicate", json=body)
 
     def update_campaign(self, campaign_id: str, data: dict) -> Dict[str, Any]:
         """Update campaign settings (PATCH — only the keys you send change).
@@ -491,7 +492,7 @@ class LemlistClient:
         """
         if "autoReviewConditions" in data:
             self._check_auto_review_conditions(data["autoReviewConditions"])
-        return self._request("PATCH", f"campaigns/{campaign_id}", json=data)
+        return self._request("PATCH", f"campaigns/{seg(campaign_id, 'campaign_id')}", json=data)
 
     # --- Campaign sender pool --------------------------------------------------
     #
@@ -537,7 +538,7 @@ class LemlistClient:
     def get_campaign_senders(self, campaign_id: str) -> Dict[str, Any]:
         """The sender pool of a campaign: `{data: {senderStrategy, readOnly,
         senders: [{userId, email, channels: [{type, id, …}], diagnostics}], …}}`."""
-        return self._request("GET", f"campaigns/{campaign_id}/senders")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/senders")
 
     def add_campaign_senders(self, campaign_id: str, senders: List[dict]) -> Dict[str, Any]:
         """Add senders and channels to the pool — never removes any.
@@ -548,7 +549,7 @@ class LemlistClient:
         """
         self._check_senders(senders, allow_empty=False)
         return self._request(
-            "POST", f"campaigns/{campaign_id}/senders", json={"senders": senders})
+            "POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/senders", json={"senders": senders})
 
     def replace_campaign_senders(self, campaign_id: str, senders: List[dict]) -> Dict[str, Any]:
         """Replace the WHOLE pool: a sender or channel left out is removed, `[]`
@@ -557,7 +558,7 @@ class LemlistClient:
         sender."""
         self._check_senders(senders, allow_empty=True)
         return self._request(
-            "PUT", f"campaigns/{campaign_id}/senders", json={"senders": senders})
+            "PUT", f"campaigns/{seg(campaign_id, 'campaign_id')}/senders", json={"senders": senders})
 
     def get_campaign_statutes(self, campaign_id: str) -> Dict[str, Any]:
         """Validation statutes — the same engine the lemlist UI runs.
@@ -568,7 +569,7 @@ class LemlistClient:
         is what to read BEFORE `start_campaign`, rather than starting and
         discovering the campaign errors out.
         """
-        return self._request("GET", f"campaigns/{campaign_id}/statutes")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/statutes")
 
     # --- Sequences & Steps ---
 
@@ -578,7 +579,7 @@ class LemlistClient:
         Returns:
             Dict mapping sequence_id -> sequence data with steps and level.
         """
-        return self._request("GET", f"campaigns/{campaign_id}/sequences")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/sequences")
 
     def get_sequence_steps(self, campaign_id: str, sequence_id: str) -> List[Dict]:
         """Get steps for a specific sequence."""
@@ -622,7 +623,7 @@ class LemlistClient:
                   For email: {'type': 'email', 'subject': '...', 'message': '...', 'delay': 0}
         """
         self._check_step(step, require_type=True)
-        return self._request("POST", f"sequences/{sequence_id}/steps", json=step)
+        return self._request("POST", f"sequences/{seg(sequence_id, 'sequence_id')}/steps", json=step)
 
     @classmethod
     def _check_step(cls, step: dict, *, require_type: bool) -> None:
@@ -652,14 +653,14 @@ class LemlistClient:
                 `videos` REPLACE what the step carries (`[]` clears them).
         """
         self._check_step(data, require_type=True)
-        return self._request("PATCH", f"sequences/{sequence_id}/steps/{step_id}", json=data)
+        return self._request("PATCH", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}", json=data)
 
     def delete_step(self, sequence_id: str, step_id: str) -> Dict[str, Any]:
         """Delete a step from a sequence.
 
         Refused by lemlist (400) while the campaign is RUNNING — pause it first.
         """
-        return self._request("DELETE", f"sequences/{sequence_id}/steps/{step_id}")
+        return self._request("DELETE", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}")
 
     # --- A/B tests (email steps, Email Pro plan) ---
     #
@@ -671,12 +672,12 @@ class LemlistClient:
         """Create variant B on an email step, prefilled from A, and START the
         split (leads are shared between A and B from here on)."""
         return self._request(
-            "POST", f"sequences/{sequence_id}/steps/{step_id}/ab-test")
+            "POST", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}/ab-test")
 
     def get_ab_variant(self, sequence_id: str, step_id: str) -> Dict[str, Any]:
         """Read variant B (subject, message, config) of an email step's A/B test."""
         return self._request(
-            "GET", f"sequences/{sequence_id}/steps/{step_id}/ab-test")
+            "GET", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}/ab-test")
 
     def update_ab_variant(
         self, sequence_id: str, step_id: str, data: dict,
@@ -687,7 +688,7 @@ class LemlistClient:
         `plainText`.
         """
         return self._request(
-            "PATCH", f"sequences/{sequence_id}/steps/{step_id}/ab-test", json=data)
+            "PATCH", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}/ab-test", json=data)
 
     def delete_ab_variant(
         self, sequence_id: str, step_id: str, variant: str = "B",
@@ -700,7 +701,7 @@ class LemlistClient:
         if variant not in ("A", "B"):
             raise ValueError(f"variant must be 'A' or 'B', got {variant!r}")
         return self._request(
-            "DELETE", f"sequences/{sequence_id}/steps/{step_id}/ab-test",
+            "DELETE", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}/ab-test",
             params={"variant": variant})
 
     def select_ab_winner(
@@ -711,7 +712,7 @@ class LemlistClient:
         if variant not in ("A", "B"):
             raise ValueError(f"variant must be 'A' or 'B', got {variant!r}")
         return self._request(
-            "POST", f"sequences/{sequence_id}/steps/{step_id}/ab-test/winner",
+            "POST", f"sequences/{seg(sequence_id, 'sequence_id')}/steps/{seg(step_id, 'step_id')}/ab-test/winner",
             json={"variant": variant})
 
     # --- Schedules ---
@@ -744,7 +745,7 @@ class LemlistClient:
 
     def get_schedule(self, schedule_id: str) -> Dict[str, Any]:
         """Get one schedule."""
-        return self._request("GET", f"schedules/{schedule_id}")
+        return self._request("GET", f"schedules/{seg(schedule_id, 'schedule_id')}")
 
     def create_schedule(
         self,
@@ -792,11 +793,11 @@ class LemlistClient:
         self._check_schedule(
             start=data.get("start"), end=data.get("end"),
             weekdays=data.get("weekdays"), timezone=data.get("timezone"))
-        return self._request("PATCH", f"schedules/{schedule_id}", json=data)
+        return self._request("PATCH", f"schedules/{seg(schedule_id, 'schedule_id')}", json=data)
 
     def delete_schedule(self, schedule_id: str) -> Dict[str, Any]:
         """Delete a schedule."""
-        return self._request("DELETE", f"schedules/{schedule_id}")
+        return self._request("DELETE", f"schedules/{seg(schedule_id, 'schedule_id')}")
 
     def get_campaign_schedules(self, campaign_id: str) -> List[Dict[str, Any]]:
         """List the schedules attached to a campaign.
@@ -804,12 +805,12 @@ class LemlistClient:
         ⚠️ The documented path carries a TRAILING SLASH
         (`/campaigns/{id}/schedules/`) — kept verbatim.
         """
-        return self._request("GET", f"campaigns/{campaign_id}/schedules/")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/schedules/")
 
     def associate_schedule(self, campaign_id: str, schedule_id: str) -> Dict[str, Any]:
         """Attach an existing schedule to a campaign."""
         return self._request(
-            "POST", f"campaigns/{campaign_id}/schedules/{schedule_id}")
+            "POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/schedules/{seg(schedule_id, 'schedule_id')}")
 
     _TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -1047,7 +1048,7 @@ class LemlistClient:
         else:
             raise TypeError(f"lead must be Lead or dict, got {type(lead)}")
 
-        return self._request("POST", f"campaigns/{campaign_id}/leads/{email}", json=data)
+        return self._request("POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/{seg(email, 'email', slashes='refused')}", json=data)
 
     def get_all_leads(self, campaign_id: str) -> List[Dict[str, Any]]:
         """Get all leads from a campaign via CSV export."""
@@ -1079,7 +1080,7 @@ class LemlistClient:
         """
         params = {"action": action} if action is not None else None
         return self._request(
-            "DELETE", f"campaigns/{campaign_id}/leads/{email}", params=params)
+            "DELETE", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/{seg(email, 'email', slashes='refused')}", params=params)
 
     def unsubscribe_lead(self, campaign_id: str, email: str) -> Dict[str, Any]:
         """Unsubscribe a lead from a campaign (the soft half of `delete_lead`)."""
@@ -1104,7 +1105,7 @@ class LemlistClient:
     def get_lead_by_email(self, email: str, *, version: str = None) -> Dict[str, Any]:
         """Look a lead up by email, address in the path (`GET /leads/{email}`)."""
         params = {"version": version} if version is not None else None
-        return self._request("GET", f"leads/{email}", params=params)
+        return self._request("GET", f"leads/{seg(email, 'email', slashes='refused')}", params=params)
 
     def get_campaign_leads(
         self, campaign_id: str, *, state: str = None, limit: int = None,
@@ -1116,7 +1117,7 @@ class LemlistClient:
         """
         params = {k: v for k, v in {"state": state, "limit": limit}.items()
                   if v is not None}
-        return self._request("GET", f"campaigns/{campaign_id}/leads/", params=params)
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/", params=params)
 
     def update_lead(
         self, campaign_id: str, lead_id: str, data: dict,
@@ -1128,7 +1129,7 @@ class LemlistClient:
         `update_lead_variables`, not here.
         """
         return self._request(
-            "PATCH", f"campaigns/{campaign_id}/leads/{lead_id}", json=data)
+            "PATCH", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/{seg(lead_id, 'lead_id')}", json=data)
 
     def update_lead_variables(
         self, lead_id: str, variables: Dict[str, str],
@@ -1140,7 +1141,7 @@ class LemlistClient:
         `+`, see `_vars_query`: lemlist stored the `+` literally.
         """
         return self._request(
-            "PATCH", f"leads/{lead_id}/variables",
+            "PATCH", f"leads/{seg(lead_id, 'lead_id')}/variables",
             params=self._vars_query(variables))
 
     def delete_lead_variables(
@@ -1156,7 +1157,7 @@ class LemlistClient:
         # Same encoding as the two setters: a variable NAME carrying a space
         # would otherwise designate a different key than the one we think we erase.
         return self._request(
-            "DELETE", f"leads/{lead_id}/variables",
+            "DELETE", f"leads/{seg(lead_id, 'lead_id')}/variables",
             params=self._vars_query({n: "" for n in names}))
 
     def pause_lead(self, lead_id: str, *, campaign_id: str = None) -> Dict[str, Any]:
@@ -1164,7 +1165,7 @@ class LemlistClient:
         without it. The scope is the parameter; omitting it is not the narrow
         case, it is the wide one."""
         params = {"campaignId": campaign_id} if campaign_id is not None else None
-        return self._request("POST", f"leads/pause/{lead_id}", params=params)
+        return self._request("POST", f"leads/pause/{seg(lead_id, 'lead_id')}", params=params)
 
     def resume_lead(self, lead_id: str) -> Dict[str, Any]:
         """Resume a paused lead (`POST /leads/start/{leadId}`).
@@ -1172,27 +1173,27 @@ class LemlistClient:
         ⚠️ Puts the lead back in a live sequence: from here lemlist resumes
         sending to it.
         """
-        return self._request("POST", f"leads/start/{lead_id}")
+        return self._request("POST", f"leads/start/{seg(lead_id, 'lead_id')}")
 
     def mark_lead_interested(
         self, lead_id_or_email: str, *, campaign_id: str = None,
     ) -> Dict[str, Any]:
         """Mark a lead interested — in one campaign with `campaign_id`, across
         ALL campaigns without it (two distinct documented routes)."""
-        if campaign_id:
+        if campaign_id is not None:
             return self._request(
-                "POST", f"campaigns/{campaign_id}/leads/{lead_id_or_email}/interested")
-        return self._request("POST", f"leads/interested/{lead_id_or_email}")
+                "POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/{seg(lead_id_or_email, 'lead_id_or_email', slashes='refused')}/interested")
+        return self._request("POST", f"leads/interested/{seg(lead_id_or_email, 'lead_id_or_email', slashes='refused')}")
 
     def mark_lead_not_interested(
         self, lead_id_or_email: str, *, campaign_id: str = None,
     ) -> Dict[str, Any]:
         """Mark a lead not interested — one campaign, or all of them."""
-        if campaign_id:
+        if campaign_id is not None:
             return self._request(
                 "POST",
-                f"campaigns/{campaign_id}/leads/{lead_id_or_email}/notinterested")
-        return self._request("POST", f"leads/notinterested/{lead_id_or_email}")
+                f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/{seg(lead_id_or_email, 'lead_id_or_email', slashes='refused')}/notinterested")
+        return self._request("POST", f"leads/notinterested/{seg(lead_id_or_email, 'lead_id_or_email', slashes='refused')}")
 
     def import_leads_from_crm(
         self,
@@ -1217,7 +1218,7 @@ class LemlistClient:
         if deduplicate is not None:
             body["deduplicate"] = deduplicate
         return self._request(
-            "POST", f"campaigns/{campaign_id}/leads/import", json=body)
+            "POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/import", json=body)
 
     def upload_lead_audio(
         self, lead_id: str, step_id: str, audio: Any, *, filename: str = "audio.mp3",
@@ -1272,7 +1273,7 @@ class LemlistClient:
             findPhone=find_phone,
         )
         return self._request(
-            "POST", f"campaigns/{campaign_id}/leads/", json=lead, params=params,
+            "POST", f"campaigns/{seg(campaign_id, 'campaign_id')}/leads/", json=lead, params=params,
         )
 
     def launch_lead(self, lead_id: str) -> Dict[str, Any]:
@@ -1288,7 +1289,7 @@ class LemlistClient:
         `CAMPAIGN_LEAD_REVIEW_LEAD_NO_SENDER_AVAILABLE`,
         `CAMPAIGN_LEAD_REVIEW_CAMPAIGN_STEP_ERRORS`.
         """
-        return self._request("POST", f"leads/review/{lead_id}")
+        return self._request("POST", f"leads/review/{seg(lead_id, 'lead_id')}")
 
     @staticmethod
     def _vars_query(variables: Dict[str, str]) -> str:
@@ -1322,7 +1323,7 @@ class LemlistClient:
         this endpoint (arbitrary keys, e.g. `{"customField1": "..."}`), not a
         JSON body. Spaces travel as `%20`, cf. `_vars_query`.
         """
-        return self._request("POST", f"leads/{lead_id}/variables",
+        return self._request("POST", f"leads/{seg(lead_id, 'lead_id')}/variables",
                              params=self._vars_query(variables))
 
     def export_leads(self, campaign_id: str, state: str = None) -> str:
@@ -1333,7 +1334,7 @@ class LemlistClient:
             params["state"] = state
 
         response = requests.get(
-            f"{self.BASE_URL}/campaigns/{campaign_id}/export",
+            f"{self.BASE_URL}/campaigns/{seg(campaign_id, 'campaign_id')}/export",
             headers={"Authorization": self._get_auth_header()},
             params=params
         , timeout=_HTTP_TIMEOUT)
@@ -1436,7 +1437,7 @@ class LemlistClient:
         landed: lemlist sometimes flips the status first and fills `data` on a
         later poll, so re-read once before concluding nothing was found.
         """
-        return self._request("GET", f"enrich/{enrich_id}", tolerate=(404,))
+        return self._request("GET", f"enrich/{seg(enrich_id, 'enrich_id')}", tolerate=(404,))
 
     def enrich_lead(
         self,
@@ -1471,7 +1472,7 @@ class LemlistClient:
             )
         if webhook_url:
             params["webhookUrl"] = webhook_url
-        return self._request("POST", f"leads/{lead_id}/enrich", params=params)
+        return self._request("POST", f"leads/{seg(lead_id, 'lead_id')}/enrich", params=params)
 
     def bulk_enrich(
         self, items: List[Dict[str, Any]], webhook_url: str = None,
@@ -1555,7 +1556,7 @@ class LemlistClient:
     def delete_activity_recording_transcript(self, activity_id: str) -> Dict[str, Any]:
         """Delete the recording transcript attached to a call activity."""
         return self._request(
-            "DELETE", f"activities/{activity_id}/recording-transcript")
+            "DELETE", f"activities/{seg(activity_id, 'activity_id')}/recording-transcript")
 
     def sync_activities(self, campaign_id: str = None, since: str = None, max_pages: int = 50,
                         *, fields: List[str] = None, compact: bool = False) -> List[Dict]:
@@ -1614,8 +1615,7 @@ class LemlistClient:
         `transcriptUrl` (JSON, read by `get_call_transcript`). A 404 is an
         unknown call; a 402, a plan without the calls API.
         """
-        call_id = quote(str(call_id), safe="")  # one path segment, whatever the id holds
-        return self._request("GET", f"calls/{call_id}")
+        return self._request("GET", f"calls/{seg(call_id, 'call_id', slashes='encoded')}")
 
     def list_call_statuses(self) -> Any:
         """The team's call outcomes, custom ones included (`GET /call-statuses`).
@@ -1728,7 +1728,7 @@ class LemlistClient:
             self._check_channels(channels)
             params["channels"] = json.dumps(channels)
         return self._request(
-            "GET", f"v2/campaigns/{campaign_id}/stats", params=params)
+            "GET", f"v2/campaigns/{seg(campaign_id, 'campaign_id')}/stats", params=params)
 
     def get_batch_campaign_stats(
         self,
@@ -1895,7 +1895,7 @@ class LemlistClient:
         """The unsubscribe record for this exact value, or None when lemlist
         answers 404 "Variable not found". Any other refusal raises."""
         try:
-            record = self._request("GET", f"v2/unsubscribes/variables/{value}")
+            record = self._request("GET", f"v2/unsubscribes/variables/{seg(value, 'value', slashes='encoded')}")
         except UpstreamHTTPError as e:
             if e.status_code == 404 and _is_variable_not_found(e.body):
                 return None
@@ -1908,13 +1908,13 @@ class LemlistClient:
         """Add an email — or a whole domain, `@example.com` — to the unsubscribe
         list: the same request as `unsubscribe_variable`. Idempotent: an
         address already on the list returns its existing record."""
-        return self._request("POST", f"v2/unsubscribes/variables/{email}")
+        return self._request("POST", f"v2/unsubscribes/variables/{seg(email, 'email', slashes='refused')}")
 
     def delete_unsubscribe(self, email: str) -> Dict[str, Any]:
         """Remove an email or domain from the unsubscribe list: the same
         request as `resubscribe_variable` (400 when it is not on the list,
         409 when its source, lead or abuse, protects it)."""
-        return self._request("DELETE", f"v2/unsubscribes/variables/{email}")
+        return self._request("DELETE", f"v2/unsubscribes/variables/{seg(email, 'email', slashes='refused')}")
 
     def export_unsubscribes(self) -> str:
         """Export the unsubscribe list as CSV: the same request as
@@ -1933,16 +1933,16 @@ class LemlistClient:
 
     def get_unsubscribed_variable(self, value: str) -> Dict[str, Any]:
         """Read one unsubscribed variable by its value (v2)."""
-        return self._request("GET", f"v2/unsubscribes/variables/{value}")
+        return self._request("GET", f"v2/unsubscribes/variables/{seg(value, 'value', slashes='encoded')}")
 
     def unsubscribe_variable(self, value: str) -> Dict[str, Any]:
         """Unsubscribe one variable (v2). Idempotent — an already-unsubscribed
         value returns its existing record rather than erroring."""
-        return self._request("POST", f"v2/unsubscribes/variables/{value}")
+        return self._request("POST", f"v2/unsubscribes/variables/{seg(value, 'value', slashes='encoded')}")
 
     def resubscribe_variable(self, value: str) -> Dict[str, Any]:
         """Re-subscribe a variable, removing it from the v2 list."""
-        return self._request("DELETE", f"v2/unsubscribes/variables/{value}")
+        return self._request("DELETE", f"v2/unsubscribes/variables/{seg(value, 'value', slashes='encoded')}")
 
     def bulk_unsubscribe_variables(self, values: List[str]) -> Dict[str, Any]:
         """Unsubscribe up to 10 000 variables in one call (v2)."""
@@ -1961,16 +1961,16 @@ class LemlistClient:
 
     def get_contact_subscription(self, contact_id: str) -> Dict[str, Any]:
         """Is this CRM contact flagged do-not-contact? (v2)"""
-        return self._request("GET", f"v2/unsubscribes/contacts/{contact_id}")
+        return self._request("GET", f"v2/unsubscribes/contacts/{seg(contact_id, 'contact_id')}")
 
     def unsubscribe_contact(self, contact_id: str) -> Dict[str, Any]:
         """Flag a CRM contact do-not-contact (v2). Distinct from unsubscribing
         its email: the flag rides the CONTACT, not one of its values."""
-        return self._request("POST", f"v2/unsubscribes/contacts/{contact_id}")
+        return self._request("POST", f"v2/unsubscribes/contacts/{seg(contact_id, 'contact_id')}")
 
     def resubscribe_contact(self, contact_id: str) -> Dict[str, Any]:
         """Clear the do-not-contact flag on a CRM contact (v2)."""
-        return self._request("DELETE", f"v2/unsubscribes/contacts/{contact_id}")
+        return self._request("DELETE", f"v2/unsubscribes/contacts/{seg(contact_id, 'contact_id')}")
 
     def export_unsubscribed_contacts(self) -> str:
         """Export every contact with its subscription status as CSV (v2)."""
@@ -2022,7 +2022,7 @@ class LemlistClient:
 
     def get_contact(self, id_or_email: str) -> Dict[str, Any]:
         """Read one CRM contact by id or email."""
-        return self._request("GET", f"contacts/{id_or_email}")
+        return self._request("GET", f"contacts/{seg(id_or_email, 'id_or_email', slashes='refused')}")
 
     def upsert_contact(self, contact: dict) -> Dict[str, Any]:
         """Create or update a CRM contact (ONE route for both).
@@ -2038,7 +2038,7 @@ class LemlistClient:
 
     def delete_contact(self, id_or_email: str) -> Dict[str, Any]:
         """Delete a CRM contact."""
-        return self._request("DELETE", f"contacts/{id_or_email}")
+        return self._request("DELETE", f"contacts/{seg(id_or_email, 'id_or_email', slashes='refused')}")
 
     def list_contact_lists(self, *, search: str = None) -> Any:
         """List the contact lists of the team."""
@@ -2064,7 +2064,7 @@ class LemlistClient:
                 f'action is "remove" or nothing (= add), got {action!r}')
         params = {"action": action} if action is not None else None
         return self._request(
-            "POST", f"contacts/lists/{list_id}/entities",
+            "POST", f"contacts/lists/{seg(list_id, 'list_id')}/entities",
             params=params, json={"contactIds": contact_ids})
 
     def export_contact_list(self, list_id: str, *, entity: str = None) -> str:
@@ -2123,7 +2123,7 @@ class LemlistClient:
         """Delete a company. `force=True` deletes it even when contacts hang
         off it (lemlist refuses otherwise)."""
         params = {"force": "true"} if force else None
-        return self._request("DELETE", f"companies/{company_id}", params=params)
+        return self._request("DELETE", f"companies/{seg(company_id, 'company_id')}", params=params)
 
     def get_company_notes(
         self, company_id: str, *,
@@ -2135,12 +2135,12 @@ class LemlistClient:
             "limit": limit, "page": page,
             "sortBy": sort_by, "sortOrder": sort_order,
         }.items() if v is not None}
-        return self._request("GET", f"companies/{company_id}/notes", params=params)
+        return self._request("GET", f"companies/{seg(company_id, 'company_id')}/notes", params=params)
 
     def create_company_note(self, company_id: str, note: str) -> Dict[str, Any]:
         """Attach a note to a company."""
         return self._request(
-            "POST", f"companies/{company_id}/notes", json={"note": note})
+            "POST", f"companies/{seg(company_id, 'company_id')}/notes", json={"note": note})
 
     # --- Inbox ------------------------------------------------------------------
     #
@@ -2174,7 +2174,7 @@ class LemlistClient:
             "userId": user_id, "limit": limit, "skip": skip,
             "markAsRead": mark_as_read,
         }.items() if v is not None}
-        return self._request("GET", f"inbox/{contact_id}", params=params)
+        return self._request("GET", f"inbox/{seg(contact_id, 'contact_id')}", params=params)
 
     def list_inbox_labels(self) -> Any:
         """List the inbox labels of the team."""
@@ -2182,7 +2182,7 @@ class LemlistClient:
 
     def get_inbox_label(self, label_id: str) -> Dict[str, Any]:
         """Read one inbox label."""
-        return self._request("GET", f"inbox/labels/{label_id}")
+        return self._request("GET", f"inbox/labels/{seg(label_id, 'label_id')}")
 
     def create_inbox_label(self, label_name: str) -> Dict[str, Any]:
         """Create an inbox label."""
@@ -2199,7 +2199,7 @@ class LemlistClient:
         the destructive branch should never be the one you fall into.
         """
         return self._request(
-            "POST", f"inbox/conversations/labels/{contact_id}",
+            "POST", f"inbox/conversations/labels/{seg(contact_id, 'contact_id')}",
             json={"labelIds": label_ids, "appendLabels": append})
 
     def remove_inbox_labels(
@@ -2207,19 +2207,19 @@ class LemlistClient:
     ) -> Dict[str, Any]:
         """Take labels off a conversation."""
         return self._request(
-            "DELETE", f"inbox/conversations/labels/{contact_id}",
+            "DELETE", f"inbox/conversations/labels/{seg(contact_id, 'contact_id')}",
             json={"labelIds": label_ids})
 
     def list_drafts(self, contact_id: str, draft_owner: str) -> Any:
         """List the drafts of a conversation. `draft_owner` (a user id) is
         REQUIRED — a draft belongs to a person, not to the team."""
         return self._request(
-            "GET", f"inbox/{contact_id}/drafts", params={"draftOwner": draft_owner})
+            "GET", f"inbox/{seg(contact_id, 'contact_id')}/drafts", params={"draftOwner": draft_owner})
 
     def get_draft(self, contact_id: str, draft_id: str, draft_owner: str) -> Dict[str, Any]:
         """Read one draft."""
         return self._request(
-            "GET", f"inbox/{contact_id}/drafts/{draft_id}",
+            "GET", f"inbox/{seg(contact_id, 'contact_id')}/drafts/{seg(draft_id, 'draft_id')}",
             params={"draftOwner": draft_owner})
 
     def create_draft(
@@ -2248,7 +2248,7 @@ class LemlistClient:
             if value is not None:
                 body[key] = value
         return self._request(
-            "POST", f"inbox/{contact_id}/drafts",
+            "POST", f"inbox/{seg(contact_id, 'contact_id')}/drafts",
             params={"draftOwner": draft_owner}, json=body)
 
     def update_draft(
@@ -2257,13 +2257,13 @@ class LemlistClient:
         """Edit a draft (`subject`, `cc`, `content`, `attachments`,
         `replyToActivityId`)."""
         return self._request(
-            "PATCH", f"inbox/{contact_id}/drafts/{draft_id}",
+            "PATCH", f"inbox/{seg(contact_id, 'contact_id')}/drafts/{seg(draft_id, 'draft_id')}",
             params={"draftOwner": draft_owner}, json=data)
 
     def delete_draft(self, contact_id: str, draft_id: str, draft_owner: str) -> Dict[str, Any]:
         """Delete a draft."""
         return self._request(
-            "DELETE", f"inbox/{contact_id}/drafts/{draft_id}",
+            "DELETE", f"inbox/{seg(contact_id, 'contact_id')}/drafts/{seg(draft_id, 'draft_id')}",
             params={"draftOwner": draft_owner})
 
     def send_inbox_email(
@@ -2563,7 +2563,7 @@ class LemlistClient:
         if custom_fields is not None:
             body["customFields"] = custom_fields
         return self._request(
-            "POST", f"watchlist/{watch_list_id}/external-signals", json=body)
+            "POST", f"watchlist/{seg(watch_list_id, 'watch_list_id')}/external-signals", json=body)
 
     # --- Campaign exports (asynchronous) ----------------------------------------
     #
@@ -2574,14 +2574,14 @@ class LemlistClient:
 
     def start_campaign_export(self, campaign_id: str) -> Dict[str, Any]:
         """Open an asynchronous export of a campaign's stats. Returns its id."""
-        return self._request("GET", f"campaigns/{campaign_id}/export/start")
+        return self._request("GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/export/start")
 
     def get_campaign_export_status(
         self, campaign_id: str, export_id: str,
     ) -> Dict[str, Any]:
         """Where an asynchronous campaign export stands."""
         return self._request(
-            "GET", f"campaigns/{campaign_id}/export/{export_id}/status")
+            "GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/export/{seg(export_id, 'export_id')}/status")
 
     def set_campaign_export_email(
         self, campaign_id: str, export_id: str, email: str,
@@ -2589,7 +2589,7 @@ class LemlistClient:
         """Be emailed when an export completes. ⚠️ A PUT, and the address is a
         PATH segment — not a body field."""
         return self._request(
-            "PUT", f"campaigns/{campaign_id}/export/{export_id}/email/{email}")
+            "PUT", f"campaigns/{seg(campaign_id, 'campaign_id')}/export/{seg(export_id, 'export_id')}/email/{seg(email, 'email', slashes='refused')}")
 
     _UNSET = object()
 
@@ -2614,7 +2614,7 @@ class LemlistClient:
         params = {k: v for k, v in {"state": state, "format": format}.items()
                   if v is not None}
         return self._request(
-            "GET", f"campaigns/{campaign_id}/export/leads",
+            "GET", f"campaigns/{seg(campaign_id, 'campaign_id')}/export/leads",
             params=params, as_text=(format != "json"))
 
     # --- People & companies database ---------------------------------------------
@@ -2679,7 +2679,7 @@ class LemlistClient:
 
     def delete_persona(self, persona_id: str) -> Dict[str, Any]:
         """Delete a persona."""
-        return self._request("DELETE", f"database/personas/{persona_id}")
+        return self._request("DELETE", f"database/personas/{seg(persona_id, 'persona_id')}")
 
     # --- Team, users, CRM, fields --------------------------------------------------
 
@@ -2701,7 +2701,7 @@ class LemlistClient:
 
     def get_user(self, user_id: str) -> Dict[str, Any]:
         """Read one user."""
-        return self._request("GET", f"users/{user_id}")
+        return self._request("GET", f"users/{seg(user_id, 'user_id')}")
 
     def get_user_channels(self) -> Any:
         """The channels the key's user can send on (mailboxes, LinkedIn,
@@ -2772,23 +2772,23 @@ class LemlistClient:
 
     def disconnect_email_account(self, email_account_id: str) -> Dict[str, Any]:
         """Disconnect a mailbox — campaigns sending from it stop."""
-        return self._request("DELETE", f"user/email-accounts/{email_account_id}")
+        return self._request("DELETE", f"user/email-accounts/{seg(email_account_id, 'email_account_id')}")
 
     def test_email_account(self, email_account_id: str) -> Dict[str, Any]:
         """Test a connected mailbox (SMTP/IMAP round-trip)."""
         return self._request(
-            "POST", f"user/email-accounts/{email_account_id}/test")
+            "POST", f"user/email-accounts/{seg(email_account_id, 'email_account_id')}/test")
 
     def get_lemwarm_settings(self, user_mailbox_id: str) -> Dict[str, Any]:
         """Read the lemwarm (deliverability warm-up) settings of a mailbox."""
-        return self._request("GET", f"lemwarm/{user_mailbox_id}/settings")
+        return self._request("GET", f"lemwarm/{seg(user_mailbox_id, 'user_mailbox_id')}/settings")
 
     def update_lemwarm_settings(self, user_mailbox_id: str, data: dict) -> Dict[str, Any]:
         """Update lemwarm settings: `warmEmailMax`, `warmEmailRampup`,
         `internalCommunicationPercent`, `answerPercentage`, `warmUsePlaintext`,
         `warmDailyVarianceEnabled`."""
         return self._request(
-            "PATCH", f"lemwarm/{user_mailbox_id}/settings", json=data)
+            "PATCH", f"lemwarm/{seg(user_mailbox_id, 'user_mailbox_id')}/settings", json=data)
 
     def start_lemwarm(self, user_mailbox_id: str) -> Dict[str, Any]:
         """Start warming a mailbox.
@@ -2797,11 +2797,11 @@ class LemlistClient:
         mailboxes), never to a prospect. That distinction is why it does not sit
         with `start_campaign` and `launch_lead`.
         """
-        return self._request("POST", f"lemwarm/{user_mailbox_id}/start")
+        return self._request("POST", f"lemwarm/{seg(user_mailbox_id, 'user_mailbox_id')}/start")
 
     def pause_lemwarm(self, user_mailbox_id: str) -> Dict[str, Any]:
         """Pause warming a mailbox."""
-        return self._request("POST", f"lemwarm/{user_mailbox_id}/pause")
+        return self._request("POST", f"lemwarm/{seg(user_mailbox_id, 'user_mailbox_id')}/pause")
 
     # --- Deliverability alerts --------------------------------------------------
 
@@ -2819,7 +2819,7 @@ class LemlistClient:
 
     def get_deliverability_alert(self, alert_id: str) -> Dict[str, Any]:
         """Read one deliverability alert."""
-        return self._request("GET", f"deliverability/alerts/{alert_id}")
+        return self._request("GET", f"deliverability/alerts/{seg(alert_id, 'alert_id')}")
 
     def create_deliverability_alert(
         self,
@@ -2871,11 +2871,11 @@ class LemlistClient:
         """Update an alert: `threshold`, `comparisonOperator`, `periodDays`,
         `periodMode`, `channelConfig`, `scopeEntities`, `enabled`."""
         return self._request(
-            "PATCH", f"deliverability/alerts/{alert_id}", json=data)
+            "PATCH", f"deliverability/alerts/{seg(alert_id, 'alert_id')}", json=data)
 
     def delete_deliverability_alert(self, alert_id: str) -> Dict[str, Any]:
         """Delete a deliverability alert."""
-        return self._request("DELETE", f"deliverability/alerts/{alert_id}")
+        return self._request("DELETE", f"deliverability/alerts/{seg(alert_id, 'alert_id')}")
 
     # --- Webhooks ---------------------------------------------------------------
 
@@ -2914,4 +2914,4 @@ class LemlistClient:
 
     def delete_webhook(self, hook_id: str) -> Dict[str, Any]:
         """Unsubscribe a webhook."""
-        return self._request("DELETE", f"hooks/{hook_id}")
+        return self._request("DELETE", f"hooks/{seg(hook_id, 'hook_id')}")

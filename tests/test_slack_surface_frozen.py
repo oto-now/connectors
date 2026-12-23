@@ -21,7 +21,6 @@ DESCRIPTION = ROOT / "connectors" / "slack" / "connector.yaml"
 USER_DESCRIPTION = ROOT / "connectors" / "slack_user" / "connector.yaml"
 
 EXPECTED_MEMBERS = {
-    '_file_source': '(self, file_id: str) -> tuple',
     '_prefer': '(self, want_user: bool) -> bool',
     '_request': '(self, method: str, endpoint: str, as_user: Optional[bool] = None, **kwargs) -> Dict[str, Any]',
     '_resolve_token': '(self, as_user: Optional[bool]) -> str',
@@ -33,9 +32,7 @@ EXPECTED_MEMBERS = {
     'create_usergroup': "(self, name: 'str', handle: 'Optional[str]' = None, description: 'Optional[str]' = None, channels: 'Optional[Iterable[str]]' = None, as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'delete_message': '(self, channel: str, ts: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'disable_usergroup': "(self, usergroup: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
-    'download_file': '(self, file_id: str, dest: str) -> str',
     'enable_usergroup': "(self, usergroup: 'str', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
-    'fetch_file': '(self, file_id: str) -> Dict[str, Any]',
     'file_info': '(self, file_id: str) -> Dict[str, Any]',
     'find_user_by_email': '(self, email: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'get_user_info': '(self, user_id: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
@@ -62,14 +59,13 @@ EXPECTED_MEMBERS = {
 
 #: Méthodes publiques que la description ne porte pas (motifs : `LEFT_OUT` de `tests/test_slack_description.py`).
 OUTSIDE_DESCRIPTION = {
-    "search_messages", "fetch_file", "download_file",
+    "search_messages",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
     "unarchive_channel",
 }
 #: Méthodes publiques que la description `slack_user` ne porte pas (motifs : `LEFT_OUT` et `LEFT_TO_SLACK` de
 #: `tests/test_slack_user_description.py`).
 OUTSIDE_USER_DESCRIPTION = {
-    "fetch_file", "download_file",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
     "channel_info", "get_user_info", "find_user_by_email", "join_channel", "list_usergroups", "usergroup_users",
     "post_ephemeral",

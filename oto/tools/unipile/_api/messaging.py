@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Optional
-from urllib.parse import quote
 
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ class _MessagingMixin:
             params["cursor"] = cursor
         data = self._norm(self._by_shape(
             lambda: self._request(
-                "GET", self._acct(f"/inboxes/{quote(inbox, safe='')}/chats"),
+                "GET", self._acct(f"/inboxes/{seg(inbox, 'inbox')}/chats"),
                 params=params),
             lambda: self._request("GET", self._acct("/chats"), params=params),
             "list_chats"))
@@ -171,7 +171,7 @@ class _MessagingMixin:
     def list_messages(self, chat_id: str, limit: int = 50) -> dict:
         params = {"limit": limit}
         return without_open_addresses("list_chat_messages", self._norm(self._request(
-            "GET", self._acct(f"/chats/{quote(chat_id, safe='')}/messages"),
+            "GET", self._acct(f"/chats/{seg(chat_id, 'chat_id', slashes='encoded')}/messages"),
             params=params,
         )), listed=True)
 
@@ -184,7 +184,7 @@ class _MessagingMixin:
     ) -> dict:
         if chat_id:
             return self._request(
-                "POST", self._acct(f"/chats/{quote(chat_id, safe='')}/messages/send"),
+                "POST", self._acct(f"/chats/{seg(chat_id, 'chat_id', slashes='encoded')}/messages/send"),
                 json={"text": text},
             )
         if not attendee_id:
@@ -198,7 +198,7 @@ class _MessagingMixin:
         body = {"users_ids": [attendee_id], "text": text}
         return self._by_shape(
             lambda: self._request(
-                "POST", self._acct(f"/inboxes/{quote(inbox, safe='')}/chats/send"),
+                "POST", self._acct(f"/inboxes/{seg(inbox, 'inbox')}/chats/send"),
                 json=body),
             lambda: self._request("POST", self._acct("/chats/send"), json=body),
             "send_message",
@@ -207,7 +207,7 @@ class _MessagingMixin:
     def list_chat_attendees(self, chat_id: str) -> dict:
         """Participants of a thread. v2: `/chats/{chat_id}/participants`."""
         return self._norm(self._request(
-            "GET", self._acct(f"/chats/{quote(chat_id, safe='')}/participants")
+            "GET", self._acct(f"/chats/{seg(chat_id, 'chat_id', slashes='encoded')}/participants")
         ))
 
     def list_attendees(self, cursor: Optional[str] = None,
@@ -240,7 +240,7 @@ class _MessagingMixin:
                 f"({', '.join(self._CHAT_ACTION_FIELD)})."
             )
         return self._request(
-            "PATCH", self._acct(f"/chats/{quote(chat_id, safe='')}"),
+            "PATCH", self._acct(f"/chats/{seg(chat_id, 'chat_id', slashes='encoded')}"),
             json={field: value},
         )
 
@@ -255,8 +255,8 @@ class _MessagingMixin:
         return self._request(
             "POST",
             self._acct(
-                f"/chats/{quote(chat_id, safe='')}"
-                f"/messages/{quote(message_id, safe='')}/reactions"
+                f"/chats/{seg(chat_id, 'chat_id', slashes='encoded')}"
+                f"/messages/{seg(message_id, 'message_id', slashes='refused')}/reactions"
             ),
             json={"reaction": reaction},
         )

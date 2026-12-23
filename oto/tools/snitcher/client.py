@@ -67,6 +67,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -111,27 +112,27 @@ class SnitcherClient:
 
     def get_workspace(self, workspace_uuid: str) -> Dict[str, Any]:
         """`GET /workspaces/{uuid}`."""
-        return self._request("GET", f"/workspaces/{workspace_uuid}")
+        return self._request("GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}")
 
     def update_workspace(self, workspace_uuid: str, *, usage_limit: int = None) -> Dict[str, Any]:
         """`PATCH /workspaces/{uuid}` — the spec's only writable field is `usage_limit`."""
         return self._request(
-            "PATCH", f"/workspaces/{workspace_uuid}",
+            "PATCH", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}",
             json=self._clean({"usage_limit": usage_limit}),
         )
 
     def delete_workspace(self, workspace_uuid: str) -> Any:
         """`DELETE /workspaces/{uuid}` — ⚠️ destroys the workspace and its history."""
-        return self._request("DELETE", f"/workspaces/{workspace_uuid}")
+        return self._request("DELETE", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}")
 
     def invite_user(self, workspace_uuid: str, email: str) -> Dict[str, Any]:
         """`POST /workspaces/{uuid}/users/invite`."""
-        return self._request("POST", f"/workspaces/{workspace_uuid}/users/invite", json={"email": email})
+        return self._request("POST", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/users/invite", json={"email": email})
 
     def create_workspace_tag(self, workspace_uuid: str, tag_name: str) -> Dict[str, Any]:
         """`POST /workspaces/{uuid}/tags` — declare a tag; attach it to an
         organisation with `add_organisation_tag`."""
-        return self._request("POST", f"/workspaces/{workspace_uuid}/tags", json={"tag_name": tag_name})
+        return self._request("POST", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/tags", json={"tag_name": tag_name})
 
     # ------------------------------------------------------------------
     # Organisations — the identified companies.
@@ -147,7 +148,7 @@ class SnitcherClient:
         (a range) per the spec; `name` is a contains-match; `size` 1-1000.
         """
         return self._request(
-            "GET", f"/workspaces/{workspace_uuid}/organisations",
+            "GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations",
             params=self._clean({
                 "segmentUuid": segment_uuid, "page": page, "size": size,
                 "date": date, "date_from": date_from, "date_to": date_to, "name": name,
@@ -174,19 +175,19 @@ class SnitcherClient:
         is_true/is_false.
         """
         return self._request(
-            "POST", f"/workspaces/{workspace_uuid}/organisations",
+            "POST", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations",
             json={"filters": filters},
             params=self._clean({"segmentUuid": segment_uuid, "page": page, "size": size}),
         )
 
     def get_organisation(self, workspace_uuid: str, organisation_uuid: str) -> Dict[str, Any]:
         """`GET /workspaces/{ws}/organisations/{org}`."""
-        return self._request("GET", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}")
+        return self._request("GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}")
 
     def add_organisation_tag(self, workspace_uuid: str, organisation_uuid: str, tag_name: str) -> Any:
         """`POST /workspaces/{ws}/organisations/{org}/tags`."""
         return self._request(
-            "POST", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/tags",
+            "POST", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/tags",
             json={"tag_name": tag_name},
         )
 
@@ -194,7 +195,7 @@ class SnitcherClient:
         """`DELETE /workspaces/{ws}/organisations/{org}/tags` — tag named in the
         JSON body (the spec's own shape for this DELETE)."""
         return self._request(
-            "DELETE", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/tags",
+            "DELETE", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/tags",
             json={"tag_name": tag_name},
         )
 
@@ -212,7 +213,7 @@ class SnitcherClient:
         if organisation_uuid is None and domain is None:
             raise ValueError("snitcher: list_contacts needs organisation_uuid or domain")
         return self._request(
-            "GET", f"/workspaces/{workspace_uuid}/contacts",
+            "GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/contacts",
             params=self._clean({
                 "organisation_uuid": organisation_uuid, "domain": domain,
                 "page": page, "size": size,
@@ -222,7 +223,7 @@ class SnitcherClient:
     def reveal_contact_email(self, workspace_uuid: str, contact_uuid: str) -> Dict[str, Any]:
         """`PUT /workspaces/{ws}/contacts/{contact}/reveal-email` — ⚠️ SPENDS a
         credit to un-hide this contact's email address."""
-        return self._request("PUT", f"/workspaces/{workspace_uuid}/contacts/{contact_uuid}/reveal-email")
+        return self._request("PUT", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/contacts/{seg(contact_uuid, 'contact_uuid')}/reveal-email")
 
     # ------------------------------------------------------------------
     # Sessions — per-visit data, with an `events` array (pageviews, form
@@ -244,7 +245,7 @@ class SnitcherClient:
         if date is None and date_from is None:
             raise ValueError("snitcher: list_sessions needs date or date_from")
         return self._request(
-            "GET", f"/workspaces/{workspace_uuid}/sessions",
+            "GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/sessions",
             params=self._clean({
                 "segmentUuid": segment_uuid, "date": date,
                 "date_from": date_from, "date_to": date_to,
@@ -261,7 +262,7 @@ class SnitcherClient:
         """`GET /workspaces/{ws}/organisations/{org}/sessions` — one company's
         visit history. No date is required here (unlike `list_sessions`)."""
         return self._request(
-            "GET", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/sessions",
+            "GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/sessions",
             params=self._clean({
                 "date": date, "date_from": date_from, "date_to": date_to,
                 "url": url, "referrer": referrer, "page": page, "size": size,
@@ -274,14 +275,14 @@ class SnitcherClient:
     def list_segments(self, workspace_uuid: str) -> Dict[str, Any]:
         """`GET /workspaces/{ws}/segments` — segment uuids feed
         `list_organisations`/`list_sessions` filtering."""
-        return self._request("GET", f"/workspaces/{workspace_uuid}/segments")
+        return self._request("GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/segments")
 
     # ------------------------------------------------------------------
     # Custom field DEFINITIONS (workspace-level).
 
     def list_custom_fields(self, workspace_uuid: str) -> Dict[str, Any]:
         """`GET /workspaces/{ws}/custom-fields`."""
-        return self._request("GET", f"/workspaces/{workspace_uuid}/custom-fields")
+        return self._request("GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/custom-fields")
 
     def create_custom_field(
         self, workspace_uuid: str, name: str, type: str, *,
@@ -294,7 +295,7 @@ class SnitcherClient:
         ⚠️ `visible_in_spotter=True` exposes the field's values to any script
         on the tracked website (the Spotter response) — off by default."""
         return self._request(
-            "POST", f"/workspaces/{workspace_uuid}/custom-fields",
+            "POST", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/custom-fields",
             json=self._clean({
                 "name": name, "type": type, "key": key, "description": description,
                 "visible_in_spotter": visible_in_spotter,
@@ -304,7 +305,7 @@ class SnitcherClient:
 
     def get_custom_field(self, workspace_uuid: str, key: str) -> Dict[str, Any]:
         """`GET /workspaces/{ws}/custom-fields/{key}`."""
-        return self._request("GET", f"/workspaces/{workspace_uuid}/custom-fields/{key}")
+        return self._request("GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/custom-fields/{seg(key, 'key')}")
 
     def update_custom_field(
         self, workspace_uuid: str, key: str, *,
@@ -314,7 +315,7 @@ class SnitcherClient:
         """`PATCH /workspaces/{ws}/custom-fields/{key}` — omitted fields keep
         their current value (the key itself and the type are immutable)."""
         return self._request(
-            "PATCH", f"/workspaces/{workspace_uuid}/custom-fields/{key}",
+            "PATCH", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/custom-fields/{seg(key, 'key')}",
             json=self._clean({
                 "name": name, "description": description,
                 "visible_in_spotter": visible_in_spotter,
@@ -325,7 +326,7 @@ class SnitcherClient:
     def delete_custom_field(self, workspace_uuid: str, key: str) -> Any:
         """`DELETE /workspaces/{ws}/custom-fields/{key}` — ⚠️ drops the
         definition AND its values on every organisation."""
-        return self._request("DELETE", f"/workspaces/{workspace_uuid}/custom-fields/{key}")
+        return self._request("DELETE", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/custom-fields/{seg(key, 'key')}")
 
     # ------------------------------------------------------------------
     # Custom field VALUES (per organisation).
@@ -333,7 +334,7 @@ class SnitcherClient:
     def list_custom_field_values(self, workspace_uuid: str, organisation_uuid: str) -> Dict[str, Any]:
         """`GET /workspaces/{ws}/organisations/{org}/custom-fields`."""
         return self._request(
-            "GET", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/custom-fields"
+            "GET", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/custom-fields"
         )
 
     def set_custom_field_values(
@@ -344,7 +345,7 @@ class SnitcherClient:
         automatically (type inferred from the value). Empty values are
         refused by the API — clearing goes through `clear_custom_field_value`."""
         return self._request(
-            "PATCH", f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/custom-fields",
+            "PATCH", f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/custom-fields",
             json={"custom_fields": custom_fields},
         )
 
@@ -356,7 +357,7 @@ class SnitcherClient:
         set ONE field's value."""
         return self._request(
             "PUT",
-            f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/custom-fields/{key}",
+            f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/custom-fields/{seg(key, 'key')}",
             json={"value": value},
         )
 
@@ -365,5 +366,5 @@ class SnitcherClient:
         removes the value (the definition stays)."""
         return self._request(
             "DELETE",
-            f"/workspaces/{workspace_uuid}/organisations/{organisation_uuid}/custom-fields/{key}",
+            f"/workspaces/{seg(workspace_uuid, 'workspace_uuid')}/organisations/{seg(organisation_uuid, 'organisation_uuid')}/custom-fields/{seg(key, 'key')}",
         )

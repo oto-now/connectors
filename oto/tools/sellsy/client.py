@@ -34,9 +34,11 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from ..common.plain_path import plain_path
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 # Per-process shared tokens: {hash(id+secret): (token, expires_at)}. The hash
 # is the key — without the plaintext secret, one cannot pick up another
@@ -118,7 +120,7 @@ class SellsyClient:
         A 401 on a cached token invalidates it and retries ONCE: the
         token can be revoked on the Sellsy side before its announced expiry.
         """
-        url = f"{self.BASE_URL}/{path.lstrip('/')}"
+        url = f"{self.BASE_URL}/{plain_path(path.removeprefix('/'), 'path')}"
         resp = self.session.request(
             method, url,
             params=self._encode_params(params),
@@ -170,10 +172,10 @@ class SellsyClient:
         return out
 
     @staticmethod
-    def _resource(resource: str) -> str:
+    def _resource(resource: str, name: str = "resource") -> str:
         if not _RESOURCE_RE.match(resource or ""):
             raise ValueError(f"invalid Sellsy resource name: {resource!r}")
-        return resource
+        return seg(resource, name, slashes="kept")
 
     def _listing_params(self, *, limit=None, offset=None, order=None,
                         direction=None, fields=None, embed=None,
@@ -274,7 +276,7 @@ class SellsyClient:
                    fields: Optional[List[str]] = None,
                    embed: Optional[List[str]] = None) -> dict:
         """`GET /{resource}/{id}` — the full record of an object."""
-        return self.request("GET", f"{self._resource(resource)}/{record_id}",
+        return self.request("GET", f"{self._resource(resource)}/{seg(record_id, 'record_id')}",
                             params={"field": fields, "embed": embed})
 
     def create_record(self, resource: str, payload: dict, *,
@@ -292,17 +294,17 @@ class SellsyClient:
     def update_record(self, resource: str, record_id: Any, payload: dict, *,
                       embed: Optional[List[str]] = None) -> dict:
         """`PUT /{resource}/{id}` — update (provided fields only)."""
-        return self.request("PUT", f"{self._resource(resource)}/{record_id}",
+        return self.request("PUT", f"{self._resource(resource)}/{seg(record_id, 'record_id')}",
                             json=payload, params={"embed": embed})
 
     def patch_record(self, resource: str, record_id: Any, payload: dict) -> dict:
         """`PATCH /{resource}/{id}` — partial update (opportunities)."""
-        return self.request("PATCH", f"{self._resource(resource)}/{record_id}",
+        return self.request("PATCH", f"{self._resource(resource)}/{seg(record_id, 'record_id')}",
                             json=payload)
 
     def delete_record(self, resource: str, record_id: Any) -> dict:
         """`DELETE /{resource}/{id}` — deletion."""
-        return self.request("DELETE", f"{self._resource(resource)}/{record_id}")
+        return self.request("DELETE", f"{self._resource(resource)}/{seg(record_id, 'record_id')}")
 
     # --- sub-resources & actions -------------------------------------------
 
@@ -314,7 +316,7 @@ class SellsyClient:
         E.g. contacts of a company, payments of an invoice, credit notes of an invoice.
         """
         return self.request(
-            "GET", f"{self._resource(resource)}/{record_id}/{self._resource(sub)}",
+            "GET", f"{self._resource(resource)}/{seg(record_id, 'record_id')}/{self._resource(sub, 'sub')}",
             params={"limit": limit, "offset": offset, "embed": embed})
 
     def act(self, resource: str, record_id: Any, action: str, *,
@@ -327,13 +329,13 @@ class SellsyClient:
         """
         return self.request(
             method,
-            f"{self._resource(resource)}/{record_id}/{self._resource(action)}",
+            f"{self._resource(resource)}/{seg(record_id, 'record_id')}/{self._resource(action, 'action')}",
             json=payload)
 
     def get_custom_fields(self, resource: str, record_id: Any) -> dict:
         """`GET /{resource}/{id}/custom-fields` — custom fields of the record."""
         return self.request(
-            "GET", f"{self._resource(resource)}/{record_id}/custom-fields")
+            "GET", f"{self._resource(resource)}/{seg(record_id, 'record_id')}/custom-fields")
 
     def set_custom_fields(self, resource: str, record_id: Any,
                           values: List[dict]) -> dict:
@@ -344,20 +346,20 @@ class SellsyClient:
                 from `GET /custom-fields` (the account's reference list).
         """
         return self.request(
-            "PUT", f"{self._resource(resource)}/{record_id}/custom-fields",
+            "PUT", f"{self._resource(resource)}/{seg(record_id, 'record_id')}/custom-fields",
             json={"custom_fields": values})
 
     def link_contact_to_company(self, company_id: Any, contact_id: Any, *,
                                 payload: Optional[dict] = None) -> dict:
         """`POST /companies/{id}/contacts/{contactId}` — attaches a contact."""
-        return self.request("POST", f"companies/{company_id}/contacts/{contact_id}",
+        return self.request("POST", f"companies/{seg(company_id, 'company_id')}/contacts/{seg(contact_id, 'contact_id')}",
                             json=payload or {})
 
     def unlink_contact_from_company(self, company_id: Any,
                                     contact_id: Any) -> dict:
         """`DELETE /companies/{id}/contacts/{contactId}` — detaches a contact."""
         return self.request(
-            "DELETE", f"companies/{company_id}/contacts/{contact_id}")
+            "DELETE", f"companies/{seg(company_id, 'company_id')}/contacts/{seg(contact_id, 'contact_id')}")
 
     # --- cross-object search & reference data -------------------------------
 
@@ -383,5 +385,5 @@ class SellsyClient:
                 `individual`, `contact`, `opportunity`, `invoice`…).
         """
         return self.request("GET",
-                            f"smart-tags/{self._resource(linked_type)}/autocomplete",
+                            f"smart-tags/{self._resource(linked_type, 'linked_type')}/autocomplete",
                             params={"autocomplete": autocomplete})

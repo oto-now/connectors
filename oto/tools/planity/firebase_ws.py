@@ -34,6 +34,20 @@ from typing import Any, Optional
 
 import websockets
 
+from ..common.path_segment import PathSegmentRefused, path_segment
+
+
+# Every printable ASCII character a database key may hold: the protocol carries a path as
+# is, so an identifier must come out of its validation unchanged.
+_KEY_SAFE = " !\"&'()*+,-:;<=>@^_`{|}~"
+
+
+def node_key(value: str, name: str) -> str:
+    """Validated identifier, as one key of a database path."""
+    if path_segment(value, name, safe=_KEY_SAFE) != str(value):
+        raise PathSegmentRefused(f"{name} holds a character that a key never has: give the key as the salon's data shows it.")
+    return path_segment(value, name, safe=_KEY_SAFE)
+
 
 def calendar_shard_index(calendar_id: str) -> int:
     """Planity's hash function for calendar shards (returns 1..4)."""

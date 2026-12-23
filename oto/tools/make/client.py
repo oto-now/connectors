@@ -25,6 +25,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 
 class MakeClient:
@@ -89,11 +90,11 @@ class MakeClient:
 
     def get_scenario(self, scenario_id: int) -> Dict[str, Any]:
         """Fetch a scenario (metadata, schedule, state)."""
-        return self._request("GET", f"/scenarios/{scenario_id}")
+        return self._request("GET", f"/scenarios/{seg(scenario_id, 'scenario_id')}")
 
     def get_scenario_blueprint(self, scenario_id: int) -> Dict[str, Any]:
         """Fetch a scenario's blueprint (module structure)."""
-        return self._request("GET", f"/scenarios/{scenario_id}/blueprint")
+        return self._request("GET", f"/scenarios/{seg(scenario_id, 'scenario_id')}/blueprint")
 
     def run_scenario(
         self,
@@ -111,7 +112,7 @@ class MakeClient:
         body: Dict[str, Any] = {"responsive": responsive}
         if data is not None:
             body["data"] = data
-        return self._request("POST", f"/scenarios/{scenario_id}/run", json=body)
+        return self._request("POST", f"/scenarios/{seg(scenario_id, 'scenario_id')}/run", json=body)
 
     # --- Executions / logs --------------------------------------------------
 
@@ -126,5 +127,5 @@ class MakeClient:
             "pg[limit]": min(limit, 100),
             "pg[offset]": offset,
         }
-        return self._request("GET", f"/scenarios/{scenario_id}/logs",
+        return self._request("GET", f"/scenarios/{seg(scenario_id, 'scenario_id')}/logs",
                              params=params)

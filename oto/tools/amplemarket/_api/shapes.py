@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, urlsplit
+
+from ...common.path_segment import path_segment
 
 
 def next_page_after(response: Any) -> Optional[str]:
@@ -16,12 +18,9 @@ def next_page_after(response: Any) -> Optional[str]:
     return values[0] if values else None
 
 
-def path_id(name: str, value: Any) -> str:
-    """A path segment: a non-empty id, percent-encoded (no `/` smuggled in)."""
-    text = str(value).strip() if value is not None else ""
-    if not text:
-        raise ValueError(f"{name} is required")
-    return quote(text, safe="@")
+def path_id(name: str, value: Any, *, slashes: Optional[str] = None) -> str:
+    """Validated identifier, percent-encoded for its place in a path (`@` left as is)."""
+    return path_segment(value.strip() if isinstance(value, str) else value, name, slashes=slashes, safe="@")
 
 
 def clean(values: Dict[str, Any]) -> Dict[str, Any]:

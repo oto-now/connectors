@@ -56,6 +56,49 @@ def test_refused(case):
     assert sorted({problem.rule for problem in found if problem.rule}) == sorted(case.get("rules", []))
 
 
+def _header_places(name: str) -> dict[str, dict]:
+    """La définition `acme_tickets`, `name` posé là où une définition nomme un en-tête, par chemin du problème."""
+    read = {"path": "functions.0.call.headers", "value": {name: "trace"}}
+    trace = {"path": "functions.0.input.properties.trace", "value": {"type": "string"}}
+    places = {
+        "connector.auth.name": [
+            {"path": "connector.auth", "value": {"kind": "api_key", "in": "header", "name": name, "key": "token"}}
+        ],
+        f"connector.headers.{name}": [{"path": "connector.headers", "value": {name: "v"}}],
+        f"functions.0.call.headers.{name}": [read, trace],
+        f"functions.0.call.constants.headers.{name}": [
+            {"path": "functions.0.call.constants", "value": {"headers": {name: "v"}}}
+        ],
+    }
+    return {path: changed(VALID["acme_tickets"], changes) for path, changes in places.items()}
+
+
+@pytest.mark.parametrize("name", CASES["header_names"]["reserved"])
+def test_reserved_header(name):
+    for path, document in _header_places(name).items():
+        found = [q.path for q in validate(document) if q.code == "custom_api_header_authenticates"]
+        assert found == [path]
+
+
+@pytest.mark.parametrize("name", CASES["header_names"]["free"])
+def test_free_header_carries_the_key(name):
+    assert validate(_header_places(name)["connector.auth.name"]) == []
+
+
+@pytest.mark.parametrize("name", CASES["header_names"]["reserved"])
+def test_openapi_leaves_a_reserved_header_out(name):
+    operation = {
+        "operationId": "list_things",
+        "parameters": [{"name": name, "in": "header", "required": True, "schema": {"type": "string"}}],
+        "responses": {},
+    }
+    found = from_openapi(
+        {"openapi": "3.0.3", "info": {"title": "Acme", "version": "1"}, "paths": {"/things": {"get": operation}}}
+    )
+    (candidate,) = found["candidates"]
+    assert "headers" not in candidate["function"]["call"]
+
+
 @pytest.mark.parametrize("case", CASES["openapi"], ids=[case["name"] for case in CASES["openapi"]])
 def test_openapi(case):
     if "refused" in case:

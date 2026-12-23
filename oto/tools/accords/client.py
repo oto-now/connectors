@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment
 
 _DEFAULT_BASE_URL = "https://mcp.oto.cx"
 
@@ -72,7 +73,7 @@ class AccordsClient:
     def get(self, id_or_numero: str) -> Dict[str, Any]:
         """One agreement by its DILA id (`ACCOTEXT000…`) or its filing number (`T…`)."""
         return self._raise(self.session.get(
-            f"{self.base_url}/api/fr/accords/{id_or_numero}", timeout=30))
+            f"{self.base_url}/api/fr/accords/{path_segment(id_or_numero, 'id_or_numero')}", timeout=30))
 
     def themes(self) -> List[Dict[str, Any]]:
         """Theme nomenclature (code + label) for building a filter."""

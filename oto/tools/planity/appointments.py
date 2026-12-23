@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
-from .firebase_ws import FirebaseRTDB, range_on
+from .firebase_ws import FirebaseRTDB, node_key, range_on
 
 #: The one-off appointments node, and the recurring one. Both are
 #: indexed by calendar CHILD.
@@ -140,7 +140,7 @@ async def lire_jours(db: FirebaseRTDB, child_id: str, jour_debut: str,
     if jour_fin < jour_debut:
         raise ValueError(f"reversed window: {jour_debut} → {jour_fin}")
     brut = await db.get(
-        f"{NOEUD_VEVENTS}/{child_id}",
+        f"{NOEUD_VEVENTS}/{node_key(child_id, 'child_id')}",
         range_on(INDEX_JOUR, jour_debut, _fin_de_journee(jour_fin)))
     if not isinstance(brut, dict):
         return []
@@ -149,7 +149,7 @@ async def lire_jours(db: FirebaseRTDB, child_id: str, jour_debut: str,
 
 async def lire_un(db: FirebaseRTDB, child_id: str, vevent_id: str) -> Optional[dict]:
     """A specific appointment, or `None` if it is not in this calendar."""
-    brut = await db.get(f"{NOEUD_VEVENTS}/{child_id}/{vevent_id}")
+    brut = await db.get(f"{NOEUD_VEVENTS}/{node_key(child_id, 'child_id')}/{node_key(vevent_id, 'vevent_id')}")
     # An unknown identifier returns `{}`, not `None`: without this test, it would
     # come out translated as an appointment with NO date or customer — an object
     # mistaken for a badly filled appointment, when it does not exist.
@@ -168,7 +168,7 @@ async def lire_recurrents(db: FirebaseRTDB, child_id: str,
     other's abbreviations."""
     from .firebase_ws import limit_last
 
-    brut = await db.get(f"{NOEUD_RECURRENTS}/{child_id}", limit_last(limite))
+    brut = await db.get(f"{NOEUD_RECURRENTS}/{node_key(child_id, 'child_id')}", limit_last(limite))
     if not isinstance(brut, dict):
         return []
     sortie = []

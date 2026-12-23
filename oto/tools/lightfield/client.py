@@ -75,6 +75,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment
 
 # (connect, read) — no unbounded wait.
 _HTTP_TIMEOUT = (10, 60)
@@ -90,6 +91,10 @@ MIN_LIMIT, MAX_LIMIT = 1, 25
 # never retried (it would be rejected identically).
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 _MAX_ATTEMPTS = 3
+
+
+def _id(value: Any, name: str) -> str:
+    return path_segment(value, name, slashes="refused")
 
 
 def scope_granted(validate_response: Dict[str, Any], scope: str) -> bool:
@@ -236,7 +241,7 @@ class LightfieldClient:
     def get_account(self, account_id: str) -> Dict[str, Any]:
         """GET /v1/accounts/{id} — DIRECT read (not the index): the up-to-date version.
         Scope `accounts:read`."""
-        return self._request("GET", f"/v1/accounts/{account_id}")
+        return self._request("GET", f"/v1/accounts/{_id(account_id, 'account_id')}")
 
     def create_account(self, payload: Dict[str, Any],
                        idempotency_key: Optional[str] = None) -> Dict[str, Any]:
@@ -248,7 +253,7 @@ class LightfieldClient:
                        idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         """POST /v1/accounts/{id} — update (the API has neither PUT nor PATCH).
         Scope `accounts:update`."""
-        return self._write(f"/v1/accounts/{account_id}", payload, idempotency_key)
+        return self._write(f"/v1/accounts/{_id(account_id, 'account_id')}", payload, idempotency_key)
 
     def account_definitions(self) -> Dict[str, Any]:
         """GET /v1/accounts/definitions — fields and relationships of the workspace: THE source
@@ -264,7 +269,7 @@ class LightfieldClient:
 
     def get_contact(self, contact_id: str) -> Dict[str, Any]:
         """GET /v1/contacts/{id} — direct read. Scope `contacts:read`."""
-        return self._request("GET", f"/v1/contacts/{contact_id}")
+        return self._request("GET", f"/v1/contacts/{_id(contact_id, 'contact_id')}")
 
     def create_contact(self, payload: Dict[str, Any],
                        idempotency_key: Optional[str] = None) -> Dict[str, Any]:
@@ -274,7 +279,7 @@ class LightfieldClient:
     def update_contact(self, contact_id: str, payload: Dict[str, Any],
                        idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         """POST /v1/contacts/{id}. Scope `contacts:update`."""
-        return self._write(f"/v1/contacts/{contact_id}", payload, idempotency_key)
+        return self._write(f"/v1/contacts/{_id(contact_id, 'contact_id')}", payload, idempotency_key)
 
     def contact_definitions(self) -> Dict[str, Any]:
         """GET /v1/contacts/definitions. Scope `contacts:read`."""
@@ -290,7 +295,7 @@ class LightfieldClient:
 
     def get_opportunity(self, opportunity_id: str) -> Dict[str, Any]:
         """GET /v1/opportunities/{id} — direct read. Scope `opportunities:read`."""
-        return self._request("GET", f"/v1/opportunities/{opportunity_id}")
+        return self._request("GET", f"/v1/opportunities/{_id(opportunity_id, 'opportunity_id')}")
 
     def create_opportunity(self, payload: Dict[str, Any],
                            idempotency_key: Optional[str] = None) -> Dict[str, Any]:
@@ -300,7 +305,7 @@ class LightfieldClient:
     def update_opportunity(self, opportunity_id: str, payload: Dict[str, Any],
                            idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         """POST /v1/opportunities/{id}. Scope `opportunities:update`."""
-        return self._write(f"/v1/opportunities/{opportunity_id}", payload,
+        return self._write(f"/v1/opportunities/{_id(opportunity_id, 'opportunity_id')}", payload,
                            idempotency_key)
 
     def opportunity_definitions(self) -> Dict[str, Any]:
@@ -327,7 +332,7 @@ class LightfieldClient:
     def update_task(self, task_id: str, payload: Dict[str, Any],
                     idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         """POST /v1/tasks/{id}. Scope `tasks:update`."""
-        return self._write(f"/v1/tasks/{task_id}", payload, idempotency_key)
+        return self._write(f"/v1/tasks/{_id(task_id, 'task_id')}", payload, idempotency_key)
 
     def task_definitions(self) -> Dict[str, Any]:
         """GET /v1/tasks/definitions. Scope `tasks:read`."""
@@ -342,7 +347,7 @@ class LightfieldClient:
 
     def get_list(self, list_id: str) -> Dict[str, Any]:
         """GET /v1/lists/{id}. Scope `lists:read`."""
-        return self._request("GET", f"/v1/lists/{list_id}")
+        return self._request("GET", f"/v1/lists/{_id(list_id, 'list_id')}")
 
     def create_list(self, payload: Dict[str, Any],
                     idempotency_key: Optional[str] = None) -> Dict[str, Any]:
@@ -352,24 +357,24 @@ class LightfieldClient:
     def update_list(self, list_id: str, payload: Dict[str, Any],
                     idempotency_key: Optional[str] = None) -> Dict[str, Any]:
         """POST /v1/lists/{id}. Scope `lists:update`."""
-        return self._write(f"/v1/lists/{list_id}", payload, idempotency_key)
+        return self._write(f"/v1/lists/{_id(list_id, 'list_id')}", payload, idempotency_key)
 
     def list_accounts_of_list(self, list_id: str, limit: Optional[int] = None,
                               offset: Optional[int] = None) -> Dict[str, Any]:
         """GET /v1/lists/{listId}/accounts. Scopes `lists:read` AND `accounts:read` —
         a key that only has `lists:read` fails here, not on `get_list`."""
-        return self._list(f"/v1/lists/{list_id}/accounts", limit, offset)
+        return self._list(f"/v1/lists/{_id(list_id, 'list_id')}/accounts", limit, offset)
 
     def list_contacts_of_list(self, list_id: str, limit: Optional[int] = None,
                               offset: Optional[int] = None) -> Dict[str, Any]:
         """GET /v1/lists/{listId}/contacts. Scopes `lists:read` AND `contacts:read`."""
-        return self._list(f"/v1/lists/{list_id}/contacts", limit, offset)
+        return self._list(f"/v1/lists/{_id(list_id, 'list_id')}/contacts", limit, offset)
 
     def list_opportunities_of_list(self, list_id: str, limit: Optional[int] = None,
                                    offset: Optional[int] = None) -> Dict[str, Any]:
         """GET /v1/lists/{listId}/opportunities. Scopes `lists:read` AND
         `opportunities:read`."""
-        return self._list(f"/v1/lists/{list_id}/opportunities", limit, offset)
+        return self._list(f"/v1/lists/{_id(list_id, 'list_id')}/opportunities", limit, offset)
 
     # --- meetings & emails (read-only) --------------------------------------
 
@@ -380,7 +385,7 @@ class LightfieldClient:
 
     def get_meeting(self, meeting_id: str) -> Dict[str, Any]:
         """GET /v1/meetings/{id}. Scope `meetings:read`."""
-        return self._request("GET", f"/v1/meetings/{meeting_id}")
+        return self._request("GET", f"/v1/meetings/{_id(meeting_id, 'meeting_id')}")
 
     def meeting_definitions(self) -> Dict[str, Any]:
         """GET /v1/meetings/definitions. Scope `meetings:read`."""
@@ -394,7 +399,7 @@ class LightfieldClient:
 
     def get_email(self, email_id: str) -> Dict[str, Any]:
         """GET /v1/emails/{id}. Scope `emails:read`."""
-        return self._request("GET", f"/v1/emails/{email_id}")
+        return self._request("GET", f"/v1/emails/{_id(email_id, 'email_id')}")
 
     @staticmethod
     def _check_from(payload: Dict[str, Any]) -> None:
@@ -448,4 +453,4 @@ class LightfieldClient:
     def object_definitions(self, entity_slug: str) -> Dict[str, Any]:
         """GET /v1/objects/{entitySlug}/definitions — fields and relationships of an object
         type, including custom ones."""
-        return self._request("GET", f"/v1/objects/{entity_slug}/definitions")
+        return self._request("GET", f"/v1/objects/{_id(entity_slug, 'entity_slug')}/definitions")

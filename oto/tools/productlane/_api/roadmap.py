@@ -23,6 +23,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from ..const import PROJECT_STATES, ROADMAP_SORTS
+from ...common.path_segment import path_segment as seg
 
 
 class _RoadmapMixin:
@@ -56,7 +57,7 @@ class _RoadmapMixin:
 
     def get_project(self, project_id: str) -> Any:
         """GET /projects/{id} — one project. Scope `projects:read`."""
-        return self._request("GET", f"/projects/{project_id}")
+        return self._request("GET", f"/projects/{seg(project_id, 'project_id')}")
 
     def list_project_statuses(self) -> Any:
         """GET /projects/statuses — Linear project statuses, at organization level.
@@ -89,7 +90,7 @@ class _RoadmapMixin:
         Linear did not follow.
         """
         self._check_choice("state", payload.get("state"), PROJECT_STATES)
-        return self._request("PATCH", f"/projects/{project_id}",
+        return self._request("PATCH", f"/projects/{seg(project_id, 'project_id')}",
                              json=dict(payload))
 
     def delete_project(self, project_id: str) -> Any:
@@ -98,7 +99,7 @@ class _RoadmapMixin:
         Scope `projects:write`. A failure on the Linear side does not block the
         local soft-delete.
         """
-        return self._request("DELETE", f"/projects/{project_id}")
+        return self._request("DELETE", f"/projects/{seg(project_id, 'project_id')}")
 
     # --- issues -------------------------------------------------------------
 
@@ -131,7 +132,7 @@ class _RoadmapMixin:
 
     def get_issue(self, issue_id: str) -> Any:
         """GET /issues/{id} — one issue. Scope `issues:read`."""
-        return self._request("GET", f"/issues/{issue_id}")
+        return self._request("GET", f"/issues/{seg(issue_id, 'issue_id')}")
 
     def list_workflow_states(self, team_id: str) -> Any:
         """GET /issues/workflow-states — Linear states of a team. Scope `issues:read`.
@@ -166,11 +167,11 @@ class _RoadmapMixin:
         `assignee_id`, `is_visible`. Same asymmetry as projects: a Linear
         sync failure **does not block** the local write.
         """
-        return self._request("PATCH", f"/issues/{issue_id}", json=dict(payload))
+        return self._request("PATCH", f"/issues/{seg(issue_id, 'issue_id')}", json=dict(payload))
 
     def delete_issue(self, issue_id: str) -> Any:
         """DELETE /issues/{id} — archive in Linear, soft-delete here.
 
         Scope `issues:write`.
         """
-        return self._request("DELETE", f"/issues/{issue_id}")
+        return self._request("DELETE", f"/issues/{seg(issue_id, 'issue_id')}")

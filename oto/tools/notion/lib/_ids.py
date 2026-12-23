@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
+from ...common.path_segment import path_segment
+
 _HEX32 = re.compile(r"[0-9a-f]{32}")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _URL_TAIL = re.compile(r"([0-9a-f]{32})$")
@@ -30,13 +32,13 @@ def notion_id(value, label: str = "id") -> str:
         segment = urlsplit(raw).path.rstrip("/").rsplit("/", 1)[-1]
         found = _URL_TAIL.search(segment)
         if found:
-            return found.group(1)
+            return path_segment(found.group(1), label)
         if _UUID.fullmatch(segment):
-            return segment.replace("-", "")
+            return path_segment(segment.replace("-", ""), label)
     else:
         compact = raw.replace("-", "")
         if _HEX32.fullmatch(compact) and (raw == compact or _UUID.fullmatch(raw)):
-            return compact
+            return path_segment(compact, label)
     raise ValueError(
-        f"{label} {value!r}: not a Notion id — expected 32 hexadecimal "
+        f"{label}: not a Notion id — expected 32 hexadecimal "
         f"characters (dashes allowed) or a Notion page URL.")

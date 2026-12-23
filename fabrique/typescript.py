@@ -117,6 +117,7 @@ def _request(call: dict) -> str:
         ("method", js(call["method"])),
         ("path", js(call["path"])),
         ("pathParams", js(PATH_PARAM.findall(call["path"]))),
+        *([("pathSlashes", js(call["path_slashes"]))] if "path_slashes" in call else []),
         ("query", js(call.get("query") or {})),
         ("body", js(call.get("body") or {})),
         ("headers", js(call.get("headers") or {})),

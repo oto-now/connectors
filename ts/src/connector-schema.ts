@@ -1950,6 +1950,18 @@ export const connectorSchema: JsonSchema = {
               "description": "true: the JSON body built (a map, nested or not, with its constants, or the whole-body argument) is sent as the only element of a JSON list, for a vendor whose body is a bare array of one object (rule 23 of the fabrique). Requires a body; never with files.",
               "const": true
             },
+            "path_slashes": {
+              "description": "Path argument to what its own slashes become (rule 33 of the fabrique). By default a value that holds a slash is refused before anything is sent, as are an empty value, . and .., a percent sign, a backslash and a control character. kept: the value is a path (guides/install), its segments are checked and encoded one by one, its slashes kept. encoded: the value is one segment that holds slashes (a site address, a name a person typed), they are encoded with the rest; only for a service that documents it. refused: a percent sign or a backslash is admitted and encoded, a slash never.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "enum": [
+                  "kept",
+                  "encoded",
+                  "refused"
+                ]
+              }
+            },
             "headers": {
               "$ref": "#/$defs/argument_map"
             },

@@ -11,7 +11,7 @@ connector:
   label: Affinity
   logo_domain: affinity.co
   namespace: affinity
-  version: 1.0.1
+  version: 1.0.2
   api_version: "v1 and v2 (2026-09-17)"
   base_url: https://api.affinity.co
   auth:

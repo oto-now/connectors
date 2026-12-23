@@ -216,6 +216,10 @@ export function checkArguments(fn: Json, where: string): void {
     if (!required.has(argument))
       throw new DescriptionError(`${where}: function ${name}: path argument ${repr(argument)} must be required`)
   }
+  // Règle 33 : une barre oblique ne se déclare que d'un argument du chemin.
+  for (const argument of Object.keys(call.path_slashes ?? {}))
+    if (!pathParams(call.path).includes(argument))
+      throw new DescriptionError(`${where}: function ${name}: call.path_slashes names ${repr(argument)}, which is not in the path`)
   for (const kind of PLACES)
     for (const [apiName, argument] of Object.entries(argumentTable(call, kind))) place(argument, `${kind} ${repr(apiName)}`)
   // Les champs d'un message construit (`call.message`, règle 31) : leur place est le message.

@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Optional
 
 from ..common.credentials import require
-from ._transport import GraphBase, segment
+from ._transport import GraphBase, outlook_segment
 
 
 def _tz_header(timezone: str) -> Dict[str, str]:
@@ -33,14 +33,14 @@ class CalendarClient(GraphBase):
 
     @staticmethod
     def _calendar(calendar_id: Optional[str]) -> str:
-        """`/me/calendars/{id}`, or `/me/calendar` (the default one) when omitted."""
-        if calendar_id:
-            return f"/me/calendars/{segment(calendar_id, 'calendar_id')}"
+        """`/me/calendars/{id}` to read, or `/me/calendar` (the default one) when omitted."""
+        if calendar_id is not None:
+            return f"/me/calendars/{outlook_segment(calendar_id, 'calendar_id', slashes='encoded')}"
         return "/me/calendar"
 
     @staticmethod
     def _event(event_id: str) -> str:
-        return f"/me/events/{segment(event_id, 'event_id')}"
+        return f"/me/events/{outlook_segment(event_id, 'event_id', slashes='encoded')}"
 
     def list_calendars(self, *, limit: int = 200) -> List[Dict[str, Any]]:
         """GET /me/calendars — the person's calendars (`id`, `name`, `canEdit`,
@@ -96,7 +96,9 @@ class CalendarClient(GraphBase):
         if online_meeting:
             event["isOnlineMeeting"] = True
             event["onlineMeetingProvider"] = "teamsForBusiness"
-        return self._json("POST", f"{self._calendar(calendar_id)}/events", json=event)
+        calendar = ("/me/calendar" if calendar_id is None
+                    else self._written("/me/calendars", calendar_id, "calendar_id"))
+        return self._json("POST", f"{calendar}/events", json=event)
 
     def update_event(self, event_id: str, patch: Dict[str, Any]) -> Dict[str, Any]:
         """PATCH /me/events/{id} — `patch` in Graph's event shape, sent as is.
@@ -107,10 +109,10 @@ class CalendarClient(GraphBase):
         Returns the updated event."""
         if not patch:
             raise ValueError("patch is empty: name the fields to change")
-        return self._json("PATCH", self._event(event_id), json=dict(patch))
+        return self._json("PATCH", self._written("/me/events", event_id, "event_id"), json=dict(patch))
 
     def delete_event(self, event_id: str) -> str:
         """DELETE /me/events/{id}. ⚠️ On the organizer's calendar, Graph emails a
         cancellation to the attendees. Returns the id."""
-        self._json("DELETE", self._event(event_id))
+        self._json("DELETE", self._written("/me/events", event_id, "event_id"))
         return event_id

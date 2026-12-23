@@ -21,6 +21,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 
 # Cap of the FullEnrich bulk endpoint (contacts per job).
 MAX_CONTACTS_PER_JOB = 100
@@ -230,7 +231,7 @@ class FullenrichClient:
 
         Any other non-2xx answer raises `UpstreamHTTPError` (service `fullenrich`, method
         `GET`); a `402` carries the insufficient-credits message."""
-        url = f"{self.BASE_URL}/contact/enrich/bulk/{enrichment_id}"
+        url = f"{self.BASE_URL}/contact/enrich/bulk/{seg(enrichment_id, 'enrichment_id')}"
         resp = requests.get(
             url,
             headers=self._headers(),

@@ -19,7 +19,7 @@ import threading
 import time
 from abc import ABC
 from collections.abc import Callable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import requests
 from requests.auth import HTTPBasicAuth
@@ -252,6 +252,22 @@ def refuse_redirect(r: requests.Response) -> None:
         raise RedirectRefused(r.status_code, r.headers.get("Location") or "")
 
 
+_MAX_DECODINGS = 10  # a real path needs one or two; each one reads the whole path again
+
+
+def _stays_under_the_base(path: str) -> None:
+    """Refuse a `.` or `..` segment, however it is encoded: it would leave the path of `base_url`. What follows a `;` is
+    set aside: some servers drop it, and read `..;x` as `..`."""
+    read = path.split("?", 1)[0].split("#", 1)[0]
+    for _ in range(_MAX_DECODINGS):
+        if any(part.split(";", 1)[0] in (".", "..") for part in read.replace("\\", "/").split("/")):
+            raise ValueError("path must not hold '.' or '..' as a segment: write it in full, relative to base_url")
+        read, before = unquote(read), read
+        if read == before:
+            return
+    raise ValueError("path is percent-encoded too many times: write it in its plain form, relative to base_url")
+
+
 class HttpConnectorClient:
     """HTTP node: (base_url, auth_mode, fields) → `.request(method, path, …)`.
 
@@ -319,6 +335,7 @@ class HttpConnectorClient:
             raise ValueError(f"the session mode only reads: {'|'.join(READ_METHODS)}, not {method}")
         if not path.startswith("/"):
             raise ValueError("path must start with / (relative to base_url)")
+        _stays_under_the_base(path)
         if data is not None and json is not None:
             raise ValueError("a body is either json or data, not both")
         if (data is None) != (content_type is None):
@@ -398,6 +415,7 @@ class HttpConnectorClient:
         `requests.HTTPError`, like `request`."""
         if not path.startswith("/"):
             raise ValueError("path must start with / (relative to base_url)")
+        _stays_under_the_base(path)
         s = self._ready()
         url = self._base_url + path
 

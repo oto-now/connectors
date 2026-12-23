@@ -37,6 +37,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 
 
 class LightOnClient:
@@ -214,7 +215,7 @@ class LightOnClient:
 
     def parse_job(self, job_id: str) -> Dict[str, Any]:
         """Status/result of an async parse job."""
-        return self._request("GET", f"parse/{job_id}")
+        return self._request("GET", f"parse/{seg(job_id, 'job_id')}")
 
     def extract_bytes(
         self, data: bytes, filename: str, schema: dict, *, async_: bool = False,
@@ -245,7 +246,7 @@ class LightOnClient:
 
     def extract_job(self, job_id: str) -> Dict[str, Any]:
         """Status/result of an async extract job (`ext_…`)."""
-        return self._request("GET", f"extract/{job_id}")
+        return self._request("GET", f"extract/{seg(job_id, 'job_id')}")
 
     # ---- files (the index) --------------------------------------------------
 
@@ -288,7 +289,7 @@ class LightOnClient:
 
     def get_file(self, file_id: int) -> Dict[str, Any]:
         """Record of a document (metadata, ingestion status)."""
-        return self._request("GET", f"files/{file_id}")
+        return self._request("GET", f"files/{seg(file_id, 'file_id')}")
 
     def upload_file_bytes(
         self,
@@ -319,7 +320,7 @@ class LightOnClient:
 
     def delete_file(self, file_id: int) -> None:
         """Permanently deletes a document and its index."""
-        return self._request("DELETE", f"files/{file_id}")
+        return self._request("DELETE", f"files/{seg(file_id, 'file_id')}")
 
     # ---- workspaces ---------------------------------------------------------
 

@@ -106,7 +106,7 @@ connector:
   label: Amplemarket
   logo_domain: amplemarket.com
   namespace: amplemarket
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1
   base_url: https://api.amplemarket.com
   auth:
@@ -1176,7 +1176,7 @@ functions:
         email: { type: string, minLength: 3, personal: true }
     examples:
       - { title: A contact by email, input: { email: jane@example.com } }
-    call: { method: GET, path: "/contacts/email/{email}" }
+    call: { method: GET, path: "/contacts/email/{email}", path_slashes: { email: refused } }
     cost: { per: request }
 
   - name: list_contacts

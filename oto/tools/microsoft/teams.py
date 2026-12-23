@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, List
+from urllib.parse import unquote
 
 from ..common.credentials import require
 from ._transport import GraphBase, segment
@@ -140,7 +141,8 @@ class TeamsClient(GraphBase):
         ref = require(ref, "ref").strip()
         if ref.startswith(_GRAPH_PREFIX):
             ref = ref[len(_GRAPH_PREFIX):]
-        if not _HOSTED.fullmatch(ref) or "/../" in ref or "/./" in ref:
+        if not _HOSTED.fullmatch(ref) or any(
+                part in (".", "..") for part in unquote(ref).split("/")):
             raise ValueError("ref is the reference of a pasted image, as read from a "
                              "message (…/messages/{id}/hostedContents/{id}/$value)")
         return self._request("GET", ref).content

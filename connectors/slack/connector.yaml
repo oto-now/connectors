@@ -68,10 +68,10 @@
 #
 # Not described here, left to the hand-written client:
 # - search_messages: the user token only (search:read is a user-token scope);
-# - fetch_file and download_file: the file is read at file.url_private_download (or url_private) of files.info, on
-#   files.slack.com with the account's token; the format sends the account's token to the origin of base_url only
-#   (slack.com), a file can be of any type (output.file lists its extensions), and download_file writes to a local path;
-#   file_info, which reads the metadata, is described;
+# - the content of a file (no client method either): it is read at file.url_private_download (or url_private) of
+#   files.info, on files.slack.com with the account's token; the format sends the account's token to the origin of
+#   base_url only (slack.com), and a file can be of any type (output.file lists its extensions); file_info, which reads
+#   the metadata, is described;
 # - create_usergroup, update_usergroup, set_usergroup_users, disable_usergroup, enable_usergroup: the client sends their
 #   body form-encoded (users and channels as comma-separated text), and the format sends a JSON body;
 # - the as_user argument of every method that takes it (one token: the bot token).

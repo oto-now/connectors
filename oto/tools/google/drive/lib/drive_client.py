@@ -12,6 +12,8 @@ from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import MissingCredential
 from oto.tools.common.local_dirs import get_cache_dir
+from oto.tools.common.path_segment import PathSegmentRefused, path_segment
+from ..._requests import GoogleRequest
 
 
 class DriveClientError(Exception):
@@ -85,7 +87,8 @@ class DriveClient:
             self.service = build(
                 'drive',
                 'v3',
-                credentials=self.credentials
+                credentials=self.credentials,
+                requestBuilder=GoogleRequest
             )
         except Exception as e:
             raise DriveClientError(f"Failed to initialize Drive service: {e}")
@@ -198,6 +201,8 @@ class DriveClient:
             self._save_cache(cache_key, results)
             return results
 
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to list files: {e}")
 
@@ -242,6 +247,8 @@ class DriveClient:
                 'mime_type': metadata['mimeType']
             }
 
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to download file {file_id}: {e}")
 
@@ -269,6 +276,8 @@ class DriveClient:
                 'size': len(data),
                 'data': data,
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to read file {file_id}: {e}")
 
@@ -301,6 +310,8 @@ class DriveClient:
                 'size': len(data),
                 'data': data,
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to export file {file_id}: {e}")
 
@@ -346,6 +357,8 @@ class DriveClient:
                 'exported_mime_type': mime_type
             }
 
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to export file {file_id}: {e}")
 
@@ -377,7 +390,8 @@ class DriveClient:
             file_metadata = {
                 'name': file_name or local_file.name
             }
-            if folder_id:
+            if folder_id is not None:
+                path_segment(folder_id, 'folder_id')
                 file_metadata['parents'] = [folder_id]
 
             # Convert CSV to Google Sheets if requested
@@ -418,6 +432,8 @@ class DriveClient:
                 'local_path': local_path
             }
 
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to upload file: {e}")
 
@@ -440,7 +456,8 @@ class DriveClient:
         mime = mime_type if mime_type and mime_type != 'application/octet-stream' \
             else self._guess_mime_type(Path(file_name))
         body: Dict[str, Any] = {'name': file_name}
-        if folder_id:
+        if folder_id is not None:
+            path_segment(folder_id, 'folder_id')
             body['parents'] = [folder_id]
         if convert:
             target = _NATIVE_TARGET.get(mime)
@@ -457,6 +474,8 @@ class DriveClient:
                 fields='id,name,mimeType,webViewLink,size',
                 supportsAllDrives=True,
             ).execute()
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to upload {file_name!r}: {e}")
         return {
@@ -485,6 +504,8 @@ class DriveClient:
                 supportsAllDrives=True
             )
             return request.execute()
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to get file metadata: {e}")
 
@@ -499,6 +520,7 @@ class DriveClient:
         Returns:
             Dictionary with moved file metadata
         """
+        path_segment(destination_folder_id, 'destination_folder_id')
         try:
             # Get current parents
             file_metadata = self.service.files().get(
@@ -525,6 +547,8 @@ class DriveClient:
                 'new_parents': updated_file.get('parents', []),
                 'web_link': updated_file.get('webViewLink')
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to move file {file_id}: {e}")
 
@@ -545,7 +569,8 @@ class DriveClient:
                 'mimeType': 'application/vnd.google-apps.folder'
             }
 
-            if parent_folder_id:
+            if parent_folder_id is not None:
+                path_segment(parent_folder_id, 'parent_folder_id')
                 file_metadata['parents'] = [parent_folder_id]
 
             folder = self.service.files().create(
@@ -560,6 +585,8 @@ class DriveClient:
                 'folder_name': folder['name'],
                 'web_link': folder.get('webViewLink')
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to create folder: {e}")
 
@@ -578,6 +605,8 @@ class DriveClient:
                 'name': updated['name'],
                 'web_link': updated.get('webViewLink')
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to rename file {file_id}: {e}")
 
@@ -599,6 +628,8 @@ class DriveClient:
                 'file_id': file_id,
                 'trashed': True,
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to delete file {file_id}: {e}")
 
@@ -628,6 +659,8 @@ class DriveClient:
                 "role": role,
                 "permission_id": permission["id"],
             }
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to share {file_id} with {email}: {e}")
 
@@ -640,11 +673,15 @@ class DriveClient:
                 fields="permissions(id,emailAddress,role,type,displayName)",
             ).execute()
             return resp.get("permissions", [])
+        except PathSegmentRefused:
+            raise
         except Exception as e:
             raise DriveClientError(f"Failed to list permissions for {file_id}: {e}")
 
     def unshare(self, file_id: str, email: str) -> Dict:
         """Remove a user's permission on a file or folder by email."""
+        if not isinstance(email, str) or not email.strip():
+            raise DriveClientError("email: the address of the person to remove")
         try:
             perms = self.list_permissions(file_id)
             match = next((p for p in perms if p.get("emailAddress", "").lower() == email.lower()), None)
@@ -657,6 +694,8 @@ class DriveClient:
             ).execute()
             return {"status": "success", "file_id": file_id, "email": email, "removed_permission_id": match["id"]}
         except DriveClientError:
+            raise
+        except PathSegmentRefused:
             raise
         except Exception as e:
             raise DriveClientError(f"Failed to unshare {file_id} with {email}: {e}")

@@ -9,6 +9,7 @@ duplicate tags, links and redirect chains.
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+from ...common.path_segment import path_segment as seg
 
 _OP = "/on_page"
 
@@ -43,7 +44,7 @@ class OnPageMixin:
 
     def onpage_summary(self, task_id: str) -> Dict[str, Any]:
         """GET /on_page/summary/{id} — crawl progress and the site-wide findings."""
-        return self._task("GET", f"{_OP}/summary/{task_id}")
+        return self._task("GET", f"{_OP}/summary/{seg(task_id, 'task_id')}")
 
     def _report(self, report: str, task_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         return self._task("POST", f"{_OP}/{report}", {"id": task_id, **body})

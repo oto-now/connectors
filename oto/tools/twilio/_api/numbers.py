@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from ...common.path_segment import path_segment as seg
 from ._common import choice, e164, form, sid
 from ._common import page_size as _page_size
 
@@ -42,7 +43,7 @@ class NumbersMixin:
         (none, any, local, foreign). Free; nothing is reserved."""
         code = (country or "").strip().upper()
         if not _COUNTRY.match(code):
-            raise ValueError(f"`country` must be an ISO 3166 alpha-2 code such as FR; got {country!r}.")
+            raise ValueError("`country` must be an ISO 3166 alpha-2 code such as FR.")
         if number_type not in NUMBER_TYPES:
             raise ValueError(f"`number_type` invalid: {number_type!r}. Accepted: " + ", ".join(NUMBER_TYPES))
         params = {"Contains": contains, "AreaCode": area_code, "InLocality": in_locality,
@@ -51,7 +52,8 @@ class NumbersMixin:
                            ("MmsEnabled", mms_enabled)):
             if flag is not None:
                 params[name] = "true" if flag else "false"
-        return self._get(f"/AvailablePhoneNumbers/{code}/{NUMBER_TYPES[number_type]}.json", params)
+        return self._get(f"/AvailablePhoneNumbers/{seg(code, 'country')}/{seg(NUMBER_TYPES[number_type], 'number_type')}.json",
+                         params)
 
     def available_number_types(self, country: str) -> list[str]:
         """The number types Twilio sells in `country` to THIS account (keys of
@@ -59,8 +61,8 @@ class NumbersMixin:
         here answers 404 to `search_available_numbers`. Free."""
         code = (country or "").strip().upper()
         if not _COUNTRY.match(code):
-            raise ValueError(f"`country` must be an ISO 3166 alpha-2 code such as FR; got {country!r}.")
-        found = self._get(f"/AvailablePhoneNumbers/{code}.json")
+            raise ValueError("`country` must be an ISO 3166 alpha-2 code such as FR.")
+        found = self._get(f"/AvailablePhoneNumbers/{seg(code, 'country')}.json")
         segments = set((found.get("subresource_uris") or {}).keys())
         by_segment = {v.lower(): k for k, v in NUMBER_TYPES.items()}
         by_segment.update({"toll_free": "toll_free", "shared_cost": "shared_cost",

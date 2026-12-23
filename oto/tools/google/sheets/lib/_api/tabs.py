@@ -6,6 +6,7 @@ Composed into `SheetsClient`, which provides the transport (`_batch`, `sheet_id`
 """
 from typing import Optional
 
+from .....common.path_segment import path_segment
 from .._common import (SheetsClientError, _column_index, _column_letters, _count,
                        _tab_title)
 
@@ -42,7 +43,8 @@ class _TabsMixin:
         template stays untouched. Google names the copy `Copy of …` in the account's
         locale; `title` renames it, `index` moves it (0-based)."""
         sid = self.sheet_id(spreadsheet_id, sheet)
-        dest = to_spreadsheet_id or spreadsheet_id
+        dest = spreadsheet_id if to_spreadsheet_id is None else to_spreadsheet_id
+        path_segment(dest, 'to_spreadsheet_id')
         new_title = _tab_title(title) if title is not None else None
         copied = self.sheets.sheets().copyTo(
             spreadsheetId=spreadsheet_id, sheetId=sid,

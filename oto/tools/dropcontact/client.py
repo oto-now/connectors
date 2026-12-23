@@ -18,6 +18,7 @@ import json
 
 import requests
 
+from ..common.path_segment import path_segment as seg
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
@@ -120,7 +121,7 @@ class DropcontactClient:
         """
         params = {"forceResults": "true"} if force_results else None
         resp = requests.get(
-            f"{self.BASE_URL}/enrich/all/{request_id}",
+            f"{self.BASE_URL}/enrich/all/{seg(request_id, 'request_id')}",
             headers=self._headers(),
             params=params,
             timeout=30,

@@ -24,6 +24,12 @@ from typing import Any, Dict, Optional
 
 from ..const import (DEFAULT_ACCEPT, ORG_REPO_TYPES, REPO_SORTS, REPO_TYPES,
                      SORT_DIRECTIONS)
+from ...common.path_segment import path_segment as seg
+
+
+def _inside(path: Any) -> str:
+    """The path of a file or a folder of the repository; a leading `./` is dropped."""
+    return seg(path.removeprefix("./") if isinstance(path, str) else path, "path", slashes="kept")
 
 
 class _ReposMixin:
@@ -66,7 +72,7 @@ class _ReposMixin:
         self._check_choice("type", type, ORG_REPO_TYPES)
         self._check_choice("sort", sort, REPO_SORTS)
         self._check_choice("direction", direction, SORT_DIRECTIONS)
-        return self._get(f"/orgs/{org}/repos", {
+        return self._get(f"/orgs/{seg(org, 'org')}/repos", {
             "type": type, "sort": sort, "direction": direction},
             per_page, page)
 
@@ -78,7 +84,7 @@ class _ReposMixin:
         """GET /users/{username}/repos — PUBLIC repositories of an account."""
         self._check_choice("sort", sort, REPO_SORTS)
         self._check_choice("direction", direction, SORT_DIRECTIONS)
-        return self._get(f"/users/{username}/repos", {
+        return self._get(f"/users/{seg(username, 'username')}/repos", {
             "type": type, "sort": sort, "direction": direction},
             per_page, page)
 
@@ -88,7 +94,7 @@ class _ReposMixin:
         ⚠️ **404 on a private repository = token without the right**, most often, and
         not "does not exist": GitHub hides existence on purpose.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}")
 
     def list_languages(self, owner: str, repo: str) -> Any:
         """GET /repos/{owner}/{repo}/languages — bytes per language.
@@ -96,18 +102,18 @@ class _ReposMixin:
         ⚠️ Returns an OBJECT `{language: bytes}`, not a list: do not pass it to
         `iterate`.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/languages")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/languages")
 
     def list_contributors(self, owner: str, repo: str,
                           per_page: Optional[int] = None,
                           page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/contributors — contributors and their volume."""
-        return self._get(f"/repos/{owner}/{repo}/contributors", None,
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/contributors", None,
                          per_page, page)
 
     def list_topics(self, owner: str, repo: str) -> Any:
         """GET /repos/{owner}/{repo}/topics — the repository's "topics"."""
-        return self._request("GET", f"/repos/{owner}/{repo}/topics")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/topics")
 
     # --- branches and commits -------------------------------------------------
 
@@ -116,12 +122,12 @@ class _ReposMixin:
                       per_page: Optional[int] = None,
                       page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/branches — the repository's branches."""
-        return self._get(f"/repos/{owner}/{repo}/branches",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/branches",
                          {"protected": protected}, per_page, page)
 
     def get_branch(self, owner: str, repo: str, branch: str) -> Any:
         """GET /repos/{owner}/{repo}/branches/{branch} — a branch and its HEAD."""
-        return self._request("GET", f"/repos/{owner}/{repo}/branches/{branch}")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/branches/{seg(branch, 'branch', slashes='kept')}")
 
     def create_branch(self, owner: str, repo: str, branch: str,
                       from_ref: Optional[str] = None) -> Any:
@@ -148,7 +154,7 @@ class _ReposMixin:
         sha = from_ref
         if not re.fullmatch(r"[0-9a-f]{40}", from_ref):
             sha = self.get_branch(owner, repo, from_ref)["commit"]["sha"]
-        return self._request("POST", f"/repos/{owner}/{repo}/git/refs",
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/git/refs",
                              json={"ref": f"refs/heads/{branch}", "sha": sha})
 
     def list_commits(self, owner: str, repo: str, sha: Optional[str] = None,
@@ -161,7 +167,7 @@ class _ReposMixin:
         `sha` is the starting point (branch, tag or SHA), `path` restricts to
         commits that touch a path. `since`/`until` are ISO 8601 dates.
         """
-        return self._get(f"/repos/{owner}/{repo}/commits", {
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/commits", {
             "sha": sha, "path": path, "author": author,
             "since": since, "until": until}, per_page, page)
 
@@ -172,7 +178,7 @@ class _ReposMixin:
         also caps at 300 files, and truncates beyond that **without saying so
         in the files themselves** — compare `files` to `stats` to see it.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/commits/{ref}")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/commits/{seg(ref, 'ref', slashes='kept')}")
 
     def compare_commits(self, owner: str, repo: str, base: str, head: str,
                         per_page: Optional[int] = None,
@@ -182,13 +188,14 @@ class _ReposMixin:
         `base` and `head` accept branches, tags and SHAs. To compare across
         two forks, prefix with an owner (`other:branch`).
         """
-        return self._get(f"/repos/{owner}/{repo}/compare/{base}...{head}",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/compare/"
+                         f"{seg(base, 'base', slashes='kept')}...{seg(head, 'head', slashes='kept')}",
                          None, per_page, page)
 
     def list_tags(self, owner: str, repo: str, per_page: Optional[int] = None,
                   page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/tags — the repository's tags."""
-        return self._get(f"/repos/{owner}/{repo}/tags", None, per_page, page)
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/tags", None, per_page, page)
 
     # --- contents ------------------------------------------------------------
 
@@ -198,13 +205,18 @@ class _ReposMixin:
 
         Returns an OBJECT for a file (with `content` in **base64** and the blob's
         `sha`), a LIST for a directory. `ref` chooses branch, tag or SHA.
+        `path` as `""`, `"/"` or `"."` is the root of the repository, a leading `./`
+        is dropped. It is the name in the repository, never percent-encoded.
 
         ⚠️ Beyond 1 MB, GitHub returns the metadata **without `content`**; beyond
         100 MB, it refuses. `read_text_file` names these cases instead of returning
         an empty string.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/contents/{path}",
-                             params={"ref": ref})
+        contents = f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/contents/"
+        root = path.strip("/") if isinstance(path, str) else path
+        if root not in ("", "."):
+            contents += _inside(root)
+        return self._request("GET", contents, params={"ref": ref})
 
     def read_text_file(self, owner: str, repo: str, path: str,
                        ref: Optional[str] = None,
@@ -253,7 +265,8 @@ class _ReposMixin:
         """PUT /repos/{owner}/{repo}/contents/{path} — write a file (commit).
 
         `content` accepts text, bytes, or already-encoded base64; it is
-        encoded here if needed. `message` is the commit message.
+        encoded here if needed. `message` is the commit message. `path` is the name
+        in the repository, never percent-encoded.
 
         ⚠️ **`sha` is REQUIRED to overwrite an existing file** — it is the
         blob's, returned by `get_content`. Without it, GitHub answers **409**: it is its
@@ -270,7 +283,8 @@ class _ReposMixin:
                            ("committer", committer), ("author", author)):
             if value is not None:
                 body[key] = value
-        return self._request("PUT", f"/repos/{owner}/{repo}/contents/{path}",
+        return self._request("PUT", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/contents/"
+                                    f"{_inside(path)}",
                              json=body)
 
     def delete_file(self, owner: str, repo: str, path: str, message: str,
@@ -287,7 +301,8 @@ class _ReposMixin:
         body: Dict[str, Any] = {"message": message, "sha": sha}
         if branch is not None:
             body["branch"] = branch
-        return self._request("DELETE", f"/repos/{owner}/{repo}/contents/{path}",
+        return self._request("DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/contents/"
+                                       f"{_inside(path)}",
                              json=body)
 
     def get_readme(self, owner: str, repo: str,
@@ -296,7 +311,7 @@ class _ReposMixin:
 
         Same shape as `get_content` (content in base64).
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/readme",
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/readme",
                              params={"ref": ref})
 
     # --- releases ------------------------------------------------------------
@@ -305,12 +320,12 @@ class _ReposMixin:
                       per_page: Optional[int] = None,
                       page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/releases — the repository's releases."""
-        return self._get(f"/repos/{owner}/{repo}/releases", None, per_page, page)
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/releases", None, per_page, page)
 
     def get_release(self, owner: str, repo: str, release_id: Any) -> Any:
         """GET /repos/{owner}/{repo}/releases/{id} — one release."""
         return self._request("GET",
-                             f"/repos/{owner}/{repo}/releases/{release_id}")
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/releases/{seg(release_id, 'release_id')}")
 
     def get_latest_release(self, owner: str, repo: str) -> Any:
         """GET /repos/{owner}/{repo}/releases/latest — the latest published release.
@@ -318,7 +333,7 @@ class _ReposMixin:
         ⚠️ Ignores drafts AND prereleases: "latest" is not the
         last tag created.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/releases/latest")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/releases/latest")
 
     def create_release(self, owner: str, repo: str,
                        payload: Dict[str, Any]) -> Any:
@@ -333,14 +348,14 @@ class _ReposMixin:
         """
         if not payload.get("tag_name"):
             raise ValueError("`tag_name` required to create a release.")
-        return self._request("POST", f"/repos/{owner}/{repo}/releases",
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/releases",
                              json=dict(payload))
 
     def update_release(self, owner: str, repo: str, release_id: Any,
                        payload: Dict[str, Any]) -> Any:
         """PATCH /repos/{owner}/{repo}/releases/{id} — update a release."""
         return self._request("PATCH",
-                             f"/repos/{owner}/{repo}/releases/{release_id}",
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/releases/{seg(release_id, 'release_id')}",
                              json=dict(payload))
 
     def download_tarball(self, owner: str, repo: str, ref: str) -> Any:
@@ -350,5 +365,5 @@ class _ReposMixin:
         a binary, not JSON. Useful to read files too big for
         `get_content`.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/tarball/{ref}",
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/tarball/{seg(ref, 'ref', slashes='kept')}",
                              accept=DEFAULT_ACCEPT, raw=True)

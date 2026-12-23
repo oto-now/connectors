@@ -6,7 +6,8 @@ Re-exported by `client.py`, where these helpers lived first.
 from __future__ import annotations
 
 from typing import Any, Dict, Iterable, Optional, Union
-from urllib.parse import quote
+
+from ..common.path_segment import path_segment
 
 ListParam = Union[str, Iterable[str], None]
 
@@ -35,12 +36,11 @@ def _csv(name: str, value: ListParam) -> Optional[str]:
     return ",".join(items) or None
 
 
-def _segment(name: str, value: str) -> str:
-    """An id placed in a path: escaped, and never `.`/`..` (which `quote` leaves
-    intact and which would change the path)."""
-    if not isinstance(value, str) or not value.strip() or value in (".", ".."):
+def _segment(name: str, value: str, *, slashes: Optional[str] = None) -> str:
+    """Validated identifier, percent-encoded for its place in a path."""
+    if not isinstance(value, str):
         raise ValueError(f"`{name}` must be a non-empty identifier.")
-    return quote(value, safe="")
+    return path_segment(value, name, slashes=slashes)
 
 
 def _without_secret(webhook: Any) -> Any:

@@ -51,7 +51,6 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Optional
-from urllib.parse import quote
 
 import requests
 
@@ -109,6 +108,7 @@ from .feed import (
     _unpack_cursor,
     parse_feed,
 )
+from ..common.path_segment import path_segment as seg
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ class UnipileClient(
 
     def _acct(self, sub_path: str) -> str:
         """Prefix a sub-path with `/{account_id}` (v2 path param)."""
-        return f"/{quote(self.account_id(), safe='')}{sub_path}"
+        return f"/{seg(self.account_id(), 'account_id')}{sub_path}"
 
     def uses_inboxes(self) -> bool:
         """Does this account's provider organize its messaging by inbox? (see

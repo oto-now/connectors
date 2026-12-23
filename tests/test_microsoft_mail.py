@@ -8,6 +8,7 @@ import base64
 import pytest
 
 from oto.tools.common import UpstreamHTTPError
+from oto.tools.common.path_segment import PathSegmentRefused
 from oto.tools.microsoft import MailClient
 from oto.tools.microsoft.mail import MAX_INLINE_ATTACHMENT
 from microsoft_fake import G, _Resp, calls  # noqa: F401
@@ -330,16 +331,15 @@ def test_sans_boite_la_sienne(calls, client):
 
 
 def test_boite_vide_refusee(calls, client):
-    from oto.tools.common.credentials import MissingCredential
-    with pytest.raises(MissingCredential):
+    with pytest.raises(PathSegmentRefused):
         client.list_folders(mailbox="")
     assert not calls
 
 
 def test_boite_segment_encode(calls, client):
     calls.responses.append(_Resp({"value": []}))
-    client.list_folders(mailbox="a/b?c")
-    assert calls[0]["url"] == f"{G}/users/a%2Fb%3Fc/mailFolders"
+    client.list_folders(mailbox="a%b?c")
+    assert calls[0]["url"] == f"{G}/users/a%25b%3Fc/mailFolders"
 
 
 @pytest.mark.parametrize("status,code", [(403, "ErrorAccessDenied"), (404, "ErrorInvalidUser")])

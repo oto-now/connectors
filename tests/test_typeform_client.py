@@ -146,11 +146,11 @@ def test_un_element_avec_virgule_est_refuse(calls, client):
 
 
 def test_lid_est_echappe_dans_le_chemin(calls, client):
-    client.get_form("a/b?c")
-    assert calls[0]["url"] == f"{US}/forms/a%2Fb%3Fc"
+    client.get_form("a b?c")
+    assert calls[0]["url"] == f"{US}/forms/a%20b%3Fc"
 
 
-@pytest.mark.parametrize("bad", ["", " ", ".", ".."])
+@pytest.mark.parametrize("bad", ["", " ", ".", "..", "a/b"])
 def test_un_id_vide_ou_relatif_est_refuse(calls, client, bad):
     with pytest.raises(ValueError):
         client.list_responses(bad)

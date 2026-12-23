@@ -15,6 +15,7 @@ import requests
 from ..common.local_dirs import get_cache_dir
 from ..common.credentials import require
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 
@@ -143,7 +144,7 @@ class FigmaClient:
         if node_ids:
             params["ids"] = ",".join(node_ids)
 
-        return self._request("GET", f"files/{file_key}", params=params or None)
+        return self._request("GET", f"files/{seg(file_key, 'file_key')}", params=params or None)
 
     def get_file_nodes(
         self,
@@ -155,11 +156,11 @@ class FigmaClient:
         params = {"ids": ",".join(node_ids)}
         if depth:
             params["depth"] = depth
-        return self._request("GET", f"files/{file_key}/nodes", params=params)
+        return self._request("GET", f"files/{seg(file_key, 'file_key')}/nodes", params=params)
 
     def get_file_meta(self, file_key: str) -> Dict[str, Any]:
         """Get file metadata only."""
-        return self._request("GET", f"files/{file_key}/meta")
+        return self._request("GET", f"files/{seg(file_key, 'file_key')}/meta")
 
     # === IMAGE ENDPOINTS ===
 
@@ -187,11 +188,11 @@ class FigmaClient:
             "format": format,
             "scale": scale
         }
-        return self._request("GET", f"images/{file_key}", params=params)
+        return self._request("GET", f"images/{seg(file_key, 'file_key')}", params=params)
 
     def get_image_fills(self, file_key: str) -> Dict[str, Any]:
         """Get URLs for all images used as fills."""
-        return self._request("GET", f"files/{file_key}/images")
+        return self._request("GET", f"files/{seg(file_key, 'file_key')}/images")
 
     # === COMMENT ENDPOINTS ===
 
@@ -200,7 +201,7 @@ class FigmaClient:
         params = {}
         if as_markdown:
             params["as_md"] = "true"
-        return self._request("GET", f"files/{file_key}/comments", params=params or None)
+        return self._request("GET", f"files/{seg(file_key, 'file_key')}/comments", params=params or None)
 
     def post_comment(
         self,
@@ -226,11 +227,11 @@ class FigmaClient:
             data["comment_id"] = comment_id
         if client_meta:
             data["client_meta"] = client_meta
-        return self._request("POST", f"files/{file_key}/comments", data=data, use_cache=False)
+        return self._request("POST", f"files/{seg(file_key, 'file_key')}/comments", data=data, use_cache=False)
 
     def delete_comment(self, file_key: str, comment_id: str) -> Dict[str, Any]:
         """Delete a comment."""
-        return self._request("DELETE", f"files/{file_key}/comments/{comment_id}", use_cache=False)
+        return self._request("DELETE", f"files/{seg(file_key, 'file_key')}/comments/{seg(comment_id, 'comment_id')}", use_cache=False)
 
     # === HELPER METHODS ===
 

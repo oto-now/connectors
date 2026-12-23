@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from ...common.path_segment import path_segment as seg
+
 DEAL_STATUSES = ("Open", "Closed won", "Closed lost", "Closed", "Deleted")
 TEMPLATE_STATUSES = ("pending", "published")
 
@@ -20,7 +22,7 @@ class WorkspaceMixin:
     def _uuid(name: str, value: Any) -> str:
         if not isinstance(value, str) or not _UUID.match(value):
             raise ValueError(f"`{name}` must be a UUID; got {value!r}.")
-        return value
+        return seg(value, name)
 
     # --- CRM objects ----------------------------------------------------------
 
@@ -31,7 +33,7 @@ class WorkspaceMixin:
                              params={"name": name, **self._page(page, size)})
 
     def get_account(self, account_id: int) -> Any:
-        return self._request("GET", f"/accounts/{self._positive_int('account_id', account_id)}")
+        return self._request("GET", f"/accounts/{seg(self._positive_int('account_id', account_id), 'account_id')}")
 
     def list_contacts(self, *, name: Optional[str] = None,
                       page: Optional[int] = None, size: Optional[int] = None) -> Any:
@@ -40,7 +42,7 @@ class WorkspaceMixin:
                              params={"name": name, **self._page(page, size)})
 
     def get_contact(self, contact_id: int) -> Any:
-        return self._request("GET", f"/contacts/{self._positive_int('contact_id', contact_id)}")
+        return self._request("GET", f"/contacts/{seg(self._positive_int('contact_id', contact_id), 'contact_id')}")
 
     def list_deals(self, *, name: Optional[str] = None,
                    account_id: Optional[int] = None, status: Optional[str] = None,
@@ -55,7 +57,7 @@ class WorkspaceMixin:
 
     def get_deal_summary(self, deal_id: int) -> Any:
         """AI summary of a deal across its calls (404 when there is none)."""
-        return self._request("GET", f"/deals/{self._positive_int('deal_id', deal_id)}/summary")
+        return self._request("GET", f"/deals/{seg(self._positive_int('deal_id', deal_id), 'deal_id')}/summary")
 
     # --- directory ------------------------------------------------------------
 
@@ -72,7 +74,7 @@ class WorkspaceMixin:
                              params={"email": email, **self._page(page, size)})
 
     def get_user(self, user_id: int) -> Any:
-        return self._request("GET", f"/users/{self._positive_int('user_id', user_id)}")
+        return self._request("GET", f"/users/{seg(self._positive_int('user_id', user_id), 'user_id')}")
 
     def list_teams(self, *, name: Optional[str] = None,
                    page: Optional[int] = None, size: Optional[int] = None) -> Any:
@@ -80,11 +82,11 @@ class WorkspaceMixin:
                              params={"name": name, **self._page(page, size)})
 
     def get_team(self, team_id: int) -> Any:
-        return self._request("GET", f"/teams/{self._positive_int('team_id', team_id)}")
+        return self._request("GET", f"/teams/{seg(self._positive_int('team_id', team_id), 'team_id')}")
 
     def list_team_members(self, team_id: int, *, page: Optional[int] = None,
                           size: Optional[int] = None) -> Any:
-        return self._request("GET", f"/teams/{self._positive_int('team_id', team_id)}/members",
+        return self._request("GET", f"/teams/{seg(self._positive_int('team_id', team_id), 'team_id')}/members",
                              params=self._page(page, size))
 
     # --- CRM filling templates ------------------------------------------------

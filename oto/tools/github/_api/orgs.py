@@ -30,6 +30,7 @@ from typing import Any, Dict, Optional
 from ...common import raise_for_upstream
 from ..const import (COLLABORATOR_PERMISSIONS, MEMBER_FILTERS,
                      MEMBERSHIP_ROLES, TEAM_ROLES)
+from ...common.path_segment import path_segment as seg
 
 
 class _OrgsMixin:
@@ -67,7 +68,7 @@ class _OrgsMixin:
 
     def get_org(self, org: str) -> Any:
         """GET /orgs/{org} — an organization's profile."""
-        return self._request("GET", f"/orgs/{org}")
+        return self._request("GET", f"/orgs/{seg(org, 'org')}")
 
     def list_org_members(self, org: str, filter: Optional[str] = None,
                          role: Optional[str] = None,
@@ -83,7 +84,7 @@ class _OrgsMixin:
         """
         self._check_choice("filter", filter, MEMBER_FILTERS)
         self._check_choice("role", role, MEMBERSHIP_ROLES)
-        return self._get(f"/orgs/{org}/members", {"filter": filter,
+        return self._get(f"/orgs/{seg(org, 'org')}/members", {"filter": filter,
                                                   "role": role},
                          per_page, page)
 
@@ -94,7 +95,7 @@ class _OrgsMixin:
         is not allowed to know). The 404 is an ANSWER, not an error —
         hence this boolean.
         """
-        resp = self._request("GET", f"/orgs/{org}/members/{username}", raw=True)
+        resp = self._request("GET", f"/orgs/{seg(org, 'org')}/members/{seg(username, 'username')}", raw=True)
         if resp.status_code == 204:
             return True
         if resp.status_code in (404, 302):
@@ -108,7 +109,7 @@ class _OrgsMixin:
         Unlike `check_org_membership`, returns the role and the state
         (`active` / `pending` — an invitation not yet accepted).
         """
-        return self._request("GET", f"/orgs/{org}/memberships/{username}")
+        return self._request("GET", f"/orgs/{seg(org, 'org')}/memberships/{seg(username, 'username')}")
 
     def set_org_membership(self, org: str, username: str,
                            role: Optional[str] = None) -> Any:
@@ -121,7 +122,7 @@ class _OrgsMixin:
         """
         self._check_choice("role", role, MEMBERSHIP_ROLES)
         body = {"role": role} if role else None
-        return self._request("PUT", f"/orgs/{org}/memberships/{username}",
+        return self._request("PUT", f"/orgs/{seg(org, 'org')}/memberships/{seg(username, 'username')}",
                              json=body)
 
     def remove_org_member(self, org: str, username: str) -> Any:
@@ -132,21 +133,21 @@ class _OrgsMixin:
         This does NOT remove them from repositories where they are an individual
         collaborator: see `remove_collaborator`.
         """
-        return self._request("DELETE", f"/orgs/{org}/members/{username}")
+        return self._request("DELETE", f"/orgs/{seg(org, 'org')}/members/{seg(username, 'username')}")
 
     # --- teams --------------------------------------------------------------------
 
     def list_teams(self, org: str, per_page: Optional[int] = None,
                    page: Optional[int] = None) -> Any:
         """GET /orgs/{org}/teams — visible teams of the organization."""
-        return self._get(f"/orgs/{org}/teams", None, per_page, page)
+        return self._get(f"/orgs/{seg(org, 'org')}/teams", None, per_page, page)
 
     def get_team(self, org: str, team_slug: str) -> Any:
         """GET /orgs/{org}/teams/{team_slug} — one team.
 
         ⚠️ The key is the **slug** (in the URL), not the display name.
         """
-        return self._request("GET", f"/orgs/{org}/teams/{team_slug}")
+        return self._request("GET", f"/orgs/{seg(org, 'org')}/teams/{seg(team_slug, 'team_slug')}")
 
     def list_team_members(self, org: str, team_slug: str,
                           role: Optional[str] = None,
@@ -157,14 +158,14 @@ class _OrgsMixin:
         `role`: `member` or `maintainer`.
         """
         self._check_choice("role", role, TEAM_ROLES)
-        return self._get(f"/orgs/{org}/teams/{team_slug}/members",
+        return self._get(f"/orgs/{seg(org, 'org')}/teams/{seg(team_slug, 'team_slug')}/members",
                          {"role": role}, per_page, page)
 
     def list_team_repos(self, org: str, team_slug: str,
                         per_page: Optional[int] = None,
                         page: Optional[int] = None) -> Any:
         """GET /orgs/{org}/teams/{team_slug}/repos — repositories managed by the team."""
-        return self._get(f"/orgs/{org}/teams/{team_slug}/repos", None,
+        return self._get(f"/orgs/{seg(org, 'org')}/teams/{seg(team_slug, 'team_slug')}/repos", None,
                          per_page, page)
 
     def add_team_member(self, org: str, team_slug: str, username: str,
@@ -178,7 +179,7 @@ class _OrgsMixin:
         self._check_choice("role", role, TEAM_ROLES)
         body = {"role": role} if role else None
         return self._request(
-            "PUT", f"/orgs/{org}/teams/{team_slug}/memberships/{username}",
+            "PUT", f"/orgs/{seg(org, 'org')}/teams/{seg(team_slug, 'team_slug')}/memberships/{seg(username, 'username')}",
             json=body)
 
     def remove_team_member(self, org: str, team_slug: str,
@@ -189,7 +190,7 @@ class _OrgsMixin:
         membership and the access that follows from it.
         """
         return self._request(
-            "DELETE", f"/orgs/{org}/teams/{team_slug}/memberships/{username}")
+            "DELETE", f"/orgs/{seg(org, 'org')}/teams/{seg(team_slug, 'team_slug')}/memberships/{seg(username, 'username')}")
 
     # --- repository collaborators ---------------------------------------------------
 
@@ -204,7 +205,7 @@ class _OrgsMixin:
         access inherited from a team, which is often the real question.
         """
         self._check_choice("permission", permission, COLLABORATOR_PERMISSIONS)
-        return self._get(f"/repos/{owner}/{repo}/collaborators",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/collaborators",
                          {"affiliation": affiliation, "permission": permission},
                          per_page, page)
 
@@ -215,7 +216,7 @@ class _OrgsMixin:
         answer, not an error.
         """
         resp = self._request(
-            "GET", f"/repos/{owner}/{repo}/collaborators/{username}", raw=True)
+            "GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/collaborators/{seg(username, 'username')}", raw=True)
         if resp.status_code == 204:
             return True
         if resp.status_code == 404:
@@ -232,7 +233,7 @@ class _OrgsMixin:
         """
         return self._request(
             "GET",
-            f"/repos/{owner}/{repo}/collaborators/{username}/permission")
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/collaborators/{seg(username, 'username')}/permission")
 
     def add_collaborator(self, owner: str, repo: str, username: str,
                          permission: Optional[str] = None) -> Any:
@@ -245,7 +246,7 @@ class _OrgsMixin:
         self._check_choice("permission", permission, COLLABORATOR_PERMISSIONS)
         body = {"permission": permission} if permission else None
         return self._request(
-            "PUT", f"/repos/{owner}/{repo}/collaborators/{username}", json=body)
+            "PUT", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/collaborators/{seg(username, 'username')}", json=body)
 
     def remove_collaborator(self, owner: str, repo: str,
                             username: str) -> Any:
@@ -256,4 +257,4 @@ class _OrgsMixin:
         Check with `get_collaborator_permission` afterwards.
         """
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/collaborators/{username}")
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/collaborators/{seg(username, 'username')}")

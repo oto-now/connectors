@@ -30,7 +30,7 @@ connector:
   label: Google Sheets
   logo_domain: sheets.google.com
   namespace: google_sheets
-  version: 1.0.4
+  version: 1.0.5
   api_version: v4
   base_url: https://sheets.googleapis.com/v4
   auth:

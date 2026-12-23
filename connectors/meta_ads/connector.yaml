@@ -13,7 +13,7 @@ connector:
   label: Meta Ads
   logo_domain: meta.com
   namespace: meta_ads
-  version: 1.1.1
+  version: 1.1.2
   api_version: v25.0
   base_url: https://graph.facebook.com/v25.0
   auth:

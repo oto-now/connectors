@@ -36,7 +36,7 @@ connector:
   label: Klaviyo
   logo_domain: klaviyo.com
   namespace: klaviyo
-  version: 1.0.1
+  version: 1.0.2
   api_version: "2026-07-15"
   base_url: https://a.klaviyo.com/api
   auth:

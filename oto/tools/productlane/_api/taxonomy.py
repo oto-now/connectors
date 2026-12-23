@@ -13,6 +13,7 @@ which of the two you meant.
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _TaxonomyMixin:
@@ -37,7 +38,7 @@ class _TaxonomyMixin:
 
     def get_tag(self, tag_id: str) -> Any:
         """GET /tags/{id} — one tag. Scope `tags:read`."""
-        return self._request("GET", f"/tags/{tag_id}")
+        return self._request("GET", f"/tags/{seg(tag_id, 'tag_id')}")
 
     def create_tag(self, name: str, color: str, icon: str,
                    tag_group_id: str) -> Any:
@@ -63,14 +64,14 @@ class _TaxonomyMixin:
 
         Fields: `name`, `color`, `icon`, `tag_group_id` (move it to another group).
         """
-        return self._request("PATCH", f"/tags/{tag_id}", json=dict(payload))
+        return self._request("PATCH", f"/tags/{seg(tag_id, 'tag_id')}", json=dict(payload))
 
     def delete_tag(self, tag_id: str) -> Any:
         """DELETE /tags/{id} — **soft-delete**. Scope `tags:write`.
 
         The tag is removed from all threads it was applied to.
         """
-        return self._request("DELETE", f"/tags/{tag_id}")
+        return self._request("DELETE", f"/tags/{seg(tag_id, 'tag_id')}")
 
     # --- tag groups ---------------------------------------------------------
 
@@ -84,7 +85,7 @@ class _TaxonomyMixin:
 
     def get_tag_group(self, group_id: str) -> Any:
         """GET /tags/groups/{id} — one tag group. Scope `tags:read`."""
-        return self._request("GET", f"/tags/groups/{group_id}")
+        return self._request("GET", f"/tags/groups/{seg(group_id, 'group_id')}")
 
     def create_tag_group(self, name: str, color: str) -> Any:
         """POST /tags/groups — create a tag group. Scope `tags:write`.
@@ -101,7 +102,7 @@ class _TaxonomyMixin:
 
         Fields: `name`, `color`.
         """
-        return self._request("PATCH", f"/tags/groups/{group_id}",
+        return self._request("PATCH", f"/tags/groups/{seg(group_id, 'group_id')}",
                              json=dict(payload))
 
     def delete_tag_group(self, group_id: str) -> Any:
@@ -110,7 +111,7 @@ class _TaxonomyMixin:
         Scope `tags:write`. A group that still holds tags is refused:
         move them first (`update_tag(tag_group_id=…)`) or delete them.
         """
-        return self._request("DELETE", f"/tags/groups/{group_id}")
+        return self._request("DELETE", f"/tags/groups/{seg(group_id, 'group_id')}")
 
     # --- reply snippets ------------------------------------------------------
 
@@ -134,7 +135,7 @@ class _TaxonomyMixin:
 
     def get_snippet(self, snippet_id: str) -> Any:
         """GET /snippets/{id} — one snippet. Scope `snippets:read`, Pro plan."""
-        return self._request("GET", f"/snippets/{snippet_id}")
+        return self._request("GET", f"/snippets/{seg(snippet_id, 'snippet_id')}")
 
     def create_snippet(self, title: str, html: str,
                        folder_id: Optional[str] = None) -> Any:
@@ -155,12 +156,12 @@ class _TaxonomyMixin:
 
         Fields: `title`, `html`, `folder_id`.
         """
-        return self._request("PATCH", f"/snippets/{snippet_id}",
+        return self._request("PATCH", f"/snippets/{seg(snippet_id, 'snippet_id')}",
                              json=dict(payload))
 
     def delete_snippet(self, snippet_id: str) -> Any:
         """DELETE /snippets/{id} — **soft-delete**. Scope `snippets:write`."""
-        return self._request("DELETE", f"/snippets/{snippet_id}")
+        return self._request("DELETE", f"/snippets/{seg(snippet_id, 'snippet_id')}")
 
     def list_snippet_folders(self, limit: Optional[int] = None,
                              cursor: Optional[str] = None) -> Any:

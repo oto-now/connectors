@@ -20,7 +20,7 @@ from . import stock as _stock
 from .algolia import AlgoliaClient
 from .auth import PlanityAuth
 from .config import PlanityEndpoints
-from .firebase_ws import FirebaseRTDB, calendar_shard_index
+from .firebase_ws import FirebaseRTDB, calendar_shard_index, node_key
 from .rest_api import PlanityREST
 
 
@@ -178,16 +178,17 @@ class PlanityClient:
         master = await self._ensure_master()
         results: list[SalonInfo] = []
         for bid in tokens.business_ids:
+            node = f"businesses/{node_key(bid, 'business_id')}"
             if bid in self._salons:
                 results.append(self._salons[bid])
                 continue
-            name = await master.get(f"businesses/{bid}/name") or "?"
-            slug = await master.get(f"businesses/{bid}/slug") or ""
-            phone_raw = await master.get(f"businesses/{bid}/phoneNumber")
+            name = await master.get(f"{node}/name") or "?"
+            slug = await master.get(f"{node}/slug") or ""
+            phone_raw = await master.get(f"{node}/phoneNumber")
             phone = phone_raw if isinstance(phone_raw, str) else None
-            db_shard = await master.get(f"businesses/{bid}/db") or "master"
-            opening = await master.get(f"businesses/{bid}/openingHours")
-            calendars = await master.get(f"businesses/{bid}/calendars")
+            db_shard = await master.get(f"{node}/db") or "master"
+            opening = await master.get(f"{node}/openingHours")
+            calendars = await master.get(f"{node}/calendars")
             cal_ids: list[str] = []
             employees: list[Employee] = []
             if isinstance(calendars, dict):
@@ -229,7 +230,7 @@ class PlanityClient:
         """Service groups from master. Structure: {groupId: {children: {childId: svc}, ...}}."""
         await self.get_salon(salon_id)
         master = await self._ensure_master()
-        data = await master.get(f"businesses/{salon_id}/services")
+        data = await master.get(f"businesses/{node_key(salon_id, 'salon_id')}/services")
         return data if isinstance(data, dict) else {}
 
     async def list_products(self, salon_id: str) -> dict[str, dict]:
@@ -237,7 +238,7 @@ class PlanityClient:
         ({categoryId: {children: {productId: product}}})."""
         salon = await self.get_salon(salon_id)
         shard = await self._ensure_shard(salon.db_shard)
-        data = await shard.get(f"business_products/{salon_id}")
+        data = await shard.get(f"business_products/{node_key(salon_id, 'salon_id')}")
         return data if isinstance(data, dict) else {}
 
     # ─── Customers ───
@@ -251,7 +252,8 @@ class PlanityClient:
     async def get_customer(self, salon_id: str, customer_id: str) -> dict:
         salon = await self.get_salon(salon_id)
         shard = await self._ensure_shard(salon.db_shard)
-        data = await shard.get(f"business_customers/{salon_id}/{customer_id}")
+        data = await shard.get(f"business_customers/{node_key(salon_id, 'salon_id')}"
+                               f"/{node_key(customer_id, 'customer_id')}")
         return data or {}
 
     async def get_customer_stats(self, salon_id: str, customer_id: str) -> dict:

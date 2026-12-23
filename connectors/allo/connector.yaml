@@ -24,7 +24,7 @@ connector:
   label: Allo
   logo_domain: withallo.com
   namespace: allo
-  version: 1.2.1
+  version: 1.2.3
   api_version: v2 (SMS on v1)
   base_url: https://api.withallo.com
   auth:
@@ -377,7 +377,7 @@ functions:
     examples:
       - title: Delete a tag
         input: { tag_id: meeting_booked }
-    call: { method: DELETE, path: "/v2/api/tags/{tag_id}" }
+    call: { method: DELETE, path: "/v2/api/tags/{tag_id}", path_slashes: { tag_id: refused } }
     confirm:
       summary: "Delete Allo tag {tag_id} for the whole team."
 
@@ -413,7 +413,7 @@ functions:
     examples:
       - title: Untag a call
         input: { item_id: cll-abc123, tag: meeting_booked }
-    call: { method: DELETE, path: "/v2/api/conversations/items/{item_id}/tags/{tag}" }
+    call: { method: DELETE, path: "/v2/api/conversations/items/{item_id}/tags/{tag}", path_slashes: { tag: refused } }
 
   - name: list_conversation_notes
     class: read
@@ -1046,6 +1046,7 @@ functions:
     call:
       method: PATCH
       path: "/v2/api/crm/attributes/{key}"
+      path_slashes: { key: refused }
       body: { label: label, description: description, options: options }
 
   - name: delete_person_attribute
@@ -1065,7 +1066,7 @@ functions:
     examples:
       - title: Remove a field
         input: { key: lead_source }
-    call: { method: DELETE, path: "/v2/api/crm/attributes/{key}" }
+    call: { method: DELETE, path: "/v2/api/crm/attributes/{key}", path_slashes: { key: refused } }
     confirm:
       summary: "Remove the people field {key} from Allo (its values are kept; creating it again restores them)."
 
@@ -1127,6 +1128,7 @@ functions:
     call:
       method: PATCH
       path: "/v2/api/crm/companies/attributes/{key}"
+      path_slashes: { key: refused }
       body: { label: label, options: options, prompt: prompt, should_prompt_override: should_prompt_override,
               is_visible: is_visible }
 
@@ -1147,7 +1149,7 @@ functions:
     examples:
       - title: Delete an attribute
         input: { key: segment }
-    call: { method: DELETE, path: "/v2/api/crm/companies/attributes/{key}" }
+    call: { method: DELETE, path: "/v2/api/crm/companies/attributes/{key}", path_slashes: { key: refused } }
     confirm:
       summary: "Delete the company attribute {key} and its value on every company: irreversible."
 

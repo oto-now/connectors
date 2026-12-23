@@ -37,6 +37,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError, raise_for_upstream, retry_after_seconds
+from ..common.path_segment import path_segment as seg
 from ..http.client import refuse_redirect
 from ..zoho.auth import cred_key, get_access_token, invalidate
 
@@ -235,32 +236,32 @@ class ZohoSignClient:
 
     def get_request(self, request_id: str) -> dict:
         """One request with its recipients (`actions`) and their status (`GET /requests/{id}`)."""
-        return self._json("GET", f"requests/{require(request_id, 'request_id')}")
+        return self._json("GET", f"requests/{seg(request_id, 'request_id')}")
 
     def download_pdf(self, request_id: str, with_coc: bool = False,
                      merge: bool = False) -> dict:
         """The request's documents (`GET /requests/{id}/pdf`): a PDF, or a ZIP when the
         request holds several documents and `merge` is false. `with_coc` adds the
         completion certificate. Returns {filename, content_type, content (bytes)}."""
-        rid = require(request_id, "request_id")
+        rid = seg(request_id, "request_id")
         params = {k: "true" for k, v in (("with_coc", with_coc), ("merge", merge)) if v}
         return self._file(f"requests/{rid}/pdf", f"{rid}.pdf", params=params or None)
 
     def download_completion_certificate(self, request_id: str) -> dict:
         """The completion certificate (`GET /requests/{id}/completioncertificate`).
         Returns {filename, content_type, content (bytes)}."""
-        rid = require(request_id, "request_id")
+        rid = seg(request_id, "request_id")
         return self._file(f"requests/{rid}/completioncertificate",
                           f"{rid}-completion-certificate.pdf")
 
     def remind(self, request_id: str) -> dict:
         """Remind the recipients who have not signed yet (`POST /requests/{id}/remind`)."""
-        return self._json("POST", f"requests/{require(request_id, 'request_id')}/remind")
+        return self._json("POST", f"requests/{seg(request_id, 'request_id')}/remind")
 
     def recall(self, request_id: str) -> dict:
         """Recall a request (`POST /requests/{id}/recall`): signing stops, recipients can
         no longer view or sign it."""
-        return self._json("POST", f"requests/{require(request_id, 'request_id')}/recall")
+        return self._json("POST", f"requests/{seg(request_id, 'request_id')}/recall")
 
     # --- templates ----------------------------------------------------------------
 
@@ -276,7 +277,7 @@ class ZohoSignClient:
     def get_template(self, template_id: str) -> dict:
         """One template, with its recipient roles (`actions`) and the fields a request
         made from it can prefill (`document_fields`) (`GET /templates/{id}`)."""
-        return self._json("GET", f"templates/{require(template_id, 'template_id')}")
+        return self._json("GET", f"templates/{seg(template_id, 'template_id')}")
 
     def create_from_template(self, template_id: str, actions: list[dict], *,
                              request_name: Optional[str] = None,
@@ -288,7 +289,7 @@ class ZohoSignClient:
         `recipient_email`…): their number cannot change. `field_data` prefills fields
         ({field_text_data, field_boolean_data, field_date_data}). `quick_send` true sends
         it for signature at once; false leaves it a draft."""
-        tid = require(template_id, "template_id")
+        tid = seg(template_id, "template_id")
         if not actions:
             raise ValueError("actions: one entry per recipient of the template.")
         # `notes` is marked required by Zoho's reference: an empty message when none.

@@ -609,47 +609,7 @@ class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
         return self._request("GET", "search.messages", as_user=True, params={"query": query, "count": count})
 
     def file_info(self, file_id: str) -> Dict[str, Any]:
-        """Get file metadata (requires files:read scope)."""
+        """Get file metadata (requires files:read scope). The content is the consumer's to read, at
+        `url_private_download` or `url_private`: an address Slack returns, any host for a file it does not
+        store (`is_external`)."""
         return self._request("GET", "files.info", params={"file": file_id})
-
-    def _file_source(self, file_id: str) -> tuple:
-        """`(url_private, token, file_meta)` for a file id. The **user token**
-        takes precedence (DM / private channel files = user-level access), bot fallback.
-        Requires `files:read`."""
-        info = self.file_info(file_id)
-        meta = info.get("file", {})
-        url = meta.get("url_private_download") or meta.get("url_private")
-        if not url:
-            raise SlackError("file_not_found")
-        token = self.user_token or self.bot_token
-        return url, token, meta
-
-    def fetch_file(self, file_id: str) -> Dict[str, Any]:
-        """Fetch the BYTES + metadata of a Slack file by its id (from a message's
-        `files[]`) — in-memory use (agent output).
-
-        Returns `{data: bytes, filename, mimetype}`. For a stream to disk,
-        see `download_file`.
-        """
-        url, token, meta = self._file_source(file_id)
-        resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=_HTTP_TIMEOUT)
-        resp.raise_for_status()
-        return {
-            "data": resp.content,
-            "filename": meta.get("name") or meta.get("title") or file_id,
-            "mimetype": meta.get("mimetype") or "application/octet-stream",
-        }
-
-    def download_file(self, file_id: str, dest: str) -> str:
-        """Download a Slack file to a local path (streaming). Returns the path.
-
-        Uses the user token (files in private channels / DMs need user-level
-        access), falling back to the bot token.
-        """
-        url, token, _ = self._file_source(file_id)
-        resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, stream=True, timeout=_HTTP_TIMEOUT)
-        resp.raise_for_status()
-        with open(dest, "wb") as f:
-            for chunk in resp.iter_content(chunk_size=8192):
-                f.write(chunk)
-        return dest

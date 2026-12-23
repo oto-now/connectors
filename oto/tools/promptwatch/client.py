@@ -120,6 +120,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 
 def _clean(**kwargs) -> Dict[str, Any]:
@@ -193,7 +194,7 @@ class PromptWatchClient:
                               params=_clean(page=page, size=size, **extra_params))
 
     def get_monitor(self, monitor_id: str) -> Dict:
-        return self._request("GET", f"monitors/{monitor_id}")
+        return self._request("GET", f"monitors/{seg(monitor_id, 'monitor_id')}")
 
     def create_monitor(self, name: str, models: List[str], *,
                         description: str = None, language_code: str = None,
@@ -216,11 +217,11 @@ class PromptWatchClient:
 
     def update_monitor(self, monitor_id: str, **fields) -> Dict:
         """`fields` in PromptWatch's own camelCase (e.g. `promptFrequency=`)."""
-        return self._request("PUT", f"monitors/{monitor_id}", json=fields)
+        return self._request("PUT", f"monitors/{seg(monitor_id, 'monitor_id')}", json=fields)
 
     def delete_monitor(self, monitor_id: str) -> Dict:
         """Soft-delete — data retained but hidden."""
-        return self._request("DELETE", f"monitors/{monitor_id}")
+        return self._request("DELETE", f"monitors/{seg(monitor_id, 'monitor_id')}")
 
     # --- Prompts -------------------------------------------------------------
 
@@ -237,7 +238,7 @@ class PromptWatchClient:
         return self._request("GET", "prompts", params=params)
 
     def get_prompt(self, prompt_id: str) -> Dict:
-        return self._request("GET", f"prompts/{prompt_id}")
+        return self._request("GET", f"prompts/{seg(prompt_id, 'prompt_id')}")
 
     def create_prompt(self, prompt: str, llm_monitor_id: str, type: str, *,
                        intent: str = None, language_code: str = None,
@@ -254,12 +255,12 @@ class PromptWatchClient:
         """`type` AND `intent` are both required by this endpoint (full
         replace, not a partial patch) — omitting `intent` risks silently
         nulling it out upstream."""
-        return self._request("PUT", f"prompts/{prompt_id}",
+        return self._request("PUT", f"prompts/{seg(prompt_id, 'prompt_id')}",
                               json={"type": type, "intent": intent})
 
     def delete_prompt(self, prompt_id: str) -> Dict:
         """Soft-delete."""
-        return self._request("DELETE", f"prompts/{prompt_id}")
+        return self._request("DELETE", f"prompts/{seg(prompt_id, 'prompt_id')}")
 
     def bulk_create_prompts(self, llm_monitor_id: str, prompts: List[Dict]) -> Dict:
         """`prompts`: 1-100 items, each `{"prompt","type","intent"?,
@@ -285,11 +286,11 @@ class PromptWatchClient:
 
     def attach_tags(self, prompt_id: str, tags: List[str]) -> Dict:
         """Tag NAMES — auto-created if they don't already exist."""
-        return self._request("POST", f"prompts/{prompt_id}/tags", json={"tags": tags})
+        return self._request("POST", f"prompts/{seg(prompt_id, 'prompt_id')}/tags", json={"tags": tags})
 
     def attach_topics(self, prompt_id: str, topics: List[str]) -> Dict:
         """Topic NAMES (not ids) — auto-created if they don't already exist."""
-        return self._request("POST", f"prompts/{prompt_id}/topics", json={"topics": topics})
+        return self._request("POST", f"prompts/{seg(prompt_id, 'prompt_id')}/topics", json={"topics": topics})
 
     def bulk_attach_tags(self, prompt_ids: List[str], tags: List[str]) -> Dict:
         """Tag NAMES, auto-created; applied to every id in `prompt_ids`."""
@@ -324,7 +325,7 @@ class PromptWatchClient:
 
     def get_response(self, response_id: str) -> Dict:
         """Includes full citations, unlike the list view."""
-        return self._request("GET", f"responses/{response_id}")
+        return self._request("GET", f"responses/{seg(response_id, 'response_id')}")
 
     def response_summary(self, start_date: str = None, end_date: str = None) -> Dict:
         """`{totalResponses, totalBrandMentions, brandMentionRate}`. Date
@@ -455,7 +456,7 @@ class PromptWatchClient:
         return self._request("GET", "content", params=params)
 
     def get_content(self, content_id: str) -> Dict:
-        return self._request("GET", f"content/{content_id}")
+        return self._request("GET", f"content/{seg(content_id, 'content_id')}")
 
     def create_content(self, mode: str, prompt_id: str, persona_id: str, *,
                         type: str = None, content_length: str = None,
@@ -524,11 +525,11 @@ class PromptWatchClient:
 
     def content_gap_latest(self, prompt_id: str) -> Dict:
         """Latest content-coverage analysis for one prompt."""
-        return self._request("GET", f"content-gap/prompts/{prompt_id}/latest")
+        return self._request("GET", f"content-gap/prompts/{seg(prompt_id, 'prompt_id')}/latest")
 
     def content_gap_recommendations(self, prompt_id: str) -> Any:
         """Content recommendations from the prompt's latest coverage analysis."""
-        return self._request("GET", f"content-gap/prompts/{prompt_id}/latest/recommendations")
+        return self._request("GET", f"content-gap/prompts/{seg(prompt_id, 'prompt_id')}/latest/recommendations")
 
     # --- Tags ------------------------------------------------------------------
 
@@ -539,10 +540,10 @@ class PromptWatchClient:
         return self._request("POST", "tags", json={"names": names})
 
     def delete_tag(self, tag_id: str) -> Dict:
-        return self._request("DELETE", f"tags/{tag_id}")
+        return self._request("DELETE", f"tags/{seg(tag_id, 'tag_id')}")
 
     def rename_tag(self, tag_id: str, name: str) -> Dict:
-        return self._request("PATCH", f"tags/{tag_id}", json={"name": name})
+        return self._request("PATCH", f"tags/{seg(tag_id, 'tag_id')}", json={"name": name})
 
     # --- Topics ------------------------------------------------------------
 
@@ -553,10 +554,10 @@ class PromptWatchClient:
         return self._request("POST", "topics", json={"names": names})
 
     def delete_topic(self, topic_id: str) -> Dict:
-        return self._request("DELETE", f"topics/{topic_id}")
+        return self._request("DELETE", f"topics/{seg(topic_id, 'topic_id')}")
 
     def rename_topic(self, topic_id: str, name: str) -> Dict:
-        return self._request("PATCH", f"topics/{topic_id}", json={"name": name})
+        return self._request("PATCH", f"topics/{seg(topic_id, 'topic_id')}", json={"name": name})
 
     # --- Brands ------------------------------------------------------------
 
@@ -570,7 +571,7 @@ class PromptWatchClient:
 
     def update_brand(self, brand_id: str, **fields) -> Dict:
         """E.g. `update_brand(id, relation="IGNORED")`."""
-        return self._request("PUT", f"brands/{brand_id}", json=fields)
+        return self._request("PUT", f"brands/{seg(brand_id, 'brand_id')}", json=fields)
 
     # --- Personas ----------------------------------------------------------
 
@@ -578,7 +579,7 @@ class PromptWatchClient:
         return self._request("GET", "personas")
 
     def get_persona(self, persona_id: str) -> Dict:
-        return self._request("GET", f"personas/{persona_id}")
+        return self._request("GET", f"personas/{seg(persona_id, 'persona_id')}")
 
     def create_persona(self, name: str, description: str, *,
                         age_range: str = None, education_level: str = None,
@@ -590,10 +591,10 @@ class PromptWatchClient:
         return self._request("POST", "personas", json=body)
 
     def update_persona(self, persona_id: str, **fields) -> Dict:
-        return self._request("PUT", f"personas/{persona_id}", json=fields)
+        return self._request("PUT", f"personas/{seg(persona_id, 'persona_id')}", json=fields)
 
     def delete_persona(self, persona_id: str) -> Dict:
-        return self._request("DELETE", f"personas/{persona_id}")
+        return self._request("DELETE", f"personas/{seg(persona_id, 'persona_id')}")
 
     # --- Publishing ----------------------------------------------------------
 
@@ -603,7 +604,7 @@ class PromptWatchClient:
 
     def get_content_publish_status(self, content_id: str) -> Dict:
         """Latest CMS publish record for a content document."""
-        return self._request("GET", f"content/{content_id}/publish-status")
+        return self._request("GET", f"content/{seg(content_id, 'content_id')}/publish-status")
 
     def set_content_publication(self, content_id: str, url: str,
                                  published_at: str = None) -> Dict:
@@ -611,18 +612,18 @@ class PromptWatchClient:
         (page-tracker + citation stats), independent of PromptWatch's own
         content generation."""
         body = _clean(url=url, publishedAt=published_at)
-        return self._request("POST", f"content/{content_id}/publication", json=body)
+        return self._request("POST", f"content/{seg(content_id, 'content_id')}/publication", json=body)
 
     def clear_content_publication(self, content_id: str) -> Dict:
         """Unlink a content document from its published URL."""
-        return self._request("DELETE", f"content/{content_id}/publication")
+        return self._request("DELETE", f"content/{seg(content_id, 'content_id')}/publication")
 
     def push_content_draft_to_cms(self, content_id: str, **extra_params) -> Dict:
-        return self._request("POST", f"content/{content_id}/cms/draft",
+        return self._request("POST", f"content/{seg(content_id, 'content_id')}/cms/draft",
                               json=extra_params or None)
 
     def publish_content_live(self, content_id: str, **extra_params) -> Dict:
-        return self._request("POST", f"content/{content_id}/cms/publish",
+        return self._request("POST", f"content/{seg(content_id, 'content_id')}/cms/publish",
                               json=extra_params or None)
 
     # --- Content Agent -------------------------------------------------------
@@ -651,21 +652,21 @@ class PromptWatchClient:
         return self._request("GET", "content-agent/slots", params=params)
 
     def get_content_agent_slot(self, slot_id: str) -> Dict:
-        return self._request("GET", f"content-agent/slots/{slot_id}")
+        return self._request("GET", f"content-agent/slots/{seg(slot_id, 'slot_id')}")
 
     def update_content_agent_slot(self, slot_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"content-agent/slots/{slot_id}", json=fields)
+        return self._request("PATCH", f"content-agent/slots/{seg(slot_id, 'slot_id')}", json=fields)
 
     def accept_content_agent_slot(self, slot_id: str, **extra_params) -> Dict:
-        return self._request("POST", f"content-agent/slots/{slot_id}/accept",
+        return self._request("POST", f"content-agent/slots/{seg(slot_id, 'slot_id')}/accept",
                               json=extra_params or None)
 
     def decline_content_agent_slot(self, slot_id: str, **extra_params) -> Dict:
-        return self._request("POST", f"content-agent/slots/{slot_id}/decline",
+        return self._request("POST", f"content-agent/slots/{seg(slot_id, 'slot_id')}/decline",
                               json=extra_params or None)
 
     def publish_content_agent_slot_now(self, slot_id: str, **extra_params) -> Dict:
-        return self._request("POST", f"content-agent/slots/{slot_id}/publish",
+        return self._request("POST", f"content-agent/slots/{seg(slot_id, 'slot_id')}/publish",
                               json=extra_params or None)
 
     # --- Ads radar -----------------------------------------------------------
@@ -751,7 +752,7 @@ class PromptWatchClient:
         return self._request("GET", "shopping/items", params=params)
 
     def get_shopping_item(self, item_id: str) -> Dict:
-        return self._request("GET", f"shopping/items/{item_id}")
+        return self._request("GET", f"shopping/items/{seg(item_id, 'item_id')}")
 
     def shopping_products_over_time(self, from_: str = None, until: str = None,
                                      **extra_params) -> Any:
@@ -821,14 +822,14 @@ class PromptWatchClient:
     def update_tracked_product(self, product_id: str, name: str = None,
                                 description: str = None) -> Dict:
         body = _clean(name=name, description=description)
-        return self._request("PATCH", f"shopping/tracked-products/{product_id}",
+        return self._request("PATCH", f"shopping/tracked-products/{seg(product_id, 'product_id')}",
                               json=body)
 
     def delete_tracked_product(self, product_id: str) -> Dict:
         """⚠️ Method/path inferred by strong REST convention (every other
         delete in this API is `DELETE .../{id}`), not individually
         doc-fetched."""
-        return self._request("DELETE", f"shopping/tracked-products/{product_id}")
+        return self._request("DELETE", f"shopping/tracked-products/{seg(product_id, 'product_id')}")
 
     # --- Site health -----------------------------------------------------------
 
@@ -868,22 +869,22 @@ class PromptWatchClient:
     def get_tracked_page(self, page_id: str, start_date: str = None,
                           end_date: str = None) -> Dict:
         """`start_date`/`end_date` (YYYY-MM-DD) default to today when omitted."""
-        return self._request("GET", f"page-tracker/{page_id}",
+        return self._request("GET", f"page-tracker/{seg(page_id, 'page_id')}",
                               params=_clean(startDate=start_date, endDate=end_date))
 
     def delete_tracked_page(self, page_id: str) -> Dict:
-        return self._request("DELETE", f"page-tracker/{page_id}")
+        return self._request("DELETE", f"page-tracker/{seg(page_id, 'page_id')}")
 
     def list_tracked_page_prompts(self, page_id: str, page: int = 1,
                                    size: int = 25, **extra_params) -> Any:
         """Paginated prompts that cite this tracked page."""
-        return self._request("GET", f"page-tracker/{page_id}/prompts",
+        return self._request("GET", f"page-tracker/{seg(page_id, 'page_id')}/prompts",
                               params=_clean(page=page, size=size, **extra_params))
 
     def list_tracked_page_responses(self, page_id: str, page: int = 1,
                                      size: int = 25, **extra_params) -> Any:
         """Paginated responses that cite this tracked page."""
-        return self._request("GET", f"page-tracker/{page_id}/responses",
+        return self._request("GET", f"page-tracker/{seg(page_id, 'page_id')}/responses",
                               params=_clean(page=page, size=size, **extra_params))
 
     # --- Models --------------------------------------------------------------
@@ -903,7 +904,7 @@ class PromptWatchClient:
 
     def update_action_item(self, action_id: str, status: str,
                             **extra_params) -> Dict:
-        return self._request("PATCH", f"actions/{action_id}",
+        return self._request("PATCH", f"actions/{seg(action_id, 'action_id')}",
                               json=_clean(status=status, **extra_params))
 
     # --- Query fanouts -----------------------------------------------------

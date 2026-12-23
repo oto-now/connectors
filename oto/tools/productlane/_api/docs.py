@@ -25,6 +25,7 @@ from typing import Any, Dict, Optional
 
 from ..const import (DOC_KIND_FILTERS, DOC_VISIBILITIES,
                      DOC_VISIBILITY_FILTERS, DRAFT_KINDS, DRAFT_STATUSES)
+from ...common.path_segment import path_segment as seg
 
 
 class _DocsMixin:
@@ -66,7 +67,7 @@ class _DocsMixin:
     def get_article(self, article_id: str,
                     language: Optional[str] = None) -> Any:
         """GET /docs/articles/{id} — one article. Scope `docs:read`."""
-        return self._request("GET", f"/docs/articles/{article_id}",
+        return self._request("GET", f"/docs/articles/{seg(article_id, 'article_id')}",
                              params={"language": language})
 
     def create_article(self, payload: Dict[str, Any]) -> Any:
@@ -95,12 +96,12 @@ class _DocsMixin:
         """
         self._check_choice("visibility", payload.get("visibility"),
                            DOC_VISIBILITIES)
-        return self._request("PATCH", f"/docs/articles/{article_id}",
+        return self._request("PATCH", f"/docs/articles/{seg(article_id, 'article_id')}",
                              json=dict(payload))
 
     def delete_article(self, article_id: str) -> Any:
         """DELETE /docs/articles/{id} — delete an article. Scope `docs:write`."""
-        return self._request("DELETE", f"/docs/articles/{article_id}")
+        return self._request("DELETE", f"/docs/articles/{seg(article_id, 'article_id')}")
 
     def move_articles(self, article_ids: Any, group_id: Optional[str]) -> Any:
         """POST /docs/articles/move — reassign articles to a group.
@@ -139,7 +140,7 @@ class _DocsMixin:
 
         Fields: `name`, `order`, `portal_instance_id`.
         """
-        return self._request("PATCH", f"/docs/groups/{group_id}",
+        return self._request("PATCH", f"/docs/groups/{seg(group_id, 'group_id')}",
                              json=dict(payload))
 
     def delete_group(self, group_id: str) -> Any:
@@ -147,7 +148,7 @@ class _DocsMixin:
 
         The articles it contained are NOT deleted: they are ungrouped.
         """
-        return self._request("DELETE", f"/docs/groups/{group_id}")
+        return self._request("DELETE", f"/docs/groups/{seg(group_id, 'group_id')}")
 
     # --- drafts -------------------------------------------------------------
 
@@ -179,7 +180,7 @@ class _DocsMixin:
 
     def get_draft(self, draft_id: str) -> Any:
         """GET /docs/drafts/{id} — one draft. Scope `docs:read`."""
-        return self._request("GET", f"/docs/drafts/{draft_id}")
+        return self._request("GET", f"/docs/drafts/{seg(draft_id, 'draft_id')}")
 
     def create_draft(self, payload: Dict[str, Any]) -> Any:
         """POST /docs/drafts — propose a change for review. Scope `docs:write`.
@@ -204,7 +205,7 @@ class _DocsMixin:
         no longer applies cleanly: HTTP success, nothing applied. Read the
         returned status, not just the return code.
         """
-        return self._request("POST", f"/docs/drafts/{draft_id}/accept")
+        return self._request("POST", f"/docs/drafts/{seg(draft_id, 'draft_id')}/accept")
 
     def decline_draft(self, draft_id: str) -> Any:
         """POST /docs/drafts/{id}/decline — reject the draft. Scope `docs:write`.
@@ -212,4 +213,4 @@ class _DocsMixin:
         The row is kept for audit, marked `REJECTED`, and leaves the open
         queue.
         """
-        return self._request("POST", f"/docs/drafts/{draft_id}/decline")
+        return self._request("POST", f"/docs/drafts/{seg(draft_id, 'draft_id')}/decline")

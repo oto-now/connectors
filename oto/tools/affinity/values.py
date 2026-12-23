@@ -9,6 +9,9 @@ import re
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import parse_qs, urlparse
 
+from ..common.integer_id import integer_id
+from ..common.path_segment import path_segment
+
 MAX_V2_LIMIT = 100
 MAX_FIELD_UPDATES = 100  # PATCH …/fields: up to 100 field values per request
 
@@ -48,15 +51,12 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 def _id(value: Any, name: str) -> int:
     """A positive integer ID, refused locally when it is not one."""
-    if isinstance(value, bool):
-        raise ValueError(f"`{name}` must be a numeric ID; got {value!r}.")
-    try:
-        number = int(str(value).strip())
-    except (TypeError, ValueError):
-        raise ValueError(f"`{name}` must be a numeric ID; got {value!r}.") from None
-    if number < 1:
-        raise ValueError(f"`{name}` must be a positive ID; got {value!r}.")
-    return number
+    return integer_id(value, f"`{name}`")
+
+
+def _segment(value: Any, name: str) -> str:
+    """A positive integer ID, validated for its place in a path."""
+    return path_segment(_id(value, name), name)
 
 
 def _ids(values: Optional[Iterable[Any]], name: str) -> Optional[List[int]]:
@@ -235,6 +235,10 @@ def _note_id(value: Any) -> int:
     if note > 2147483647:
         raise ValueError(f"`note_id` out of range: {value!r}.")
     return note
+
+
+def _note_segment(value: Any) -> str:
+    return path_segment(_note_id(value), "note_id")
 
 
 def _note_refs(person_ids, company_ids, opportunity_ids) -> Dict[str, Any]:

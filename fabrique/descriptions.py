@@ -226,9 +226,14 @@ pas dire :
    autre valeur qu'un objet ou `null` (`keep_path_absent`) ; chaque clé gardée apparaît dans au moins un objet désigné
    (`keep_key_unsampled`, une faute de frappe). Ce que l'hôte sert : `strip`, puis `keep`, puis `projection` ; une
    valeur qui n'est ni un objet, ni une liste, ni absente, ni `null` à la place désignée fait échouer l'appel
-   (`keep_not_an_object`).
+   (`keep_not_an_object`) ;
+33. les barres obliques d'un argument du chemin (`call.path_slashes`, docs/conception/chemin-d-une-requete.md) : la table ne nomme que des
+   arguments du chemin, chacun `kept` (un chemin, ses segments encodés un par un), `encoded` (un seul segment, pour un service qui
+   le documente) ou `refused` (`%` et la barre inverse admis, jamais `/`). Sans
+   elle, une valeur qui en porte une est refusée avant l'envoi, comme le vide, `.`, `..`, `%`, une barre oblique
+   inverse et un caractère de contrôle (`oto.tools.common.path_segment`).
 
-Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23 et 32 (sa forme) vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
+Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
 
 Un fichier fautif lève `DescriptionError`, qui nomme le fichier, la fonction et la

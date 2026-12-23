@@ -55,7 +55,7 @@
 # account credential_rejected. ratelimited and HTTP 429 are retryable; a Slack incident is not.
 #
 # Not described here, left to the hand-written client or to connectors/slack:
-# - fetch_file and download_file: the file is read on files.slack.com with the token, another origin than base_url;
+# - the content of a file (no client method either): read on files.slack.com with the token, another origin than base_url;
 # - the five user group writes (form-encoded body), which the client sends on the chosen author's token;
 # - the as_user argument of every method that takes it (one token: the user token).
 # The probe is auth_test (2.0.0): the client method that oto 1 already called by hand to check a user token. No rate is

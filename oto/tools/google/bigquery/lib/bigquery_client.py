@@ -23,6 +23,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import require
+from ..._requests import GoogleRequest
 
 SCOPES = ['https://www.googleapis.com/auth/bigquery']
 
@@ -180,7 +181,8 @@ class BigQueryClient:
     """
 
     def __init__(self, credentials: Optional[Credentials] = None):
-        self.service = build('bigquery', 'v2', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('bigquery', 'v2', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
 
     # --- discovery ------------------------------------------------------------
 

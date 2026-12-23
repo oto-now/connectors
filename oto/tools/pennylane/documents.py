@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
 from ._calls import body, pages
 
 
@@ -31,7 +32,7 @@ class DocumentsMixin:
 
     def get_billing_subscription(self, billing_subscription_id: int) -> dict:
         """`GET /billing_subscriptions/{id}`."""
-        return self.fetch(f"billing_subscriptions/{int(billing_subscription_id)}")
+        return self.fetch(f"billing_subscriptions/{integer_id(billing_subscription_id, 'billing_subscription_id')}")
 
     def list_billing_subscription_lines(self, billing_subscription_id: int,
                                         limit: Optional[int] = None,
@@ -39,7 +40,7 @@ class DocumentsMixin:
                                         sort: Optional[str] = None,
                                         max_pages: Optional[int] = None) -> list:
         """`GET /billing_subscriptions/{id}/invoice_lines`."""
-        return pages(self, f"billing_subscriptions/{int(billing_subscription_id)}/invoice_lines",
+        return pages(self, f"billing_subscriptions/{integer_id(billing_subscription_id, 'billing_subscription_id')}/invoice_lines",
                      limit=limit, cursor=cursor, sort=sort, max_pages=max_pages)
 
     # --- commercial documents ---
@@ -54,7 +55,7 @@ class DocumentsMixin:
 
     def get_commercial_document(self, commercial_document_id: int) -> dict:
         """`GET /commercial_documents/{id}`."""
-        return self.fetch(f"commercial_documents/{int(commercial_document_id)}")
+        return self.fetch(f"commercial_documents/{integer_id(commercial_document_id, 'commercial_document_id')}")
 
     def list_commercial_document_lines(self, commercial_document_id: int,
                                        limit: Optional[int] = None,
@@ -62,7 +63,7 @@ class DocumentsMixin:
                                        sort: Optional[str] = None,
                                        max_pages: Optional[int] = None) -> list:
         """`GET /commercial_documents/{id}/invoice_lines`."""
-        return pages(self, f"commercial_documents/{int(commercial_document_id)}/invoice_lines",
+        return pages(self, f"commercial_documents/{integer_id(commercial_document_id, 'commercial_document_id')}/invoice_lines",
                      limit=limit, cursor=cursor, sort=sort, max_pages=max_pages)
 
     def list_commercial_document_appendices(self, commercial_document_id: int,
@@ -70,7 +71,7 @@ class DocumentsMixin:
                                             cursor: Optional[str] = None,
                                             max_pages: Optional[int] = None) -> list:
         """`GET /commercial_documents/{id}/appendices`."""
-        return pages(self, f"commercial_documents/{int(commercial_document_id)}/appendices",
+        return pages(self, f"commercial_documents/{integer_id(commercial_document_id, 'commercial_document_id')}/appendices",
                      limit=limit, cursor=cursor, max_pages=max_pages)
 
     def send_commercial_document(self, commercial_document_id: int,
@@ -78,7 +79,7 @@ class DocumentsMixin:
                                  email_template_id: Optional[int] = None) -> dict:
         """`POST /commercial_documents/{id}/send_by_email` — to `recipients`,
         else to the customer's addresses."""
-        return self.post(f"commercial_documents/{int(commercial_document_id)}/send_by_email",
+        return self.post(f"commercial_documents/{integer_id(commercial_document_id, 'commercial_document_id')}/send_by_email",
                          body(recipients=recipients, email_template_id=email_template_id))
 
     # --- quotes ---
@@ -87,14 +88,14 @@ class DocumentsMixin:
                    email_template_id: Optional[int] = None) -> dict:
         """`POST /quotes/{id}/send_by_email` — to `recipients`, else to the
         customer's addresses."""
-        return self.post(f"quotes/{int(quote_id)}/send_by_email",
+        return self.post(f"quotes/{integer_id(quote_id, 'quote_id')}/send_by_email",
                          body(recipients=recipients, email_template_id=email_template_id))
 
     def list_quote_appendices(self, quote_id: int, limit: Optional[int] = None,
                               cursor: Optional[str] = None,
                               max_pages: Optional[int] = None) -> list:
         """`GET /quotes/{id}/appendices`."""
-        return pages(self, f"quotes/{int(quote_id)}/appendices", limit=limit, cursor=cursor,
+        return pages(self, f"quotes/{integer_id(quote_id, 'quote_id')}/appendices", limit=limit, cursor=cursor,
                      max_pages=max_pages)
 
     # --- purchase requests and SEPA mandates ---
@@ -109,7 +110,7 @@ class DocumentsMixin:
 
     def get_purchase_request(self, purchase_request_id: int) -> dict:
         """`GET /purchase_requests/{id}`."""
-        return self.fetch(f"purchase_requests/{int(purchase_request_id)}")
+        return self.fetch(f"purchase_requests/{integer_id(purchase_request_id, 'purchase_request_id')}")
 
     def list_sepa_mandates(self, filter: Optional[list] = None, limit: Optional[int] = None,
                            cursor: Optional[str] = None, sort: Optional[str] = None,
@@ -120,7 +121,7 @@ class DocumentsMixin:
 
     def get_sepa_mandate(self, sepa_mandate_id: int) -> dict:
         """`GET /sepa_mandates/{id}`."""
-        return self.fetch(f"sepa_mandates/{int(sepa_mandate_id)}")
+        return self.fetch(f"sepa_mandates/{integer_id(sepa_mandate_id, 'sepa_mandate_id')}")
 
     # --- the ledger, across entries ---
 
@@ -135,11 +136,11 @@ class DocumentsMixin:
 
     def get_ledger_entry_line(self, line_id: int) -> dict:
         """`GET /ledger_entry_lines/{id}`."""
-        return self.fetch(f"ledger_entry_lines/{int(line_id)}")
+        return self.fetch(f"ledger_entry_lines/{integer_id(line_id, 'line_id')}")
 
     def list_ledger_entry_documents(self, entry_id: int, limit: Optional[int] = None,
                                     cursor: Optional[str] = None,
                                     max_pages: Optional[int] = None) -> list:
         """`GET /ledger_entries/{id}/dms_files` — {id, name, url}."""
-        return pages(self, f"ledger_entries/{int(entry_id)}/dms_files", limit=limit,
+        return pages(self, f"ledger_entries/{integer_id(entry_id, 'entry_id')}/dms_files", limit=limit,
                      cursor=cursor, max_pages=max_pages)

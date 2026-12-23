@@ -49,13 +49,13 @@ import base64
 import re
 from datetime import datetime
 from typing import Any, Dict, Optional, Union
-from urllib.parse import quote
 
 import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
-from ._api.checks import choice as _choice, segment as _segment, text as _text
+from ..common.path_segment import path_segment
+from ._api.checks import choice as _choice, person_segment as _person, segment as _segment, text as _text
 from ._api.writes import CONVERSATION_STATES, MAX_SEGMENT_LENGTH, MAX_SEGMENTS, WritesMixin
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -81,16 +81,13 @@ def _tree_path(value: Any) -> str:
     """A knowledge base tree path: its segments encoded one by one, `/` kept."""
     if not isinstance(value, str) or not value.strip("/ "):
         raise ValueError(f"`tree_path` must be a non-empty path; got {value!r}.")
-    segments = value.strip("/").split("/")
-    if any(s in ("", ".", "..") for s in segments):
-        raise ValueError(f"`tree_path` {value!r} holds an empty, `.` or `..` segment.")
-    return "/".join(quote(s, safe="@") for s in segments)
+    return path_segment(value.strip("/"), "tree_path", slashes="kept", safe="@")
 
 
-def _page_number(value: Any) -> int:
+def _page_number(value: Any) -> str:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError(f"`page_number` must be an integer >= 1; got {value!r}.")
-    return value
+    return path_segment(value, "page_number")
 
 
 def _per_page(value: Any) -> Optional[int]:
@@ -159,7 +156,7 @@ class CrispClient(WritesMixin):
         self.website_id = require(website_id, "CRISP_WEBSITE_ID")
         if not isinstance(self.website_id, str) or not _WEBSITE_ID.match(self.website_id):
             raise ValueError(f"`website_id` must be letters, digits and `-`; got {self.website_id!r}.")
-        self.base_url = f"{self.BASE_URL}/website/{self.website_id}"
+        self.base_url = f"{self.BASE_URL}/website/{path_segment(self.website_id, 'website_id')}"
         self.session = requests.Session()
         # Credentials in the HEADER only — never in the URL, which ends up in
         # exception messages, logs and error tracking.
@@ -330,11 +327,11 @@ class CrispClient(WritesMixin):
 
     def get_person(self, people_id: str) -> Any:
         """GET /people/profile/{people_id} — one contact, by people_id or email."""
-        return self._get(f"/people/profile/{_segment(people_id, 'people_id')}")
+        return self._get(f"/people/profile/{_person(people_id)}")
 
     def get_person_data(self, people_id: str) -> Any:
         """GET /people/data/{people_id} — the custom data of one contact."""
-        return self._get(f"/people/data/{_segment(people_id, 'people_id')}")
+        return self._get(f"/people/data/{_person(people_id)}")
 
     def list_person_conversations(self, people_id: str, page_number: int = 1, *,
                                   filter_unread: Flag = None, filter_resolved: Flag = None,
@@ -342,7 +339,7 @@ class CrispClient(WritesMixin):
         """GET /people/conversations/{people_id}/list/{page_number} — the
         session_id of one contact's conversations."""
         return self._get(
-            f"/people/conversations/{_segment(people_id, 'people_id')}/list/{_page_number(page_number)}", {
+            f"/people/conversations/{_person(people_id)}/list/{_page_number(page_number)}", {
                 "filter_unread": _flag(filter_unread, "filter_unread"),
                 "filter_resolved": _flag(filter_resolved, "filter_resolved"),
                 "filter_not_resolved": _flag(filter_not_resolved, "filter_not_resolved"),

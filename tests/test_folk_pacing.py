@@ -110,7 +110,7 @@ def test_clients_built_per_call_share_the_pacing(monkeypatch):
     monkeypatch.setattr(folk_client.requests, "request",
                         lambda *a, **k: _Resp())
     for _ in range(3):
-        FolkClient(api_key="k", field_filter=_Stub(), pacer=pacer).get_deal("g", "d")
+        FolkClient(api_key="k", field_filter=_Stub(), pacer=pacer).get_deal("grp_00000000-0000-4000-8000-000000000001", "obj_00000000-0000-4000-8000-000000000001")
     assert clock.slept == [0.125, 0.25]
 
 
@@ -123,7 +123,7 @@ def test_429_is_still_retried_and_the_retry_is_paced(monkeypatch):
                         lambda *a, **k: responses.pop(0))
     monkeypatch.setattr(folk_client.time, "sleep", retry_sleeps.append)
     c = FolkClient(api_key="k", field_filter=_Stub(), pacer=pacer)
-    c.get_deal("g", "d")
+    c.get_deal("grp_00000000-0000-4000-8000-000000000001", "obj_00000000-0000-4000-8000-000000000001")
     assert retry_sleeps == [3]
     assert responses == []
     assert clock.slept == [0.125]

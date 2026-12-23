@@ -74,6 +74,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _PROD_URL = "https://api.yousign.app/v3"
@@ -173,7 +174,7 @@ class YousignClient:
         `status` ∈ draft | ongoing | done | deleted | expired | canceled |
         approval | rejected | declined | paused. Only `done` means every
         signer signed — poll this to follow a request after activation."""
-        return self._get(f"/signature_requests/{signature_request_id}")
+        return self._get(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}")
 
     def list_signature_requests(self, **params: Any) -> Any:
         """GET /signature_requests — every request in the organization.
@@ -189,12 +190,12 @@ class YousignClient:
 
         ⚠️ The response's `signature_link` per signer is SENSITIVE (treat like
         a credential): it lets that signer sign directly."""
-        return self._post(f"/signature_requests/{signature_request_id}/activate")
+        return self._post(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/activate")
 
     def cancel_signature_request(self, signature_request_id: str) -> Any:
         """POST /signature_requests/{id}/cancel — only valid from `ongoing`
         or `approval`; the request becomes `canceled`, a terminal state."""
-        return self._post(f"/signature_requests/{signature_request_id}/cancel")
+        return self._post(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/cancel")
 
     def delete_signature_request(self, signature_request_id: str, *,
                                  permanent_delete: bool = False) -> Any:
@@ -205,7 +206,7 @@ class YousignClient:
             permanent_delete: `False` (default) soft-trashes — `status`
                 becomes `deleted`, still readable. `True` is IRREVERSIBLE.
         """
-        return self._delete(f"/signature_requests/{signature_request_id}",
+        return self._delete(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}",
                             permanent_delete=permanent_delete)
 
     # ================================================================
@@ -232,7 +233,7 @@ class YousignClient:
         """
         data = _clean({"nature": nature, **fields})
         return self._request(
-            "POST", f"/signature_requests/{signature_request_id}/documents",
+            "POST", f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents",
             files={"file": (filename, file_bytes)}, data=data)
 
     def download_document(self, signature_request_id: str, document_id: str) -> Any:
@@ -246,12 +247,12 @@ class YousignClient:
         Meaningful once the request's `status` is `done`; before that it
         returns the unsigned original."""
         return self._get(
-            f"/signature_requests/{signature_request_id}/documents/{document_id}/download")
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}/download")
 
     def download_audit_trail(self, signature_request_id: str) -> Any:
         """GET /signature_requests/{id}/audit_trails/download — the PDF proof
         of the signing process (who signed, when, from where)."""
-        return self._get(f"/signature_requests/{signature_request_id}/audit_trails/download")
+        return self._get(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/audit_trails/download")
 
     # ================================================================
     # Fields
@@ -266,7 +267,7 @@ class YousignClient:
             **params: `type`, `signer_id`, `name` (filters), `after`, `limit`.
         """
         return self._get(
-            f"/signature_requests/{signature_request_id}/documents/{document_id}/fields",
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}/fields",
             **params)
 
     def add_field(self, signature_request_id: str, document_id: str,
@@ -290,7 +291,7 @@ class YousignClient:
                 `name` (see the spec).
         """
         return self._post(
-            f"/signature_requests/{signature_request_id}/documents/{document_id}/fields",
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}/fields",
             {"type": field_type, "page": page, **fields})
 
     def update_field(self, signature_request_id: str, document_id: str,
@@ -298,15 +299,15 @@ class YousignClient:
         """PATCH …/documents/{document_id}/fields/{field_id} — move or edit a
         field of a draft; its `type` cannot change (delete and re-add)."""
         return self._patch(
-            f"/signature_requests/{signature_request_id}/documents/{document_id}"
-            f"/fields/{field_id}", fields)
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}"
+            f"/fields/{seg(field_id, 'field_id')}", fields)
 
     def delete_field(self, signature_request_id: str, document_id: str,
                      field_id: str) -> Any:
         """DELETE …/documents/{document_id}/fields/{field_id}."""
         return self._delete(
-            f"/signature_requests/{signature_request_id}/documents/{document_id}"
-            f"/fields/{field_id}")
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}"
+            f"/fields/{seg(field_id, 'field_id')}")
 
     # ================================================================
     # Templates
@@ -325,7 +326,7 @@ class YousignClient:
         """GET /templates/{id} — status and `placeholders` (`signers: [{label}]`,
         `read_only_text_fields: [{label}]`, `documents`): what a request built
         from it must fill, by label."""
-        return self._get(f"/templates/{template_id}")
+        return self._get(f"/templates/{seg(template_id, 'template_id')}")
 
     # ================================================================
     # Signers
@@ -356,7 +357,7 @@ class YousignClient:
                 `email_notification`, `excluded_documents`,
                 `disabled_signing_contexts` (see the spec).
         """
-        return self._post(f"/signature_requests/{signature_request_id}/signers",
+        return self._post(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/signers",
                           {"info": info, "signature_level": signature_level, **fields})
 
     def get_signer_documents(self, signature_request_id: str, signer_id: str) -> Any:
@@ -364,4 +365,4 @@ class YousignClient:
         documents THIS signer is asked to sign (may be a subset, see
         `excluded_documents` on `add_signer`)."""
         return self._get(
-            f"/signature_requests/{signature_request_id}/signers/{signer_id}/documents")
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/signers/{seg(signer_id, 'signer_id')}/documents")

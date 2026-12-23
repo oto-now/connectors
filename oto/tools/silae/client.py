@@ -43,6 +43,7 @@ import requests
 
 from ..common import FieldFilter, UpstreamHTTPError, raise_for_upstream
 from ..common.credentials import require
+from ..common.plain_path import plain_path
 from ..http.client import refuse_redirect
 from . import auth
 from ._api import (
@@ -121,7 +122,7 @@ class SilaeClient(
             UpstreamHTTPError: Silae answered >= 400 (its error body attached), or
                 answered 200 with something that is not JSON.
         """
-        url = f"{self.BASE_URL}/{path.lstrip('/')}"
+        url = f"{self.BASE_URL}/{plain_path(path.removeprefix('/'), 'path')}"
         for attempt in range(retries):
             token = auth.get_access_token(self.session, self.client_id, self.client_secret)
             headers = {

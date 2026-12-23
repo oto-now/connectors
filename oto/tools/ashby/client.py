@@ -21,6 +21,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 
 class AshbyClient:
@@ -45,7 +46,7 @@ class AshbyClient:
     def call(self, endpoint: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Raw RPC call (POST `endpoint`). Escape hatch for any Ashby endpoint
         not covered by a helper. Raises if `success` is false."""
-        url = f"{self.BASE_URL}/{endpoint}"
+        url = f"{self.BASE_URL}/{seg(endpoint, 'endpoint')}"
         resp = self.session.post(url, json=body or {}, timeout=30)
         raise_for_upstream(resp, service="ashby")
         data = resp.json() if resp.content else {}

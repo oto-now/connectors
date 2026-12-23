@@ -44,6 +44,7 @@ import requests
 
 from ..common import UpstreamHTTPError, raise_for_upstream
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..http.client import refuse_redirect
 from . import auth
 
@@ -92,9 +93,9 @@ class ZeendocClient:
         """
         self.login = require(login, "ZEENDOC_LOGIN")
         self.password = require(password, "ZEENDOC_PASSWORD")
-        self.url_client = self._slug(
-            "url_client", require(url_client, "ZEENDOC_URL_CLIENT"))
-        self.root = f"{self.BASE_URL}/{self.url_client}"
+        cabinet = self._slug("url_client", require(url_client, "ZEENDOC_URL_CLIENT"))
+        self.url_client = cabinet
+        self.root = f"{self.BASE_URL}/{cabinet}"
         self._key = auth.cred_key(self.root, self.login, self.password)
         self.session = requests.Session()
         # binder → its field names, read once per client.
@@ -107,36 +108,36 @@ class ZeendocClient:
         text = value.strip() if isinstance(value, str) else ""
         if not _SLUG.match(text):
             raise ValueError(
-                f"`{name}` must be an id of letters, digits, '-' or '_'; got {value!r}.")
-        return text
+                f"`{name}` must be an id of letters, digits, '-' or '_'.")
+        return seg(text, name)
 
     @staticmethod
     def _field(name: str, value: Any) -> str:
         if not isinstance(value, str) or not _FIELD.match(value.strip()):
             raise ValueError(
                 f"`{name}` must be a field or property name such as custom_t1 or "
-                f"Creation_Date; got {value!r}.")
-        return value.strip()
+                "Creation_Date.")
+        return seg(value.strip(), name)
 
     @staticmethod
     def _res_id(value: Any) -> int:
         if isinstance(value, str) and value.strip().isdigit():
             value = int(value.strip())
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f"`res_id` must be a document id (integer >= 1); got {value!r}.")
+            raise ValueError("`res_id` must be a document id (integer >= 1).")
         return value
 
     @staticmethod
     def _value(name: str, value: Any) -> str:
         if isinstance(value, bool) or not isinstance(value, (str, int, float)) \
                 or str(value).strip() == "":
-            raise ValueError(f"`{name}` must be a non-empty text or number; got {value!r}.")
+            raise ValueError(f"`{name}` must be a non-empty text or number.")
         return str(value).strip()
 
     @staticmethod
     def _choice(name: str, value: Any, allowed: Sequence[str]) -> str:
         if value not in allowed:
-            raise ValueError(f"`{name}` invalid: {value!r}. Accepted values: "
+            raise ValueError(f"`{name}` invalid. Accepted values: "
                              + ", ".join(allowed) + ".")
         return value
 

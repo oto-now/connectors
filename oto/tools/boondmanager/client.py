@@ -53,6 +53,7 @@ from ._spec import (ENTITIES, KEYWORD_PREFIXES, KEYWORDS_TYPES, MAX_RESULTS,
                     PERIODS, REQUIRED_ATTRIBUTES, REQUIRED_RELATIONSHIPS,
                     RETURN_MORE_DATA, SEARCH_FILTERS, SORTS, check_attributes,
                     check_relationships)
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 BASE_URL = "https://ui.boondmanager.com/api"
@@ -313,7 +314,7 @@ class BoondManagerClient:
             raise ValueError(f"`order` must be asc or desc; got {order!r}.")
         params.update({"sort": sort, "order": order})
         params.update(self._page(entity, page, max_results))
-        return self._request("GET", f"/{entity}", params)
+        return self._request("GET", f"/{seg(entity, 'entity')}", params)
 
     @staticmethod
     def _page(entity: str, page: Optional[int],
@@ -336,13 +337,13 @@ class BoondManagerClient:
         _entity(entity)
         rid = _record_id(record_id)
         if entity == "actions":
-            return self._request("GET", f"/actions/{rid}")
-        return self._request("GET", f"/{entity}/{rid}/information")
+            return self._request("GET", f"/actions/{seg(rid, 'record_id')}")
+        return self._request("GET", f"/{seg(entity, 'entity')}/{seg(rid, 'record_id')}/information")
 
     def get_default(self, entity: str) -> Any:
         """GET /{entity}/default — the template Boond pre-fills for a new record
         (default state, manager, agency…)."""
-        return self._request("GET", f"/{_entity(entity)}/default")
+        return self._request("GET", f"/{seg(_entity(entity), 'entity')}/default")
 
     def create(self, entity: str, attributes: Dict[str, Any],
                relationships: Optional[Dict[str, Any]] = None) -> Any:
@@ -351,5 +352,5 @@ class BoondManagerClient:
         `typeOf` + `dependsOn`. Attributes and relationships are checked against
         the creation schema first (`_spec`). Never retried."""
         body = build_create_body(entity, attributes, relationships)
-        return self._request("POST", f"/{entity}", body=body)
+        return self._request("POST", f"/{seg(entity, 'entity')}", body=body)
 

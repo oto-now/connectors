@@ -38,7 +38,7 @@ BOT = "xoxb-test"
 USER = "xoxp-test"
 
 # Les méthodes publiques que ni l'un ni l'autre côté ne décrit (motifs : `LEFT_OUT` de `tests/test_slack_description.py`).
-LEFT_OUT = {"fetch_file", "download_file", "create_usergroup", "update_usergroup", "set_usergroup_users",
+LEFT_OUT = {"create_usergroup", "update_usergroup", "set_usergroup_users",
             "disable_usergroup", "enable_usergroup"}
 # Décrites du côté du bot seulement, et pourquoi.
 LEFT_TO_SLACK = {

@@ -45,7 +45,7 @@ class SearchesMixin:
         ident = uuid("search_id", search_id)
         if isinstance(lead_ids, str) or not isinstance(lead_ids, (list, tuple)) \
                 or not 1 <= len(lead_ids) <= LEAD_STATUS_MAX:
-            raise ValueError(f"`lead_ids` must list 1 to {LEAD_STATUS_MAX} lead ids; got {lead_ids!r}.")
+            raise ValueError(f"`lead_ids` must list 1 to {LEAD_STATUS_MAX} lead ids.")
         ids = list(dict.fromkeys(uuid("lead_ids", i) for i in lead_ids))
         if status not in LEAD_STATUSES:
             raise ValueError(f"`status` must be one of {', '.join(LEAD_STATUSES)}; got {status!r}.")

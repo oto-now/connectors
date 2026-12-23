@@ -50,6 +50,7 @@ import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.path_segment import path_segment
 
 BASE_URL = "https://api.elevenlabs.io"
 
@@ -98,7 +99,7 @@ def _object_id(value: Any, name: str) -> str:
     text = str(value or "").strip()
     if not _ID.match(text):
         raise ValueError(f"`{name}` must be an ElevenLabs id (letters, digits, - and _).")
-    return text
+    return path_segment(text, name)
 
 
 def _format(output_format: Optional[str]) -> str:

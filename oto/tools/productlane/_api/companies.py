@@ -12,6 +12,7 @@ failed — it is a delay, not an outage.
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _CompaniesMixin:
@@ -49,7 +50,7 @@ class _CompaniesMixin:
 
     def get_company(self, company_id: str) -> Any:
         """GET /companies/{id} — one company. Scope `companies:read`."""
-        return self._request("GET", f"/companies/{company_id}")
+        return self._request("GET", f"/companies/{seg(company_id, 'company_id')}")
 
     def create_company(self, payload: Dict[str, Any]) -> Any:
         """POST /companies — create a company. Scope `companies:write`.
@@ -69,7 +70,7 @@ class _CompaniesMixin:
         `external_ids`, `status_id`, `tier_id`, `owner_id`. Identity fields
         are pushed to Linear **asynchronously**.
         """
-        return self._request("PATCH", f"/companies/{company_id}",
+        return self._request("PATCH", f"/companies/{seg(company_id, 'company_id')}",
                              json=dict(payload))
 
     def delete_company(self, company_id: str) -> Any:
@@ -78,7 +79,7 @@ class _CompaniesMixin:
         The Linear customer is deleted asynchronously, and threads that
         lose their company link are reindexed afterwards.
         """
-        return self._request("DELETE", f"/companies/{company_id}")
+        return self._request("DELETE", f"/companies/{seg(company_id, 'company_id')}")
 
     def merge_company(self, company_id: str, source_id: str) -> Any:
         """POST /companies/{id}/merge — merge `source_id` INTO `company_id`.
@@ -99,7 +100,7 @@ class _CompaniesMixin:
             raise ValueError(
                 "cannot merge a company with itself: `source_id` must "
                 "differ from the path company.")
-        return self._request("POST", f"/companies/{company_id}/merge",
+        return self._request("POST", f"/companies/{seg(company_id, 'company_id')}/merge",
                              json={"source_id": source_id})
 
     def linear_customer_options(self, team_id: Optional[str] = None) -> Any:

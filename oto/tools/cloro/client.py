@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 
 
 class CloroClient:
@@ -65,12 +66,14 @@ class CloroClient:
 
         Returns: Cloro payload `{success, result: {text, markdown, sources, ...}}`.
         """
+        if provider not in self.AI_PROVIDERS:
+            raise ValueError(f"provider must be one of {', '.join(self.AI_PROVIDERS)}.")
         body: Dict[str, Any] = {"prompt": prompt}
         if country:
             body["country"] = country
         if include:
             body["include"] = include
-        return self._post(f"/monitor/{provider}", body, timeout)
+        return self._post(f"/monitor/{seg(provider, 'provider')}", body, timeout)
 
     def google(
         self,

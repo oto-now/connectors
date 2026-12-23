@@ -431,9 +431,9 @@ def _node(function: dict, path: tuple) -> dict:
     return node
 
 
-def test_the_description_is_version_1_0_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_1_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.1.0"
+    assert description["connector"]["version"] == "2.1.1"
     check(description, BREVO)
 
 

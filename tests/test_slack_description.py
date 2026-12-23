@@ -42,8 +42,6 @@ USER = "xoxp-test"
 # Les méthodes publiques du client qui ne sont pas une fonction de la description, et pourquoi.
 LEFT_OUT = {
     "search_messages": "the user token only: search:read is a user-token scope",
-    "fetch_file": "the file is read on files.slack.com with the token, another origin than base_url",
-    "download_file": "the same download, written to a local path",
     "create_usergroup": "form-encoded body",
     "update_usergroup": "form-encoded body",
     "set_usergroup_users": "form-encoded body",

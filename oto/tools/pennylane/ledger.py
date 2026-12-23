@@ -22,6 +22,8 @@ from __future__ import annotations
 import json
 from decimal import Decimal, InvalidOperation
 from typing import Optional
+from ..common.integer_id import integer_id
+from ..common.path_segment import path_segment as seg
 
 
 def _somme(lignes: list[dict], champ: str) -> Decimal:
@@ -88,12 +90,12 @@ class LedgerMixin:
 
         Scope `ledger_entries:readonly` or `ledger_entries:all`.
         """
-        return self.fetch(f"ledger_entries/{entry_id}")
+        return self.fetch(f"ledger_entries/{seg(entry_id, 'entry_id')}")
 
     def get_ledger_entry_lines(self, entry_id: int,
                                max_pages: Optional[int] = None) -> list:
         """The lines of an entry, with their `id` — what lettering consumes."""
-        return self.fetch_all_pages(f"ledger_entries/{entry_id}/ledger_entry_lines",
+        return self.fetch_all_pages(f"ledger_entries/{seg(entry_id, 'entry_id')}/ledger_entry_lines",
                                     max_pages=max_pages)
 
     def get_lettered_lines(self, line_id: int,
@@ -105,7 +107,7 @@ class LedgerMixin:
         is not always what was asked for.
         """
         return self.fetch_all_pages(
-            f"ledger_entry_lines/{line_id}/lettered_ledger_entry_lines",
+            f"ledger_entry_lines/{seg(line_id, 'line_id')}/lettered_ledger_entry_lines",
             max_pages=max_pages)
 
     # --- write -------------------------------------------------------------
@@ -188,7 +190,7 @@ class LedgerMixin:
         creating: the caller must submit the detail to a human in the same
         way.
         """
-        return self.put(f"ledger_entries/{entry_id}", fields)
+        return self.put(f"ledger_entries/{seg(entry_id, 'entry_id')}", fields)
 
     # --- line lettering ----------------------------------------------------
 
@@ -232,4 +234,4 @@ class LedgerMixin:
             raise ValueError(
                 f"{len(line_ids)} line(s): lettering associates at least two.")
         return {"unbalanced_lettering_strategy": strategie,
-                "ledger_entry_lines": [{"id": int(i)} for i in line_ids]}
+                "ledger_entry_lines": [{"id": integer_id(i, "line_ids")} for i in line_ids]}

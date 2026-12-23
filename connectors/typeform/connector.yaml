@@ -25,7 +25,7 @@ connector:
   label: Typeform
   logo_domain: typeform.com
   namespace: typeform
-  version: 1.2.1
+  version: 1.2.2
   api_version: Create API, Responses API and Webhooks API (unversioned)
   base_urls:
     setting: region
@@ -467,7 +467,7 @@ functions:
         input: { form_id: "u6nXL7", tag: crm-sync }
     refusals:
       - &webhook_not_found { code: webhook_not_found, when: 404, message: "No webhook with this tag on this form, or no such form." }
-    call: { method: GET, path: "/forms/{form_id}/webhooks/{tag}" }
+    call: { method: GET, path: "/forms/{form_id}/webhooks/{tag}", path_slashes: { tag: encoded } }
     output: { strip: [secret] }
     cost: { per: request }
 
@@ -509,6 +509,7 @@ functions:
     call:
       method: PUT
       path: "/forms/{form_id}/webhooks/{tag}"
+      path_slashes: { tag: refused }
       body: { url: url, enabled: enabled, event_types: event_types, secret: secret, verify_ssl: verify_ssl }
     output: { strip: [secret] }
     confirm:
@@ -535,7 +536,7 @@ functions:
         input: { form_id: "u6nXL7", tag: crm-sync }
     refusals:
       - *webhook_not_found
-    call: { method: DELETE, path: "/forms/{form_id}/webhooks/{tag}" }
+    call: { method: DELETE, path: "/forms/{form_id}/webhooks/{tag}", path_slashes: { tag: refused } }
     confirm:
       summary: "Delete webhook {tag} of form {form_id}: its endpoint stops receiving responses."
     cost: { per: request }

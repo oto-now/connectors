@@ -41,7 +41,7 @@ connector:
   label: Yousign
   logo_domain: youtrust.com
   namespace: yousign
-  version: 1.1.2
+  version: 1.1.3
   api_version: v3
   base_urls:
     setting: environment

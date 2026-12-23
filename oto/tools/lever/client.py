@@ -20,6 +20,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 
 class LeverClient:
@@ -81,7 +82,7 @@ class LeverClient:
     ) -> Dict[str, Any]:
         """Fetch an opportunity (candidate) by id."""
         params = {"expand": expand} if expand else None
-        return self._request("GET", f"/opportunities/{opportunity_id}", params=params)
+        return self._request("GET", f"/opportunities/{seg(opportunity_id, 'opportunity_id')}", params=params)
 
     def add_candidate(
         self, candidate: Dict[str, Any], perform_as: str,
@@ -110,7 +111,7 @@ class LeverClient:
             perform_as: id of the Lever user authoring the note (required).
         """
         return self._request(
-            "POST", f"/opportunities/{opportunity_id}/notes",
+            "POST", f"/opportunities/{seg(opportunity_id, 'opportunity_id')}/notes",
             json={"value": value}, params={"perform_as": perform_as})
 
     # --- Postings (jobs) ----------------------------------------------------
@@ -130,7 +131,7 @@ class LeverClient:
 
     def get_posting(self, posting_id: str) -> Dict[str, Any]:
         """Fetch a posting (job) by id."""
-        return self._request("GET", f"/postings/{posting_id}")
+        return self._request("GET", f"/postings/{seg(posting_id, 'posting_id')}")
 
     # --- Reference data -------------------------------------------------------
 

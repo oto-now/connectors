@@ -3,7 +3,7 @@ and `upsert_contact`.
 
 Never instantiated on its own: composed into `ResendClient`, which provides
 the transport (`_get`, `_post`, `_patch`, `_delete`) and the checks (`_need`,
-`_page`, `_seg`).
+`_page`).
 
 What the caller needs to know, and cannot guess:
 
@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from ...common.errors import UpstreamHTTPError
 from ..const import MAX_PAGE_SIZE, MAX_WALK_PAGES
+from .paths import contact_segment, segment
 
 _SCALARS = (str, int, float, bool)
 
@@ -100,7 +101,7 @@ class _ContactsMixin:
     def get_contact(self, contact: str) -> Any:
         """GET /contacts/{id|email} — the contact, with its custom
         `properties` as `{key: {value, type}}`."""
-        return self._get(f"/contacts/{self._seg(contact, 'contact')}")
+        return self._get(f"/contacts/{contact_segment(contact)}")
 
     def find_contact(self, contact: str) -> Optional[Dict[str, Any]]:
         """`get_contact`, or None when the API answers 404 (no such contact)."""
@@ -116,7 +117,7 @@ class _ContactsMixin:
                               before: Optional[str] = None) -> Any:
         """GET /contacts/{id|email}/segments — `{object, has_more, data:
         [{id, name, created_at}]}`."""
-        return self._get(f"/contacts/{self._seg(contact, 'contact')}/segments",
+        return self._get(f"/contacts/{contact_segment(contact)}/segments",
                          self._page(limit, after, before))
 
     def list_contact_topics(self, contact: str, *, limit: Optional[int] = None,
@@ -124,7 +125,7 @@ class _ContactsMixin:
                             before: Optional[str] = None) -> Any:
         """GET /contacts/{id|email}/topics — `{object, has_more, data: [{id,
         name, description, subscription}]}`, `subscription` = opt_in | opt_out."""
-        return self._get(f"/contacts/{self._seg(contact, 'contact')}/topics",
+        return self._get(f"/contacts/{contact_segment(contact)}/topics",
                          self._page(limit, after, before))
 
     # --- writes -------------------------------------------------------------
@@ -153,22 +154,22 @@ class _ContactsMixin:
         if not fields:
             raise ValueError("Nothing to update: pass first_name, last_name, "
                              "unsubscribed or properties.")
-        return self._patch(f"/contacts/{self._seg(contact, 'contact')}", fields)
+        return self._patch(f"/contacts/{contact_segment(contact)}", fields)
 
     def delete_contact(self, contact: str) -> Any:
         """DELETE /contacts/{id|email} — `{object, contact, deleted}`."""
-        return self._delete(f"/contacts/{self._seg(contact, 'contact')}")
+        return self._delete(f"/contacts/{contact_segment(contact)}")
 
     def add_contact_to_segment(self, contact: str, segment_id: str) -> Any:
         """POST /contacts/{id|email}/segments/{segment_id} — `{id}`."""
-        return self._post(f"/contacts/{self._seg(contact, 'contact')}/segments/"
-                          f"{self._seg(segment_id, 'segment_id')}", None)
+        return self._post(f"/contacts/{contact_segment(contact)}/segments/"
+                          f"{segment(segment_id, 'segment_id')}", None)
 
     def remove_contact_from_segment(self, contact: str, segment_id: str) -> Any:
         """DELETE /contacts/{id|email}/segments/{segment_id} — `{object, id,
         deleted}`."""
-        return self._delete(f"/contacts/{self._seg(contact, 'contact')}/segments/"
-                            f"{self._seg(segment_id, 'segment_id')}")
+        return self._delete(f"/contacts/{contact_segment(contact)}/segments/"
+                            f"{segment(segment_id, 'segment_id')}")
 
     # --- upsert -------------------------------------------------------------
 
@@ -216,6 +217,8 @@ class _ContactsMixin:
         email = self._email(email)
         fields = self._fields(first_name, last_name, unsubscribed, properties)
         segments = self._ids("segment_ids", segment_ids)
+        for segment_id in segments:
+            segment(segment_id, "segment_ids")
         current = self.find_contact(email)
 
         if current is None:
@@ -262,8 +265,8 @@ class _ContactsMixin:
             if "properties" in changes:
                 patch["properties"] = changes["properties"]["to"]
             self.update_contact(contact_id, **patch)
-        for segment in to_add:
-            self.add_contact_to_segment(contact_id, segment)
+        for segment_id in to_add:
+            self.add_contact_to_segment(contact_id, segment_id)
         return out
 
 

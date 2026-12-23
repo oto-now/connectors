@@ -21,11 +21,10 @@ OneDrive, read and written in place by a signed-in person (delegated access, sco
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
-from urllib.parse import quote
 
-from ..common.credentials import require
-from ._transport import GraphBase, segment
-from .files import FilesClient, _odata_string
+from ..common.path_segment import path_segment
+from ._transport import GraphBase
+from .files import FilesClient, odata_segment
 
 _RANGE_FIELDS = "address,rowCount,columnCount,values,text,numberFormat"
 
@@ -52,7 +51,7 @@ class WorkbookClient(GraphBase):
     def _sheet(self, drive_id: str, sheet: str, item_id: Optional[str],
                path: Optional[str]) -> str:
         return (f"{self._workbook(drive_id, item_id, path)}/worksheets/"
-                f"{segment(sheet, 'sheet')}")
+                f"{path_segment(sheet, 'sheet', slashes='refused', safe='')}")
 
     def list_worksheets(self, drive_id: str, *, item_id: Optional[str] = None,
                         path: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -67,7 +66,7 @@ class WorkbookClient(GraphBase):
         when `address` is None: `address`, `rowCount`, `columnCount`, `values` (typed),
         `text` (as displayed), `numberFormat`."""
         base = self._sheet(drive_id, sheet, item_id, path)
-        cible = (f"{base}/range(address='{quote(_odata_string(address), safe='')}')"
+        cible = (f"{base}/range(address='{odata_segment(address, 'address')}')"
                  if address else f"{base}/usedRange(valuesOnly=true)")
         return self._json("GET", cible, params={"$select": _RANGE_FIELDS})
 
@@ -78,8 +77,10 @@ class WorkbookClient(GraphBase):
         change. `values` must be rectangular (checked here); its shape must match the
         range's (checked by Graph). Returns the range as written."""
         _shape(values)
+        if not (item_id or path):
+            raise ValueError("item_id or path is required: give the id a search or a folder list returns, or the path from the drive root.")
         base = self._sheet(drive_id, sheet, item_id, path)
         return self._json(
             "PATCH",
-            f"{base}/range(address='{quote(_odata_string(require(address, 'address')), safe='')}')",
+            f"{base}/range(address='{odata_segment(address, 'address')}')",
             json={"values": [list(r) for r in values]})

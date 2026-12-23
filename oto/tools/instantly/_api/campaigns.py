@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .. import checks as c
+from ..checks import uuid
 
 #: Campaign status: 0 draft, 1 active, 2 paused, 3 completed, 4 running subsequences,
 #: -1 accounts unhealthy, -2 bounce protect, -99 account suspended.
@@ -48,7 +49,7 @@ def _settings(values: Dict[str, Any]) -> Dict[str, Any]:
     for name in ("daily_limit", "email_gap", "random_wait_max"):
         value = values.get(name)
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0):
-            raise ValueError(f"`{name}` must be a number of at least 0; got {value!r}.")
+            raise ValueError(f"`{name}` must be a number of at least 0.")
     return values
 
 
@@ -67,7 +68,7 @@ class _CampaignsMixin:
 
     def get_campaign(self, campaign_id: str) -> Any:
         """GET /campaigns/{id} — one campaign, sequences included."""
-        return self._get(f"/campaigns/{c.uuid(campaign_id, 'campaign_id')}")
+        return self._get(f"/campaigns/{uuid(campaign_id, 'campaign_id')}")
 
     def search_campaigns_by_lead(self, search: str, *, sort_column: Optional[str] = None,
                                  sort_order: Optional[str] = None) -> Any:
@@ -135,11 +136,11 @@ class _CampaignsMixin:
 
     def activate_campaign(self, campaign_id: str) -> Any:
         """POST /campaigns/{id}/activate — the campaign starts (or resumes) sending. No body."""
-        return self._send("POST", f"/campaigns/{c.uuid(campaign_id, 'campaign_id')}/activate")
+        return self._send("POST", f"/campaigns/{uuid(campaign_id, 'campaign_id')}/activate")
 
     def pause_campaign(self, campaign_id: str) -> Any:
         """POST /campaigns/{id}/pause — the campaign stops sending. No body."""
-        return self._send("POST", f"/campaigns/{c.uuid(campaign_id, 'campaign_id')}/pause")
+        return self._send("POST", f"/campaigns/{uuid(campaign_id, 'campaign_id')}/pause")
 
     def create_campaign(self, name: str, campaign_schedule: dict, *, sequences: Optional[list] = None,
                         email_list: Optional[List[str]] = None, daily_limit: Optional[float] = None,
@@ -197,4 +198,4 @@ class _CampaignsMixin:
         })
         if not body:
             raise ValueError("Give at least one field to change.")
-        return self._send("PATCH", f"/campaigns/{c.uuid(campaign_id, 'campaign_id')}", body)
+        return self._send("PATCH", f"/campaigns/{uuid(campaign_id, 'campaign_id')}", body)

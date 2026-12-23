@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, List
+from ..common.path_segment import path_segment as seg
 
 #: Editable fields, as Mailpool names them, keyed by the argument that sets them.
 UPDATE_FIELDS = {"first_name": "firstName", "last_name": "lastName",
@@ -159,7 +160,7 @@ class MailboxUpdateMixin:
             return current
         body = {f: before[f] for f in ALWAYS_SENT if before[f] is not None}
         body.update({f: c["after"] for f, c in plan["changes"].items()})
-        answer = project_mailbox(self._request("PUT", f"/mailboxes/{mailbox_id}", json=body))
+        answer = project_mailbox(self._request("PUT", f"/mailboxes/{seg(mailbox_id, 'mailbox_id')}", json=body))
         after = answer if isinstance(answer, dict) and answer.get("id") else None
         if after is None or _differences(after, body, before) != ([], []):
             # The answer may be partial: the mailbox read back is what decides.

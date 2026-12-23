@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .. import checks as c
+from ..checks import path_email, uuid
 
 EMAIL_TYPES = ("received", "sent", "manual")
 MODES = ("emode_focused", "emode_others", "emode_all")
@@ -49,7 +50,7 @@ class _UniboxMixin:
 
     def get_email(self, email_id: str) -> Any:
         """GET /emails/{id} — one email in full, attachments without their address."""
-        return c.without_attachment_urls(self._get(f"/emails/{c.uuid(email_id, 'email_id')}"))
+        return c.without_attachment_urls(self._get(f"/emails/{uuid(email_id, 'email_id')}"))
 
     def count_unread_emails(self) -> Any:
         """GET /emails/unread/count — {count}."""
@@ -76,7 +77,7 @@ class _UniboxMixin:
 
     def mark_thread_as_read(self, thread_id: str) -> Any:
         """POST /emails/threads/{thread_id}/mark-as-read — every email of the thread. No body."""
-        return self._send("POST", f"/emails/threads/{c.uuid(thread_id, 'thread_id')}/mark-as-read")
+        return self._send("POST", f"/emails/threads/{uuid(thread_id, 'thread_id')}/mark-as-read")
 
     # --- sending accounts ---------------------------------------------------------------------
 
@@ -95,4 +96,4 @@ class _UniboxMixin:
 
     def get_account(self, email: str) -> Any:
         """GET /accounts/{email} — one sending account."""
-        return self._get(f"/accounts/{c.path_email(email, 'email')}")
+        return self._get(f"/accounts/{path_email(email, 'email')}")

@@ -100,7 +100,7 @@ connector:
   label: Crisp
   logo_domain: crisp.chat
   namespace: crisp
-  version: 1.1.1
+  version: 1.1.2
   api_version: REST API V1
   base_url: https://api.crisp.chat/v1/website/{website_id}
   auth:
@@ -470,7 +470,7 @@ functions:
         input: { people_id: "c4b4ab32-4c4d-4b6f-9d8a-1f2e3d4c5b6a" }
     refusals:
       - &person_not_found { code: person_not_found, when: 404, message: "No contact with this people_id or email in this Crisp workspace." }
-    call: { method: GET, path: "/people/profile/{people_id}" }
+    call: { method: GET, path: "/people/profile/{people_id}", path_slashes: { people_id: refused } }
     cost: { per: request }
 
   - name: get_person_data
@@ -492,7 +492,7 @@ functions:
         input: { people_id: "c4b4ab32-4c4d-4b6f-9d8a-1f2e3d4c5b6a" }
     refusals:
       - *person_not_found
-    call: { method: GET, path: "/people/data/{people_id}" }
+    call: { method: GET, path: "/people/data/{people_id}", path_slashes: { people_id: refused } }
     cost: { per: request }
 
   - name: list_person_conversations
@@ -519,6 +519,7 @@ functions:
       - *person_not_found
     call:
       method: GET
+      path_slashes: { people_id: refused }
       path: "/people/conversations/{people_id}/list/{page_number}"
       query: { filter_unread: filter_unread, filter_resolved: filter_resolved, filter_not_resolved: filter_not_resolved }
     output: { items: data }
@@ -643,7 +644,7 @@ functions:
         input: { locale: en, content_type: articles, tree_path: "getting-started/install" }
     refusals:
       - *helpdesk_not_found
-    call: { method: GET, path: "/helpdesk/tree/path/{locale}/{content_type}/{tree_path}" }
+    call: { method: GET, path: "/helpdesk/tree/path/{locale}/{content_type}/{tree_path}", path_slashes: { tree_path: kept } }
     cost: { per: request }
 
   - name: get_helpdesk_content
@@ -657,7 +658,7 @@ functions:
       - *tree_entry_example
     refusals:
       - *helpdesk_not_found
-    call: { method: GET, path: "/helpdesk/tree/content/{locale}/{content_type}/{tree_path}" }
+    call: { method: GET, path: "/helpdesk/tree/content/{locale}/{content_type}/{tree_path}", path_slashes: { tree_path: kept } }
     cost: { per: request }
 
   - name: get_helpdesk_metadata
@@ -673,7 +674,7 @@ functions:
       - *tree_entry_example
     refusals:
       - *helpdesk_not_found
-    call: { method: GET, path: "/helpdesk/tree/metadata/{locale}/{content_type}/{tree_path}" }
+    call: { method: GET, path: "/helpdesk/tree/metadata/{locale}/{content_type}/{tree_path}", path_slashes: { tree_path: kept } }
     cost: { per: request }
 
   # --- Writing: conversations -------------------------------------------------
@@ -854,6 +855,7 @@ functions:
       - { code: email_taken, when: 409, message: "Another contact of this Crisp workspace already has this email." }
     call:
       method: PATCH
+      path_slashes: { people_id: refused }
       path: "/people/profile/{people_id}"
       body: { email: email, person: { nickname: nickname, phone: phone, address: address } }
     cost: { per: request }
@@ -880,6 +882,7 @@ functions:
       - *person_not_found
     call:
       method: PATCH
+      path_slashes: { people_id: refused }
       path: "/people/data/{people_id}"
       body: { data: data }
     cost: { per: request }
@@ -908,6 +911,7 @@ functions:
       - *person_not_found
     call:
       method: PATCH
+      path_slashes: { people_id: refused }
       path: "/people/profile/{people_id}"
       body: { segments: segments }
     confirm:

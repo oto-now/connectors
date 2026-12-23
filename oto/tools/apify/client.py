@@ -45,6 +45,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..common.errors import retry_after_seconds
+from ..common.path_segment import path_segment as seg
 
 #: Retries after the first send — four sends at most.
 MAX_RETRIES = 3
@@ -103,7 +104,7 @@ class ApifyClient:
         as `apify~website-content-crawler` — an unconverted slash would give a 404
         on a route that does not exist.
         """
-        return actor_id.replace("/", "~")
+        return seg(actor_id.replace("/", "~") if isinstance(actor_id, str) else actor_id, "actor_id")
 
     def _request(self, method: str, path: str, *, timeout: int = 60,
                  retry_on: FrozenSet[int] = frozenset(), **kwargs) -> Any:
@@ -253,13 +254,13 @@ class ApifyClient:
         (what the run cost).
         """
         params = self._compact({"waitForFinish": wait_for_finish})
-        return self._request("GET", f"/actor-runs/{run_id}", params=params, timeout=timeout,
+        return self._request("GET", f"/actor-runs/{seg(run_id, 'run_id')}", params=params, timeout=timeout,
                              retry_on=RETRY_READ)
 
     def abort_run(self, run_id: str, gracefully: Optional[bool] = None) -> Dict[str, Any]:
         """POST /actor-runs/{id}/abort — stop a run (stops billing)."""
         params = self._compact({"gracefully": "true" if gracefully else None})
-        return self._request("POST", f"/actor-runs/{run_id}/abort", params=params,
+        return self._request("POST", f"/actor-runs/{seg(run_id, 'run_id')}/abort", params=params,
                              retry_on=RETRY_READ)
 
     # --- output -------------------------------------------------------------
@@ -292,5 +293,5 @@ class ApifyClient:
             "desc": 1 if desc else None,
             "clean": "true" if clean else None,
         })
-        return self._request("GET", f"/datasets/{dataset_id}/items",
+        return self._request("GET", f"/datasets/{seg(dataset_id, 'dataset_id')}/items",
                              params=params, timeout=timeout, retry_on=RETRY_READ)

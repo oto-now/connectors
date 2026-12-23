@@ -89,7 +89,7 @@ connector:
   label: Instantly
   logo_domain: instantly.ai
   namespace: instantly
-  version: 1.1.1
+  version: 1.1.2
   api_version: v2
   base_url: https://api.instantly.ai/api/v2
   auth: { kind: bearer, token: api_key }
@@ -679,7 +679,7 @@ functions:
     refusals:
       - *accounts_read
       - { code: account_not_found, when: 404, message: "No sending account with this email in this Instantly workspace." }
-    call: { method: GET, path: "/accounts/{email}" }
+    call: { method: GET, path: "/accounts/{email}", path_slashes: { email: refused } }
 
   # --- Webhooks ------------------------------------------------------------------------------------------------------
 

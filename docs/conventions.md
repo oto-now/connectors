@@ -24,6 +24,14 @@ sur un endpoint token (son message porte l'URL).
 
 Fuite vécue (#284). Garde-fou AST dans **oto-backend** (test « no secrets in query string »).
 
+## Une sortie réseau neuve passe par la session épinglée
+
+Un client neuf sort par `oto.tools.common.url_guard.pinned_session`, ou par la session du consommateur, admise par
+`require_guarded`. `tests/test_bare_requests_inventory.py` compte les sorties nues restantes : une de plus échoue, une de
+moins fait baisser le compte (global : une sortie retirée peut en cacher une ajoutée). Une adresse RENDUE par un
+fournisseur (fichier, résultat, lien signé) ne se lit pas avec la clé du compte, et la bibliothèque ne la lit pas nue :
+elle la rend, le consommateur la lit.
+
 ## L'auth d'une famille de connecteurs est un module partagé
 
 Ex. `oto/tools/zoho/auth.py` — refresh OAuth + cache, source unique CRM / Desk / Analytics. Tant que

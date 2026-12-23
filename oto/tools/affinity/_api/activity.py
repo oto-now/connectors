@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from ..values import (INTERACTION_DIRECTIONS, INTERACTION_TYPES, _choice, _id, _iso, _limit, _note_id,
-                      _note_refs, note_html)
+from ..values import (INTERACTION_DIRECTIONS, INTERACTION_TYPES, _choice, _id, _iso, _limit,
+                      _note_refs, _note_segment, _segment, note_html)
 
 
 class _ActivityMixin:
@@ -26,12 +26,12 @@ class _ActivityMixin:
             return self._v2("GET", "/notes", params=params)
         if kind is None or entity_id is None:
             raise ValueError("`kind` and `entity_id` go together.")
-        return self._v2("GET", f"/{self._plural(kind)}/{_id(entity_id, 'entity_id')}/notes",
+        return self._v2("GET", f"/{self._plural(kind)}/{_segment(entity_id, 'entity_id')}/notes",
                         params=params)
 
     def get_note(self, note_id: Any) -> Any:
         """GET /v2/notes/{id}."""
-        return self._v2("GET", f"/notes/{_note_id(note_id)}")
+        return self._v2("GET", f"/notes/{_note_segment(note_id)}")
 
     def create_note(self, content: str, *, person_ids: Optional[List[Any]] = None,
                     company_ids: Optional[List[Any]] = None,
@@ -58,11 +58,11 @@ class _ActivityMixin:
             body["content"] = {"html": note_html(content)}
         if not body:
             raise ValueError("Nothing to update.")
-        return self._v2("POST", f"/notes/{_note_id(note_id)}", json=body)
+        return self._v2("POST", f"/notes/{_note_segment(note_id)}", json=body)
 
     def delete_note(self, note_id: Any) -> Any:
         """DELETE /v2/notes/{id}."""
-        return self._v2("DELETE", f"/notes/{_note_id(note_id)}")
+        return self._v2("DELETE", f"/notes/{_note_segment(note_id)}")
 
     # --- interactions (v1, per entity) --------------------------------------
 

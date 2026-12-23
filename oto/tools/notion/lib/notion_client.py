@@ -15,6 +15,7 @@ from ...common.credentials import require
 from ...common.local_dirs import get_cache_dir
 from ._api import _CollabMixin, _ContentMixin, _PagesMixin, _StructureMixin
 from ._ids import notion_id
+from ...common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 # Bounds of a block read: pages of 100 per level, nesting depth.
@@ -491,7 +492,7 @@ class NotionClient(_PagesMixin, _StructureMixin, _CollabMixin, _ContentMixin):
                     "to create under it, use parent_type 'page'.")
         else:
             try:
-                block = self._request('GET', f'blocks/{object_id}')
+                block = self._request('GET', f"blocks/{seg(object_id, 'object_id')}")
             except Exception:
                 block = {}
             if block.get('type') == 'child_database':

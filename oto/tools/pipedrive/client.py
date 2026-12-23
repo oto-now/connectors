@@ -29,6 +29,7 @@ import requests
 from ..common.credentials import require
 from ..common import FieldFilter, raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 # Entities served by the v2 API with generic CRUD (path = the name itself).
 V2_ENTITIES = ("deals", "persons", "organizations", "activities", "products",
@@ -146,7 +147,7 @@ class PipedriveClient:
         """
         self._check_entity(entity, V2_ENTITIES)
         params = self._clean({"limit": min(limit, 500), "cursor": cursor, **filters})
-        return self._collection(self._request("GET", "v2", f"/{entity}", params=params))
+        return self._collection(self._request("GET", "v2", f"/{seg(entity, 'entity')}", params=params))
 
     def get_record(
         self,
@@ -159,24 +160,24 @@ class PipedriveClient:
         self._check_entity(entity, V2_ENTITIES)
         params = self._clean(
             {"include_fields": include_fields, "custom_fields": custom_fields})
-        return self._request("GET", "v2", f"/{entity}/{record_id}", params=params)
+        return self._request("GET", "v2", f"/{seg(entity, 'entity')}/{seg(record_id, 'record_id')}", params=params)
 
     def create_record(self, entity: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """Create a record (`data` = JSON body of the v2 API)."""
         self._check_entity(entity, V2_ENTITIES)
-        return self._request("POST", "v2", f"/{entity}", json=data)
+        return self._request("POST", "v2", f"/{seg(entity, 'entity')}", json=data)
 
     def update_record(
         self, entity: str, record_id: int, data: Dict[str, Any],
     ) -> Dict[str, Any]:
         """Update a record (partial PATCH — v2 no longer uses PUT)."""
         self._check_entity(entity, V2_ENTITIES)
-        return self._request("PATCH", "v2", f"/{entity}/{record_id}", json=data)
+        return self._request("PATCH", "v2", f"/{seg(entity, 'entity')}/{seg(record_id, 'record_id')}", json=data)
 
     def delete_record(self, entity: str, record_id: int) -> Dict[str, Any]:
         """Delete a record."""
         self._check_entity(entity, V2_ENTITIES)
-        return self._request("DELETE", "v2", f"/{entity}/{record_id}")
+        return self._request("DELETE", "v2", f"/{seg(entity, 'entity')}/{seg(record_id, 'record_id')}")
 
     # --- Search -------------------------------------------------------------
 
@@ -208,7 +209,7 @@ class PipedriveClient:
         if exact_match:
             params["exact_match"] = "true"
         return self._collection(
-            self._request("GET", "v2", f"/{entity}/search", params=params))
+            self._request("GET", "v2", f"/{seg(entity, 'entity')}/search", params=params))
 
     def search_all(
         self,
@@ -256,7 +257,7 @@ class PipedriveClient:
                 f"{', '.join(_FIELDS_ENDPOINT)}")
         params = self._clean({"limit": min(limit, 500), "cursor": cursor})
         return self._collection(
-            self._request("GET", "v2", f"/{endpoint}", params=params))
+            self._request("GET", "v2", f"/{seg(endpoint, 'entity')}", params=params))
 
     # --- Notes (API v1) -----------------------------------------------------
 
@@ -306,11 +307,11 @@ class PipedriveClient:
     def update_note(self, note_id: int, content: str, **extra) -> Dict[str, Any]:
         """Update a note's content."""
         return self._request(
-            "PUT", "v1", f"/notes/{note_id}", json={"content": content, **extra})
+            "PUT", "v1", f"/notes/{seg(note_id, 'note_id')}", json={"content": content, **extra})
 
     def delete_note(self, note_id: int) -> Dict[str, Any]:
         """Delete a note."""
-        return self._request("DELETE", "v1", f"/notes/{note_id}")
+        return self._request("DELETE", "v1", f"/notes/{seg(note_id, 'note_id')}")
 
     # --- Leads (CRUD stayed in v1; search is in v2 via `search`) -------------
 

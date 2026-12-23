@@ -8,6 +8,7 @@ from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import MissingCredential
+from ..._requests import GoogleRequest
 
 
 @dataclass
@@ -40,7 +41,8 @@ class DocsClient:
         else:
             raise MissingCredential('GOOGLE_CREDENTIALS')
 
-        self.service = build('docs', 'v1', credentials=self.credentials)
+        self.service = build('docs', 'v1', credentials=self.credentials,
+                             requestBuilder=GoogleRequest)
         self._doc_cache = {}
 
     def create(self, title: str, content: str = '', markdown: bool = False) -> dict:

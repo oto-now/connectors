@@ -32,7 +32,7 @@ connector:
   label: Microsoft 365 mail (application access)
   logo_domain: www.microsoft.com
   namespace: microsoft_app
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0/users/{mailbox}
   auth:
@@ -176,6 +176,7 @@ functions:
     call:
       method: GET
       path: "/messages/{message_id}"
+      path_slashes: { message_id: encoded }
       query: { $select: select }
       constants: *text_body
 
@@ -200,6 +201,7 @@ functions:
     call:
       method: GET
       path: "/messages/{message_id}/attachments"
+      path_slashes: { message_id: encoded }
       constants: { query: { $select: "id,name,contentType,size,isInline,lastModifiedDateTime" } }
     output: { items: value }
 

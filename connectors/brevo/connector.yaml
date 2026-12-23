@@ -106,7 +106,7 @@ connector:
     campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.
   logo_domain: brevo.com
   namespace: brevo
-  version: 2.1.0
+  version: 2.1.1
   api_version: v3
   base_url: https://api.brevo.com/v3
   auth: { kind: api_key, in: header, name: api-key, key: api_key }
@@ -249,6 +249,7 @@ functions:
     call:
       method: GET
       path: "/contacts/{identifier}"
+      path_slashes: { identifier: refused }
       query: { identifierType: identifier_type, startDate: start_date, endDate: end_date }
     cost: *request
 
@@ -326,6 +327,7 @@ functions:
     call:
       method: PUT
       path: "/contacts/{identifier}"
+      path_slashes: { identifier: refused }
       query: { identifierType: identifier_type }
       body: { attributes: attributes, listIds: list_ids, unlinkListIds: unlink_list_ids, ext_id: ext_id,
               emailBlacklisted: email_blacklisted, smsBlacklisted: sms_blacklisted }
@@ -355,6 +357,7 @@ functions:
     call:
       method: DELETE
       path: "/contacts/{identifier}"
+      path_slashes: { identifier: refused }
       query: { identifierType: identifier_type }
     cost: *request
 
@@ -379,6 +382,7 @@ functions:
     call:
       method: GET
       path: "/contacts/{identifier}/campaignStats"
+      path_slashes: { identifier: refused }
       query: { startDate: start_date, endDate: end_date }
     cost: *request
 

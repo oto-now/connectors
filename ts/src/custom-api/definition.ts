@@ -80,6 +80,7 @@ function request(call: Json): Json {
     method: call.method,
     path: call.path,
     pathParams: pathParams(call.path),
+    ...("path_slashes" in call ? { pathSlashes: copy(call.path_slashes) } : {}),
     query: copy(call.query || {}),
     body: copy(call.body || {}),
     headers: copy(call.headers || {}),

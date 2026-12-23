@@ -290,6 +290,8 @@ class _TextEditMixin:
             result = client.replace_all_text(pres_id, '{{company}}', 'Acme Corp')
             print(f"Replaced {result['replies'][0]['replaceAllText']['occurrencesChanged']} occurrences")
         """
+        if page_object_ids is not None and not page_object_ids:
+            raise ValueError("page_object_ids: at least one slide; leave it out to replace in every slide")
         request = {
             'replaceAllText': {
                 'containsText': {

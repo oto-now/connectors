@@ -43,6 +43,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 # (connect, read) — campaign creation and upload can be slow.
 _HTTP_TIMEOUT = (10, 120)
@@ -123,7 +124,7 @@ class OrigamiClient:
             if not isinstance(f, dict) or not f.get("filename") or not f.get("content"):
                 raise ValueError(
                     "upload_documents: each file = {filename, content (base64)[, mode, tableId]}.")
-        return self._request("POST", f"/workspaces/{workspace_id}/documents",
+        return self._request("POST", f"/workspaces/{seg(workspace_id, 'workspace_id')}/documents",
                              json={"files": list(files)})
 
     # --- tables -------------------------------------------------------------
@@ -141,13 +142,13 @@ class OrigamiClient:
         """GET /tables/{id} — name, leadCount, columns, credits consumed
         (`credits.lifetimeUsed`); `include="stats"` adds the table's economics
         (creditsPerLead, qualification, funnel)."""
-        return self._request("GET", f"/tables/{table_id}", params={"include": include})
+        return self._request("GET", f"/tables/{seg(table_id, 'table_id')}", params={"include": include})
 
     def list_columns(self, table_id: str) -> Dict[str, Any]:
         """GET /tables/{id}/columns — `items[]` of `{id, name, slug, kind, autoTrigger}`.
         The `slug`s are the keys to use in `upsert_rows` (columns with `kind ==
         "input"` only)."""
-        return self._request("GET", f"/tables/{table_id}/columns")
+        return self._request("GET", f"/tables/{seg(table_id, 'table_id')}/columns")
 
     # --- rows ---------------------------------------------------------------
 
@@ -165,7 +166,7 @@ class OrigamiClient:
             params["filters"] = _json.dumps(filters)
         if sort:
             params["sort"] = _json.dumps(sort)
-        return self._request("GET", f"/tables/{table_id}/rows", params=params)
+        return self._request("GET", f"/tables/{seg(table_id, 'table_id')}/rows", params=params)
 
     def upsert_rows(self, table_id: str, rows: List[Dict[str, Any]],
                     match_columns: List[str], enrich: bool = False,
@@ -199,7 +200,7 @@ class OrigamiClient:
             body["reenrichUpdated"] = bool(reenrich_updated)
         if batch_id:
             body["batchId"] = batch_id
-        return self._request("POST", f"/tables/{table_id}/rows/upsert", json=body)
+        return self._request("POST", f"/tables/{seg(table_id, 'table_id')}/rows/upsert", json=body)
 
     # --- campaigns ----------------------------------------------------------
 
@@ -207,18 +208,18 @@ class OrigamiClient:
         """GET /tables/{id}/campaigns — the campaigns that send from this table
         (`items[]` of `{id, slug, name, status, peopleCount}`, `nextCursor: null`).
         There is NO global `GET /campaigns`."""
-        return self._request("GET", f"/tables/{table_id}/campaigns")
+        return self._request("GET", f"/tables/{seg(table_id, 'table_id')}/campaigns")
 
     def get_campaign(self, campaign_id: str) -> Dict[str, Any]:
         """GET /campaigns/{id} — `{id, slug, name, status (draft|active|paused),
         workspaceId, tableId, channels: {email, linkedin}, settings:
         {blockActiveDuplicates, blockPriorContacts, autoTopUpEnabled}, brief…}`."""
-        return self._request("GET", f"/campaigns/{campaign_id}")
+        return self._request("GET", f"/campaigns/{seg(campaign_id, 'campaign_id')}")
 
     def campaign_stats(self, campaign_id: str) -> Dict[str, Any]:
         """GET /campaigns/{id}/stats — `{found, contacted, connectSent,
         connectAccepted, connectionRate, replied, replyRate, hasEmail, hasLinkedin}`."""
-        return self._request("GET", f"/campaigns/{campaign_id}/stats")
+        return self._request("GET", f"/campaigns/{seg(campaign_id, 'campaign_id')}/stats")
 
     def campaign_people(self, campaign_id: str, cursor: Optional[str] = None,
                         limit: Optional[int] = None, status: Optional[str] = None,
@@ -227,7 +228,7 @@ class OrigamiClient:
         person): `{sequenceId, rowId, recipient, sendStatus, stopReason,
         fitScore, fitExplanation, profile, addedAt}` + `total`. Paginated by
         `cursor`; `status` = CSV of send statuses; `search` = substring."""
-        return self._request("GET", f"/campaigns/{campaign_id}/people",
+        return self._request("GET", f"/campaigns/{seg(campaign_id, 'campaign_id')}/people",
                              params={"cursor": cursor, "limit": limit,
                                      "status": status, "search": search})
 
@@ -246,7 +247,7 @@ class OrigamiClient:
         body: Dict[str, Any] = {"instructions": instructions}
         if settings:
             body["settings"] = dict(settings)
-        return self._request("POST", f"/tables/{table_id}/campaigns", json=body)
+        return self._request("POST", f"/tables/{seg(table_id, 'table_id')}/campaigns", json=body)
 
     def get_run(self, agent_id: str, run_id: str,
                 include: Optional[str] = None) -> Dict[str, Any]:
@@ -254,7 +255,7 @@ class OrigamiClient:
         `steps`, `response.tables[]`…). This is THE tracking path after a campaign
         creation — there is NO `GET /runs/{id}`. `include="stats,transcript"`
         optional."""
-        return self._request("GET", f"/agents/{agent_id}/runs/{run_id}",
+        return self._request("GET", f"/agents/{seg(agent_id, 'agent_id')}/runs/{seg(run_id, 'run_id')}",
                              params={"include": include})
 
     def launch_campaign(self, campaign_id: str, dry_run: bool = False) -> Dict[str, Any]:
@@ -266,21 +267,21 @@ class OrigamiClient:
         `launch: {scheduled, firstScheduledAt, missingRecipientCount, …,
         blocked?: {reason, message, missingChannels[]}}` — `blocked` = no sender
         account for those channels, NOTHING went out."""
-        return self._request("POST", f"/campaigns/{campaign_id}/launch",
+        return self._request("POST", f"/campaigns/{seg(campaign_id, 'campaign_id')}/launch",
                              params={"dryRun": True} if dry_run else None)
 
     def pause_campaign(self, campaign_id: str, dry_run: bool = False) -> Dict[str, Any]:
         """POST /campaigns/{id}/pause[?dryRun=true] — pauses (idempotent).
         Real result: `pause: {stoppedSequences, haltedSteps, inFlightSending,
         alreadyPaused}`."""
-        return self._request("POST", f"/campaigns/{campaign_id}/pause",
+        return self._request("POST", f"/campaigns/{seg(campaign_id, 'campaign_id')}/pause",
                              params={"dryRun": True} if dry_run else None)
 
     def resume_campaign(self, campaign_id: str, dry_run: bool = False) -> Dict[str, Any]:
         """POST /campaigns/{id}/resume[?dryRun=true] — resumes where the sequences
         had stopped (idempotent). Real result: `resume: {resumedSequences,
         noAccountSequences, missingChannels[]}`."""
-        return self._request("POST", f"/campaigns/{campaign_id}/resume",
+        return self._request("POST", f"/campaigns/{seg(campaign_id, 'campaign_id')}/resume",
                              params={"dryRun": True} if dry_run else None)
 
     def delete_campaign(self, campaign_id: str, confirm: bool = False,
@@ -299,7 +300,7 @@ class OrigamiClient:
             params["confirm"] = True
         if dry_run:
             params["dryRun"] = True
-        return self._request("DELETE", f"/campaigns/{campaign_id}", params=params or None)
+        return self._request("DELETE", f"/campaigns/{seg(campaign_id, 'campaign_id')}", params=params or None)
 
     # --- sequences ----------------------------------------------------------
 
@@ -322,4 +323,4 @@ class OrigamiClient:
     def get_sequence(self, sequence_id: str) -> Dict[str, Any]:
         """GET /sequences/{id} — a sequence with its steps inline (provider
         internals are redacted)."""
-        return self._request("GET", f"/sequences/{sequence_id}")
+        return self._request("GET", f"/sequences/{seg(sequence_id, 'sequence_id')}")

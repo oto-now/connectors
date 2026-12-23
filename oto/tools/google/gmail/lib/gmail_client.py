@@ -18,6 +18,8 @@ from oto.tools.common.credentials import require
 from ._reply import (
     REPLY_HEADERS, latest_of, reply_recipients, reply_subject, threading_headers,
 )
+from ....common.path_segment import path_segment
+from ..._requests import GoogleRequest
 
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 
@@ -71,7 +73,8 @@ class GmailClient:
     """
 
     def __init__(self, credentials: Optional[Credentials] = None):
-        self.service = build('gmail', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('gmail', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
 
     def list_messages(
         self,
@@ -529,6 +532,9 @@ class GmailClient:
 
     def archive_messages(self, message_ids: list[str]) -> list[dict]:
         """Archive messages (remove INBOX label). Returns list of results."""
+        message_ids = list(message_ids)
+        for mid in message_ids:  # every one before the first write
+            path_segment(mid, "message_id")
         results = []
         for mid in message_ids:
             res = self.service.users().messages().modify(

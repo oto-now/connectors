@@ -1,6 +1,7 @@
 // Le contrat des définitions que la fabrique génère depuis `connectors/*/connector.yaml` (écrit à la main, pas généré).
 // Des données structurelles seulement : l'hôte adapte chaque définition à son propre contrat de fonction et exécute la
 // requête avec son client HTTP, son coffre et son journal. Rien ici n'envoie de requête ni ne lit de secret.
+import type { PathSlashes } from "./path-segment"
 
 /** read : lecture ; write : écriture ; sensitive : envoie, supprime ou paie, confirmé avant exécution. */
 export type FunctionClass = "read" | "write" | "sensitive"
@@ -294,6 +295,11 @@ export type RequestSpec = {
   /** Relatif à `baseUrl`, avec des `{param}` qui nomment des arguments, listés dans `pathParams`. */
   readonly path: string
   readonly pathParams: readonly string[]
+  /**
+   * Argument du chemin → ce que deviennent ses barres obliques (règle 33 de la fabrique) ; sans déclaration, une valeur qui
+   * en porte une est refusée. L'hôte écrit chaque argument par `pathSegment` (`./path-segment`), qui prend cette valeur.
+   */
+  readonly pathSlashes?: { readonly [argument: string]: PathSlashes }
   /** Les listes s'y encodent selon `Connector.queryArrays`. */
   readonly query: ArgumentMap
   /**

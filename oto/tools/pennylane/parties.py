@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
 from ._calls import UNSET, body, nullable, pages
 
 #: The fields of an individual customer that can be written.
@@ -44,15 +45,15 @@ class PartiesMixin:
 
     def get_customer(self, customer_id: int) -> dict:
         """`GET /customers/{id}` — a company or an individual."""
-        return self.fetch(f"customers/{int(customer_id)}")
+        return self.fetch(f"customers/{integer_id(customer_id, 'customer_id')}")
 
     def get_company_customer(self, customer_id: int) -> dict:
         """`GET /company_customers/{id}`."""
-        return self.fetch(f"company_customers/{int(customer_id)}")
+        return self.fetch(f"company_customers/{integer_id(customer_id, 'customer_id')}")
 
     def get_individual_customer(self, customer_id: int) -> dict:
         """`GET /individual_customers/{id}`."""
-        return self.fetch(f"individual_customers/{int(customer_id)}")
+        return self.fetch(f"individual_customers/{integer_id(customer_id, 'customer_id')}")
 
     def create_individual_customer(self, first_name: str, last_name: str,
                                    billing_address: dict, **fields) -> dict:
@@ -69,7 +70,7 @@ class PartiesMixin:
         sent = body(**fields)
         if not sent:
             raise ValueError("update_individual_customer: nothing to change")
-        return self.put(f"individual_customers/{int(customer_id)}", sent)
+        return self.put(f"individual_customers/{integer_id(customer_id, 'customer_id')}", sent)
 
     # --- contacts of a customer ---
 
@@ -77,19 +78,19 @@ class PartiesMixin:
                                cursor: Optional[str] = None, sort: Optional[str] = None,
                                max_pages: Optional[int] = None) -> list:
         """`GET /customers/{id}/contacts`."""
-        return pages(self, f"customers/{int(customer_id)}/contacts", limit=limit,
+        return pages(self, f"customers/{integer_id(customer_id, 'customer_id')}/contacts", limit=limit,
                      cursor=cursor, sort=sort, max_pages=max_pages)
 
     def get_customer_contact(self, customer_id: int, contact_id: int) -> dict:
         """`GET /customers/{id}/contacts/{contact_id}`."""
-        return self.fetch(f"customers/{int(customer_id)}/contacts/{int(contact_id)}")
+        return self.fetch(f"customers/{integer_id(customer_id, 'customer_id')}/contacts/{integer_id(contact_id, 'contact_id')}")
 
     def create_customer_contact(self, customer_id: int, first_name: str, last_name: str,
                                 email: str, **fields) -> dict:
         """`POST /customers/{id}/contacts` — role, telephone_number,
         mobile_number optional."""
         _only(fields, CONTACT_FIELDS, "create_customer_contact")
-        return self.post(f"customers/{int(customer_id)}/contacts", body(
+        return self.post(f"customers/{integer_id(customer_id, 'customer_id')}/contacts", body(
             first_name=first_name, last_name=last_name, email=email, **fields))
 
     def update_customer_contact(self, customer_id: int, contact_id: int, **fields) -> dict:
@@ -99,11 +100,11 @@ class PartiesMixin:
         sent = body(**fields)
         if not sent:
             raise ValueError("update_customer_contact: nothing to change")
-        return self.put(f"customers/{int(customer_id)}/contacts/{int(contact_id)}", sent)
+        return self.put(f"customers/{integer_id(customer_id, 'customer_id')}/contacts/{integer_id(contact_id, 'contact_id')}", sent)
 
     def delete_customer_contact(self, customer_id: int, contact_id: int) -> dict:
         """`DELETE /customers/{id}/contacts/{contact_id}`."""
-        return self.delete(f"customers/{int(customer_id)}/contacts/{int(contact_id)}")
+        return self.delete(f"customers/{integer_id(customer_id, 'customer_id')}/contacts/{integer_id(contact_id, 'contact_id')}")
 
     # --- suppliers ---
 
@@ -119,4 +120,4 @@ class PartiesMixin:
             supplier_due_date_rule=supplier_due_date_rule)}
         if not sent:
             raise ValueError("update_supplier: nothing to change")
-        return self.put(f"suppliers/{int(supplier_id)}", sent)
+        return self.put(f"suppliers/{integer_id(supplier_id, 'supplier_id')}", sent)

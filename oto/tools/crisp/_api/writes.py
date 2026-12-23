@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from .checks import choice, segment, text
+from .checks import choice, person_segment, segment, text
 
 CONVERSATION_STATES = ("pending", "unresolved", "resolved")
 MAX_SEGMENTS, MAX_SEGMENT_LENGTH = 100, 100
@@ -104,14 +104,14 @@ class WritesMixin:
             body["person"] = person
         if not body:
             raise ValueError("Give at least one of `email`, `nickname`, `phone`, `address`.")
-        return self._send("PATCH", f"/people/profile/{segment(people_id, 'people_id')}", body)
+        return self._send("PATCH", f"/people/profile/{person_segment(people_id)}", body)
 
     def update_person_data(self, people_id: str, data: Dict[str, Any]) -> Any:
         """PATCH /people/data/{people_id} — custom data, merged with the keys already set."""
-        return self._send("PATCH", f"/people/data/{segment(people_id, 'people_id')}",
+        return self._send("PATCH", f"/people/data/{person_segment(people_id)}",
                           {"data": _custom_data(data)})
 
     def set_person_segments(self, people_id: str, segments: list) -> Any:
         """PATCH /people/profile/{people_id} — the WHOLE list of segments."""
-        return self._send("PATCH", f"/people/profile/{segment(people_id, 'people_id')}",
+        return self._send("PATCH", f"/people/profile/{person_segment(people_id)}",
                           {"segments": _segments(segments)})

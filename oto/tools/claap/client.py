@@ -69,13 +69,14 @@ from __future__ import annotations
 import ipaddress
 import time
 from typing import Any, Dict, Iterable, List, Optional
-from urllib.parse import quote, urlsplit
 
 import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment
+from ..common.sent_url import sent_url
 from ..http.client import refuse_redirect
 
 # (connect, read) — never an unbounded wait.
@@ -147,27 +148,22 @@ class ClaapClient:
 
     @staticmethod
     def _segment(name: str, value: str) -> str:
-        """An id placed IN the path, escaped: never a way to reach another endpoint.
-
-        `quote(safe="")` turns `/` into `%2F`, but leaves `.` and `..` intact —
-        `/recordings/..` would still climb one level, with a workspace key that
-        can delete. Those two are refused, as is anything that is not a
-        non-empty string.
-        """
+        """A validated identifier, a non-empty string, encoded for its place in the path."""
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"`{name}` must be a non-empty string.")
-        if value in (".", ".."):
-            raise ValueError(f"invalid `{name}`: {value!r}.")
-        return quote(value, safe="")
+        return path_segment(value, name)
 
     @staticmethod
     def _check_meta_url(meta_url: Any, recording_id: Optional[str]) -> None:
         """The presigned `metaUrl` comes from Claap's answer: only an https URL
         to a public host name is followed — never a bare IP or a local name."""
-        parts = urlsplit(meta_url) if isinstance(meta_url, str) else None
-        host = (parts.hostname or "") if parts else ""
+        try:
+            parts = sent_url(meta_url, "upload.metaUrl")
+        except ValueError:
+            parts = None
+        host = parts.hostname if parts else ""
         refus = None
-        if parts is None or parts.scheme != "https" or not host:
+        if parts is None or parts.scheme != "https":
             refus = "is not an https URL"
         elif host == "localhost" or host.endswith((".localhost", ".local",
                                                    ".internal")):

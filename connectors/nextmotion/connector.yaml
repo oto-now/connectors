@@ -53,7 +53,7 @@ connector:
   label: Nextmotion
   logo_domain: nextmotion.net
   namespace: nextmotion
-  version: 3.2.0
+  version: 3.2.1
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}

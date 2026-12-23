@@ -23,6 +23,7 @@ Les documents de conception de ce dépôt : pour chaque sujet, **comment** c'est
 | [Format de description](format-de-description.md) | Comment décrit-on un connecteur partagé, et que doit contenir son fichier ? Document d'entrée du format, qui renvoie au document de chaque bloc. | validé avec Alexis le 29/09/2026 ; révisé le 03/11/2026 |
 | [Le compte d'un connecteur](compte.md) | Comment une description dit-elle les champs, réglages et l'authentification d'un compte, consentement OAuth, compte de service et compte rattaché compris ? | validé avec Alexis le 29/09/2026 ; révisé le 06/11/2026 |
 | [Le corps d'une requête](corps-de-requete.md) | Comment les arguments forment-ils le corps JSON : en table, emboîté ou entier ? | validé avec Alexis le 29/09/2026 ; révisé le 03/11/2026 |
+| [Une valeur dans le chemin d'une requête](chemin-d-une-requete.md) | Comment un argument entre-t-il dans le chemin d'une requête ? | proposé le 23/12/2026 |
 | [La sortie d'une fonction](sortie.md) | Que reçoit l'agent de la réponse, et que perd-elle avant de l'atteindre ? | validé avec Alexis le 29/09/2026 ; révisé le 03/11/2026 |
 | [Fichiers envoyés et rendus](fichiers.md) | Comment une fonction envoie-t-elle ou rend-elle un fichier sans que l'agent en voie les octets ni l'adresse ? | validé avec Alexis le 29/09/2026 ; révisé le 03/11/2026 |
 | [Erreurs et signal de refus](signal-de-refus.md) | Comment une description nomme-t-elle les refus d'un service, et quand marque-t-elle le compte ? | validé avec Alexis le 29/09/2026 ; révisé le 03/11/2026 |

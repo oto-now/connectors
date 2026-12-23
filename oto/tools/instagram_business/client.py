@@ -28,6 +28,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment
 
 
 class InstagramBusinessClient:
@@ -49,7 +50,7 @@ class InstagramBusinessClient:
             api_version: Graph API version (default `v21.0`).
         """
         self.access_token = require(access_token, "IG_BUSINESS_ACCESS_TOKEN")
-        self.ig_user_id = str(require(ig_user_id, "IG_BUSINESS_USER_ID"))
+        self.ig_user_id = path_segment(require(ig_user_id, "IG_BUSINESS_USER_ID"), "ig_user_id", slashes="refused")
         self.api_version = api_version or self.DEFAULT_API_VERSION
         self.base_url = f"https://graph.facebook.com/{self.api_version}"
         self.session = requests.Session()
