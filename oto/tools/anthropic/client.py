@@ -8,6 +8,7 @@ Authentication:
     https://console.anthropic.com/settings/admin-keys
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 
@@ -17,51 +18,107 @@ from ..common.credentials import require
 from ..common.errors import raise_for_upstream
 from ..http.client import refuse_redirect
 
-# Pricing per million tokens (USD) — updated 2026-02
+# Tarif par million de jetons (USD), relevé le 22/12/2026 sur
+# https://platform.claude.com/docs/en/about-claude/pricing. Clé = identifiant SANS date
+# (`_get_model_pricing` la retire). Les modèles retirés restent : ils chiffrent l'usage passé ;
+# ceux que la page ne porte plus (3.x, Mythos Preview) ont le tarif de leur annonce sur
+# https://www.anthropic.com. Un modèle sans tarif publié n'entre pas : il lève `UnpricedModel`.
+# `cache_read` : multiplicateur propre au modèle (défaut `CACHE_READ_MULTIPLIER`).
+# `long_prompt` : tarif d'UNE requête dont le prompt, cache compris, dépasse 100 000 jetons.
 MODEL_PRICING = {
-    "claude-opus-4-6":             {"input": 15.0,  "output": 75.0},
-    "claude-sonnet-4-5-20250929":  {"input": 3.0,   "output": 15.0},
-    "claude-sonnet-4-20250514":    {"input": 3.0,   "output": 15.0},
-    "claude-haiku-4-5-20251001":   {"input": 0.80,  "output": 4.0},
-    "claude-3-5-sonnet-20241022":  {"input": 3.0,   "output": 15.0},
-    "claude-3-5-haiku-20241022":   {"input": 0.80,  "output": 4.0},
-    "claude-3-opus-20240229":      {"input": 15.0,  "output": 75.0},
-    "claude-3-sonnet-20240229":    {"input": 3.0,   "output": 15.0},
-    "claude-3-haiku-20240307":     {"input": 0.25,  "output": 1.25},
+    "claude-fable-5-2":   {"input": 8.0,   "output": 40.0, "cache_read": 0.025},
+    "claude-fable-5-1":   {"input": 10.0,  "output": 50.0, "cache_read": 0.025},
+    "claude-fable-5":     {"input": 10.0,  "output": 50.0},
+    "claude-mythos-5-2":  {"input": 8.0,   "output": 40.0, "cache_read": 0.025},
+    "claude-mythos-5-1":  {"input": 10.0,  "output": 50.0, "cache_read": 0.025},
+    "claude-mythos-5":    {"input": 10.0,  "output": 50.0},
+    "claude-mythos-preview": {"input": 25.0, "output": 125.0},
+    "claude-opus-5-6":    {"input": 4.0,   "output": 20.0, "cache_read": 0.05},
+    "claude-opus-5-5":    {"input": 4.0,   "output": 20.0, "cache_read": 0.05},
+    "claude-opus-5":      {"input": 5.0,   "output": 25.0},
+    "claude-opus-4-8":    {"input": 5.0,   "output": 25.0},
+    "claude-opus-4-7":    {"input": 5.0,   "output": 25.0},
+    "claude-opus-4-6":    {"input": 5.0,   "output": 25.0},
+    "claude-opus-4-5":    {"input": 5.0,   "output": 25.0},
+    "claude-opus-4-1":    {"input": 15.0,  "output": 75.0},
+    "claude-opus-4":      {"input": 15.0,  "output": 75.0},
+    "claude-3-opus":      {"input": 15.0,  "output": 75.0},
+    "claude-sonnet-5-6":  {"input": 2.0,   "output": 10.0, "cache_read": 0.05},
+    "claude-sonnet-5-5":  {"input": 2.0,   "output": 10.0, "cache_read": 0.05},
+    "claude-sonnet-5":    {"input": 2.0,   "output": 10.0},
+    "claude-sonnet-4-6":  {"input": 3.0,   "output": 15.0},
+    "claude-sonnet-4-5":  {"input": 3.0,   "output": 15.0},
+    "claude-sonnet-4":    {"input": 3.0,   "output": 15.0},
+    "claude-3-7-sonnet":  {"input": 3.0,   "output": 15.0},
+    "claude-3-5-sonnet":  {"input": 3.0,   "output": 15.0},
+    "claude-3-sonnet":    {"input": 3.0,   "output": 15.0},
+    "claude-haiku-5-5":   {"input": 0.10,  "output": 0.50,
+                           "long_prompt": {"input": 0.50, "output": 2.50}},
+    "claude-haiku-4-5":   {"input": 1.0,   "output": 5.0},
+    "claude-3-5-haiku":   {"input": 0.80,  "output": 4.0},
+    "claude-3-haiku":     {"input": 0.25,  "output": 1.25},
 }
 
-# Cache pricing: write = 1.25x input, read = 0.1x input
+# Alias d'API sans date → clé de la table. Liste fermée : un `-latest` inconnu n'est pas deviné.
+# Les deux versions datées de Sonnet 3.5 ont le même tarif, l'alias n'a donc pas à en choisir une.
+MODEL_ALIASES = {
+    "claude-3-7-sonnet-latest": "claude-3-7-sonnet",
+    "claude-3-5-sonnet-latest": "claude-3-5-sonnet",
+    "claude-3-5-haiku-latest":  "claude-3-5-haiku",
+    "claude-3-opus-latest":     "claude-3-opus",
+    "claude-opus-4-0":          "claude-opus-4",
+    "claude-sonnet-4-0":        "claude-sonnet-4",
+}
+
+# Cache : écriture (5 min) = 1,25x l'entrée ; lecture = 0,1x, sauf `cache_read` du modèle.
 CACHE_WRITE_MULTIPLIER = 1.25
 CACHE_READ_MULTIPLIER = 0.10
 
 
+class UnpricedModel(ValueError):
+    """No known price for this model: its cost cannot be estimated. `model` is the id as given."""
+
+    def __init__(self, model: str):
+        self.model = model
+        super().__init__(f"no known price for model {model!r}: its cost cannot be estimated")
+
+
 def _get_model_pricing(model: str) -> dict:
-    """Get pricing for a model, with fallback heuristic."""
-    if model in MODEL_PRICING:
-        return MODEL_PRICING[model]
-    lower = model.lower()
-    if "opus" in lower:
-        return {"input": 15.0, "output": 75.0}
-    if "haiku" in lower:
-        return {"input": 0.80, "output": 4.0}
-    # Default to sonnet
-    return {"input": 3.0, "output": 15.0}
+    """Le tarif d'un modèle, par identifiant (daté ou non) ou alias. Lève `UnpricedModel` sinon :
+    le tarif d'un modèle voisin serait faux sans que rien ne le dise."""
+    name = model.lower()
+    name = MODEL_ALIASES.get(name) or re.sub(r"-\d{8}$", "", name)
+    if name not in MODEL_PRICING:
+        raise UnpricedModel(model)
+    return MODEL_PRICING[name]
 
 
 def _estimate_cost(model: str, input_tokens: int, output_tokens: int,
-                   cache_read_tokens: int = 0, cache_create_tokens: int = 0) -> float:
-    """Estimate cost in USD for a given token usage."""
+                   cache_read_tokens: int = 0, cache_create_tokens: int = 0,
+                   long_prompt: bool = False) -> float:
+    """Coût estimé en USD. `long_prompt` se DÉCLARE, il ne se déduit pas des jetons : le
+    seuil porte sur une requête, et ces comptes en agrègent souvent beaucoup."""
     p = _get_model_pricing(model)
-    input_price = p["input"]
-    output_price = p["output"]
+    rates = p.get("long_prompt", p) if long_prompt else p
+    input_price = rates["input"]
+    output_price = rates["output"]
 
     cost = (
         input_tokens * input_price
         + output_tokens * output_price
-        + cache_read_tokens * input_price * CACHE_READ_MULTIPLIER
+        + cache_read_tokens * input_price * p.get("cache_read", CACHE_READ_MULTIPLIER)
         + cache_create_tokens * input_price * CACHE_WRITE_MULTIPLIER
     ) / 1_000_000
     return cost
+
+
+def _cost_or_none(model: str, *tokens: int) -> Optional[float]:
+    """Le coût d'une ligne d'un relevé, `None` si son modèle n'a pas de tarif : un seul modèle
+    inconnu ne rend pas illisible l'usage des autres. Le relevé le nomme (`unpriced_models`)."""
+    try:
+        return _estimate_cost(model, *tokens)
+    except UnpricedModel:
+        return None
 
 
 class AnthropicAdminClient:
@@ -221,6 +278,12 @@ class AnthropicAdminClient:
         """
         Get a daily summary with usage and estimated costs by model.
 
+        Costs use the standard rates: for Claude Haiku 5.5, requests over 100,000 prompt
+        tokens cost more and cannot be told apart in a daily total.
+
+        A model without a known price keeps its tokens, has a cost of None, is left out of
+        the total cost and is named in 'unpriced_models'.
+
         Args:
             days: Number of days to look back
 
@@ -254,20 +317,22 @@ class AnthropicAdminClient:
             out = bucket.get("output_tokens", 0)
             cache_read = bucket.get("input_cached_tokens", 0)
             cache_create = bucket.get("input_cache_creation_tokens", 0)
-            cost = _estimate_cost(model, inp, out, cache_read, cache_create)
+            cost = _cost_or_none(model, inp, out, cache_read, cache_create)
 
             totals["input_tokens"] += inp
             totals["output_tokens"] += out
             totals["cache_read_tokens"] += cache_read
             totals["cache_create_tokens"] += cache_create
-            totals["estimated_cost_usd"] += cost
+            totals["estimated_cost_usd"] += cost or 0.0
 
             by_model.setdefault(model, {
-                "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0,
+                "input_tokens": 0, "output_tokens": 0,
+                "estimated_cost_usd": None if cost is None else 0.0,
             })
             by_model[model]["input_tokens"] += inp
             by_model[model]["output_tokens"] += out
-            by_model[model]["estimated_cost_usd"] += cost
+            if cost is not None:
+                by_model[model]["estimated_cost_usd"] += cost
 
             daily.append({
                 "date": bucket.get("bucket_start_time", ""),
@@ -276,22 +341,25 @@ class AnthropicAdminClient:
                 "output_tokens": out,
                 "cache_read_tokens": cache_read,
                 "cache_create_tokens": cache_create,
-                "estimated_cost_usd": round(cost, 6),
+                "estimated_cost_usd": None if cost is None else round(cost, 6),
             })
 
         totals["estimated_cost_usd"] = round(totals["estimated_cost_usd"], 4)
         for m in by_model.values():
-            m["estimated_cost_usd"] = round(m["estimated_cost_usd"], 4)
+            if m["estimated_cost_usd"] is not None:
+                m["estimated_cost_usd"] = round(m["estimated_cost_usd"], 4)
 
         return {
             "period": {"start": starting_at, "end": ending_at, "days": days},
             "totals": totals,
             "by_model": by_model,
+            "unpriced_models": sorted(k for k, m in by_model.items() if m["estimated_cost_usd"] is None),
             "daily": daily,
         }
 
     def get_today_cost(self) -> Dict[str, Any]:
-        """Get today's usage and estimated cost."""
+        """Get today's usage and estimated cost. A model without a known price has a cost of
+        None, is left out of the total cost and is named in 'unpriced_models'."""
         now = datetime.now(timezone.utc)
         starting_at = now.strftime("%Y-%m-%dT00:00:00Z")
         ending_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -314,19 +382,22 @@ class AnthropicAdminClient:
             out = bucket.get("output_tokens", 0)
             cache_read = bucket.get("input_cached_tokens", 0)
             cache_create = bucket.get("input_cache_creation_tokens", 0)
-            cost = _estimate_cost(model, inp, out, cache_read, cache_create)
+            cost = _cost_or_none(model, inp, out, cache_read, cache_create)
 
-            total_cost += cost
+            total_cost += cost or 0.0
             total_input += inp
             total_output += out
 
-            by_model.setdefault(model, {"input_tokens": 0, "output_tokens": 0, "cost": 0.0})
+            by_model.setdefault(model, {"input_tokens": 0, "output_tokens": 0,
+                                        "cost": None if cost is None else 0.0})
             by_model[model]["input_tokens"] += inp
             by_model[model]["output_tokens"] += out
-            by_model[model]["cost"] += cost
+            if cost is not None:
+                by_model[model]["cost"] += cost
 
         for m in by_model.values():
-            m["cost"] = round(m["cost"], 4)
+            if m["cost"] is not None:
+                m["cost"] = round(m["cost"], 4)
 
         return {
             "date": now.strftime("%Y-%m-%d"),
@@ -334,23 +405,30 @@ class AnthropicAdminClient:
             "output_tokens": total_output,
             "estimated_cost_usd": round(total_cost, 4),
             "by_model": by_model,
+            "unpriced_models": sorted(k for k, m in by_model.items() if m["cost"] is None),
         }
 
     @staticmethod
     def estimate_cost(model: str, input_tokens: int, output_tokens: int,
-                      cache_read_tokens: int = 0, cache_create_tokens: int = 0) -> float:
+                      cache_read_tokens: int = 0, cache_create_tokens: int = 0,
+                      long_prompt: bool = False) -> float:
         """
         Estimate cost in USD for given token counts (no API call needed).
 
         Args:
-            model: Model name (e.g. 'claude-sonnet-4-5-20250929')
+            model: Model name (e.g. 'claude-sonnet-5-6')
             input_tokens: Number of input tokens
             output_tokens: Number of output tokens
             cache_read_tokens: Cached input tokens read
             cache_create_tokens: Cache creation tokens
+            long_prompt: True if these are the tokens of requests whose prompt exceeded
+                100,000 tokens each (Claude Haiku 5.5 costs more above that)
 
         Returns:
             Estimated cost in USD
+
+        Raises:
+            UnpricedModel: no known price for this model
         """
         return _estimate_cost(model, input_tokens, output_tokens,
-                              cache_read_tokens, cache_create_tokens)
+                              cache_read_tokens, cache_create_tokens, long_prompt)

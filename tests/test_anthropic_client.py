@@ -41,3 +41,57 @@ def test_une_redirection_est_refusee_jamais_suivie(monkeypatch):
     assert e.value.location == "https://ailleurs.test/v1/x"
     assert "SECRET" not in str(e.value)
     assert len(vus) == 1
+
+
+@pytest.mark.parametrize("model,cost", [
+    ("claude-opus-5-6", 24.0), ("claude-sonnet-5-6", 12.0), ("claude-haiku-5-5", 0.60),
+    ("claude-sonnet-5", 12.0), ("claude-opus-4-6", 30.0), ("claude-haiku-4-5-20251001", 6.0),
+    ("claude-sonnet-4-20250514", 18.0), ("claude-3-opus-20240229", 90.0),
+    ("claude-mythos-5-2", 48.0), ("claude-mythos-5-1", 60.0), ("claude-mythos-5", 60.0),
+    ("claude-mythos-preview", 150.0), ("claude-3-7-sonnet-20250219", 18.0),
+    ("claude-3-7-sonnet-latest", 18.0), ("claude-3-5-sonnet-latest", 18.0),
+    ("claude-3-5-haiku-latest", 4.80), ("claude-3-opus-latest", 90.0),
+    ("claude-opus-4-0", 90.0), ("claude-sonnet-4-0", 18.0)])
+def test_tarif_d_un_million_de_jetons_dans_chaque_sens(model, cost):
+    """Dernier modèle, ancien, daté ou alias."""
+    assert mod._estimate_cost(model, 1_000_000, 1_000_000) == pytest.approx(cost)
+
+
+@pytest.mark.parametrize("model", [
+    "claude-opus-9", "claude-haiku-9-20270101", "claude-sonnet-latest", "inconnu"])
+def test_un_modele_sans_tarif_leve_et_se_nomme_sans_rien_envoyer(monkeypatch, model):
+    """Jamais le tarif d'un voisin : l'erreur porte l'identifiant tel que reçu."""
+    monkeypatch.setattr(mod.requests, "get", lambda *a, **k: pytest.fail("requête envoyée"))
+    with pytest.raises(mod.UnpricedModel, match=model) as e:
+        mod.AnthropicAdminClient.estimate_cost(model, 1, 1)
+    assert e.value.model == model
+
+
+def test_un_releve_garde_l_usage_d_un_modele_sans_tarif_et_le_nomme(monkeypatch):
+    """Son coût est `None`, jamais 0 ni celui d'un voisin ; le total ne compte que les autres."""
+    c = mod.AnthropicAdminClient(api_key="k")
+    monkeypatch.setattr(c, "get_usage", lambda **kw: [
+        {"model": "claude-opus-5-6", "input_tokens": 1_000_000},
+        {"model": "claude-opus-9", "input_tokens": 1_000_000}])
+    jours, jour = c.get_daily_summary(), c.get_today_cost()
+    assert jours["unpriced_models"] == jour["unpriced_models"] == ["claude-opus-9"]
+    assert jours["totals"]["input_tokens"] == jour["input_tokens"] == 2_000_000
+    assert jours["totals"]["estimated_cost_usd"] == jour["estimated_cost_usd"] == pytest.approx(4.0)
+    assert jours["by_model"]["claude-opus-9"]["estimated_cost_usd"] is None
+    assert jour["by_model"]["claude-opus-9"]["cost"] is None
+    assert [d["estimated_cost_usd"] for d in jours["daily"]] == [4.0, None]
+
+
+def test_lecture_de_cache_au_tarif_du_modele():
+    assert mod._estimate_cost("claude-opus-5-6", 0, 0, 1_000_000) == pytest.approx(0.20)
+    assert mod._estimate_cost("claude-sonnet-5-6", 0, 0, 1_000_000) == pytest.approx(0.10)
+    assert mod._estimate_cost("claude-opus-5", 0, 0, 1_000_000) == pytest.approx(0.50)
+    assert mod._estimate_cost("claude-mythos-5-2", 0, 0, 1_000_000) == pytest.approx(0.20)
+    assert mod._estimate_cost("claude-mythos-5", 0, 0, 1_000_000) == pytest.approx(1.0)
+
+
+def test_prompt_long_se_declare_et_ne_touche_que_haiku_5_5():
+    cost = mod.AnthropicAdminClient.estimate_cost
+    assert cost("claude-haiku-5-5", 1_000_000, 1_000_000, long_prompt=True) == pytest.approx(3.0)
+    assert cost("claude-haiku-5-5", 0, 0, 1_000_000, long_prompt=True) == pytest.approx(0.05)
+    assert cost("claude-opus-5-6", 1_000_000, 0, long_prompt=True) == pytest.approx(4.0)
