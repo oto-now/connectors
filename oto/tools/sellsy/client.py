@@ -7,19 +7,27 @@ payments, catalog). The v2 API is **uniform**: every resource exposes
 `POST /x` (create) — hence a client built on generic verbs
 (`list_records`, `search_records`, …) rather than one method per endpoint.
 
-**Auth = OAuth2 client_credentials** (Settings → Developer portal → API V2:
-a *personal* access gives a client_id + client_secret). The token is cached
-**in process memory**, keyed by a hash of the id/secret pair: a multi-tenant
-backend therefore cannot serve one account's token to another, and
-nothing is written to disk.
+**Auth, two shapes** (`auth.py` holds the token calls):
+- an **access token** from a person's consent (authorization code + PKCE, an OAuth
+  client of type public or private): the caller passes `access_token=`, and
+  optionally `renew_token=`, called with the token Sellsy just refused (401) and
+  returning a fresh one — the caller owns the refresh token and its rotation;
+- **client_credentials** of a *personal* access (client_id + client_secret). The
+  token is cached **in process memory**, keyed by a hash of the id/secret pair: a
+  multi-tenant backend therefore cannot serve one account's token to another, and
+  nothing is written to disk.
 
 **"Seek" pagination** (the one Sellsy recommends): the response carries
 `pagination.offset` = opaque cursor of the next page, to be passed back as-is as
 `offset`. `list_all` walks this cursor.
 
-Quotas: Sellsy counts per second/minute/day/month and returns 429; the remainder
-is readable in the `X-Quota-Remaining-By-*` headers, exposed as
-`last_quota` after each call.
+Quotas: Sellsy counts per second/minute/day/month, per Sellsy account and across
+all its integrations, and returns 429; the remainder is readable in the
+`X-Quota-Remaining-By-*` headers, exposed as `last_quota` after each call. A 429
+is retried here whatever the method (it was not processed), and a 502/503/504 on
+an idempotent request, within bounds (`_retry.py`): up to the next second with
+jitter, up to the next minute (75 s per request by default, `max_retry_wait=`);
+a day or month quota at zero fails at once (`SellsyQuotaExhausted`).
 
 Docs: https://docs.sellsy.com/api/v2/
 
@@ -28,47 +36,86 @@ Requires: requests
 from __future__ import annotations
 
 import hashlib
+import random
 import re
+import threading
 import time
-from typing import Any, Dict, List, Optional
+from dataclasses import replace
+from typing import Any, Callable, Dict, List, Optional
 
 import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
-from ..http.client import refuse_redirect
+from ..common.errors import UpstreamHTTPError, retry_after_seconds
+from . import auth as sellsy_auth
+from ._retry import (RetryPolicy, SellsyQuotaExhausted, decide, read_quota)
 
 # Per-process shared tokens: {hash(id+secret): (token, expires_at)}. The hash
 # is the key — without the plaintext secret, one cannot pick up another
 # account's token (the backend serves several orgs in the same process).
 _TOKEN_CACHE: Dict[str, tuple] = {}
 
-# A resource path segment, as Sellsy names them (`credit-notes`,
-# `calendar-events`). Shape guardrail: never an escape out of the path.
-_RESOURCE_RE = re.compile(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$")
+# A resource path, as Sellsy names them (`credit-notes`, `calendar-events`), whose
+# segments after the first may be a numeric id (`opportunities/pipelines/5/steps`).
+# Shape guardrail: never a dot, an empty segment or an escape out of the path.
+_RESOURCE_RE = re.compile(r"^[a-z][a-z0-9-]*(/([a-z][a-z0-9-]*|[0-9]+))*$")
 
 
 class SellsyClient:
-    """Sellsy API v2 client — OAuth2 client_credentials auth."""
+    """Sellsy API v2 client — a consent's access token, or client_credentials."""
 
-    AUTH_URL = "https://login.sellsy.com/oauth2/access-tokens"
+    AUTH_URL = sellsy_auth.TOKEN_URL
     BASE_URL = "https://api.sellsy.com/v2"
 
     def __init__(self, client_id: Optional[str] = None,
-                 client_secret: Optional[str] = None, timeout: int = 30):
+                 client_secret: Optional[str] = None, timeout: int = 30, *,
+                 access_token: Optional[str] = None,
+                 renew_token: Optional[Callable[[str], str]] = None,
+                 retry: Optional[RetryPolicy] = None,
+                 max_retry_wait: Optional[float] = None,
+                 max_attempts: Optional[int] = None):
         """
         Args:
-            client_id: Client ID of the API v2 access.
+            client_id: Client ID of a personal API v2 access (client_credentials).
             client_secret: Associated Client Secret.
             timeout: HTTP timeout per call, in seconds.
+            access_token: a Bearer from a person's consent (authorization code).
+                Given, `client_id`/`client_secret` are not used.
+            renew_token: with `access_token` — called with the token Sellsy refused
+                (401), returns a new one; the call is replayed once with it.
+            retry: bounds of the 429/5xx retries (`RetryPolicy()` by default).
+            max_retry_wait: seconds one request may spend waiting on retries
+                (`retry.max_total_wait`, 75 s by default: room for one wait to the
+                next minute). Lower it when the caller cannot wait that long.
+            max_attempts: attempts per request after a 5xx or a 429 without
+                quota headers (`retry.max_attempts`).
         """
-        self.client_id = require(client_id, "SELLSY_CLIENT_ID")
-        self.client_secret = require(client_secret, "SELLSY_CLIENT_SECRET")
         self.timeout = timeout
+        self._access_token = access_token or None
+        self._renew_token = renew_token
+        if self._access_token is None:
+            self.client_id = require(client_id, "SELLSY_CLIENT_ID")
+            self.client_secret = require(client_secret, "SELLSY_CLIENT_SECRET")
+        else:
+            self.client_id = self.client_secret = None
+        policy = retry or RetryPolicy()
+        if max_retry_wait is not None:
+            policy = replace(policy, max_total_wait=float(max_retry_wait))
+        if max_attempts is not None:
+            policy = replace(policy, max_attempts=int(max_attempts))
+        self.retry = policy
         self.session = requests.Session()
         # Remaining quotas of the LAST call (X-Quota-Remaining-By-*), useful for
         # deciding on a batch: Sellsy counts even requests that error out.
         self.last_quota: Dict[str, int] = {}
+        # Seconds waited on retries by all requests of this client (a counter; the
+        # bound, `retry.max_total_wait`, applies to each request).
+        self.waited = 0.0
+        self._lock = threading.Lock()
+        self._sleep = time.sleep
+        self._clock = time.time
+        self._rand = random.random
 
     # --- auth ---------------------------------------------------------------
 
@@ -79,71 +126,113 @@ class SellsyClient:
         return digest
 
     def access_token(self) -> str:
-        """Valid Bearer token — taken from the memory cache, otherwise freshly minted."""
+        """Valid Bearer token — the consent's one, or a client_credentials token
+        taken from the memory cache, otherwise freshly minted."""
+        if self._access_token is not None:
+            return self._access_token
         now = time.time()
         cached = _TOKEN_CACHE.get(self._cache_key)
         if cached and cached[1] > now + 60:
             return cached[0]
+        try:
+            grant = sellsy_auth.client_credentials(
+                self.client_id, self.client_secret, session=self.session,
+                timeout=self.timeout)
+        except sellsy_auth.SellsyAuthError as e:
+            if e.status_code is not None and e.status_code >= 400:
+                raise UpstreamHTTPError(e.status_code, str(e), service="sellsy",
+                                        method="POST", url=self.AUTH_URL) from None
+            raise ValueError(str(e)) from None
+        _TOKEN_CACHE[self._cache_key] = (grant.access_token, now + grant.expires_in)
+        return grant.access_token
 
-        resp = self.session.post(
-            self.AUTH_URL,
-            json={
-                "grant_type": "client_credentials",
-                "client_id": self.client_id,
-                "client_secret": self.client_secret,
-            },
-            timeout=self.timeout,
-            allow_redirects=False,  # a 307/308 would replay the secret to another host
-        )
-        refuse_redirect(resp)
-        raise_for_upstream(resp, service="sellsy")
-        data = resp.json()
-        token = data.get("access_token")
-        if not token:
-            raise ValueError(f"Sellsy did not return an access_token: {data}")
-        _TOKEN_CACHE[self._cache_key] = (
-            token, now + int(data.get("expires_in", 3600)))
-        return token
-
-    def invalidate_token(self) -> None:
-        """Forget the cached token (401: it may have been revoked early)."""
-        _TOKEN_CACHE.pop(self._cache_key, None)
+    def invalidate_token(self) -> bool:
+        """Forget the current token (401: it may have been revoked early). Returns
+        whether a new one can be obtained for a replay."""
+        if self._access_token is None:
+            _TOKEN_CACHE.pop(self._cache_key, None)
+            return True
+        if self._renew_token is None:
+            return False
+        self._access_token = self._renew_token(self._access_token) or None
+        return self._access_token is not None
 
     # --- transport ----------------------------------------------------------
 
     def request(self, method: str, path: str, *, params: Optional[dict] = None,
-                json: Optional[dict] = None, retry_auth: bool = True) -> Any:
+                json: Optional[dict] = None, retry_auth: bool = True,
+                idempotent: Optional[bool] = None) -> Any:
         """Raw call to the v2 API. Returns the parsed JSON (or `{}` on 204).
 
-        A 401 on a cached token invalidates it and retries ONCE: the
-        token can be revoked on the Sellsy side before its announced expiry.
+        - a 401 drops the token and replays ONCE with a new one (revoked before its
+          announced expiry);
+        - a 429 is retried, and a 502/503/504 when the request is idempotent
+          (`idempotent=None` = decided by the method; a POST that only reads, like
+          `/search`, passes `True`), within `self.retry` (`_retry.py`).
         """
         url = f"{self.BASE_URL}/{path.lstrip('/')}"
-        resp = self.session.request(
-            method, url,
-            params=self._encode_params(params),
-            json=json,
-            headers={"Authorization": f"Bearer {self.access_token()}",
-                     "Accept": "application/json"},
-            timeout=self.timeout,
-        )
-        self._read_quota(resp)
-        if resp.status_code == 401 and retry_auth:
-            self.invalidate_token()
-            return self.request(method, path, params=params, json=json,
-                                retry_auth=False)
+        retries: Dict[str, int] = {}
+        waited = 0.0
+        while True:
+            resp = self.session.request(
+                method, url,
+                params=self._encode_params(params),
+                json=json,
+                headers={"Authorization": f"Bearer {self.access_token()}",
+                         "Accept": "application/json"},
+                timeout=self.timeout,
+            )
+            self._read_quota(resp)
+            if resp.status_code == 401 and retry_auth:
+                retry_auth = False
+                if self.invalidate_token():
+                    continue  # a re-auth is not a retry
+            if resp.status_code not in (429, 502, 503, 504):
+                break
+            decision = decide(
+                status=resp.status_code, method=method, idempotent=idempotent,
+                retries=retries, headers=resp.headers,
+                retry_after=retry_after_seconds(resp), now=self._clock(),
+                budget_left=max(0.0, self.retry.max_total_wait - waited),
+                policy=self.retry, rand=self._rand)
+            if decision.wait is None:
+                if resp.status_code == 429:
+                    raise self._quota_error(path.lstrip('/'), method, decision)
+                break
+            retries[decision.kind] = retries.get(decision.kind, 0) + 1
+            self._sleep(decision.wait)
+            waited += decision.wait
+            with self._lock:
+                self.waited += decision.wait
         raise_for_upstream(resp, service="sellsy")
         return resp.json() if resp.content else {}
 
+    def _quota_error(self, path: str, method: str, decision) -> SellsyQuotaExhausted:
+        window = decision.window
+        if window in ("day", "month"):
+            adj = "daily" if window == "day" else "monthly"
+            detail = (f"the Sellsy account's {adj} API quota is used up "
+                      "(shared by all its integrations): no retry can succeed before "
+                      f"the {window} ends")
+        elif window == "minute" and decision.retry_after is not None:
+            resets = time.strftime("%H:%M:%S UTC", time.gmtime(
+                self._clock() + decision.retry_after))
+            detail = ("the Sellsy account's per-minute API quota is used up (shared by "
+                      f"all its integrations): it resets at {resets}, in about "
+                      f"{int(decision.retry_after) + 1} s — longer than this call may "
+                      "wait")
+        elif decision.retry_after is not None:
+            detail = (f"Sellsy API quota exhausted{f' for this {window}' if window else ''}"
+                      f" — retry in about {int(decision.retry_after) + 1} s")
+        else:
+            detail = "Sellsy API quota exhausted, retries used up"
+        return SellsyQuotaExhausted(
+            429, {"message": detail, "remaining": dict(self.last_quota)},
+            service="sellsy", method=method, url=f"{self.BASE_URL}/{path}",
+            retry_after=decision.retry_after, window=window)
+
     def _read_quota(self, resp) -> None:
-        self.last_quota = {
-            unit: int(resp.headers[header])
-            for unit, header in (("second", "X-Quota-Remaining-By-Second"),
-                                 ("minute", "X-Quota-Remaining-By-Minute"),
-                                 ("day", "X-Quota-Remaining-By-Day"),
-                                 ("month", "X-Quota-Remaining-By-Month"))
-            if str(resp.headers.get(header, "")).lstrip("-").isdigit()
-        }
+        self.last_quota = read_quota(getattr(resp, "headers", None) or {})
 
     @staticmethod
     def _encode_params(params: Optional[dict]) -> Optional[dict]:
@@ -229,7 +318,7 @@ class SellsyClient:
                             params=self._listing_params(
                                 limit=limit, offset=offset, order=order,
                                 direction=direction, fields=fields, embed=embed),
-                            json={"filters": filters or {}})
+                            json={"filters": filters or {}}, idempotent=True)
 
     def list_all(self, resource: str, *, filters: Optional[dict] = None,
                  limit: int = 100, max_pages: int = 10,
@@ -295,10 +384,16 @@ class SellsyClient:
         return self.request("PUT", f"{self._resource(resource)}/{record_id}",
                             json=payload, params={"embed": embed})
 
-    def patch_record(self, resource: str, record_id: Any, payload: dict) -> dict:
-        """`PATCH /{resource}/{id}` — partial update (opportunities)."""
+    def patch_record(self, resource: str, record_id: Any, payload: dict, *,
+                     only: Optional[List[str]] = None) -> dict:
+        """`PATCH /{resource}/{id}` — partial update (opportunities).
+
+        Sellsy requires `only[]` = the fields being written; defaults to the
+        payload's keys.
+        """
         return self.request("PATCH", f"{self._resource(resource)}/{record_id}",
-                            json=payload)
+                            json=payload,
+                            params={"only": list(only or payload)})
 
     def delete_record(self, resource: str, record_id: Any) -> dict:
         """`DELETE /{resource}/{id}` — deletion."""
@@ -321,10 +416,15 @@ class SellsyClient:
             payload: Optional[dict] = None, method: str = "POST") -> dict:
         """`POST|PUT|PATCH /{resource}/{id}/{action}` — business verb.
 
-        Covers `validate` (invoice/credit note), `status` (quote), `convert`
-        (prospect → client), `step-rank` (opportunity), `payments`
-        (collection on a third party).
+        Covers `validate` (invoice/credit note), `status` (quote, PUT only),
+        `convert` (prospect → client, body `{"target": ...}`), `step-rank`
+        (opportunity, PATCH only), `payments` (collection on a third party).
+
+        A write always carries a JSON body (`{}` when no payload): Sellsy
+        refuses a write without one.
         """
+        if payload is None and method.upper() != "GET":
+            payload = {}
         return self.request(
             method,
             f"{self._resource(resource)}/{record_id}/{self._resource(action)}",
