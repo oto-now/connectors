@@ -144,19 +144,23 @@ class _AccountsMixin:
             "(and UNIPILE_LINKEDIN_ACCOUNT_ID not set)." + inventory
         )
 
-    def account_alive(self, account_id: str) -> bool:
-        """Is the account's SESSION alive? `GET /v2/{account_id}/users/me`:
-        200 = usable, 401 = disconnected (checkpoint / aborted login / dead cookie).
-        Distinct from the account's `status:'running'`, which can lie on a
-        stillborn account (abandoned wizard). Used to bind only an account that is ACTUALLY
-        usable (a stillborn account preferred over the old healthy one = incident we've seen)."""
+    def account_alive(self, account_id: str) -> Optional[bool]:
+        """Probe the session, without inferring permissions for other operations.
+
+        A successful probe (200) returns True. Only a 401 indicates a disconnected
+        session. Other responses and transport errors leave its state unknown (None).
+        """
         try:
             resp = self.session.request(
                 "GET", f"{self.base_url}/{quote(account_id, safe='')}/users/me",
                 timeout=_REQUEST_TIMEOUT)
         except requests.RequestException:
+            return None
+        if resp.status_code == 200:
+            return True
+        if resp.status_code == 401:
             return False
-        return resp.status_code == 200
+        return None
 
     # ---- hosted auth -----------------------------------------------------
 
