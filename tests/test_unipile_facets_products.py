@@ -6,6 +6,7 @@ location/company/industry n'ont PAS la même forme selon l'API :
   recruiter       → [{id, priority?}]
 Envoyer la forme classic à recruiter/SN renvoyait 400 « Expected object »."""
 import pytest
+import requests
 
 from oto.tools.unipile import UnipileClient
 from oto.tools.unipile.client import UnipileError
@@ -88,14 +89,24 @@ def test_skills_recruiter_name_holds_id():
 
 # ---- account_alive --------------------------------------------------------
 
-def test_account_alive(monkeypatch):
+@pytest.mark.parametrize("status, expected", [
+    (200, True), (401, False), (403, None), (404, None),
+    (429, None), (500, None), (503, None),
+])
+def test_account_alive(monkeypatch, status, expected):
     c = UnipileClient(api_key="k", account_id="acc")
     monkeypatch.setattr(c.session, "request",
-                        lambda *a, **k: type("R", (), {"status_code": 200})())
-    assert c.account_alive("acc_x") is True
-    monkeypatch.setattr(c.session, "request",
-                        lambda *a, **k: type("R", (), {"status_code": 401})())
-    assert c.account_alive("acc_x") is False
+                        lambda *a, **k: type("R", (), {"status_code": status})())
+    assert c.account_alive("acc_x") is expected
+
+
+def test_account_alive_timeout(monkeypatch):
+    def timeout(*args, **kwargs):
+        raise requests.Timeout()
+
+    c = UnipileClient(api_key="k", account_id="acc")
+    monkeypatch.setattr(c.session, "request", timeout)
+    assert c.account_alive("acc_x") is None
 
 
 # ---- reconnect ------------------------------------------------------------

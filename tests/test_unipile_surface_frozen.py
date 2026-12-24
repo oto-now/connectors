@@ -40,7 +40,7 @@ EXPECTED_MEMBERS = {
     '_resolve_company_slugs': "(self, name: 'str', limit: 'int' = 5) -> 'list[str]'",
     '_with_mentions': "(self, text: 'str', mentions: 'Optional[Sequence[Any]]') -> 'str'",
     '_sanitize': "(self, msg: 'str') -> 'str'",
-    'account_alive': "(self, account_id: 'str') -> 'bool'",
+    'account_alive': "(self, account_id: 'str') -> 'Optional[bool]'",
     'account_id': "(self) -> 'str'",
     'cancel_invitation': "(self, invitation_id: 'str') -> 'dict'",
     'comment_post': "(self, post_id: 'str', text: 'str', mentions: 'Optional[Sequence[Any]]' = None, comment_id: 'Optional[str]' = None, image: 'Optional[bytes]' = None) -> 'dict'",
