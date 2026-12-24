@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../connector.schema.json
+# The Jobs API, https://thejobsapi.com/docs/jobs and /docs/errors (checked 2026-12-24).
+# An organization supplies its key from https://thejobsapi.com/dashboard/keys.
+# The free 14-day trial is metered. Afterwards a subscription is required.
+# A GET spends plan allowance, so it belongs on the act side. No free account
+# probe. Cost counts requests. Jobs are metered separately by the service,
+# up to the caller's required limit. One page per call, no automatic fan-out.
+# The lowest account rate is 60 requests per minute, shared by all its keys.
+# Job URLs are public. No credentials in results or personal search arguments.
+# Use the separate thejobsapi_sample connector to try a search without a key.
+
+connector:
+  name: thejobsapi
+  label: The Jobs API
+  description: Connect your account to search job postings in the US, Canada, the UK, Australia and Germany.
+  logo_domain: thejobsapi.com
+  namespace: thejobsapi
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.thejobsapi.com/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  rate_limit: { requests: 60, seconds: 60 }
+  errors:
+    - { status: 400, code: invalid_request, retryable: false, message: "Check the filters and cursor against the search documentation." }
+    - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
+        message: "Check the organization's API key in The Jobs API dashboard." }
+    - { status: 402, code: plan_required, retryable: false, message: "The trial ended. Check the organization's plan." }
+    - { status: 403, code: forbidden, retryable: false, message: "Check which countries the organization's plan covers." }
+    - { status: 429, body: { path: quota_exceeded, contains: [job, request] },
+        code: allowance_exhausted, retryable: false, marks_account: quota_exhausted,
+        message: "The job or request allowance is exhausted. Check usage and the reset date." }
+    - { status: 429, code: rate_limited, retryable: true, message: "Wait for Retry-After before requesting another page." }
+
+functions:
+  - name: search_jobs
+    class: write
+    description: >-
+      Search active postings in one country. Returns jobs and next_cursor. Each page uses one
+      request and up to limit jobs on allowance plans. Ask before spending more on another page.
+      Use the free US sample connector for testing.
+    input:
+      type: object
+      additionalProperties: false
+      required: [country, limit]
+      properties:
+        country: { type: string, enum: [US, CA, GB, AU, DE], description: "One supported country on this plan." }
+        title: { type: string, minLength: 1, maxLength: 2000, description: "Title search. Quote an exact phrase." }
+        city: { type: string, minLength: 1, description: "Include the region to disambiguate, e.g. Portland, OR." }
+        remote: { type: string, enum: ["true", "false"], description: "Remote only or exclude remote. Omit for both." }
+        window: { type: string, enum: [1h, 24h, 7d, 30d, 6m], description: "Time since first discovery." }
+        description: { type: string, enum: [none, text], description: "Choose text to include plain descriptions." }
+        limit: { type: integer, minimum: 1, maximum: 1000, description: "Maximum job records to spend on this page." }
+        cursor: { type: string, minLength: 1, description: "Pass next_cursor with the same filters. Stop when it is null." }
+    examples:
+      - { title: Five recent US analyst openings, input: { country: US, title: analyst, window: 7d, limit: 5 } }
+    call:
+      method: GET
+      path: /jobs
+      query: { country: country, title: title, city: city, remote: remote, window: window, description: description, limit: limit, cursor: cursor }
+    cost: { per: request }
