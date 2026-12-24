@@ -328,7 +328,7 @@ class AttioTasks:
             raise ValueError(f"sort must be one of {', '.join(self.SORTS)}; got {sort!r}")
         params = {}
         if completed is not None:
-            params["is_completed"] = completed
+            params["is_completed"] = str(completed).lower()
         if limit is not None:
             params["limit"] = limit
         if offset is not None:
