@@ -335,9 +335,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_3_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_3_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.3.2"
+    assert description["connector"]["version"] == "1.3.3"
     check(description, ATTIO)
 
 

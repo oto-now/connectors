@@ -27,7 +27,10 @@ que l'API ignore.
 """
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import pytest
+import requests
 
 from oto.tools.attio import client as ac
 
@@ -74,11 +77,16 @@ def test_notes_list_refuse_un_limit_hors_plafond():
 
 # --- tâches : le filtre de complétion qui ne filtrait rien --------------------
 
-def test_tasks_list_envoie_is_completed_pas_completed(wire):
-    """Le nom Attio est `is_completed`. `completed` est un paramètre INCONNU,
-    avalé en 200 : le filtre annoncé au tool ne filtrait rien (signal #586)."""
-    _client().tasks.list(completed=False)
-    assert wire["params"] == {"is_completed": False}
+@pytest.mark.parametrize("completed, query", [
+    (False, "is_completed=false"),
+    (True, "is_completed=true"),
+    (None, ""),
+])
+def test_tasks_list_envoie_is_completed_en_minuscules(wire, completed, query):
+    """Attio attend is_completed (#586) et refuse les booléens Python True/False (#162)."""
+    _client().tasks.list(completed=completed)
+    request = requests.Request("GET", "https://example.test/tasks", params=wire["params"]).prepare()
+    assert urlsplit(request.url).query == query
 
 
 def test_tasks_list_met_limit_offset_et_sort_sur_le_fil(wire):
