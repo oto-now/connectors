@@ -13,7 +13,7 @@ describe("whatsapp_unipile definitions", () => {
   })
 
   it("should serve the reads outside the act side and confirm both sends", () => {
-    for (const fn of [whatsappUnipile.getMe, whatsappUnipile.listChats, whatsappUnipile.listChatMessages]) expect(fn.act).toBe(false)
+    for (const fn of [whatsappUnipile.getMe, whatsappUnipile.listChats, whatsappUnipile.listChatMessages, whatsappUnipile.getChat, whatsappUnipile.getPerson, whatsappUnipile.findChatsWithPerson]) expect(fn.act).toBe(false)
     for (const fn of [whatsappUnipile.sendMessage, whatsappUnipile.startConversation]) {
       expect(fn.class).toBe("sensitive")
       expect(fn.act).toBe(true)

@@ -70,7 +70,7 @@ export const listChatMessages = defineFunction({
         "type": "string",
         "personal": true,
         "minLength": 1,
-        "pattern": "^(?!.*@g\\.us\\s*$)[\\s\\S]*\\S",
+        "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
         "description": "Id of the conversation, from list_chats."
       },
       "limit": {"type": "integer", "minimum": 1, "description": "Messages per page."},
@@ -95,6 +95,119 @@ export const listChatMessages = defineFunction({
   output: { items: "data", strip: ["sender.public_picture_url", "attachments.url", "attachments.content", "quoted.sender.public_picture_url", "quoted.attachments.url", "quoted.attachments.content", "forwarded.sender.public_picture_url", "forwarded.attachments.url", "forwarded.attachments.content"] },
 })
 
+export const getChat = defineFunction({
+  name: "whatsapp_unipile.get_chat",
+  connector: "whatsapp_unipile",
+  class: "read",
+  act: false,
+  description: "Get one WhatsApp conversation of the connected account by its id from list_chats: the person on the other side (user: the name they display, the name saved in the phone as specifics.contact_name, and their number as public_identifier when WhatsApp gives it). It holds no message: read them with list_chat_messages. In French: avec qui est cette conversation whatsapp.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["chat_id"],
+    "properties": {
+      "chat_id": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
+        "description": "Id of the conversation, from list_chats."
+      }
+    }
+  },
+  examples: [
+    { title: "Who is in a conversation", input: {"chat_id": "9f8eAbC1dEf2"} },
+  ],
+  refusals: [
+    { code: "chat_not_found", when: 404, message: "No WhatsApp conversation with this id for this account." },
+    { code: "identity_mismatch", when: "the id of the answer is not the one requested", message: "The conversation received is not the one requested: nothing of it is shown. Retry once." },
+  ],
+  expect: [
+    { kind: "same_id", refusal: "identity_mismatch", argument: "chat_id", paths: ["id"], type: {"path": "object", "equals": "Chat"} },
+  ],
+  request: {
+    method: "GET",
+    path: "/chats/{chat_id}",
+    pathParams: ["chat_id"],
+    pathSlashes: {"chat_id": "encoded"},
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { strip: ["user.public_picture_url", "user.private_picture_download_url"], projection: ["object", "id", "name", "is_group", "is_1to1", "is_archived", "is_readonly", "unread_count", "last_message_timestamp", "user"] },
+})
+
+export const getPerson = defineFunction({
+  name: "whatsapp_unipile.get_person",
+  connector: "whatsapp_unipile",
+  class: "read",
+  act: false,
+  description: "Get one person on WhatsApp by id: the name they display, the name saved in the phone (specifics.contact_name) and their number (public_identifier), each when WhatsApp gives it. The answer can carry another id than the one asked, @lid for a number: compare the number before writing. In French: qui est ce contact whatsapp, nom d'un numéro whatsapp.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["user_id"],
+    "properties": {
+      "user_id": {
+        "type": "string",
+        "personal": true,
+        "pattern": "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$(?!\\n)",
+        "description": "WhatsApp id of the person: digits, then @s.whatsapp.net (a phone number) or @lid."
+      }
+    }
+  },
+  examples: [
+    { title: "Who has this number", input: {"user_id": "33600000000@s.whatsapp.net"} },
+  ],
+  refusals: [
+    { code: "person_not_found", when: 404, message: "No WhatsApp account with this id: check the number." },
+  ],
+  request: {
+    method: "GET",
+    path: "/users/{user_id}",
+    pathParams: ["user_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { projection: ["object", "id", "type", "display_name", "public_identifier", "is_blocked", "specifics"] },
+})
+
+export const findChatsWithPerson = defineFunction({
+  name: "whatsapp_unipile.find_chats_with_person",
+  connector: "whatsapp_unipile",
+  class: "read",
+  act: false,
+  description: "Find the WhatsApp conversation the connected account already has with one person, by their id: an empty data means that none was found, so a message would be the first one. has_history says whether it already holds messages. In French: ai-je déjà écrit à cette personne sur whatsapp, retrouver une conversation whatsapp.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["user_id"],
+    "properties": {
+      "user_id": {
+        "type": "string",
+        "personal": true,
+        "pattern": "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$(?!\\n)",
+        "description": "WhatsApp id of the person: digits, then @s.whatsapp.net (a phone number) or @lid."
+      }
+    }
+  },
+  examples: [
+    { title: "Conversation with a number", input: {"user_id": "33600000000@s.whatsapp.net"} },
+  ],
+  refusals: [
+    { code: "person_not_found", when: 404, message: "No WhatsApp account with this id: check the number." },
+  ],
+  request: {
+    method: "GET",
+    path: "/users/{user_id}/chat",
+    pathParams: ["user_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+})
+
 export const sendMessage = defineFunction({
   name: "whatsapp_unipile.send_message",
   connector: "whatsapp_unipile",
@@ -110,7 +223,7 @@ export const sendMessage = defineFunction({
         "type": "string",
         "personal": true,
         "minLength": 1,
-        "pattern": "^(?!.*@g\\.us\\s*$)[\\s\\S]*\\S",
+        "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
         "description": "Id of the conversation, from list_chats."
       },
       "text": {
@@ -155,7 +268,7 @@ export const startConversation = defineFunction({
       "user_id": {
         "type": "string",
         "personal": true,
-        "pattern": "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$",
+        "pattern": "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$(?!\\n)",
         "description": "WhatsApp id of the person: digits, then @s.whatsapp.net (a phone number) or @lid."
       },
       "text": {
@@ -189,7 +302,7 @@ export const connector = defineConnector({
   name: "whatsapp_unipile",
   label: "WhatsApp (Unipile)",
   namespace: "whatsapp_unipile",
-  version: "1.0.0",
+  version: "1.1.0",
   apiVersion: "v2",
   logoDomain: "www.whatsapp.com",
   baseUrl: "https://api.unipile.com/v2/{account_id}",
@@ -211,6 +324,9 @@ export const connector = defineConnector({
     getMe,
     listChats,
     listChatMessages,
+    getChat,
+    getPerson,
+    findChatsWithPerson,
     sendMessage,
     startConversation,
   ],

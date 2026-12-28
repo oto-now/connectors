@@ -66,7 +66,8 @@ def _accepts(name: str, arguments: dict) -> bool:
 
 def test_the_description_passes_the_fabrique():
     check(DESCRIPTION, WHATSAPP)
-    assert set(FUNCTIONS) == {"get_me", "list_chats", "list_chat_messages", "send_message", "start_conversation"}
+    assert set(FUNCTIONS) == {"get_me", "list_chats", "list_chat_messages", "get_chat", "get_person",
+                              "find_chats_with_person", "send_message", "start_conversation"}
 
 
 @pytest.mark.parametrize("name, arguments, call", [
@@ -85,9 +86,10 @@ def test_the_groups_are_left_out_where_the_client_lists_them():
     assert _described("list_chats", {"type": "1to1", "limit": 20}) == (method, url, params | {"type": "1to1"}, body)
     assert not _accepts("list_chats", {"limit": 20})
     assert not _accepts("list_chats", {"type": "group"})
-    for name, more in (("list_chat_messages", {}), ("send_message", {"text": "Hi"})):
-        assert not _accepts(name, {"chat_id": GROUP, **more})
-        assert not _accepts(name, {"chat_id": f"{GROUP} ", **more})
+    for name, more in (("list_chat_messages", {}), ("get_chat", {}), ("send_message", {"text": "Hi"})):
+        for chat_id in (GROUP, f"{GROUP} ", f"{GROUP}\n", GROUP.upper(), "status@broadcast", "120000000000000001@newsletter",
+                        f"{NUMBER}\n", "9f8eAbC1dEf2\n", f"{NUMBER},{PRIVATE}", "", " "):
+            assert not _accepts(name, {"chat_id": chat_id, **more}), repr(chat_id)
         for chat_id in (NUMBER, PRIVATE, "9f8eAbC1dEf2", "a/b"):
             assert _accepts(name, {"chat_id": chat_id, **more})
 
@@ -114,14 +116,15 @@ def test_the_page_whatsapp_refuses_is_refused_before_any_call():
 
 def test_whatever_can_hold_a_phone_number_or_a_text_is_personal():
     personal = {(f, a) for f, fn in FUNCTIONS.items() for a, s in fn["input"]["properties"].items() if s.get("personal")}
-    assert personal == {("list_chat_messages", "chat_id"), ("send_message", "chat_id"), ("send_message", "text"),
+    assert personal == {("list_chat_messages", "chat_id"), ("get_chat", "chat_id"), ("get_person", "user_id"),
+                        ("find_chats_with_person", "user_id"), ("send_message", "chat_id"), ("send_message", "text"),
                         ("start_conversation", "user_id"), ("start_conversation", "text")}
 
 
 @pytest.mark.parametrize("user_id, accepted", [
     (NUMBER, True), (PRIVATE, True), ("33600000000:12@s.whatsapp.net", True),
     (GROUP, False), ("33600000000", False), ("+33600000000@s.whatsapp.net", False), ("Jane Doe", False),
-    ("33600000000@s.whatsapp.net,33600000001@s.whatsapp.net", False), (f"{NUMBER}/../x", False), ("", False),
+    ("33600000000@s.whatsapp.net,33600000001@s.whatsapp.net", False), (f"{NUMBER}/../x", False), ("", False), (f"{NUMBER}\n", False),
 ])
 def test_a_new_conversation_goes_to_one_person_never_to_a_group(user_id, accepted):
     assert _accepts("start_conversation", {"user_id": user_id, "text": "Hi"}) is accepted
@@ -159,9 +162,30 @@ def test_no_picture_nor_attachment_address_or_bytes_reaches_the_agent(name):
     assert {"attachments", "text", "display_name", "type"} <= left
 
 
-def test_no_answer_is_checked_against_the_id_asked_for():
-    """Le contrôle `same_id` lit une réponse qui est un enregistrement ; ici, ce sont des listes ou l'identifiant du
-    message parti, qui ne redisent pas l'identifiant demandé. Une lecture d'un seul enregistrement, si elle vient, le porte."""
-    for function in FUNCTIONS.values():
-        path = function["call"]["path"]
-        assert not re.search(r"/{\w+}$", path), f"{function['name']} reads one record: it needs same_id"
+def test_the_person_is_read_at_the_address_of_the_client_without_its_sections():
+    method, url, params, body = _sent_by_the_client(lambda c: c._request("GET", c._acct(f"/users/{NUMBER}")))
+    assert _described("get_person", {"user_id": NUMBER}) == (method, url.replace("@", "%40"), params, body)
+
+
+def test_a_conversation_read_alone_is_the_one_asked_for_and_holds_no_message():
+    function = FUNCTIONS["get_chat"]
+    assert function["expect"] == [{"kind": "same_id", "refusal": "identity_mismatch", "argument": "chat_id",
+                                   "paths": ["id"], "type": {"path": "object", "equals": "Chat"}}]
+    kept = function["output"]["projection"]
+    assert {"is_group", "user", "name"} <= set(kept)
+    assert not {"last_message", "participants", "public_picture_url"} & set(kept)
+
+
+def test_one_record_read_alone_is_checked_against_the_id_asked_for():
+    """Une personne demandée par son numéro peut revenir sous son identifiant `@lid`, et `public_identifier` porte le
+    numéro sans suffixe : `same_id` refuserait un vrai usage. L'agent et le récapitulatif comparent le numéro."""
+    alone = {name for name, f in FUNCTIONS.items() if re.search(r"/{\w+}$", f["call"]["path"])}
+    assert alone == {"get_chat", "get_person"}
+    assert {name for name in alone if "expect" not in FUNCTIONS[name]} == {"get_person"}
+    assert "compare the number" in " ".join(FUNCTIONS["get_person"]["description"].split())
+
+
+def test_a_person_is_read_by_the_same_id_as_a_first_message():
+    first = FUNCTIONS["start_conversation"]["input"]["properties"]["user_id"]
+    for name in ("get_person", "find_chats_with_person"):
+        assert FUNCTIONS[name]["input"]["properties"]["user_id"] == first

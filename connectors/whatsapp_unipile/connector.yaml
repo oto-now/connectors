@@ -16,12 +16,16 @@
 # (oto/tools/unipile/_api/messaging.py), which serves every Unipile channel.
 # tests/test_whatsapp_unipile_description.py compares the requests. Departures:
 # - list_chats asks for the one-to-one conversations alone (type), where the
-#   client lists the groups too: a group is not served by default, and an id
-#   ending in @g.us is refused by the reads and by the sends;
+#   client lists the groups too: a group is not served by default. The reads and
+#   the sends admit the id of a conversation in two forms: without @, or digits
+#   then @s.whatsapp.net or @lid;
 # - offset, documented by Unipile for the providers without a cursor, which the
 #   client does not send (WhatsApp refuses a cursor);
 # - start_conversation gives the contact as one id: Unipile documents a list as
 #   a group, and the client sends a list of one;
+# - get_person asks for no section, and get_chat and find_chats_with_person have
+#   no method in the client. They read one record before a message is sent: who
+#   receives it, whether it is a group, whether it is a first message;
 # - the address and the bytes of an attachment are stripped: the address needs
 #   the key of the host, or opens the file without a login.
 #
@@ -40,7 +44,7 @@ connector:
   label: WhatsApp (Unipile)
   logo_domain: www.whatsapp.com
   namespace: whatsapp_unipile
-  version: 1.0.0
+  version: 1.1.0
   api_version: v2
   base_url: https://api.unipile.com/v2/{account_id}
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -154,7 +158,7 @@ functions:
       additionalProperties: false
       required: [chat_id]
       properties:
-        chat_id: { type: string, personal: true, minLength: 1, pattern: "^(?!.*@g\\.us\\s*$)[\\s\\S]*\\S", description: "Id of the conversation, from list_chats." }
+        chat_id: { type: string, personal: true, minLength: 1, pattern: "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)", description: "Id of the conversation, from list_chats." }
         limit: { type: integer, minimum: 1, description: "Messages per page." }
         offset: { type: integer, minimum: 0, description: "Messages to skip: the number already read." }
     examples:
@@ -185,6 +189,85 @@ functions:
               sender: { display_name: Bo, public_picture_url: "https://media.example.test/u-3.jpg" }
               attachments: [{ type: img, url: "https://media.example.test/a-2", content: c2FtcGxl }]
 
+  - name: get_chat
+    class: read
+    description: >-
+      Get one WhatsApp conversation of the connected account by its id from
+      list_chats: the person on the other side (user: the name they display, the
+      name saved in the phone as specifics.contact_name, and their number as
+      public_identifier when WhatsApp gives it). It holds no message: read them
+      with list_chat_messages. In French: avec qui est cette conversation
+      whatsapp.
+    input:
+      type: object
+      additionalProperties: false
+      required: [chat_id]
+      properties:
+        chat_id: { type: string, personal: true, minLength: 1, pattern: "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)", description: "Id of the conversation, from list_chats." }
+    examples:
+      - { title: Who is in a conversation, input: { chat_id: 9f8eAbC1dEf2 } }
+    refusals:
+      - { code: chat_not_found, when: 404, message: "No WhatsApp conversation with this id for this account." }
+      - { code: identity_mismatch, when: "the id of the answer is not the one requested",
+          message: "The conversation received is not the one requested: nothing of it is shown. Retry once." }
+    expect:
+      - { kind: same_id, refusal: identity_mismatch, argument: chat_id, paths: [id], type: { path: object, equals: Chat } }
+    call:
+      method: GET
+      path: "/chats/{chat_id}"
+      path_slashes: { chat_id: encoded }
+    output:
+      strip: [user.public_picture_url, user.private_picture_download_url]
+      projection: [object, id, name, is_group, is_1to1, is_archived, is_readonly, unread_count, last_message_timestamp, user]
+      sample:
+        object: Chat
+        id: ch-0
+        name: Jane Doe
+        is_group: false
+        user: { id: u-0, display_name: Jane Doe, public_picture_url: "https://media.example.test/u-0.jpg", private_picture_download_url: "https://media.example.test/u-0-key" }
+
+  - name: get_person
+    class: read
+    description: >-
+      Get one person on WhatsApp by id: the name they display, the name saved in
+      the phone (specifics.contact_name) and their number (public_identifier),
+      each when WhatsApp gives it. The answer can carry another id than the one
+      asked, @lid for a number: compare the number before writing. In French:
+      qui est ce contact whatsapp, nom d'un numéro whatsapp.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: &person_id { type: string, personal: true, pattern: "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$(?!\\n)", description: "WhatsApp id of the person: digits, then @s.whatsapp.net (a phone number) or @lid." }
+    examples:
+      - { title: Who has this number, input: { user_id: "33600000000@s.whatsapp.net" } }
+    refusals:
+      - { code: person_not_found, when: 404, message: "No WhatsApp account with this id: check the number." }
+    call: { method: GET, path: "/users/{user_id}" }
+    output:
+      projection: [object, id, type, display_name, public_identifier, is_blocked, specifics]
+
+  - name: find_chats_with_person
+    class: read
+    description: >-
+      Find the WhatsApp conversation the connected account already has with one
+      person, by their id: an empty data means that none was found, so a message
+      would be the first one. has_history says whether it already holds messages.
+      In French: ai-je déjà écrit à cette personne sur whatsapp, retrouver une
+      conversation whatsapp.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: *person_id
+    examples:
+      - { title: Conversation with a number, input: { user_id: "33600000000@s.whatsapp.net" } }
+    refusals:
+      - { code: person_not_found, when: 404, message: "No WhatsApp account with this id: check the number." }
+    call: { method: GET, path: "/users/{user_id}/chat" }
+
   - name: send_message
     class: sensitive
     effect: send
@@ -203,7 +286,7 @@ functions:
       additionalProperties: false
       required: [chat_id, text]
       properties:
-        chat_id: { type: string, personal: true, minLength: 1, pattern: "^(?!.*@g\\.us\\s*$)[\\s\\S]*\\S", description: "Id of the conversation, from list_chats." }
+        chat_id: { type: string, personal: true, minLength: 1, pattern: "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)", description: "Id of the conversation, from list_chats." }
         text: { type: string, personal: true, minLength: 1, maxLength: 8000, pattern: "\\S", description: "Text of the message." }
     examples:
       - { title: Reply in a conversation, input: { chat_id: 9f8eAbC1dEf2, text: "Thanks, Thursday 10am works for me." } }
@@ -237,7 +320,7 @@ functions:
       additionalProperties: false
       required: [user_id, text]
       properties:
-        user_id: { type: string, personal: true, pattern: "^[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid)$", description: "WhatsApp id of the person: digits, then @s.whatsapp.net (a phone number) or @lid." }
+        user_id: *person_id
         text: { type: string, personal: true, minLength: 1, maxLength: 8000, pattern: "\\S", description: "Text of the message." }
     examples:
       - { title: First message to a number, input: { user_id: "33600000000@s.whatsapp.net", text: "Hello Jane, here is the address for Thursday." } }
