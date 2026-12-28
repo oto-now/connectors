@@ -39,8 +39,10 @@
 #    to 1, as the client sends it.
 # 4. size: the client passes any text; the description takes the standard sizes and auto. The arbitrary WIDTHxHEIGHT
 #    resolutions some models take (multiples of 16, ratio between 1:3 and 3:1, up to 3840x2160) are not offered.
-# 5. model: required. The client defaults to gpt-image-2; OpenAI's own default was a DALL-E model, retired. Models
-#    shut down (gpt-image-1 since 2026-10-23, dall-e-2 and dall-e-3 since 2026-05-12) are left out of the enum.
+# 5. model: required. The client defaults to gpt-image-2.5-sunburst-2026-09-08, a dated name; OpenAI's own
+#    default was a DALL-E model, retired. Models shut down are left out of the enum: gpt-image-1.5,
+#    gpt-image-1-mini and chatgpt-image-latest (2026-12-01), gpt-image-1 (2026-10-23), dall-e-2 and dall-e-3
+#    (2026-05-12), gpt-image-2 and gpt-image-2-2026-04-21 (2027-02-10). The examples name dated models.
 #
 # Errors. 401: the key refused (marks the account); the guide also gives a 401 for an IP address outside the
 # project's allowlist or an account outside any organization, rare, marked the same. 429: the guide names the billing
@@ -54,7 +56,7 @@ connector:
   label: OpenAI Images
   logo_domain: openai.com
   namespace: openai
-  version: 1.0.1
+  version: 2.0.0
   api_version: v1
   base_url: https://api.openai.com/v1
   auth: { kind: bearer, token: api_key }
@@ -87,7 +89,7 @@ functions:
   - name: list_models
     class: read
     description: >-
-      The models this key can call: each with its id (gpt-image-2,
+      The models this key can call: each with its id (gpt-image-2.5-sunburst,
       gpt-image-2.5-flare…), created and owned_by. Free. Use it to check the
       key, or which image models the project can use. In French: modèles
       openai disponibles, lister les modèles d'image.
@@ -117,10 +119,9 @@ functions:
         prompt: { type: string, minLength: 1, maxLength: 32000, description: "What to draw." }
         model: &model
           type: string
-          enum: [gpt-image-2, gpt-image-2-2026-04-21, gpt-image-2.5-sunburst, gpt-image-2.5-sunburst-2026-09-08,
-                 gpt-image-2.5-flare, gpt-image-2.5-flare-2026-09-08, gpt-image-2.6-sunburst, gpt-image-2.6-flare,
-                 gpt-image-1.5, gpt-image-1-mini, chatgpt-image-latest]
-          description: "The GPT image model: sunburst for detailed work, flare for fast iterations, mini the cheapest."
+          enum: [gpt-image-2.5-sunburst, gpt-image-2.5-sunburst-2026-09-08,
+                 gpt-image-2.5-flare, gpt-image-2.5-flare-2026-09-08, gpt-image-2.6-sunburst, gpt-image-2.6-flare]
+          description: "The GPT image model: sunburst for detailed work, flare for fast iterations."
         size: &size
           type: string
           enum: [auto, 1024x1024, 1536x1024, 1024x1536]
@@ -139,11 +140,11 @@ functions:
           description: "Content filtering: auto (the default) or low, less restrictive."
     examples:
       - title: A square illustration
-        input: { prompt: "A lighthouse at dawn, flat illustration, pastel colors", model: gpt-image-2 }
+        input: { prompt: "A lighthouse at dawn, flat illustration, pastel colors", model: gpt-image-2.5-sunburst-2026-09-08 }
       - title: A detailed landscape banner
-        input: { prompt: "A mountain village under snow, photographic", model: gpt-image-2.5-sunburst, size: 1536x1024, quality: high }
+        input: { prompt: "A mountain village under snow, photographic", model: gpt-image-2.5-sunburst-2026-09-08, size: 1536x1024, quality: high }
       - title: A logo on a transparent background
-        input: { prompt: "A minimal fox head logo, orange", model: gpt-image-2.5-flare, size: 1024x1024, background: transparent }
+        input: { prompt: "A minimal fox head logo, orange", model: gpt-image-2.5-flare-2026-09-08, size: 1024x1024, background: transparent }
     call:
       method: POST
       path: /images/generations
@@ -186,9 +187,9 @@ functions:
         background: *background
     examples:
       - title: Restyle a photo
-        input: { prompt: "Turn this photo into a watercolor painting", model: gpt-image-2, image: "0f8fad5b-d9cb-469f-a165-70867728950e" }
+        input: { prompt: "Turn this photo into a watercolor painting", model: gpt-image-2.5-sunburst-2026-09-08, image: "0f8fad5b-d9cb-469f-a165-70867728950e" }
       - title: Replace the sky under a mask
-        input: { prompt: "A stormy sky", model: gpt-image-2.5-sunburst, image: "0f8fad5b-d9cb-469f-a165-70867728950e",
+        input: { prompt: "A stormy sky", model: gpt-image-2.5-sunburst-2026-09-08, image: "0f8fad5b-d9cb-469f-a165-70867728950e",
                  mask: "7c9e6679-7425-40de-944b-e07fc1f90ae7", quality: high }
     call:
       method: POST
