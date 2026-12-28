@@ -41,7 +41,7 @@ connector:
   label: Yousign
   logo_domain: youtrust.com
   namespace: yousign
-  version: 1.1.3
+  version: 1.1.4
   api_version: v3
   base_urls:
     setting: environment
@@ -101,7 +101,7 @@ functions:
           uniqueItems: true
           items: &status { enum: [draft, ongoing, done, deleted, expired, canceled, approval, rejected, declined, paused] }
           description: "Only these statuses."
-        q: { type: string, minLength: 1, description: "Text searched in the request name." }
+        q: { type: string, personal: true, minLength: 1, description: "Text searched in the request name." }
         created_after: &day { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", description: "YYYY-MM-DD." }
         created_before: *day
         source:
@@ -110,9 +110,9 @@ functions:
           uniqueItems: true
           items: { enum: [public_api, app, hubspot_integration, connector_salesforce_api, connector_google_api, connector_zapier_api] }
           description: "Origin channels; public_api only upstream by default."
-        external_id: { type: string, pattern: "^[\\w\\-@.%+]+$", maxLength: 255, description: "Only the request carrying this external id." }
+        external_id: { type: string, personal: true, pattern: "^[\\w\\-@.%+]+$", maxLength: 255, description: "Only the request carrying this external id." }
         workspace_id: { type: string, format: uuid, description: "Only the requests of this workspace." }
-        after: { type: string, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
+        after: { type: string, personal: true, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
         limit: { type: integer, minimum: 1, maximum: 100, default: 100, description: "Requests per page." }
     examples:
       - title: Requests waiting for signers, from the app and the API
@@ -170,7 +170,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        after: { type: string, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
+        after: { type: string, personal: true, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
         limit: { type: integer, minimum: 1, maximum: 10, default: 10, description: "Templates per page." }
     examples:
       - title: First templates
@@ -219,7 +219,7 @@ functions:
       additionalProperties: false
       required: [name, template_id]
       properties:
-        name: { type: string, minLength: 1, maxLength: 128, description: "Name of the request, shown to signers; no URL, email nor HTML." }
+        name: { type: string, personal: true, minLength: 1, maxLength: 128, description: "Name of the request, shown to signers; no URL, email nor HTML." }
         template_id: *template_id
         template_placeholders:
           type: object
@@ -235,9 +235,10 @@ functions:
                 additionalProperties: false
                 required: [label, info]
                 properties:
-                  label: { type: string, minLength: 1, maxLength: 64, description: "Signer placeholder label defined in the template." }
+                  label: { type: string, personal: true, minLength: 1, maxLength: 64, description: "Signer placeholder label defined in the template." }
                   info: &signer_info
                     type: object
+                    personal: true
                     additionalProperties: false
                     required: [first_name, last_name, email, locale]
                     properties:
@@ -261,15 +262,15 @@ functions:
                 additionalProperties: false
                 required: [label, text]
                 properties:
-                  label: { type: string, minLength: 1, maxLength: 64 }
-                  text: { type: string, minLength: 1, maxLength: 5000 }
+                  label: { type: string, personal: true, minLength: 1, maxLength: 64 }
+                  text: { type: string, personal: true, minLength: 1, maxLength: 5000 }
               description: "Text written into the template's read-only text placeholders, by label."
         expiration_date: &expiration_date
           type: string
           pattern: "^\\d{4}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])?$"
           description: "Due date, YYYY-MM-DD or YYYY-MM-DDThh:mm:ss in the request time zone, within one year; the template's delay by default."
         timezone: &timezone { type: string, minLength: 1, description: "tz database name; Europe/Paris by default." }
-        external_id: &own_external_id { type: string, pattern: "^[\\w\\-@.%+]+$", maxLength: 255, description: "Your own id for this request, e.g. a case number." }
+        external_id: &own_external_id { type: string, personal: true, pattern: "^[\\w\\-@.%+]+$", maxLength: 255, description: "Your own id for this request, e.g. a case number." }
         signers_allowed_to_decline: &allowed_to_decline { type: boolean }
     examples:
       - title: A sale agreement for two buyers from the office template
@@ -317,7 +318,7 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 128, description: "Name of the request, shown to signers; no URL, email nor HTML." }
+        name: { type: string, personal: true, minLength: 1, maxLength: 128, description: "Name of the request, shown to signers; no URL, email nor HTML." }
         ordered_signers: { type: boolean, description: "Signers sign one after the other, in the order they are added." }
         expiration_date: *expiration_date
         timezone: *timezone
@@ -363,6 +364,7 @@ functions:
         nature: { enum: [signable_document, attachment], description: "signable_document is signed; attachment is only shown (images are attachments only)." }
         name:
           type: string
+          personal: true
           minLength: 1
           maxLength: 128
           pattern: "^(?!\\s)[^\\/\\\\]+(?<!\\s)$"
@@ -429,7 +431,7 @@ functions:
                   y: &y { type: integer, minimum: 0, maximum: 32767, description: "Points from the top of the page." }
                   width: &signature_width { type: integer, minimum: 85, maximum: 2000, description: "85 by default." }
                   height: &signature_height { type: integer, minimum: 37, maximum: 1000, description: "37 by default." }
-                  reason: &reason { type: string, maxLength: 150, description: "Why the document is signed, shown in the signature." }
+                  reason: &reason { type: string, personal: true, maxLength: 150, description: "Why the document is signed, shown in the signature." }
               - type: object
                 additionalProperties: false
                 required: [type, document_id, page, x, y, mention]
@@ -439,10 +441,10 @@ functions:
                   page: *page
                   x: *x
                   y: *y
-                  mention: &mention { type: string, minLength: 1, maxLength: 255, description: "Text the signer sees written, e.g. Read and approved; %date% and %datetime% become the signing date." }
+                  mention: &mention { type: string, personal: true, minLength: 1, maxLength: 255, description: "Text the signer sees written, e.g. Read and approved; %date% and %datetime% become the signing date." }
                   width: &free_width { type: integer, minimum: 24, description: "Computed from the content by default." }
                   height: &signer_free_height { type: integer, minimum: 24 }
-                  name: &field_name { type: string, minLength: 1, maxLength: 128, description: "Name of the field." }
+                  name: &field_name { type: string, personal: true, minLength: 1, maxLength: 128, description: "Name of the field." }
               - type: object
                 additionalProperties: false
                 required: [type, document_id, page, x, y, max_length, question, optional]
@@ -453,10 +455,10 @@ functions:
                   x: *x
                   y: *y
                   max_length: &max_length { type: integer, minimum: 1, maximum: 32767, description: "Characters the signer may type." }
-                  question: &question { type: string, maxLength: 255, description: "Label shown to the signer; may be empty." }
+                  question: &question { type: string, personal: true, maxLength: 255, description: "Label shown to the signer; may be empty." }
                   optional: &optional { type: boolean, description: "The signer may leave it blank." }
-                  instruction: &instruction { type: string, description: "Help text shown to the signer." }
-                  default_value: &default_value { type: string, minLength: 1, maxLength: 32767, description: "Prefilled value." }
+                  instruction: &instruction { type: string, personal: true, description: "Help text shown to the signer." }
+                  default_value: &default_value { type: string, personal: true, minLength: 1, maxLength: 32767, description: "Prefilled value." }
                   read_only: &read_only { type: boolean, description: "The signer cannot change it." }
                   width: *free_width
                   height: *signer_free_height
@@ -599,7 +601,7 @@ functions:
         size: *checkbox_size
         checked: *checked
         radios: *radios
-        text: &fixed_text { type: string, minLength: 1, maxLength: 5000, description: "The fixed text written on the document." }
+        text: &fixed_text { type: string, personal: true, minLength: 1, maxLength: 5000, description: "The fixed text written on the document." }
         name_format: { enum: [full_name, first_name, last_name], description: "full_name by default." }
       oneOf:
         - properties: { type: { const: signature }, width: { minimum: 85, maximum: 2000 }, height: { minimum: 37, maximum: 1000 } }
@@ -725,7 +727,7 @@ functions:
           items: { enum: [signature, mention, signature_date, text, checkbox, radio_group, read_only_text, signer_name, signer_email] }
           description: "Only these field types."
         signer_id: { type: string, format: uuid, description: "Only the fields of this signer." }
-        after: { type: string, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
+        after: { type: string, personal: true, minLength: 1, description: "Cursor: meta.next_cursor of the previous page." }
         limit: { type: integer, minimum: 1, maximum: 100, default: 100, description: "Fields per page." }
     examples:
       - title: The signature fields of a document

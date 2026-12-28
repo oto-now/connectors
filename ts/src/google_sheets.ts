@@ -57,6 +57,7 @@ export const readRanges = defineFunction({
       },
       "ranges": {
         "type": "array",
+        "personal": true,
         "minItems": 1,
         "items": {"type": "string", "minLength": 1, "description": "A1 notation, e.g. Sheet1!A1:C10."},
         "description": "Ranges to read, in A1 notation."
@@ -119,7 +120,12 @@ export const writeRanges = defineFunction({
           "additionalProperties": false,
           "required": ["range", "values"],
           "properties": {
-            "range": {"type": "string", "minLength": 1, "description": "A1 notation, e.g. Sheet1!A1:C10."},
+            "range": {
+              "type": "string",
+              "minLength": 1,
+              "personal": true,
+              "description": "A1 notation, e.g. Sheet1!A1:C10."
+            },
             "values": {
               "type": "array",
               "personal": true,
@@ -169,6 +175,7 @@ export const appendRows = defineFunction({
       },
       "range": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "pattern": "^[^/?#]+$",
         "description": "First column of the table, A1 notation, e.g. Sheet1!A:A."
@@ -223,6 +230,7 @@ export const clearRanges = defineFunction({
       },
       "ranges": {
         "type": "array",
+        "personal": true,
         "minItems": 1,
         "items": {"type": "string", "minLength": 1, "description": "A1 notation, e.g. Sheet1!A1:C10."},
         "description": "Ranges to clear, in A1 notation."

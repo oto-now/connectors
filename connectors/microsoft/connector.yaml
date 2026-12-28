@@ -17,7 +17,7 @@ connector:
   label: Microsoft 365 (SharePoint, OneDrive)
   logo_domain: www.microsoft.com
   namespace: microsoft
-  version: 3.2.4
+  version: 3.2.5
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0
   auth:
@@ -67,7 +67,7 @@ functions:
       additionalProperties: false
       required: [query]
       properties:
-        query: { type: string, minLength: 1, description: "Words to look for." }
+        query: { type: string, personal: true, minLength: 1, description: "Words to look for." }
         limit: &limit
           type: integer
           minimum: 1
@@ -129,6 +129,7 @@ functions:
           description: "SharePoint host name, e.g. acme.sharepoint.com."
         site_path:
           type: string
+          personal: true
           pattern: "^[^/?#:]([^?#:]*[^/?#:])?$"
           description: "Site path without leading or trailing slash, e.g. sites/Marketing. Its slashes are kept."
     examples:
@@ -212,6 +213,7 @@ functions:
       properties:
         user:
           type: string
+          personal: true
           pattern: "^[^\\s/?#]+$"
           description: "User id or userPrincipalName, e.g. jane.doe@acme.example."
     examples:
@@ -264,6 +266,7 @@ functions:
         drive_id: *drive_id
         path: &item_path
           type: string
+          personal: true
           pattern: "^[^/?#:]([^?#:]*[^/?#:])?$"
           description: "Path from the drive root, without leading or trailing slash. Its slashes are kept."
     examples:
@@ -377,6 +380,7 @@ functions:
         drive_id: *drive_id
         query:
           type: string
+          personal: true
           minLength: 1
           pattern: "^[^'/?#]+$"
           description: "Words to look for, without apostrophe."

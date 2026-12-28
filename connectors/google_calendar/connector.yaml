@@ -23,7 +23,7 @@ connector:
   label: Google Calendar
   logo_domain: calendar.google.com
   namespace: google_calendar
-  version: 1.0.4
+  version: 1.0.5
   api_version: v3
   base_url: https://www.googleapis.com/calendar/v3
   auth:
@@ -103,6 +103,7 @@ functions:
           description: "Maximum number of calendars in the page."
         page_token: &page_token
           type: string
+          personal: true
           minLength: 1
           description: "nextPageToken of the previous page."
     examples:

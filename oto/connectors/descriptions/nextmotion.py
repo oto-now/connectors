@@ -5,7 +5,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                'logo_domain': 'nextmotion.net',
                'logo': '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',
                'namespace': 'nextmotion',
-               'version': '3.2.1',
+               'version': '3.2.2',
                'api_version': 'v4',
                'base_url': 'https://api.nextmotion.net/open_api',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -402,6 +402,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                               'time slots matching this '
                                                                               'sub-visit type ID'},
                                          'sub_visit_type_name': {'type': 'string',
+                                                                 'personal': True,
                                                                  'description': 'Filter appointment request '
                                                                                 'time slots matching this '
                                                                                 'exact sub-visit type name'},
@@ -411,6 +412,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Filter appointment request time slots '
                                                                       'matching this doctor ID'},
                                          'doctor_name': {'type': 'string',
+                                                         'personal': True,
                                                          'description': 'Filter appointment request time '
                                                                         'slots matching this exact doctor '
                                                                         'name'}}},
@@ -835,6 +837,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                       'list_clinics.'},
                                          'calendar_event': {'type': 'object',
                                                             'properties': {'title': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'maxLength': 256,
                                                                                      'default': '',
                                                                                      'description': 'Title '
@@ -852,6 +855,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                     'full '
                                                                                                     'name'},
                                                                            'notes': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'default': '',
                                                                                      'description': 'Additional '
                                                                                                     'notes '
@@ -1140,6 +1144,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                 'calendar absence'},
                                          'calendar_event': {'type': 'object',
                                                             'properties': {'title': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'maxLength': 256,
                                                                                      'default': '',
                                                                                      'description': 'Title '
@@ -1157,6 +1162,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                     'full '
                                                                                                     'name'},
                                                                            'notes': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'default': '',
                                                                                      'description': 'Additional '
                                                                                                     'notes '
@@ -1461,6 +1467,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                       'list_clinics.'},
                                          'calendar_event': {'type': 'object',
                                                             'properties': {'title': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'maxLength': 256,
                                                                                      'default': '',
                                                                                      'description': 'Title '
@@ -1478,6 +1485,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                     'full '
                                                                                                     'name'},
                                                                            'notes': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'default': '',
                                                                                      'description': 'Additional '
                                                                                                     'notes '
@@ -1833,6 +1841,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                      'hour'},
                                          'calendar_event': {'type': 'object',
                                                             'properties': {'title': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'maxLength': 256,
                                                                                      'default': '',
                                                                                      'description': 'Title '
@@ -1850,6 +1859,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                     'full '
                                                                                                     'name'},
                                                                            'notes': {'type': 'string',
+                                                                                     'personal': True,
                                                                                      'default': '',
                                                                                      'description': 'Additional '
                                                                                                     'notes '
@@ -2217,6 +2227,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'position': {'type': 'integer',
@@ -2280,6 +2291,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                  'description': 'Id of the appointment room '
                                                                                 '(UUID).'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'position': {'type': 'integer',
@@ -2361,6 +2373,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 255,
                                                   'description': 'Display name'},
                                          'visit_types': {'type': 'array',
@@ -2399,6 +2412,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                    'description': 'Id of the appointment '
                                                                                   'device (UUID).'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 255,
                                                   'description': 'Display name'},
                                          'visit_types': {'type': 'array',
@@ -2609,6 +2623,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'search': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Search through treatment types by name '
                                                                    'and pricing details.'},
                                          'limit': {'type': 'integer',
@@ -2732,6 +2747,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'search': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Search through treatment packages by '
                                                                    'name.'},
                                          'limit': {'type': 'integer',
@@ -2883,6 +2899,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'search': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Search through global products by name '
                                                                    'or brand.'},
                                          'limit': {'type': 'integer',
@@ -2920,6 +2937,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                       'description': 'Visit type category ID'},
                                          'subject': {'type': 'string',
+                                                     'personal': True,
                                                      'maxLength': 256,
                                                      'description': 'Display name of the visit type'},
                                          'duration_minutes': {'type': 'integer',
@@ -2979,6 +2997,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                '(e.g. '
                                                                                                                'ffffff)'},
                                                                                       'subject': {'type': 'string',
+                                                                                                  'personal': True,
                                                                                                   'maxLength': 128,
                                                                                                   'description': 'Display '
                                                                                                                  'name '
@@ -3217,6 +3236,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                       'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                       'description': 'Visit type category ID'},
                                          'subject': {'type': 'string',
+                                                     'personal': True,
                                                      'maxLength': 256,
                                                      'description': 'Display name of the visit type'},
                                          'duration_minutes': {'type': 'integer',
@@ -3276,6 +3296,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                '(e.g. '
                                                                                                                'ffffff)'},
                                                                                       'subject': {'type': 'string',
+                                                                                                  'personal': True,
                                                                                                   'maxLength': 128,
                                                                                                   'description': 'Display '
                                                                                                                  'name '
@@ -3536,6 +3557,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'speciality': {'oneOf': [{'enum': ['aesthetic_doctor',
@@ -3634,6 +3656,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                     'description': 'Unique identifier of the '
                                                                                    'visit type category'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'speciality': {'oneOf': [{'enum': ['aesthetic_doctor',
@@ -3756,6 +3779,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                'type gets this id, omit for '
                                                                'server-generated'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 256,
                                                   'description': 'Display name'},
                                          'pricings': {'type': 'array',
@@ -3828,6 +3852,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                          'minus '
                                                                                                          'rebate'},
                                                                                'details': {'type': 'string',
+                                                                                           'personal': True,
                                                                                            'description': 'Additional '
                                                                                                           'details '
                                                                                                           'or '
@@ -3855,6 +3880,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                                                'of '
                                                                                                                                                'sub-treatment'},
                                                                                                                        'name': {'type': 'string',
+                                                                                                                                'personal': True,
                                                                                                                                 'description': 'Descriptive '
                                                                                                                                                'name '
                                                                                                                                                'for '
@@ -3942,6 +3968,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                                                    'treatment '
                                                                                                                                                    'price'},
                                                                                                                        'details': {'type': 'string',
+                                                                                                                                   'personal': True,
                                                                                                                                    'maxLength': 2048,
                                                                                                                                    'description': 'Optional '
                                                                                                                                                   'additional '
@@ -4327,6 +4354,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                'description': 'Unique identifier of the '
                                                                               'treatment type'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 256,
                                                   'description': 'Display name'},
                                          'pricings': {'type': 'array',
@@ -4399,6 +4427,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                          'minus '
                                                                                                          'rebate'},
                                                                                'details': {'type': 'string',
+                                                                                           'personal': True,
                                                                                            'description': 'Additional '
                                                                                                           'details '
                                                                                                           'or '
@@ -4426,6 +4455,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                                                'of '
                                                                                                                                                'sub-treatment'},
                                                                                                                        'name': {'type': 'string',
+                                                                                                                                'personal': True,
                                                                                                                                 'description': 'Descriptive '
                                                                                                                                                'name '
                                                                                                                                                'for '
@@ -4513,6 +4543,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                                                                    'treatment '
                                                                                                                                                    'price'},
                                                                                                                        'details': {'type': 'string',
+                                                                                                                                   'personal': True,
                                                                                                                                    'maxLength': 2048,
                                                                                                                                    'description': 'Optional '
                                                                                                                                                   'additional '
@@ -4963,6 +4994,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'price': {'type': 'string',
@@ -5020,6 +5052,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                   'description': 'Unique identifier of the '
                                                                                  'treatment package'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'price': {'type': 'string',
@@ -5185,6 +5218,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'model': {'type': 'array',
@@ -5220,6 +5254,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                         'decimal '
                                                                                                         'place'},
                                                                             'details': {'type': 'string',
+                                                                                        'personal': True,
                                                                                         'maxLength': 2048,
                                                                                         'description': 'Description '
                                                                                                        'of '
@@ -5264,6 +5299,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                        'the accounting '
                                                                                        'distribution'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Display name'},
                                          'model': {'type': 'array',
@@ -5299,6 +5335,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                         'decimal '
                                                                                                         'place'},
                                                                             'details': {'type': 'string',
+                                                                                        'personal': True,
                                                                                         'maxLength': 2048,
                                                                                         'description': 'Description '
                                                                                                        'of '
@@ -5470,19 +5507,23 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'maxLength': 128,
                                                         'description': "Collaborator's first name (required "
                                                                        'when the email does not match an '
                                                                        'existing user)'},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'maxLength': 128,
                                                        'description': "Collaborator's last name (required "
                                                                       'when the email does not match an '
                                                                       'existing user)'},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'description': "Collaborator's email address (login)"},
-                                         'speciality': {'description': 'Medical specialities for this '
+                                         'speciality': {'personal': True,
+                                                        'description': 'Medical specialities for this '
                                                                        'collaborator'},
                                          'kind': {'enum': [5, 8, 9, 10, 11, 12, 13],
                                                   'type': 'integer',
@@ -5535,15 +5576,18 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                   'enabled for this '
                                                                                   'collaborator'},
                                          'id_no_1': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Custom internal identifier for this '
                                                                     'collaborator within the clinic'},
                                          'id_no_2': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Secondary custom identifier (e.g. '
                                                                     'insurance or external registration '
                                                                     'number)'},
                                          'id_no_3': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Tertiary custom identifier for local '
                                                                     'reference or integrations'},
@@ -5596,16 +5640,20 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                        'description': 'Id of the doctor (UUID).'},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'maxLength': 128,
                                                         'description': "Collaborator's first name"},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'maxLength': 128,
                                                        'description': "Collaborator's last name"},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'maxLength': 254,
                                                    'description': "Collaborator's email address (login)"},
-                                         'speciality': {'description': 'Medical specialities for this '
+                                         'speciality': {'personal': True,
+                                                        'description': 'Medical specialities for this '
                                                                        'collaborator'},
                                          'kind': {'enum': [5, 8, 9, 10, 11, 12, 13],
                                                   'type': 'integer',
@@ -5662,15 +5710,18 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                   'enabled for this '
                                                                                   'collaborator'},
                                          'id_no_1': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Custom internal identifier for this '
                                                                     'collaborator within the clinic'},
                                          'id_no_2': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Secondary custom identifier (e.g. '
                                                                     'insurance or external registration '
                                                                     'number)'},
                                          'id_no_3': {'type': 'string',
+                                                     'personal': True,
                                                      'default': '',
                                                      'description': 'Tertiary custom identifier for local '
                                                                     'reference or integrations'},
@@ -5793,34 +5844,43 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'maxLength': 128,
                                                         'description': "Lead's first name"},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'maxLength': 128,
                                                        'description': "Lead's last name"},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'maxLength': 254,
                                                    'description': "Lead's email address"},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'maxLength': 50,
                                                           'description': "Lead's phone number"},
                                          'source': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Lead source object label ID'},
                                          'is_done': {'type': 'boolean',
                                                      'description': 'Whether the lead has been processed'},
                                          'desired_treatment': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Lead desired treatment object '
                                                                               'label ID'},
                                          'treatment_zone': {'type': 'string',
+                                                            'personal': True,
                                                             'description': 'Lead treatment zone object label '
                                                                            'ID'},
                                          'status': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Lead status object label ID'},
                                          'last_contact_time': {'type': 'string',
                                                                'format': 'date-time',
                                                                'description': 'Date of last contact'},
                                          'last_channel_used': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Lead last channel object '
                                                                               'label ID'},
                                          'response_received': {'type': 'boolean',
@@ -5850,6 +5910,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                             'format': 'date-time',
                                                             'description': 'Date moved to nurturing'},
                                          'external_reference': {'type': 'string',
+                                                                'personal': True,
                                                                 'maxLength': 256,
                                                                 'description': 'External reference (e.g., '
                                                                                'social media handle)'}}},
@@ -5894,34 +5955,43 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                      'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                      'description': 'Unique identifier of the lead'},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'maxLength': 128,
                                                         'description': "Lead's first name"},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'maxLength': 128,
                                                        'description': "Lead's last name"},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'maxLength': 254,
                                                    'description': "Lead's email address"},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'maxLength': 50,
                                                           'description': "Lead's phone number"},
                                          'source': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Lead source object label ID'},
                                          'is_done': {'type': 'boolean',
                                                      'description': 'Whether the lead has been processed'},
                                          'desired_treatment': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Lead desired treatment object '
                                                                               'label ID'},
                                          'treatment_zone': {'type': 'string',
+                                                            'personal': True,
                                                             'description': 'Lead treatment zone object label '
                                                                            'ID'},
                                          'status': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Lead status object label ID'},
                                          'last_contact_time': {'type': 'string',
                                                                'format': 'date-time',
                                                                'description': 'Date of last contact'},
                                          'last_channel_used': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Lead last channel object '
                                                                               'label ID'},
                                          'response_received': {'type': 'boolean',
@@ -5951,6 +6021,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                             'format': 'date-time',
                                                             'description': 'Date moved to nurturing'},
                                          'external_reference': {'type': 'string',
+                                                                'personal': True,
                                                                 'maxLength': 256,
                                                                 'description': 'External reference (e.g., '
                                                                                'social media handle)'}}},
@@ -6038,6 +6109,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                      'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                      'description': 'Patient ID associated with this call'},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'maxLength': 50,
                                                           'default': '',
                                                           'description': 'Phone number the call was made to '
@@ -6048,6 +6120,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                  'format, e.g. 2025-06-05T10:00:00+02:00), '
                                                                  'timezone info is available in clinic list'},
                                          'status': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Object label ID associated with this '
                                                                    'call'},
                                          'direction': {'enum': ['incoming', 'outgoing', 'missed', 'unknown'],
@@ -6335,6 +6408,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'search': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Search through survey forms by name. '
                                                                    "Matches the template's name."},
                                          'type': {'enum': ['bolt_note', 'treatment_consent', ''],
@@ -6470,16 +6544,19 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'search': {'type': 'string',
+                                                    'personal': True,
                                                     'description': 'Search through patients by (full/part '
                                                                    'of) name, birth date, phone number or '
                                                                    'ID. Matches (part of) the name, the '
                                                                    'birth date, the phone number or the id.'},
                                          'birth_date': {'type': 'string',
+                                                        'personal': True,
                                                         'format': 'date',
                                                         'description': 'Filter patients matching this birth '
                                                                        'date (YYYY-MM-DD or MM-DD). '
                                                                        '`YYYY-MM-DD` or `MM-DD`.'},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'description': 'Filter patients matching this '
                                                                          'phone number. That phone number.'},
                                          'invoice_total_gt': {'type': 'string',
@@ -6557,33 +6634,43 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'description': "Patient's email address"},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'description': "Patient's first name"},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'description': "Patient's last name"},
                                          'gender': {'enum': [0, 1, 2],
                                                     'type': 'integer',
+                                                    'personal': True,
                                                     'description': "Patient's gender (0 = female, 1 = male, "
                                                                    '2 = other).'},
                                          'birth_date': {'type': 'string',
+                                                        'personal': True,
                                                         'format': 'date',
                                                         'description': "Patient's birth date (YYYY-MM-DD)"},
                                          'postal_address': {'type': 'string',
+                                                            'personal': True,
                                                             'default': '',
                                                             'description': "Patient's street address"},
                                          'zip_code': {'type': 'string',
+                                                      'personal': True,
                                                       'default': '',
                                                       'description': "Postal/ZIP code for the patient's "
                                                                      'street address'},
                                          'city': {'type': 'string',
+                                                  'personal': True,
                                                   'default': '',
                                                   'description': "City for the patient's street address"},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'default': '',
                                                           'description': "Patient's phone number"},
                                          'patient_number': {'type': 'string',
+                                                            'personal': True,
                                                             'description': 'Custom internal identifier of '
                                                                            'the patient within clinic'},
                                          'doctor': {'type': 'string',
@@ -6635,33 +6722,43 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                         'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                         'description': 'Unique identifier of the patient'},
                                          'email': {'type': 'string',
+                                                   'personal': True,
                                                    'format': 'email',
                                                    'description': "Patient's email address"},
                                          'first_name': {'type': 'string',
+                                                        'personal': True,
                                                         'description': "Patient's first name"},
                                          'last_name': {'type': 'string',
+                                                       'personal': True,
                                                        'description': "Patient's last name"},
                                          'gender': {'enum': [0, 1, 2],
                                                     'type': 'integer',
+                                                    'personal': True,
                                                     'description': "Patient's gender (0 = female, 1 = male, "
                                                                    '2 = other).'},
                                          'birth_date': {'type': 'string',
+                                                        'personal': True,
                                                         'format': 'date',
                                                         'description': "Patient's birth date (YYYY-MM-DD)"},
                                          'postal_address': {'type': 'string',
+                                                            'personal': True,
                                                             'default': '',
                                                             'description': "Patient's street address"},
                                          'zip_code': {'type': 'string',
+                                                      'personal': True,
                                                       'default': '',
                                                       'description': "Postal/ZIP code for the patient's "
                                                                      'street address'},
                                          'city': {'type': 'string',
+                                                  'personal': True,
                                                   'default': '',
                                                   'description': "City for the patient's street address"},
                                          'phone_number': {'type': 'string',
+                                                          'personal': True,
                                                           'default': '',
                                                           'description': "Patient's phone number"},
                                          'patient_number': {'type': 'string',
+                                                            'personal': True,
                                                             'description': 'Custom internal identifier of '
                                                                            'the patient within clinic'},
                                          'doctor': {'type': 'string',
@@ -6963,6 +7060,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                            'quote is being created using '
                                                                            'invoice ID'},
                                          'tag': {'type': 'string',
+                                                 'personal': True,
                                                  'description': 'Tag object label ID associated with this '
                                                                 'quote'},
                                          'next_step_date': {'type': 'string',
@@ -6974,6 +7072,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                          'send_time': {'type': 'string', 'format': 'date-time'},
                                          'last_contact_time': {'type': 'string', 'format': 'date-time'},
                                          'last_channel_used': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Last contact channel object '
                                                                               'label ID'},
                                          'follow_up_count': {'type': 'integer', 'minimum': 0},
@@ -7095,6 +7194,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                            'quote is being created using '
                                                                            'invoice ID'},
                                          'tag': {'type': 'string',
+                                                 'personal': True,
                                                  'description': 'Tag object label ID associated with this '
                                                                 'quote'},
                                          'next_step_date': {'type': 'string',
@@ -7106,6 +7206,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                          'send_time': {'type': 'string', 'format': 'date-time'},
                                          'last_contact_time': {'type': 'string', 'format': 'date-time'},
                                          'last_channel_used': {'type': 'string',
+                                                               'personal': True,
                                                                'description': 'Last contact channel object '
                                                                               'label ID'},
                                          'follow_up_count': {'type': 'integer', 'minimum': 0},
@@ -7412,6 +7513,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                      'deferred to, can be used only with '
                                                                      'check payments'},
                                          'voucher_code': {'type': 'string',
+                                                          'personal': True,
                                                           'description': 'Gift card/voucher code applied to '
                                                                          'the payment'},
                                          'voucher_amount': {'type': 'string',
@@ -7487,6 +7589,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                              'decimal '
                                                                                                              'places'},
                                                                                  'voucher_code': {'type': 'string',
+                                                                                                  'personal': True,
                                                                                                   'maxLength': 256,
                                                                                                   'description': 'Gift '
                                                                                                                  'card/voucher '
@@ -8349,6 +8452,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                   'method as a decimal string with 2 decimal '
                                                                   'places'},
                                          'voucher_code': {'type': 'string',
+                                                          'personal': True,
                                                           'description': 'Gift card/voucher code applied to '
                                                                          'the payment'},
                                          'custom_medium_list': {'type': 'array',
@@ -8449,6 +8553,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                                                              'decimal '
                                                                                                              'places'},
                                                                                  'voucher_code': {'type': 'string',
+                                                                                                  'personal': True,
                                                                                                   'maxLength': 256,
                                                                                                   'description': 'Gift '
                                                                                                                  'card/voucher '
@@ -8648,6 +8753,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Custom payment medium label; must not '
                                                                  'equal built-in reserved names: check, '
@@ -8675,6 +8781,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                'description': 'Unique identifier of the '
                                                                               'payment medium'},
                                          'name': {'type': 'string',
+                                                  'personal': True,
                                                   'maxLength': 128,
                                                   'description': 'Custom payment medium label; must not '
                                                                  'equal built-in reserved names: check, '
@@ -8865,7 +8972,9 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
-                                         'search': {'type': 'string', 'description': 'Free-text search.'},
+                                         'search': {'type': 'string',
+                                                    'personal': True,
+                                                    'description': 'Free-text search.'},
                                          'stock_state': {'enum': ['low', 'out', 'ok'],
                                                          'type': 'string',
                                                          'minLength': 1,

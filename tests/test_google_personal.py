@@ -3,9 +3,10 @@
 Ce qui est marqué, l'hôte ne le journalise jamais : ce qui désigne une personne (une adresse, un invité, l'agenda d'une
 personne, nommé par son adresse) et ce qu'on lui écrit (destinataires, objet et corps d'un brouillon, titre, description
 et lieu d'un événement envoyés aux invités, réponse à un commentaire, texte d'un document ou d'une présentation,
-valeurs d'un tableur), ainsi que les recherches libres qui peuvent nommer un correspondant. Les identifiants, les index,
-les plages et les noms de fichier ne le sont pas : un nom de fichier nomme un document, et garde un appel lisible au
-journal.
+valeurs d'un tableur), les recherches libres qui peuvent nommer un correspondant, ainsi que les noms de fichiers et de
+dossiers et les plages d'un tableur, dont l'onglet peut porter le nom d'une personne, et
+les jetons de page. Les identifiants et les index ne le
+sont pas : ils gardent un appel lisible au journal.
 """
 from __future__ import annotations
 
@@ -16,22 +17,31 @@ from fabrique.descriptions import CONNECTORS, check
 
 PERSONAL = {
     "gmail": {
-        "list_messages": {"query"},
-        "list_drafts": {"query"},
+        "list_messages": {"query", "page_token"},
+        "list_drafts": {"query", "page_token"},
+        "get_attachment": {"file_name"},
         "create_draft": {"to", "cc", "bcc", "subject", "text", "html", "in_reply_to", "references"},
         "update_draft": {"to", "cc", "bcc", "subject", "text", "html", "in_reply_to", "references"},
     },
     "google_calendar": {
-        "list_events": {"calendar_id", "query"},
+        "list_calendars": {"page_token"},
+        "list_events": {"calendar_id", "query", "page_token"},
         "get_event": {"calendar_id"},
         "create_event": {"calendar_id", "summary", "description", "location", "attendees"},
         "update_event": {"calendar_id", "summary", "description", "location", "attendees"},
         "delete_event": {"calendar_id"},
     },
     "google_drive": {
-        "list_files": {"query"},
-        "upload_file": {"description"},
+        "list_files": {"query", "page_token"},
+        "list_shared_drives": {"query", "page_token"},
+        "download_file": {"file_name"},
+        "export_file": {"file_name"},
+        "create_folder": {"name"},
+        "upload_file": {"description", "name"},
+        "rename_file": {"name"},
         "share_file": {"email"},
+        "list_permissions": {"page_token"},
+        "list_comments": {"page_token"},
         "reply_comment": {"content"},
     },
     "google_docs": {
@@ -39,8 +49,10 @@ PERSONAL = {
         "replace_all_text": {"requests[].replaceAllText.containsText.text", "requests[].replaceAllText.replaceText"},
     },
     "google_sheets": {
-        "write_ranges": {"data[].values"},
-        "append_rows": {"values"},
+        "read_ranges": {"ranges"},
+        "write_ranges": {"data[].range", "data[].values"},
+        "append_rows": {"range", "values"},
+        "clear_ranges": {"ranges"},
     },
     "google_slides": {
         "replace_all_text": {"requests[].replaceAllText.containsText.text", "requests[].replaceAllText.replaceText"},

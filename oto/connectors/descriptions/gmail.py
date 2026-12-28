@@ -93,6 +93,7 @@ DESCRIPTION = {'connector': {'name': 'gmail',
                                                          'description': 'Maximum number of messages in the '
                                                                         'page.'},
                                          'page_token': {'type': 'string',
+                                                        'personal': True,
                                                         'minLength': 1,
                                                         'description': 'nextPageToken of the previous page.'},
                                          'include_spam_trash': {'type': 'boolean',
@@ -222,6 +223,7 @@ DESCRIPTION = {'connector': {'name': 'gmail',
                                                                           'from a fresh read of the '
                                                                           'message.'},
                                          'file_name': {'type': 'string',
+                                                       'personal': True,
                                                        'minLength': 1,
                                                        'maxLength': 255,
                                                        'description': 'the filename of the part carrying '
@@ -290,6 +292,7 @@ DESCRIPTION = {'connector': {'name': 'gmail',
                                                          'description': 'Maximum number of messages in the '
                                                                         'page.'},
                                          'page_token': {'type': 'string',
+                                                        'personal': True,
                                                         'minLength': 1,
                                                         'description': 'nextPageToken of the previous page.'},
                                          'include_spam_trash': {'type': 'boolean',

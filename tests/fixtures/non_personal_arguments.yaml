@@ -1,0 +1,65 @@
+# Les arguments laissés visibles alors que leur forme admet un texte : la liste des « non personnels », relue par
+# `tests/test_personal_fields.py`. Tout autre argument au texte libre de ces connecteurs porte `personal: true`.
+#
+# <connecteur>:
+#   - reason: ce qui fait que la valeur ne dit rien d'une personne
+#     arguments: [chemins, `a.b` dans un objet, `a[].b` dans une liste, `a.*` pour des clés libres]
+#     functions: [noms, `*` admis]     # facultatif : toutes les fonctions du connecteur
+#
+# N'y figurent pas, visibles par leur forme seule : booléens, nombres, listes de valeurs fermées, dates, uuid, montants,
+# et textes dont le motif refuse un nom, une adresse, un numéro et un lien. Un nom ou un chemin de fichier est masqué : il
+# peut nommer une personne.
+
+nextmotion:
+  - reason: couleur d'affichage, code hexadécimal
+    arguments: [color, calendar_event.color, "sub_visit_types[].color"]
+  - reason: numéro de lot d'un produit en stock
+    arguments: [lot_number]
+  - reason: code du plan comptable
+    arguments: ["pricings[].accounting_code", "pricings[].subpricing[].accounting_code"]
+
+microsoft_app:
+  - reason: identifiant technique d'un message
+    arguments: [message_id]
+  - reason: identifiant d'un dossier, ou son nom standard (inbox, drafts)
+    arguments: [folder]
+  - reason: ordre de tri, un nom de propriété et un sens
+    arguments: [orderby]
+
+microsoft:
+  - reason: identifiant technique d'un site, d'une bibliothèque ou d'un élément
+    arguments: [site_id, drive_id, item_id]
+  - reason: hôte SharePoint de l'organisation
+    arguments: [hostname]
+
+linkedin_unipile:
+  - reason: identifiant technique d'une conversation, d'un post, d'une offre ou d'un contrat
+    arguments: [chat_id, post_id, job_id, contract_id]
+  - reason: identifiant d'une entreprise
+    arguments: [identifier]
+    functions: [get_company]
+
+yousign:
+  - reason: fuseau horaire
+    arguments: [timezone]
+
+wttj_ats:
+  - reason: référence technique d'une organisation, d'une offre ou d'une étape
+    arguments: [organization_reference, job_reference, job_stage_reference]
+  - reason: référence technique d'une organisation ou d'une offre
+    arguments: [reference]
+    functions: [get_organization, get_job]
+
+allo:
+  - reason: identifiant technique d'un objet du compte
+    arguments: [item_id, "ids[]", entity_id, note_id, comment_id, thread_id, company_id, deal_id, queue_id,
+                session_id, user_id, "user_ids[]", template_id, summary_template_id, webhook_id, website_id, file_id,
+                calendar_id, "scheduling.calendars.*[].id", voice_id, "transfer_rules[].target_member_id"]
+  - reason: identifiant de l'expéditeur, un membre (usr-*) ou un Sender ID vérifié
+    arguments: [sender_id]
+  - reason: clé technique d'un champ
+    arguments: [key, "options[].key"]
+  - reason: couleur d'affichage
+    arguments: [color]
+  - reason: fuseau horaire
+    arguments: [business_hours.timezone]

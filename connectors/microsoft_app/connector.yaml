@@ -32,7 +32,7 @@ connector:
   label: Microsoft 365 mail (application access)
   logo_domain: www.microsoft.com
   namespace: microsoft_app
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0/users/{mailbox}
   auth:
@@ -91,8 +91,8 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: &search { type: string, minLength: 3, pattern: "^\".*\"$", description: "KQL in double quotes, e.g. \"subject:annual report\" or \"from:jane@example.com\"." }
-        filter: &filter { type: string, minLength: 1, description: "OData filter on message properties." }
+        search: &search { type: string, personal: true, minLength: 3, pattern: "^\".*\"$", description: "KQL in double quotes, e.g. \"subject:annual report\" or \"from:jane@example.com\"." }
+        filter: &filter { type: string, personal: true, minLength: 1, description: "OData filter on message properties." }
         orderby: &orderby { type: string, minLength: 1, description: "e.g. receivedDateTime desc." }
         select: &select
           type: array
@@ -218,9 +218,10 @@ functions:
       additionalProperties: false
       required: [subject]
       properties:
-        subject: { type: string, minLength: 1, maxLength: 255 }
+        subject: { type: string, personal: true, minLength: 1, maxLength: 255 }
         body: &body
           type: object
+          personal: true
           additionalProperties: false
           required: [contentType, content]
           properties:
@@ -228,6 +229,7 @@ functions:
             content: { type: string }
         to_recipients: &recipients
           type: array
+          personal: true
           minItems: 1
           items:
             type: object
@@ -282,6 +284,7 @@ functions:
       properties:
         message:
           type: object
+          personal: true
           additionalProperties: false
           required: [subject, body, toRecipients]
           properties:

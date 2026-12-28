@@ -5,7 +5,7 @@ connector:
   label: Welcome to the Jungle ATS
   logo_domain: welcometothejungle.com
   namespace: wttj_ats
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1 external
   base_url: https://www.welcomekit.co/api/v1/external
   auth:
@@ -164,9 +164,9 @@ functions:
       required: [job_reference]
       properties:
         job_reference: { type: string, minLength: 1 }
-        email: { type: string, description: "Only the candidate with this email." }
-        referrer: { type: string }
-        origin: { type: string }
+        email: { type: string, personal: true, description: "Only the candidate with this email." }
+        referrer: { type: string, personal: true }
+        origin: { type: string, personal: true }
         job_stage_id: { type: integer, description: "Only candidates at this stage (id from get_job with stages)." }
         job_stage_reference: { type: string }
         archived: { type: boolean, description: "true: archived only; false: active only." }
@@ -198,7 +198,7 @@ functions:
       additionalProperties: false
       required: [reference]
       properties:
-        reference: { type: string, minLength: 1, description: "Candidate reference." }
+        reference: { type: string, personal: true, minLength: 1, description: "Candidate reference." }
         stage: { type: boolean, description: "Embed the stage object." }
         tags: { type: boolean, description: "Embed the tags." }
     examples:
@@ -227,31 +227,31 @@ functions:
         organization_reference: { type: string, minLength: 1 }
         job_reference: { type: string, minLength: 1 }
         job_stage_id: { type: integer }
-        email: { type: string, minLength: 1 }
-        firstname: { type: string, minLength: 1 }
-        lastname: { type: string, minLength: 1 }
-        phone: { type: string }
-        subtitle: { type: string }
-        tag_list: { type: string, description: "Comma-separated tags." }
-        cover_letter: { type: string }
-        comment: { type: string, description: "A comment about this candidate." }
-        referrer: { type: string }
+        email: { type: string, personal: true, minLength: 1 }
+        firstname: { type: string, personal: true, minLength: 1 }
+        lastname: { type: string, personal: true, minLength: 1 }
+        phone: { type: string, personal: true }
+        subtitle: { type: string, personal: true }
+        tag_list: { type: string, personal: true, description: "Comma-separated tags." }
+        cover_letter: { type: string, personal: true }
+        comment: { type: string, personal: true, description: "A comment about this candidate." }
+        referrer: { type: string, personal: true }
         archived: { type: boolean }
-        remote_resume_url: { type: string, description: "URL of the resume: PDF, DOC, DOCX or ODT, 5 MB at most." }
-        remote_image_url: { type: string, description: "URL of the avatar." }
-        remote_portfolio_url: { type: string, description: "URL of the portfolio: PDF, 10 MB at most." }
-        media_website: { type: string }
-        media_linkedin: { type: string }
-        media_github: { type: string }
-        media_stackoverflow: { type: string }
-        media_dribbble: { type: string }
-        media_behance: { type: string }
-        media_facebook: { type: string }
-        media_instagram: { type: string }
-        media_medium: { type: string }
-        media_tumblr: { type: string }
-        media_vimeo: { type: string }
-        media_twitter: { type: string }
+        remote_resume_url: { type: string, personal: true, description: "URL of the resume: PDF, DOC, DOCX or ODT, 5 MB at most." }
+        remote_image_url: { type: string, personal: true, description: "URL of the avatar." }
+        remote_portfolio_url: { type: string, personal: true, description: "URL of the portfolio: PDF, 10 MB at most." }
+        media_website: { type: string, personal: true }
+        media_linkedin: { type: string, personal: true }
+        media_github: { type: string, personal: true }
+        media_stackoverflow: { type: string, personal: true }
+        media_dribbble: { type: string, personal: true }
+        media_behance: { type: string, personal: true }
+        media_facebook: { type: string, personal: true }
+        media_instagram: { type: string, personal: true }
+        media_medium: { type: string, personal: true }
+        media_tumblr: { type: string, personal: true }
+        media_vimeo: { type: string, personal: true }
+        media_twitter: { type: string, personal: true }
     examples:
       - title: A candidate at the first stage of a job
         input: { organization_reference: Ab12Cd3, job_reference: ACME_Xy7kQ2, job_stage_id: 1234,
@@ -285,33 +285,33 @@ functions:
       required: [reference]
       minProperties: 2
       properties:
-        reference: { type: string, minLength: 1, description: "Candidate reference." }
+        reference: { type: string, personal: true, minLength: 1, description: "Candidate reference." }
         job_stage_id: { type: integer, description: "Move the candidate to this stage." }
         archived: { type: boolean, description: "true archives the candidate." }
-        email: { type: string, minLength: 1 }
-        firstname: { type: string, minLength: 1 }
-        lastname: { type: string, minLength: 1 }
-        phone: { type: string }
-        subtitle: { type: string }
-        tag_list: { type: string, description: "Comma-separated tags." }
-        cover_letter: { type: string }
-        comment: { type: string }
-        referrer: { type: string }
-        remote_resume_url: { type: string, description: "URL of the resume: PDF, DOC, DOCX or ODT, 5 MB at most." }
-        remote_image_url: { type: string }
-        remote_portfolio_url: { type: string, description: "URL of the portfolio: PDF, 10 MB at most." }
-        media_website: { type: string }
-        media_linkedin: { type: string }
-        media_github: { type: string }
-        media_stackoverflow: { type: string }
-        media_dribbble: { type: string }
-        media_behance: { type: string }
-        media_facebook: { type: string }
-        media_instagram: { type: string }
-        media_medium: { type: string }
-        media_tumblr: { type: string }
-        media_vimeo: { type: string }
-        media_twitter: { type: string }
+        email: { type: string, personal: true, minLength: 1 }
+        firstname: { type: string, personal: true, minLength: 1 }
+        lastname: { type: string, personal: true, minLength: 1 }
+        phone: { type: string, personal: true }
+        subtitle: { type: string, personal: true }
+        tag_list: { type: string, personal: true, description: "Comma-separated tags." }
+        cover_letter: { type: string, personal: true }
+        comment: { type: string, personal: true }
+        referrer: { type: string, personal: true }
+        remote_resume_url: { type: string, personal: true, description: "URL of the resume: PDF, DOC, DOCX or ODT, 5 MB at most." }
+        remote_image_url: { type: string, personal: true }
+        remote_portfolio_url: { type: string, personal: true, description: "URL of the portfolio: PDF, 10 MB at most." }
+        media_website: { type: string, personal: true }
+        media_linkedin: { type: string, personal: true }
+        media_github: { type: string, personal: true }
+        media_stackoverflow: { type: string, personal: true }
+        media_dribbble: { type: string, personal: true }
+        media_behance: { type: string, personal: true }
+        media_facebook: { type: string, personal: true }
+        media_instagram: { type: string, personal: true }
+        media_medium: { type: string, personal: true }
+        media_tumblr: { type: string, personal: true }
+        media_vimeo: { type: string, personal: true }
+        media_twitter: { type: string, personal: true }
     examples:
       - title: Move a candidate to another stage
         input: { reference: acme-0123456789abcdef01234567, job_stage_id: 1240 }
@@ -347,8 +347,8 @@ functions:
       additionalProperties: false
       required: [candidate_reference, content]
       properties:
-        candidate_reference: { type: string, minLength: 1 }
-        content: { type: string, minLength: 1, pattern: "\\S", description: "Plain text, HTML or markdown." }
+        candidate_reference: { type: string, personal: true, minLength: 1 }
+        content: { type: string, personal: true, minLength: 1, pattern: "\\S", description: "Plain text, HTML or markdown." }
     examples:
       - title: A comment after an interview
         input: { candidate_reference: acme-0123456789abcdef01234567, content: "Strong technical interview, next step: team meeting." }

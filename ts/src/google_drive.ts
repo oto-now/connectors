@@ -63,7 +63,12 @@ export const listFiles = defineFunction({
         "default": 100,
         "description": "Maximum number of items in the page."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -151,6 +156,7 @@ export const downloadFile = defineFunction({
       },
       "file_name": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "maxLength": 255,
         "description": "name of the file, from get_file or list_files; without an extension, add the one of its mimeType (.pdf for application/pdf): the extension decides the type of the file."
@@ -208,6 +214,7 @@ export const exportFile = defineFunction({
       },
       "file_name": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "maxLength": 255,
         "description": "Name of the result, its extension that of mime_type: .txt, .csv, .pdf, .docx, .xlsx or .pptx."
@@ -247,7 +254,12 @@ export const listSharedDrives = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "query": {"type": "string", "minLength": 1, "description": "Shared drive query, e.g. name contains 'Finance'."},
+      "query": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Shared drive query, e.g. name contains 'Finance'."
+      },
       "page_size": {
         "type": "integer",
         "minimum": 1,
@@ -255,7 +267,12 @@ export const listSharedDrives = defineFunction({
         "default": 100,
         "description": "Maximum number of shared drives in the page."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -300,7 +317,12 @@ export const listPermissions = defineFunction({
         "pattern": "^[A-Za-z0-9_-]+$",
         "description": "File or folder id, from list_files or a Drive link (the part after /d/ or folders/)."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -343,7 +365,13 @@ export const createFolder = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Name of the file or folder."},
+      "name": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "maxLength": 255,
+        "description": "Name of the file or folder."
+      },
       "parent_ids": {
         "type": "array",
         "minItems": 1,
@@ -396,6 +424,7 @@ export const uploadFile = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 255,
+        "personal": true,
         "description": "Name of the file in Drive, extension included, e.g. Signed contract.pdf."
       },
       "parent_ids": {
@@ -506,7 +535,13 @@ export const renameFile = defineFunction({
         "pattern": "^[A-Za-z0-9_-]+$",
         "description": "File or folder id, from list_files or a Drive link (the part after /d/ or folders/)."
       },
-      "name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Name of the file or folder."}
+      "name": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "maxLength": 255,
+        "description": "Name of the file or folder."
+      }
     }
   },
   examples: [
@@ -763,7 +798,12 @@ export const listComments = defineFunction({
         "default": 20,
         "description": "Maximum number of comments in the page."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",

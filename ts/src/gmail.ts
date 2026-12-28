@@ -55,7 +55,12 @@ export const listMessages = defineFunction({
         "default": 20,
         "description": "Maximum number of messages in the page."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "include_spam_trash": {"type": "boolean", "default": false, "description": "Include the messages in spam and trash."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -204,6 +209,7 @@ export const getAttachment = defineFunction({
       },
       "file_name": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "maxLength": 255,
         "description": "the filename of the part carrying this attachmentId, at any depth (payload.parts[], parts[].parts[]…), from the same read, copied as is: its extension decides the type of the file."
@@ -276,7 +282,12 @@ export const listDrafts = defineFunction({
         "default": 20,
         "description": "Maximum number of messages in the page."
       },
-      "page_token": {"type": "string", "minLength": 1, "description": "nextPageToken of the previous page."},
+      "page_token": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "nextPageToken of the previous page."
+      },
       "include_spam_trash": {"type": "boolean", "default": false, "description": "Include the messages in spam and trash."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {

@@ -36,6 +36,7 @@ export const getProfile = defineFunction({
     "properties": {
       "identifier": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "description": "Public identifier (slug of the profile URL) or provider id (ACoAA…)."
       },
@@ -136,7 +137,7 @@ export const listRelations = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "description": "Relations per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -244,7 +245,7 @@ export const listMemberPosts = defineFunction({
         "description": "Provider id of a member (ACoAA…, from get_profile), or numeric id of a company (from get_company)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Posts per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -299,7 +300,7 @@ export const listChats = defineFunction({
         "description": "LinkedIn inbox; CLASSIC_PRIMARY is the main one."
       },
       "limit": {"type": "integer", "minimum": 1, "description": "Conversations per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -371,8 +372,13 @@ export const sendInvitation = defineFunction({
     "additionalProperties": false,
     "required": ["provider_id"],
     "properties": {
-      "provider_id": {"type": "string", "minLength": 1, "description": "Provider id of the member (ACoAA…)."},
-      "message": {"type": "string", "minLength": 1, "description": "Note sent with the invitation."}
+      "provider_id": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Provider id of the member (ACoAA…)."
+      },
+      "message": {"type": "string", "personal": true, "minLength": 1, "description": "Note sent with the invitation."}
     }
   },
   examples: [
@@ -406,7 +412,7 @@ export const sendMessage = defineFunction({
     "required": ["chat_id", "text"],
     "properties": {
       "chat_id": {"type": "string", "minLength": 1, "description": "Id of the conversation, from list_chats."},
-      "text": {"type": "string", "minLength": 1, "description": "Text of the message."}
+      "text": {"type": "string", "personal": true, "minLength": 1, "description": "Text of the message."}
     }
   },
   examples: [
@@ -529,7 +535,12 @@ export const searchPeople = defineFunction({
         "items": {"enum": [1, 2, 3]},
         "description": "Connection degrees: 1 first, 2 second, 3 third and beyond."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -562,7 +573,12 @@ export const searchCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "keywords": {"type": "string", "minLength": 1, "description": "Keywords (a company name, an activity…)."},
+      "keywords": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Keywords (a company name, an activity…)."
+      },
       "location": {
         "type": "array",
         "minItems": 1,
@@ -575,7 +591,12 @@ export const searchCompanies = defineFunction({
         "items": {"type": "string", "pattern": "^[0-9]+$"},
         "description": "INDUSTRY facet ids, from resolve_facet."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -638,7 +659,12 @@ export const searchSalesNavigatorPeople = defineFunction({
         "items": {"enum": [1, 2, 3]},
         "description": "Connection degrees: 1 first, 2 second, 3 third and beyond."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -670,7 +696,12 @@ export const searchSalesNavigatorCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "keywords": {"type": "string", "minLength": 1, "description": "Keywords (a company name, an activity…)."},
+      "keywords": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Keywords (a company name, an activity…)."
+      },
       "location": {
         "type": "object",
         "additionalProperties": false,
@@ -688,7 +719,12 @@ export const searchSalesNavigatorCompanies = defineFunction({
           "exclude": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[0-9]+$"}}
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -773,7 +809,12 @@ export const searchRecruiterPeople = defineFunction({
           }
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -1024,7 +1065,7 @@ export const listJobPostings = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Job postings per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -1095,7 +1136,7 @@ export const listJobApplicants = defineFunction({
     "required": ["job_id"],
     "properties": {
       "job_id": {"type": "string", "minLength": 1, "description": "Id of the job posting, from list_job_postings."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Applicants per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -1172,7 +1213,7 @@ export const listHiringProjects = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Hiring projects per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -1204,7 +1245,7 @@ export const connector = defineConnector({
   name: "linkedin_unipile",
   label: "LinkedIn (Unipile)",
   namespace: "linkedin_unipile",
-  version: "1.6.2",
+  version: "1.6.3",
   apiVersion: "v2",
   logoDomain: "www.linkedin.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACqklEQVR42u2bMWzaQBSGf0dBCh3iUDOkyUBaS+mQSDgrQ+Is2RDZyJg1nTywA0M3Bk/NGLplbMQWVYqlSiypFFdqhlZyJYRKl1jELI7E4A4NiFSAzwRk7nz/BPgx/N+9u/eeLQue5yHKWkDExQFEHcDiqAtCoVYCoAEQKffoANAB6F4le+8LQCjUVgAYANKMLLIIoAjgEIBCsgU0hswPKv2Y1UQAWJVGAkBkGIDIqwBpFfCTKktQ5SQAwLDuYFh2NACosoTq0Q5SiXj/tyI20Wi7OD6/oQ7EQlDzVyeZJ+Z7SiXiuDrJQJUldgFUj3amEkMlAFWWhq78sEygKQsCAEhiFrF8GKIFgGHdYRaxFAGw0Wi7vnGNtktVKQy0BY7Pb6YSQy0Aw7Kxf1ofmgmNtov90zp1jVDgTtCwbGy8/xzdVngQBK2mpwJg1uo1U6qchNlycO92AQBmq9P/HAoAr5Ide10o1Ijjy5c/Ubr88cS0tvsGua1V30pTvW5C//Lr2TDmIgM2Xr5ANa9gj7CFTiXiKB5sQtt9De3iFtXrJr0AlLVlGO8yEJdigf8rLsVwlv93n3NSCKG2wsr65OYHdZZXJh7AQgWQ21p9tvmeSgdvoz0M7ckSlLXlaE+Dh9uv6O8DnIcuzN+d/veVeAxpwpWd5BxYnCfjo0qaKkvQc9u+IJR1SreA89CF+qE+spQZlk00ZU5yoM4FAO3iFmarMzbGbHXw8WsTzN0S67W1JBo8G5gB8On7H+JYs+WwByDskTp0ANMcbZnvBGeRLXwLAPzBCAfAAXAAHAAHwAFwABwABxBFCf+/MyQUaky/RORVsgLPAA6AAxgLwGHYr0MCQGcYgO5bBR4rgQn23hv65lWyCukZoAIoM7IdHADlYeZHZgCvAhwABxAZ/QUic+TrYhIotwAAAABJRU5ErkJggg==",

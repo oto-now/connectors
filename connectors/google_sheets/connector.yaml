@@ -22,8 +22,8 @@
 # (spreadsheets.get, values.batchGet) accept spreadsheets.readonly; the writes (values.batchUpdate, values.append,
 # values.batchClear) require spreadsheets.
 # Personal data (personal: true), never journaled by the host: the values written
-# or appended, cells that can hold names, emails or addresses. Ranges and ids
-# are not.
+# or appended, cells that can hold names, emails or addresses, and the ranges,
+# whose sheet name can name a person. Ids are not.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_sheets
@@ -118,6 +118,7 @@ functions:
         spreadsheet_id: *spreadsheet_id
         ranges:
           type: array
+          personal: true
           minItems: 1
           items: &range { type: string, minLength: 1, description: "A1 notation, e.g. Sheet1!A1:C10." }
           description: "Ranges to read, in A1 notation."
@@ -166,7 +167,7 @@ functions:
             additionalProperties: false
             required: [range, values]
             properties:
-              range: *range
+              range: { type: string, minLength: 1, personal: true, description: "A1 notation, e.g. Sheet1!A1:C10." }
               values: &values
                 type: array
                 personal: true
@@ -206,6 +207,7 @@ functions:
         spreadsheet_id: *spreadsheet_id
         range:
           type: string
+          personal: true
           minLength: 1
           pattern: "^[^/?#]+$"
           description: "First column of the table, A1 notation, e.g. Sheet1!A:A."
@@ -240,6 +242,7 @@ functions:
         spreadsheet_id: *spreadsheet_id
         ranges:
           type: array
+          personal: true
           minItems: 1
           items: *range
           description: "Ranges to clear, in A1 notation."

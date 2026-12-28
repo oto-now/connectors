@@ -113,6 +113,7 @@ DESCRIPTION = {'connector': {'name': 'google_sheets',
                                                             'description': 'Spreadsheet id, the part after '
                                                                            '/d/ in its link.'},
                                          'ranges': {'type': 'array',
+                                                    'personal': True,
                                                     'minItems': 1,
                                                     'items': {'type': 'string',
                                                               'minLength': 1,
@@ -167,6 +168,7 @@ DESCRIPTION = {'connector': {'name': 'google_sheets',
                                                             'required': ['range', 'values'],
                                                             'properties': {'range': {'type': 'string',
                                                                                      'minLength': 1,
+                                                                                     'personal': True,
                                                                                      'description': 'A1 '
                                                                                                     'notation, '
                                                                                                     'e.g. '
@@ -212,6 +214,7 @@ DESCRIPTION = {'connector': {'name': 'google_sheets',
                                                             'description': 'Spreadsheet id, the part after '
                                                                            '/d/ in its link.'},
                                          'range': {'type': 'string',
+                                                   'personal': True,
                                                    'minLength': 1,
                                                    'pattern': '^[^/?#]+$',
                                                    'description': 'First column of the table, A1 notation, '
@@ -256,6 +259,7 @@ DESCRIPTION = {'connector': {'name': 'google_sheets',
                                                             'description': 'Spreadsheet id, the part after '
                                                                            '/d/ in its link.'},
                                          'ranges': {'type': 'array',
+                                                    'personal': True,
                                                     'minItems': 1,
                                                     'items': {'type': 'string',
                                                               'minLength': 1,
