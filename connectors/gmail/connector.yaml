@@ -16,6 +16,10 @@
 # places it, base64url-encoded, at message.raw. A draft sends nothing: send_draft
 # sends it, after a confirmation. A reply stays in its thread when threadId,
 # In-Reply-To and References are set and the subject matches (Gmail's rule).
+# The signature of the mailbox is a setting (sendAs), which Gmail's web page adds
+# and the API leaves to the caller: list_send_as reads it, the agent places it in
+# the draft, and the person sees it there before anything is sent. It takes no
+# scope beyond gmail.readonly. The relay (smtpMsa) of an address is left out.
 # Out of this file: sending a message without a draft, and decoding a body part
 # (base64url in the response).
 # An attachment is a file (output.file, from base64url): Gmail's answer has no
@@ -33,7 +37,7 @@ connector:
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 2.1.4
+  version: 2.2.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -281,6 +285,28 @@ functions:
       items: labels
     cost: { per: request }
 
+  - name: list_send_as
+    class: read
+    scopes: ["https://www.googleapis.com/auth/gmail.readonly"]
+    description: >-
+      List the addresses this mailbox sends from, with their settings: the
+      name shown, the reply address and the signature (HTML; empty when none is
+      set). isPrimary marks the address of the account, isDefault the one a new
+      message leaves from. Gmail does not add the signature to a draft written
+      here: unless the person says otherwise, read it before create_draft, give
+      the body as html and end it with the signature as it is, after a line of
+      two dashes when it has none, instead of a sign-off of your own. In French: signature gmail, ma signature mail, adresses d'envoi, alias
+      d'envoi.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - title: The signature of this mailbox
+        input: {}
+    call: { method: GET, path: /users/me/settings/sendAs }
+    output:
+      items: sendAs
+      projection: [sendAsEmail, displayName, replyToAddress, signature, isPrimary, isDefault, verificationStatus]
+    cost: { per: request }
+
   - name: list_drafts
     class: read
     scopes: ["https://www.googleapis.com/auth/gmail.readonly"]
@@ -432,6 +458,7 @@ functions:
       in front (Gmail keeps the draft in the thread only when the subject
       matches). Addresses are jane@example.test or Jane Doe
       <jane@example.test>. Attachments are file ids, 5 MB at most in all.
+      Gmail adds no signature here: list_send_as gives it, for html.
       Returns the draft id and its message id. In French: écrire un brouillon,
       préparer un email, répondre à un email, brouillon de réponse.
     input:

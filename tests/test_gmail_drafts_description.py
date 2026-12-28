@@ -98,3 +98,12 @@ def test_a_draft_is_written_at_level_full_and_sends_nothing():
         assert function["class"] == "write" and "confirm" not in function and function["scopes"] == [MODIFY]
         assert not served(function, read, implies)
     assert FUNCTIONS["send_draft"]["class"] == "sensitive" and "confirm" in FUNCTIONS["send_draft"]
+
+
+def test_the_signature_is_read_with_the_read_scope_and_without_the_relay():
+    function = FUNCTIONS["list_send_as"]
+    assert function["scopes"] == ["https://www.googleapis.com/auth/gmail.readonly"]
+    assert function["call"] == {"method": "GET", "path": "/users/me/settings/sendAs"}
+    assert function["output"]["items"] == "sendAs"
+    assert "signature" in function["output"]["projection"] and "smtpMsa" not in function["output"]["projection"]
+    assert "list_send_as" in FUNCTIONS["create_draft"]["description"]
