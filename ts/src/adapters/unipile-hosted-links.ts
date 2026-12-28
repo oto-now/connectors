@@ -1,5 +1,5 @@
 // Adaptateur du port `hostedLinks` pour Unipile, écrit à la main (pas généré par la fabrique).
-// Un tiers qui héberge les comptes de ses utilisateurs (ici, la session LinkedIn d'un membre) les connecte par un lien
+// Un tiers qui héberge les comptes de ses utilisateurs (ici, une session LinkedIn ou WhatsApp) les connecte par un lien
 // hébergé : l'hôte demande un lien, la personne s'y connecte, l'hôte retrouve le compte créé dans la liste des comptes,
 // puis sonde sa session. La clé est celle de l'hôte : la lib ne la lit jamais, l'hôte la passe par `apiKey`, appelée à
 // chaque requête. Base fixe, délai fixe, aucune redirection suivie ; une erreur ne porte ni la clé ni le corps reçu.
@@ -19,10 +19,13 @@ export interface HostedLinkProvider {
   release?(id: string): Promise<void>
 }
 
+/** Les fournisseurs branchés par lien hébergé, écrits comme l'API v2 les nomme (`providers` du lien, `provider` d'un compte). */
+export type UnipileHostedProvider = "linkedin" | "whatsapp"
+
 export type UnipileHostedLinksOptions = {
   /** La clé `X-API-KEY` de l'hôte, lue à chaque appel ; jamais gardée ni lue ailleurs par la lib. */
   readonly apiKey: () => string
-  readonly provider: "linkedin"
+  readonly provider: UnipileHostedProvider
   /** Le `fetch` à employer ; celui de l'environnement par défaut. */
   readonly fetch?: typeof fetch
 }
@@ -129,6 +132,15 @@ function holderName(profile: Record<string, unknown>): string | null {
   return fallback?.trim() ?? null
 }
 
+/**
+ * Le nom d'un compte WhatsApp : celui que la personne affiche. WhatsApp met son numéro à la place d'un nom absent, et
+ * dans `public_identifier` : un libellé sans aucune lettre n'est pas rendu, l'écran de l'hôte ne montre pas un numéro.
+ */
+function whatsappName(profile: Record<string, unknown>): string | null {
+  const name = [profile.display_name, profile.name].find((n): n is string => typeof n === "string" && /\p{L}/u.test(n))
+  return name?.trim() ?? null
+}
+
 /** L'adaptateur Unipile du port `hostedLinks`, pour un fournisseur. */
 export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLinkProvider {
   const { apiKey, provider } = options
@@ -206,7 +218,7 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
       } catch {
         return { state: "unavailable" }
       }
-      return { state: "alive", label: (profile && holderName(profile)) ?? id }
+      return { state: "alive", label: (profile && (provider === "whatsapp" ? whatsappName(profile) : holderName(profile))) ?? id }
     },
 
     // `DELETE /v2/accounts/{id}`, comme `delete_account` du client Python : c'est ce qui libère le compte facturé (une

@@ -92,13 +92,14 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `slack_user` | Slack (personal token) | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `threecx` | 3CX | 2.0.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.2 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
+| `whatsapp_unipile` | WhatsApp (Unipile) | 1.0.0 | clé de l'hôte | oui | 5 | 3 | 0 | 2 | oui | 0 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.3 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.4 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zeendoc` | Zeendoc | 1.0.0 | compte utilisateur (identifiant et mot de passe) | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 80** |  |  |  |  | 1861 | 1190 | 411 | 260 |  | 1165 |  | 0 |
+| **total : 81** |  |  |  |  | 1866 | 1193 | 411 | 262 |  | 1165 |  | 0 |
 
 ## Par type
 
@@ -108,6 +109,6 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
-| clé de l'hôte | 2 | 60 |
+| clé de l'hôte | 3 | 65 |
 | sans clé | 0 | 0 |
 | clé | 60 | 1650 |
