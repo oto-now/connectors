@@ -106,7 +106,8 @@ pas dire :
    `schema` (`file_output_not_alone` : un fichier est toute la sortie), une pagination, `async` et le rôle de
    relève d'un travail asynchrone ; `path` est exigé avec `url`, `base64` et `base64url`, refusé avec
    `body`, `name.path` aussi (un corps binaire n'a pas de JSON) ; `auth` ne vaut qu'avec
-   `from: url` (`file_auth_not_url`), `name.header` qu'avec `body` ou `url` ; le gabarit du nom ne cite que des
+   `from: url` (`file_auth_not_url`), `origin` qu'avec `auth: account` (`file_origin_not_account`), et c'est
+   `https://` suivi d'un nom d'hôte exact (`file_origin_malformed`) ; `name.header` qu'avec `body` ou `url` ; le gabarit du nom ne cite que des
    arguments requis de l'entrée et finit par une extension déclarée, ou par `{file_name}` ; aucun type
    déclaré n'est un type qu'un navigateur rend en page ou exécute (HTML, SVG, XML,
    JavaScript) ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
@@ -637,10 +638,14 @@ JSON_MAX_BYTES = 4_194_304
 JSON_SOURCES = ("json", "text")
 # Les refus de la règle 17 qui portent un code, les mêmes des deux côtés (cas communs `connectors/_cases/file.yaml`), dans
 # l'ordre où ils se jugent.
-FILE_DECLARATION_REFUSALS = ("file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name",
-                             "file_json_max_bytes", "file_text_types", "file_text_max_bytes",
+FILE_DECLARATION_REFUSALS = ("file_output_not_alone", "file_auth_not_url", "file_origin_not_account",
+                             "file_origin_malformed", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes",
                              "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text",
                              "file_name_unbounded", "file_name_too_long")
+# L'origine d'un téléchargement : `https://`, puis un nom d'hôte exact d'au moins deux segments, en minuscules ASCII. Ni
+# port, ni chemin, ni identifiants, ni joker, ni point final ; le dernier segment commence par une lettre : jamais une
+# adresse IP, sous aucune écriture. Le même motif que l'hôte.
+FILE_ORIGIN = re.compile(r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])")
 
 
 def output_file(function: dict) -> dict | None:
@@ -655,6 +660,8 @@ def output_file(function: dict) -> dict | None:
         resolved["path"] = file["path"]
     if file["from"] == "url" or "auth" in file:
         resolved["auth"] = file.get("auth", "none")
+    if "origin" in file:
+        resolved["origin"] = file["origin"]
     if "types" in file:
         resolved["types"] = file["types"]
     resolved["name"] = {key: file["name"][key] for key in ("header", "path", "template") if key in file["name"]}
@@ -685,6 +692,12 @@ def output_file_refusal(function: dict) -> tuple[str, str] | None:
     source = file["from"]
     if "auth" in file and source != "url":
         return ("file_auth_not_url", "auth is only for from: url: nothing else is downloaded")
+    if "origin" in file:
+        if file.get("auth") != "account":
+            return ("file_origin_not_account", "origin is only for auth: account: it names who receives the "
+                                               "account's authentication")
+        if FILE_ORIGIN.fullmatch(file["origin"]) is None:
+            return ("file_origin_malformed", "origin is https:// and one exact host name, lowercase, without port or path")
     if source == "text":
         if not all(text_type(mime) for mimes in file["types"].values() for mime in mimes):
             return ("file_text_types", "every type of a text file is text/* or application/json: its bytes are a string "

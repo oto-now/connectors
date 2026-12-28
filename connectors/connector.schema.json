@@ -809,6 +809,10 @@
           "description": "from: url only. none (default): a signed address that receives no secret. account: the account's authentication, set only when the address has the origin of the resolved base URL; otherwise nothing is downloaded.",
           "enum": ["none", "account"]
         },
+        "origin": {
+          "description": "auth: account only (rule 17 of the fabrique). The one origin that receives the account's authentication for the download, in place of that of the base URL: a third party that serves its files from another host. A constant: https:// and one exact host name in lowercase ASCII, without port, path, credentials, wildcard nor final dot, never an IP address. An address of any other origin is refused before the download.",
+          "type": "string"
+        },
         "types": {
           "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. Required, except with from: json, which refuses it (its type is application/json); with from: text, every type is text/* or application/json, and no announced type is read (the answer is JSON).",
           "type": "object",

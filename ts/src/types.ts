@@ -455,6 +455,9 @@ export type Pagination = {
  * - `auth` (`from: "url"` seulement, toujours dit) : `none`, l'adresse reçoit une requête sans authentification ;
  *   `account`, celle du compte, seulement si l'adresse est à l'origine (schéma, hôte, port) de l'adresse de base
  *   résolue, sinon `file_foreign_origin` sans rien télécharger.
+ * - `origin` (`auth: "account"` seulement) : l'unique origine qui reçoit cette authentification au téléchargement, à la
+ *   place de celle de l'adresse de base : `https://` et un nom d'hôte exact. L'adresse commence par elle, suivie de `/`,
+ *   sans barre oblique inverse ni caractère de contrôle, et s'analyse à cette même origine, sinon `file_foreign_origin`.
  * - `types` (absent avec `from: "json"`, toujours dit sinon) : extension → types MIME que le tiers peut annoncer, le premier étant celui du fichier rangé. Un type
  *   annoncé (`content-type` sans paramètres) qui n'est ni l'un de ceux de l'extension retenue, ni
  *   `application/octet-stream` ou `binary/octet-stream`, ni absent, refuse (`file_type_refused`).
@@ -471,7 +474,8 @@ export type Pagination = {
  *
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
- * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`, `file_json_types`,
+ * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`,
+ * `file_origin_not_account`, `file_origin_malformed`, `file_json_types`,
  * `file_json_name`, `file_json_max_bytes`, `file_text_types`, `file_text_max_bytes`, `file_name_prefix_not_constant`,
  * `file_name_optional`, `file_name_not_text`, `file_name_unbounded`, `file_name_too_long`.
  */
@@ -479,6 +483,7 @@ export type OutputFile = {
   readonly from: "body" | "url" | "base64" | "base64url" | "json" | "text"
   readonly path?: string
   readonly auth?: "none" | "account"
+  readonly origin?: string
   readonly types?: { readonly [extension: string]: readonly string[] }
   readonly name: { readonly header?: string; readonly path?: string; readonly template: string }
   readonly maxBytes: number

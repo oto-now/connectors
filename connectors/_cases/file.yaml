@@ -27,7 +27,8 @@
 #
 # A refused function (`refused`): a function, valid against the description schema, that rule 17 refuses with this
 # code, and no other rule. The codes, the same on both sides (ts/src/file-cases.ts), in the order they are judged:
-# file_output_not_alone, file_auth_not_url, file_json_types, file_json_name, file_json_max_bytes, file_text_types (a
+# file_output_not_alone, file_auth_not_url, file_origin_not_account (an origin without auth: account),
+# file_origin_malformed (anything but https:// and one exact host name), file_json_types, file_json_name, file_json_max_bytes, file_text_types (a
 # type of a from: text file that is neither text/* nor application/json), file_text_max_bytes, then, for a name
 # template that ends with {file_name}: file_name_prefix_not_constant (a prefix that cites an argument),
 # file_name_optional, file_name_not_text, file_name_unbounded, file_name_too_long (a maxLength beyond 255).
@@ -329,6 +330,121 @@ cases:
     args: { export_id: e-1 }
     answer: { status: 200, headers: { Content-Type: application/json }, json: { export: { url: "https://api.example.test:8443/downloads/e-1" } } }
     refusal: file_foreign_origin
+
+  # --- from: url, auth: account, origin ---------------------------------------------------------------------------
+  - name: declared_origin_receives_the_account
+    function: &get_document
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [document_id], properties: { document_id: { type: string } } }
+      examples: [{ title: One document, input: { document_id: d-1 } }]
+      call: { method: GET, path: "/documents/{document_id}" }
+      output:
+        file:
+          from: url
+          path: document.url
+          auth: account
+          origin: https://files.example.test
+          types: { csv: [text/csv] }
+          name: { template: "document-{document_id}.csv" }
+          max_bytes: 64
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test/d/1.csv?v=2" } } }
+    download: { status: 200, headers: { Content-Type: text/csv }, text: "id,total\n1,9\n" }
+    file: { name: document-d-1.csv, mime: text/csv, size: 13 }
+
+  - name: api_origin_foreign_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://api.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: other_host_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://docs.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: http_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "http://files.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: longer_host_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test.other.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: subdomain_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://a.files.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: origin_as_user
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test@other.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: user_on_the_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://user@files.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: other_port_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test:8443/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: default_port_written_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test:443/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: backslash_before_the_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://other.test\\@files.example.test/d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: backslash_in_the_path_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test/\\other.test/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: control_character_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test/d\n/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: final_dot_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test./d/1.csv" } } }
+    refusal: file_foreign_origin
+
+  - name: redirection_not_followed_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test/d/1.csv" } } }
+    download: { status: 302, headers: { Location: "https://other.test/sign-in" }, text: "" }
+    refusal: file_download_refused
+
+  - name: sign_in_page_under_origin
+    function: *get_document
+    args: { document_id: d-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { document: { url: "https://files.example.test/d/1.csv" } } }
+    download: { status: 200, headers: { Content-Type: text/html; charset=utf-8 }, text: "<html>Sign in</html>" }
+    refusal: file_type_refused
 
   # --- from: base64 -------------------------------------------------------------------------------------------------
   - name: base64_named_by_field
@@ -933,6 +1049,186 @@ refused:
       output:
         file: { from: body, auth: none, types: { mp3: [audio/mpeg] }, name: { template: "recording-{id}.mp3" } }
     refusal: file_auth_not_url
+
+  - name: origin_without_auth
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, origin: "https://files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_not_account
+
+  - name: origin_with_auth_none
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: none, origin: "https://files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_not_account
+
+  - name: origin_with_body
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: body, origin: "https://files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_not_account
+
+  - name: origin_with_base64_auth_judged_first
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: base64, path: data, auth: account, origin: "https://files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_auth_not_url
+
+  - name: origin_wildcard
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://*.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_http
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "http://files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_path
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://files.example.test/", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_port
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://files.example.test:443", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_user
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://user@files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_upper_case
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://Files.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_final_dot
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://files.example.test.", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_ip_address
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://127.0.0.1", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_not_ascii
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://fichiers.é.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_argument
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://{id}.example.test", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
+
+  - name: origin_final_line_break
+    function:
+      name: get_document
+      class: read
+      description: Get one document as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One document, input: { id: d-1 } }]
+      call: { method: GET, path: "/documents/{id}" }
+      output:
+        file: { from: url, path: url, auth: account, origin: "https://files.example.test\n", types: { csv: [text/csv] }, name: { template: "document-{id}.csv" } }
+    refusal: file_origin_malformed
 
   - name: json_auth_judged_before_types
     function:

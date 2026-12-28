@@ -231,7 +231,7 @@ def function_definition(connector: str, function: dict) -> str:
 
 def _file(file: dict) -> str:
     """Le fichier rendu, défauts résolus (`output_file`), dans les noms de la sortie : `max_bytes` en `maxBytes`."""
-    parts = [f"{key}: {js(file[key])}" for key in ("from", "path", "auth", "types") if key in file]
+    parts = [f"{key}: {js(file[key])}" for key in ("from", "path", "auth", "origin", "types") if key in file]
     parts.append("name: { " + ", ".join(f"{key}: {js(value)}" for key, value in file["name"].items()) + " }")
     parts.append(f"maxBytes: {js(file['max_bytes'])}")
     return "{ " + ", ".join(parts) + " }"

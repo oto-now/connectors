@@ -8,7 +8,7 @@ host package:
 - `body`: the body of the answer, read as a stream under `max_bytes` (a `Content-Length` beyond refuses before reading);
 - `url`: the address the JSON answer holds at `path`, guarded (`https`, public address, no credentials), downloaded
   without following any redirect, with no authentication (`auth: none`) or, under `auth: account`, by the client's
-  session, to the origin of `base_url` only;
+  session, to the origin of `base_url` only, or, when the function declares one, to `origin` only;
 - `base64`, `base64url`: the field at `path`, decoded strictly;
 - `json`: the JSON answer (4 MB at most), or its branch at `path`, written as JSON the way the host package writes it
   (`JSON.stringify` of what `JSON.parse` reads: compact, UTF-8, a number as a double, the keys that are array indices
@@ -64,6 +64,8 @@ _BASE64 = re.compile(r"^[A-Za-z0-9+/]*={0,2}$")
 _BASE64URL = re.compile(r"^[A-Za-z0-9_-]*={0,2}$")
 # A key that JavaScript orders first in an object: an array index, 0 to 2**32 - 2, written without a leading zero.
 _ARRAY_INDEX = re.compile(r"^(0|[1-9][0-9]{0,9})$")
+# A backslash or a control character: a URL parser rewrites or drops them without a word.
+_REWRITTEN = re.compile(r"[\\\x00-\x1f\x7f]")
 _LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
@@ -116,7 +118,7 @@ def file_output(connector: str, function: str, *, answer: requests.Response, arg
 
     `args` are the arguments of the call (the name template cites them); `session` is the client's authenticated
     session, used to download an address only under `auth: account` and to the origin of `base_url`, the resolved base
-    URL of the API. Raises `FileOutputError` on a refusal, `requests.Timeout` past the timeout of the function,
+    URL of the API, or to the declared `origin` in its place. Raises `FileOutputError` on a refusal, `requests.Timeout` past the timeout of the function,
     `LookupError` for a function that declares no file, `ValueError` for an answer that is not a success."""
     entry = DECLARED.get(connector, {}).get(function, {})
     if "file" not in entry:
@@ -154,7 +156,7 @@ def _from_url(file: dict, args: Mapping[str, Any], data: Any, session: requests.
               deadline: _Deadline) -> FileOut:
     address = _field(data, file["path"], "address")
     account = file["auth"] == "account"
-    if account and not _same_origin(address, base_url):
+    if account and not _own_origin(file, address, base_url):
         raise FileOutputError("file_foreign_origin", "the third party gave a file address outside its API; nothing was downloaded")
     guarded = True
     try:
@@ -385,6 +387,16 @@ def _bare(session: requests.Session, address: str) -> Iterator[requests.Session]
         return
     with pinned_session() as bare:
         yield bare
+
+
+def _own_origin(file: dict, address: str, base_url: str) -> bool:
+    """The one origin that receives the account's authentication: the declared `origin`, else that of `base_url`. Under
+    `origin`, the text of the address begins with it and `/` too, with nothing a URL parser would rewrite: credentials,
+    a port (the default one too) or a backslash are refused, never normalized."""
+    origin = file.get("origin")
+    if origin is None:
+        return _same_origin(address, base_url)
+    return address.startswith(origin + "/") and not _REWRITTEN.search(address) and _same_origin(address, origin)
 
 
 def _same_origin(address: str, base_url: str) -> bool:

@@ -107,6 +107,7 @@ function outputFile(file: Json): Json {
   const out: Json = { from: file.from }
   if ("path" in file) out.path = file.path
   if (file.from === "url" || "auth" in file) out.auth = file.auth ?? "none"
+  if ("origin" in file) out.origin = file.origin
   if ("types" in file) out.types = copy(file.types)
   out.name = pick(file.name, ["header", "path", "template"])
   out.maxBytes = file.max_bytes ?? (file.from === "json" || file.from === "text" ? JSON_MAX_BYTES : DEFAULT_MAX_BYTES)

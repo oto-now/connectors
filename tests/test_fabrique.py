@@ -19,7 +19,7 @@ import yaml
 from fabrique import body_cases, nested_body_cases, python
 from fabrique import served as served_output
 from fabrique.build import generate, stale
-from fabrique.descriptions import CONNECTORS, Description, DescriptionError, check, served
+from fabrique.descriptions import CONNECTORS, Description, DescriptionError, check, load_all, served
 from fabrique.typescript import NotGenerated, connector_module, function_source, js_block
 
 SELLSY = CONNECTORS / "sellsy" / "connector.yaml"
@@ -1897,6 +1897,17 @@ FILE_REFUSALS = {"file_missing", "file_download_refused", "file_too_large", "fil
                  "file_foreign_origin", "file_extension_refused"}
 
 
+# Les fonctions qui envoient l'authentification du compte à un autre hôte que leur API, et cet hôte. En ajouter une demande
+# une relecture de sécurité : l'hôte appartient au tiers, et l'écran de connexion le nomme sinon.
+FILE_ORIGINS: dict[tuple[str, str], str] = {}
+
+
+def test_the_origins_that_receive_an_authentication_are_a_closed_list():
+    declared = {(d.name, f["name"]): f["output"]["file"]["origin"] for d in load_all() for f in d.data["functions"]
+                if "origin" in ((f.get("output") or {}).get("file") or {})}
+    assert declared == FILE_ORIGINS
+
+
 def test_file_cases_cover_the_format():
     from fabrique import file_cases
 
@@ -1908,7 +1919,8 @@ def test_file_cases_cover_the_format():
     assert {case["refusal"] for case in loaded.cases if "refusal" in case} == FILE_REFUSALS
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
-    assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url", "file_json_types",
+    assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url",
+                                               "file_origin_not_account", "file_origin_malformed", "file_json_types",
                                                "file_json_name", "file_json_max_bytes", "file_text_types",
                                                "file_text_max_bytes", "file_name_prefix_not_constant",
                                                "file_name_optional", "file_name_not_text", "file_name_unbounded",
