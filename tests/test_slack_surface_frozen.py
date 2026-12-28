@@ -96,11 +96,15 @@ def test_noms_importables():
         assert callable(getattr(text, name)), name
 
 
+# Sans méthode du client : l'hôte garde le contenu d'un fichier, un consommateur du client le lit lui-même.
+NOT_IN_THE_CLIENT = {"download_file"}
+
+
 def test_une_fonction_decrite_est_une_methode_du_meme_nom():
     public = {n for n in EXPECTED_MEMBERS if not n.startswith("_")}
-    assert set(_functions()) == public - OUTSIDE_DESCRIPTION
+    assert set(_functions()) - NOT_IN_THE_CLIENT == public - OUTSIDE_DESCRIPTION
 
 
 def test_une_fonction_de_slack_user_est_une_methode_du_meme_nom():
     public = {n for n in EXPECTED_MEMBERS if not n.startswith("_")}
-    assert set(_functions(USER_DESCRIPTION)) == public - OUTSIDE_USER_DESCRIPTION
+    assert set(_functions(USER_DESCRIPTION)) - NOT_IN_THE_CLIENT == public - OUTSIDE_USER_DESCRIPTION

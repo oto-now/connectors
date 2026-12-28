@@ -1655,6 +1655,7 @@ def test_only_the_declared_files_are_carried():
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
                        "google_drive.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",
+                       "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body"}
 
 
@@ -1899,7 +1900,8 @@ FILE_REFUSALS = {"file_missing", "file_download_refused", "file_too_large", "fil
 
 # Les fonctions qui envoient l'authentification du compte à un autre hôte que leur API, et cet hôte. En ajouter une demande
 # une relecture de sécurité : l'hôte appartient au tiers, et l'écran de connexion le nomme sinon.
-FILE_ORIGINS: dict[tuple[str, str], str] = {}
+FILE_ORIGINS = {("slack", "download_file"): "https://files.slack.com",
+                ("slack_user", "download_file"): "https://files.slack.com"}
 
 
 def test_the_origins_that_receive_an_authentication_are_a_closed_list():

@@ -85,8 +85,8 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `sirene` | INSEE Sirene | 1.0.2 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `skipcall` | Skipcall | 1.0.0 | clé | non | 44 | 27 | 14 | 3 | oui | 0 | non | 0 |
-| `slack` | Slack | 2.0.1 | clé ou connexion d'une personne (OAuth) | non | 24 | 10 | 6 | 8 | oui | 24 | non | 0 |
-| `slack_user` | Slack (personal token) | 2.0.1 | clé ou connexion d'une personne (OAuth) | non | 19 | 6 | 6 | 7 | oui | 19 | non | 0 |
+| `slack` | Slack | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 25 | 11 | 6 | 8 | oui | 25 | non | 0 |
+| `slack_user` | Slack (personal token) | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `threecx` | 3CX | 2.0.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.2 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.3 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
@@ -94,15 +94,15 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 77** |  |  |  |  | 1788 | 1138 | 403 | 247 |  | 1156 |  | 0 |
+| **total : 77** |  |  |  |  | 1790 | 1140 | 403 | 247 |  | 1158 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 14 | 248 |
+| connexion d'une personne (OAuth) | 14 | 250 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 58 | 1614 |
+| clé | 58 | 1616 |
