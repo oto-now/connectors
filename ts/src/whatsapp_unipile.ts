@@ -70,6 +70,7 @@ export const listChatMessages = defineFunction({
         "type": "string",
         "personal": true,
         "minLength": 1,
+        "not": {"enum": [".", ".."]},
         "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
         "description": "Id of the conversation, from list_chats."
       },
@@ -110,6 +111,7 @@ export const getChat = defineFunction({
         "type": "string",
         "personal": true,
         "minLength": 1,
+        "not": {"enum": [".", ".."]},
         "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
         "description": "Id of the conversation, from list_chats."
       }
@@ -178,7 +180,7 @@ export const findChatsWithPerson = defineFunction({
   connector: "whatsapp_unipile",
   class: "read",
   act: false,
-  description: "Find the WhatsApp conversation the connected account already has with one person, by their id: an empty data means that none was found, so a message would be the first one. has_history says whether it already holds messages. In French: ai-je déjà écrit à cette personne sur whatsapp, retrouver une conversation whatsapp.",
+  description: "Find the WhatsApp conversation the connected account already has with one person, by their id. Only has_history: true says that messages were already exchanged; an empty data, or a conversation without it, means that a message may be the first one. In French: ai-je déjà écrit à cette personne sur whatsapp, retrouver une conversation whatsapp.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -223,6 +225,7 @@ export const sendMessage = defineFunction({
         "type": "string",
         "personal": true,
         "minLength": 1,
+        "not": {"enum": [".", ".."]},
         "pattern": "^([^@\\s]+|[0-9][0-9:._-]*@(s\\.whatsapp\\.net|lid))$(?!\\n)",
         "description": "Id of the conversation, from list_chats."
       },

@@ -88,7 +88,7 @@ def test_the_groups_are_left_out_where_the_client_lists_them():
     assert not _accepts("list_chats", {"type": "group"})
     for name, more in (("list_chat_messages", {}), ("get_chat", {}), ("send_message", {"text": "Hi"})):
         for chat_id in (GROUP, f"{GROUP} ", f"{GROUP}\n", GROUP.upper(), "status@broadcast", "120000000000000001@newsletter",
-                        f"{NUMBER}\n", "9f8eAbC1dEf2\n", f"{NUMBER},{PRIVATE}", "", " "):
+                        f"{NUMBER}\n", "9f8eAbC1dEf2\n", f"{NUMBER},{PRIVATE}", "", " ", ".", ".."):
             assert not _accepts(name, {"chat_id": chat_id, **more}), repr(chat_id)
         for chat_id in (NUMBER, PRIVATE, "9f8eAbC1dEf2", "a/b"):
             assert _accepts(name, {"chat_id": chat_id, **more})
@@ -189,3 +189,8 @@ def test_a_person_is_read_by_the_same_id_as_a_first_message():
     first = FUNCTIONS["start_conversation"]["input"]["properties"]["user_id"]
     for name in ("get_person", "find_chats_with_person"):
         assert FUNCTIONS[name]["input"]["properties"]["user_id"] == first
+
+
+def test_a_conversation_without_messages_is_not_said_to_be_an_exchange():
+    said = " ".join(FUNCTIONS["find_chats_with_person"]["description"].split())
+    assert "Only has_history: true says that messages were already exchanged" in said and "may be the first one" in said
