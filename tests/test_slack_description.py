@@ -379,7 +379,7 @@ def test_each_error_code_of_the_client_has_its_entry_under_a_200():
     under_200 = [e for e in errors if e["status"] == 200]
     assert under_200 == errors[:len(under_200)]
     *coded, last = under_200
-    assert last["body"] == {"path": "ok", "equals": [False]} and last["code"] == "invalid_request"
+    assert last["body"] == {"path": "ok", "equals": [False]} and last["code"] == "unknown_refusal"
     seen = {}
     for entry in coded:
         assert entry["body"]["path"] == "error" and set(entry["body"]) == {"path", "equals"}, entry["code"]

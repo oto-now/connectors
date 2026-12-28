@@ -953,7 +953,7 @@ export const connector = defineConnector({
     { status: 200, code: "already_in_state", message: "The channel is already in that state: archived, or not archived.", retryable: false, body: {"path": "error", "equals": ["already_archived", "not_archived"]} },
     { status: 200, code: "rate_limited", message: "Slack rate limit reached for this method: wait, then retry.", retryable: true, body: {"path": "error", "equals": ["ratelimited", "rate_limited"]} },
     { status: 200, code: "upstream_unavailable", message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again.", retryable: false, body: {"path": "error", "equals": ["internal_error", "fatal_error", "service_unavailable", "request_timeout"]} },
-    { status: 200, code: "invalid_request", message: "Slack refused the request: check the arguments against the method's reference.", retryable: false, body: {"path": "ok", "equals": [false]} },
+    { status: 200, code: "unknown_refusal", message: "Slack answered with an error this connector does not know: a post may have gone through. Read the channel back before posting again.", retryable: false, body: {"path": "ok", "equals": [false]} },
     { status: 429, code: "rate_limited", message: "Slack rate limit reached for this method: wait, then retry.", retryable: true },
     { status: [500, 502, 503, 504], code: "upstream_unavailable", message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again.", retryable: false },
   ],

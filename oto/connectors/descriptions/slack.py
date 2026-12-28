@@ -207,10 +207,10 @@ DESCRIPTION = {'connector': {'name': 'slack',
                                       'read the channel back before posting again.'},
                           {'status': 200,
                            'body': {'path': 'ok', 'equals': [False]},
-                           'code': 'invalid_request',
+                           'code': 'unknown_refusal',
                            'retryable': False,
-                           'message': "Slack refused the request: check the arguments against the method's "
-                                      'reference.'},
+                           'message': 'Slack answered with an error this connector does not know: a post may '
+                                      'have gone through. Read the channel back before posting again.'},
                           {'status': 429,
                            'code': 'rate_limited',
                            'retryable': True,

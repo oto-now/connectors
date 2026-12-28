@@ -59,7 +59,7 @@
 #
 # Errors. Slack answers a refused call with HTTP 200 and {ok: false, error: <code>}: each code the client names
 # (_SLACK_ERROR_STATUS) has its entry under status 200, on the condition error equals the code, grouped as the client
-# groups them; any other ok: false is invalid_request, last. The five codes the client counts as authentication (401:
+# groups them; any other ok: false is unknown_refusal, last. The five codes the client counts as authentication (401:
 # not_authed, invalid_auth, account_inactive, token_revoked, token_expired) mark the account credential_rejected; the
 # host always sends the token, so not_authed says it was refused too. ratelimited and HTTP 429 are retryable (Slack sets
 # Retry-After, which the host reads); a Slack incident (internal_error… or HTTP 5xx) is not: a post may have gone
@@ -179,8 +179,8 @@ connector:
     - { status: 200, body: { path: error, equals: [internal_error, fatal_error, service_unavailable, request_timeout] },
         code: upstream_unavailable, retryable: false,
         message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again." }
-    - { status: 200, body: { path: ok, equals: [false] }, code: invalid_request, retryable: false,
-        message: "Slack refused the request: check the arguments against the method's reference." }
+    - { status: 200, body: { path: ok, equals: [false] }, code: unknown_refusal, retryable: false,
+        message: "Slack answered with an error this connector does not know: a post may have gone through. Read the channel back before posting again." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Slack rate limit reached for this method: wait, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,
