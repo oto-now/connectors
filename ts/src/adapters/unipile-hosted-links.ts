@@ -132,13 +132,22 @@ function holderName(profile: Record<string, unknown>): string | null {
   return fallback?.trim() ?? null
 }
 
+/** Une suite d'au moins six chiffres, séparés ou non : assez pour être un numéro de téléphone dans un nom affiché. */
+const PHONE_LIKE = /\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){5,}/u
+/** Un numéro que rend WhatsApp : des chiffres, avec ou sans mise en forme, et au plus le suffixe d'un numéro (jamais `@lid`). */
+const PHONE_NUMBER = /^\+?[0-9][0-9 ().-]{4,}(?::[0-9]+)?(?:@s\.whatsapp\.net)?$/
+
 /**
- * Le nom d'un compte WhatsApp : celui que la personne affiche. WhatsApp met son numéro à la place d'un nom absent, et
- * dans `public_identifier` : un libellé sans aucune lettre n'est pas rendu, l'écran de l'hôte ne montre pas un numéro.
+ * Le libellé d'un compte WhatsApp, lu par d'autres que sa personne : le nom qu'elle affiche. WhatsApp met son numéro à la
+ * place d'un nom absent, et dans `public_identifier` : un nom sans lettre, ou qui contient un numéro, est remplacé par les
+ * deux derniers chiffres du numéro. `null` si aucun numéro n'est lisible.
  */
-function whatsappName(profile: Record<string, unknown>): string | null {
-  const name = [profile.display_name, profile.name].find((n): n is string => typeof n === "string" && /\p{L}/u.test(n))
-  return name?.trim() ?? null
+function whatsappLabel(profile: Record<string, unknown>): string | null {
+  const texts = (values: unknown[]) => values.filter((v): v is string => typeof v === "string").map((v) => v.trim())
+  const name = texts([profile.display_name, profile.name]).find((n) => /\p{L}/u.test(n) && !PHONE_LIKE.test(n))
+  if (name) return name
+  const number = texts([profile.public_identifier, profile.id, profile.display_name, profile.name]).find((n) => PHONE_NUMBER.test(n))
+  return number ? `WhatsApp ···· ${number.replace(/[:@].*$/, "").replace(/[^0-9]/g, "").slice(-2)}` : null
 }
 
 /** L'adaptateur Unipile du port `hostedLinks`, pour un fournisseur. */
@@ -218,7 +227,7 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
       } catch {
         return { state: "unavailable" }
       }
-      return { state: "alive", label: (profile && (provider === "whatsapp" ? whatsappName(profile) : holderName(profile))) ?? id }
+      return { state: "alive", label: (profile && (provider === "whatsapp" ? whatsappLabel(profile) : holderName(profile))) ?? id }
     },
 
     // `DELETE /v2/accounts/{id}`, comme `delete_account` du client Python : c'est ce qui libère le compte facturé (une
