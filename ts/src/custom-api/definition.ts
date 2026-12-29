@@ -154,7 +154,8 @@ function confirm(connector: string, declared: Json): Json {
 }
 
 function confirmRead(connector: string, read: Json): Json {
-  return { ...copy(read), function: `${connector}.${read.function}` }
+  const fields = Object.entries(copy(read) as Json).map(([key, value]) => [camel(key), value])
+  return { ...Object.fromEntries(fields), function: `${connector}.${read.function}` }
 }
 
 /** La définition d'une fonction, ou `NotGenerated`. */

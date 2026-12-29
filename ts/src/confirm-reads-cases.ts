@@ -99,7 +99,8 @@ export const sendMessage = defineFunction({
             "filled": "yes",
             "optional": true
           }
-        }
+        },
+        "notFound": "empty"
       }
     ],
   },
@@ -475,6 +476,79 @@ export const submitChatReport = defineFunction({
   async: { collect: "confirm_reads_cases.get_chat", jobId: { from: "id", to: "chat_id" }, withinMs: 3600000 },
 })
 
+export const cancelMeeting = defineFunction({
+  name: "confirm_reads_cases.cancel_meeting",
+  connector: "confirm_reads_cases",
+  class: "sensitive",
+  act: true,
+  description: "Cancel a meeting.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["meeting_id"],
+    "properties": {"meeting_id": {"type": "string", "pattern": "^[a-z0-9-]+$"}}
+  },
+  examples: [
+    { title: "One meeting", input: {"meeting_id": "m-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "DELETE",
+    path: "/meetings/{meeting_id}",
+    pathParams: ["meeting_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  confirm: {
+    summary: "Cancel meeting {meeting_id}: its guests are told.",
+    reads: [
+      {
+        "function": "confirm_reads_cases.get_meeting",
+        "arguments": {"meeting_id": {"argument": "meeting_id"}},
+        "show": {
+          "guests": {
+            "kind": "rows",
+            "path": "guests",
+            "label": "Guests",
+            "fields": ["person.name", "person.address", "type"],
+            "more": "@next.link"
+          },
+          "rooms": {"kind": "rows", "path": "rooms", "label": "Rooms", "fields": ["name"], "optional": true},
+          "invitation": {"kind": "text", "path": "body.content", "label": "Invitation", "html": true},
+          "note": {"kind": "text", "path": "note", "label": "Note", "optional": true}
+        }
+      }
+    ],
+  },
+})
+
+export const getMeeting = defineFunction({
+  name: "confirm_reads_cases.get_meeting",
+  connector: "confirm_reads_cases",
+  class: "read",
+  act: false,
+  description: "Get a meeting.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["meeting_id"],
+    "properties": {"meeting_id": {"type": "string", "pattern": "^[a-z0-9-]+$"}}
+  },
+  examples: [
+    { title: "One meeting", input: {"meeting_id": "m-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/meetings/{meeting_id}",
+    pathParams: ["meeting_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+})
+
 export const connector = defineConnector({
   name: "confirm_reads_cases",
   label: "Confirm reads cases",
@@ -505,11 +579,13 @@ export const connector = defineConnector({
     exportChat,
     summarizeChat,
     submitChatReport,
+    cancelMeeting,
+    getMeeting,
   ],
 })
 
 /** The refusals of the reads made before approval: `form`, the shape; the others, rule 34 of the fabrique. */
-export const confirmReadsRefusals = ["form", "confirm_reads_class", "confirm_read_function", "confirm_read_argument", "confirm_read_source", "confirm_read_argument_missing", "confirm_read_empty", "confirm_read_field_twice"] as const
+export const confirmReadsRefusals = ["form", "confirm_reads_class", "confirm_read_function", "confirm_read_argument", "confirm_read_source", "confirm_read_argument_missing", "confirm_read_empty", "confirm_read_not_found", "confirm_read_field_twice"] as const
 
 /** A `confirm` that a host refuses at declaration, on the function `of` (under `class`, when given). */
 export type ConfirmReadsRefused = {
@@ -556,4 +632,24 @@ export const confirmReadsRefused: readonly ConfirmReadsRefused[] = [
   {"name": "required_argument_missing", "of": "confirm_reads_cases.close_chat", "refusal": "confirm_read_argument_missing", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}}]}},
   {"name": "nothing_shown_nor_required", "of": "confirm_reads_cases.close_chat", "refusal": "confirm_read_empty", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [], "show": {}}]}},
   {"name": "field_named_twice", "of": "confirm_reads_cases.close_chat", "refusal": "confirm_read_field_twice", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}}, {"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}}]}},
+  {"name": "not_found_unknown", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "list", "path": "members", "label": "Members", "empty": "none", "filled": "yes"}}, "notFound": true}]}},
+  {"name": "not_found_beside_a_value", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}, "notFound": "empty"}]}},
+  {"name": "not_found_beside_a_condition", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "is_group", "equals": false, "message": "M"}], "show": {"a": {"kind": "list", "path": "members", "label": "Members", "empty": "none", "filled": "yes"}}, "notFound": "empty"}]}},
+  {"name": "not_found_first", "of": "confirm_reads_cases.close_chat", "refusal": "confirm_read_not_found", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.list_chats", "arguments": {"user_id": {"argument": "chat_id"}}, "show": {"h": {"kind": "list", "path": "data", "label": "Earlier conversation", "empty": "none", "filled": "yes"}}, "notFound": "empty"}]}},
+  {"name": "not_found_after_another_object", "of": "confirm_reads_cases.send_message", "refusal": "confirm_read_not_found", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}}, {"function": "confirm_reads_cases.list_chats", "arguments": {"user_id": {"argument": "text"}}, "show": {"h": {"kind": "list", "path": "data", "label": "Earlier conversation", "empty": "none", "filled": "yes"}}, "notFound": "empty"}]}},
+  {"name": "not_found_after_a_read_found_or_not", "of": "confirm_reads_cases.send_message", "refusal": "confirm_read_not_found", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"user": {"kind": "value", "path": "user_id", "label": "Contact id"}}}, {"function": "confirm_reads_cases.list_chats", "arguments": {"user_id": {"field": "user"}, "cursor": {"argument": "text"}}, "show": {"h": {"kind": "list", "path": "data", "label": "Earlier conversation", "empty": "none", "filled": "yes"}}, "notFound": "empty"}, {"function": "confirm_reads_cases.list_chats", "arguments": {"user_id": {"argument": "text"}}, "show": {"i": {"kind": "list", "path": "data", "label": "Again", "empty": "none", "filled": "yes"}}, "notFound": "empty"}]}},
+  {"name": "not_found_showing_nothing", "of": "confirm_reads_cases.close_chat", "refusal": "confirm_read_empty", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {}, "notFound": "empty"}]}},
+  {"name": "rows_without_fields", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests"}}}]}},
+  {"name": "rows_with_no_field", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": []}}}]}},
+  {"name": "rows_with_eleven_fields", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]}}}]}},
+  {"name": "rows_field_named_twice", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["name", "name"]}}}]}},
+  {"name": "rows_field_blank", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["name", " "]}}}]}},
+  {"name": "rows_more_not_a_text", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["name"], "more": true}}}]}},
+  {"name": "rows_with_a_sentence", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["name"], "empty": "none"}}}]}},
+  {"name": "fields_on_a_list", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "list", "path": "guests", "label": "Guests", "empty": "none", "filled": "yes", "fields": ["name"]}}}]}},
+  {"name": "html_false", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "text", "path": "note", "label": "Note", "html": false}}}]}},
+  {"name": "html_on_a_value", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "value", "path": "note", "label": "Note", "html": true}}}]}},
+  {"name": "more_on_a_text", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "text", "path": "note", "label": "Note", "more": "next"}}}]}},
+  {"name": "source_from_a_text", "of": "confirm_reads_cases.cancel_meeting", "refusal": "confirm_read_source", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"note": {"kind": "text", "path": "note", "label": "Note"}}}, {"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"field": "note"}}, "show": {"again": {"kind": "text", "path": "note", "label": "Note"}}}]}},
+  {"name": "not_found_beside_rows", "of": "confirm_reads_cases.cancel_meeting", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_meeting", "arguments": {"meeting_id": {"argument": "meeting_id"}}, "show": {"a": {"kind": "rows", "path": "guests", "label": "Guests", "fields": ["name"]}}, "notFound": "empty"}]}},
 ]

@@ -71,6 +71,7 @@ functions:
           arguments: { user_id: { field: user }, all_pages: { value: false } }
           show:
             history: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes", optional: true }
+          not_found: empty
 
   # A read that shows nothing, for its condition only.
   - name: close_chat
@@ -198,6 +199,36 @@ functions:
     call: { method: GET, path: "/chats/{chat_id}/report" }
     async: { collect: get_chat, job_id: { from: id, to: chat_id }, within_s: 3600 }
 
+  # The fields of a list of objects, line by line, and whole texts.
+  - name: cancel_meeting
+    class: sensitive
+    description: Cancel a meeting.
+    input: &meeting
+      type: object
+      additionalProperties: false
+      required: [meeting_id]
+      properties:
+        meeting_id: { type: string, pattern: "^[a-z0-9-]+$" }
+    examples: &one_meeting [{ title: One meeting, input: { meeting_id: m-1 } }]
+    call: { method: DELETE, path: "/meetings/{meeting_id}" }
+    confirm:
+      summary: "Cancel meeting {meeting_id}: its guests are told."
+      reads:
+        - function: get_meeting
+          arguments: { meeting_id: { argument: meeting_id } }
+          show:
+            guests: { kind: rows, path: guests, label: Guests, fields: [person.name, person.address, type], more: "@next.link" }
+            rooms: { kind: rows, path: rooms, label: Rooms, fields: [name], optional: true }
+            invitation: { kind: text, path: body.content, label: Invitation, html: true }
+            note: { kind: text, path: note, label: Note, optional: true }
+
+  - name: get_meeting
+    class: read
+    description: Get a meeting.
+    input: *meeting
+    examples: *one_meeting
+    call: { method: GET, path: "/meetings/{meeting_id}" }
+
 refused:
   - { name: no_read, of: close_chat, refusal: form, confirm: { summary: S, reads: [] } }
   - name: four_reads
@@ -304,3 +335,96 @@ refused:
   - { name: required_argument_missing, of: close_chat, refusal: confirm_read_argument_missing, confirm: { summary: S, reads: [{ function: get_chat, arguments: {}, show: { a: *name } }] } }
   - { name: nothing_shown_nor_required, of: close_chat, refusal: confirm_read_empty, confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [], show: {} }] } }
   - { name: field_named_twice, of: close_chat, refusal: confirm_read_field_twice, confirm: { summary: S, reads: [*chat_a, *chat_a] } }
+  - name: not_found_unknown
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: list, path: members, label: Members, empty: "none", filled: "yes" } }, not_found: true }] }
+  - name: not_found_beside_a_value
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: *name }, not_found: empty }] }
+  - name: not_found_beside_a_condition
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: is_group, equals: false, message: M }], show: { a: { kind: list, path: members, label: Members, empty: "none", filled: "yes" } }, not_found: empty }] }
+  - name: not_found_first
+    of: close_chat
+    refusal: confirm_read_not_found
+    confirm: { summary: S, reads: [{ function: list_chats, arguments: { user_id: { argument: chat_id } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }] }
+  - name: not_found_after_another_object
+    of: send_message
+    refusal: confirm_read_not_found
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { a: *name } }
+        - { function: list_chats, arguments: { user_id: { argument: text } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }
+  - name: not_found_after_a_read_found_or_not
+    of: send_message
+    refusal: confirm_read_not_found
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { user: { kind: value, path: user_id, label: Contact id } } }
+        - { function: list_chats, arguments: { user_id: { field: user }, cursor: { argument: text } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }
+        - { function: list_chats, arguments: { user_id: { argument: text } }, show: { i: { kind: list, path: data, label: Again, empty: "none", filled: "yes" } }, not_found: empty }
+  - name: not_found_showing_nothing
+    of: close_chat
+    refusal: confirm_read_empty
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: {}, not_found: empty }] }
+  - name: rows_without_fields
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests } } }] }
+  - name: rows_with_no_field
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [] } } }] }
+  - name: rows_with_eleven_fields
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [a, b, c, d, e, f, g, h, i, j, k] } } }] }
+  - name: rows_field_named_twice
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name, name] } } }] }
+  - name: rows_field_blank
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name, " "] } } }] }
+  - name: rows_more_not_a_text
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name], more: true } } }] }
+  - name: rows_with_a_sentence
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name], empty: "none" } } }] }
+  - name: fields_on_a_list
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: list, path: guests, label: Guests, empty: "none", filled: "yes", fields: [name] } } }] }
+  - name: html_false
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: text, path: note, label: Note, html: false } } }] }
+  - name: html_on_a_value
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: value, path: note, label: Note, html: true } } }] }
+  - name: more_on_a_text
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: text, path: note, label: Note, more: next } } }] }
+  - name: source_from_a_text
+    of: cancel_meeting
+    refusal: confirm_read_source
+    confirm:
+      summary: S
+      reads:
+        - { function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { note: { kind: text, path: note, label: Note } } }
+        - { function: get_meeting, arguments: { meeting_id: { field: note } }, show: { again: { kind: text, path: note, label: Note } } }
+  - name: not_found_beside_rows
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name] } }, not_found: empty }] }

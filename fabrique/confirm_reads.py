@@ -13,6 +13,8 @@ lit entre les fonctions, chaque défaut avec son code, dans l'ordre de `CONFIRM_
   `optional`, d'une lecture précédente ;
 - `confirm_read_argument_missing` : un argument requis de la lecture n'est pas donné ;
 - `confirm_read_empty` : la lecture ne montre ni n'exige rien ;
+- `confirm_read_not_found` : `not_found: empty` sur une lecture qui n'en suit pas une qui a trouvé le même objet, par le
+  même argument de la fonction ou par un champ qu'elle en reprend ;
 - `confirm_read_field_twice` : un champ porte le nom d'un champ d'une lecture précédente.
 
 Ce sont les refus du moteur d'oto-core à la déclaration (`confirmReadsProblem`), ni plus ni moins : les cas communs
@@ -33,6 +35,7 @@ CONFIRM_READS_REFUSALS = (
     "confirm_read_source",
     "confirm_read_argument_missing",
     "confirm_read_empty",
+    "confirm_read_not_found",
     "confirm_read_field_twice",
 )
 
@@ -59,7 +62,16 @@ def _source_problem(function: dict, source: dict, earlier: dict[str, dict]) -> s
     return None
 
 
-def _read_refusal(function: dict, read: dict, functions: list[dict], earlier: dict[str, dict]) -> tuple[str, str] | None:
+def _arguments_of(read: dict) -> set[str]:
+    return {source["argument"] for source in read["arguments"].values() if "argument" in source}
+
+
+def _follows_a_found_object(read: dict, found: set[str]) -> bool:
+    return any("field" in source for source in read["arguments"].values()) or bool(_arguments_of(read) & found)
+
+
+def _read_refusal(function: dict, read: dict, functions: list[dict], earlier: dict[str, dict],
+                  found: set[str]) -> tuple[str, str] | None:
     target = next((f for f in functions if f["name"] == read["function"]), None)
     if target is None or not _readable(target):
         return ("confirm_read_function", f"{read['function']!r} is not a read of this connector sent by GET, without "
@@ -76,6 +88,9 @@ def _read_refusal(function: dict, read: dict, functions: list[dict], earlier: di
         return ("confirm_read_argument_missing", f"argument {missing!r} of {target['name']!r} is required")
     if not read["show"] and not read.get("require"):
         return ("confirm_read_empty", "shows and checks nothing")
+    if "not_found" in read and not _follows_a_found_object(read, found):
+        return ("confirm_read_not_found", "not_found follows a read that found the same object, by the same argument "
+                                          "or by a field it gave")
     twice = next((name for name in read["show"] if name in earlier), None)
     if twice is not None:
         return ("confirm_read_field_twice", f"show.{twice} is the name of an earlier field")
@@ -91,12 +106,15 @@ def confirm_reads_refusal(function: dict, functions: list[dict]) -> tuple[str, s
     if function["class"] != "sensitive":
         return ("confirm_reads_class", f"is said of a sensitive function only, not of class {function['class']}")
     earlier: dict[str, dict] = {}
+    found: set[str] = set()  # les arguments de la fonction qu'une lecture précédente a trouvés chez le service
     for index, read in enumerate(confirm["reads"]):
-        refusal = _read_refusal(function, read, functions, earlier)
+        refusal = _read_refusal(function, read, functions, earlier, found)
         if refusal is not None:
             code, reason = refusal
             return (code, f"reads[{index}]: {reason}")
         earlier.update(read["show"])
+        if "not_found" not in read:
+            found |= _arguments_of(read)
     return None
 
 
@@ -108,7 +126,13 @@ def check_confirm_reads(data: dict, function: dict, where: str) -> None:
 
 
 def confirm_fields(connector: str, confirm: dict) -> dict:
-    """La confirmation dans la sortie TypeScript : les mêmes clés, le nom de chaque lecture qualifié par son connecteur."""
+    """La confirmation dans la sortie TypeScript : les mêmes clés, `not_found` en `notFound`, le nom de chaque lecture
+    qualifié par son connecteur."""
     if "reads" not in confirm:
         return confirm
-    return {**confirm, "reads": [{**read, "function": f"{connector}.{read['function']}"} for read in confirm["reads"]]}
+    return {**confirm, "reads": [_read_fields(connector, read) for read in confirm["reads"]]}
+
+
+def _read_fields(connector: str, read: dict) -> dict:
+    fields = {"notFound" if key == "not_found" else key: value for key, value in read.items()}
+    return {**fields, "function": f"{connector}.{read['function']}"}

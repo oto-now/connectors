@@ -613,12 +613,16 @@ export type AsyncJob = {
 /**
  * Un champ lu avant l'accord, au chemin pointé `path` de la réponse, montré sous `label` : `value`, une valeur simple ou une
  * liste de valeurs simples ; `mail`, un message de courrier (ses en-têtes et l'arbre de ses parties), montré entier ;
- * `list`, une liste dont on ne dit que si elle est vide (`empty`) ou non (`filled`). Absent chez le service, il refuse
- * l'appel ; `optional`, il se dit non donné.
+ * `list`, une liste dont on ne dit que si elle est vide (`empty`) ou non (`filled`) ; `rows`, une liste d'objets, une ligne
+ * par objet, les chemins `fields` lus dans chacun, refusée quand la réponse porte la clé `more` (lue telle quelle, une liste
+ * incomplète) ; `text`, un texte entier, lu comme une page avec `html`. Absent chez le service, il refuse l'appel ;
+ * `optional`, il se dit non donné.
  */
 export type ConfirmField = { readonly path: string; readonly label: string; readonly optional?: true } & (
   | { readonly kind: "value" | "mail"; readonly empty?: never; readonly filled?: never }
   | { readonly kind: "list"; readonly empty: string; readonly filled: string }
+  | { readonly kind: "rows"; readonly fields: readonly string[]; readonly more?: string; readonly empty?: never; readonly filled?: never }
+  | { readonly kind: "text"; readonly html?: true; readonly empty?: never; readonly filled?: never }
 )
 
 /** D'où vient un argument d'une lecture : un argument requis de la fonction, un champ déjà lu, ou une constante. */
@@ -627,13 +631,15 @@ export type ConfirmSource = { readonly argument: string } | { readonly field: st
 /**
  * Une lecture faite avant de demander l'accord : `function`, une lecture `GET` du même connecteur (son nom qualifié) ; ses
  * `arguments` ; `require`, les valeurs exigées de sa réponse, chacune avec la phrase qui refuse l'appel ; `show`, ses champs
- * montrés, nommés une fois par fonction.
+ * montrés, nommés une fois par fonction. `notFound: "empty"` : le 404 du service vaut une liste vide, pour une lecture qui ne
+ * montre que des champs `list` et n'exige rien.
  */
 export type ConfirmRead = {
   readonly function: string
   readonly arguments: Readonly<Record<string, ConfirmSource>>
   readonly require?: readonly { readonly path: string; readonly equals: string | number | boolean; readonly message: string }[]
   readonly show: Readonly<Record<string, ConfirmField>>
+  readonly notFound?: "empty"
 }
 
 export type ConnectorFunction = {

@@ -26,7 +26,7 @@ def test_the_functions_of_the_cases_are_accepted():
     check_schema(DATA, WHERE)
     check_rules(DATA, WHERE)
     assert [f["name"] for f in DATA["functions"] if "reads" in f.get("confirm", {})] == [
-        "send_draft", "send_message", "close_chat"]
+        "send_draft", "send_message", "close_chat", "cancel_meeting"]
 
 
 @pytest.mark.parametrize("refused", LOADED.refused, ids=[refused["name"] for refused in LOADED.refused])
@@ -96,3 +96,17 @@ def test_no_served_description_carries_reads():
 def test_a_function_without_reads_is_not_judged_by_rule_34():
     assert confirm_reads_refusal(_function("get_chat"), DATA["functions"]) is None
     assert confirm_reads_refusal({**_function("get_chat"), "confirm": {"by": "host"}}, []) is None
+
+
+def test_an_empty_404_follows_a_read_that_found_the_same_object():
+    listed = {"kind": "list", "path": "data", "label": "Earlier", "empty": "none", "filled": "yes"}
+    first = {"function": "get_chat", "arguments": {"chat_id": {"argument": "chat_id"}},
+             "show": {"name": {"kind": "value", "path": "name", "label": "Conversation"}}}
+    second = {"function": "list_chats", "arguments": {"user_id": {"argument": "chat_id"}}, "show": {"history": listed},
+              "not_found": "empty"}
+
+    def refusal(*reads):
+        return confirm_reads_refusal({**_function("close_chat"), "confirm": {"summary": "S", "reads": list(reads)}}, DATA["functions"])
+
+    assert refusal(first, second) is None
+    assert refusal(second)[0] == "confirm_read_not_found"
