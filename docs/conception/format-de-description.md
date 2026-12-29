@@ -60,7 +60,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `label` | oui | Nom affiché. |
 | `description` | non | Ce que l'agent lit de l'outil entier, en anglais : 1 à 2 000 caractères, pas seulement des blancs. |
 | `logo_domain` | non | Domaine de l'outil, d'où un écran tire son logo : en minuscules, deux étiquettes au moins, la dernière en lettres, sans schéma, port, chemin ni point final (`example.com`). |
-| `terms` | oui, pour un connecteur partagé | Les conditions d'utilisation du service : `{ url, checked_on }` ou `{ none: open_data }`, `{ none: no_terms }` (« Les conditions du service », ci-dessous). |
+| `terms` | oui, pour un connecteur partagé | Les conditions d'utilisation du service : `{ url, checked_on }` ou `{ none: open_data }`, `{ none: no_terms }`, `{ none: not_found }` (« Les conditions du service », ci-dessous). |
 | `namespace` | oui | Préfixe des outils exposés, souvent égal à `name`. |
 | `version` | oui | Version du connecteur, semver : elle monte avec tout commit qui change sa description ou son client (« Contrôles », ci-dessous). |
 | `api_version` | oui | Version de l'API tierce, telle que l'éditeur la nomme. |
@@ -87,8 +87,8 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 
 - `terms: { url: "https://www.example.com/legal/terms", checked_on: "2026-12-29" }` : la page des conditions qui lient un client professionnel du service que le connecteur appelle, et le jour où elle a été ouverte et lue. La page précise plutôt qu'un index, celle de l'Europe quand le service distingue, à une adresse qui mène toujours à la version en vigueur. Lue chez l'éditeur, jamais devinée.
 - `url` : `https`, un nom de domaine en minuscules et en lettres latines simples (ni adresse IP, ni `xn--`), sans identifiants, port, fragment ni paramètre de suivi (`utm_…`, `gclid`, `fbclid`, `msclkid`), 300 caractères au plus. `checked_on` : une date entre guillemets, qui existe et n'est pas à venir.
-- `terms: { none: open_data }` : des données publiques librement réutilisables, sans conditions de service. `terms: { none: no_terms }` : l'éditeur n'en publie pas, et c'est établi. Une page introuvable n'est ni l'un ni l'autre.
-- Une adresse introuvable, refusée à la lecture ou ambiguë : le connecteur ne porte pas `terms`, et `connectors/terms_pending.yaml` le nomme avec la raison. Un hôte ne reçoit alors rien et le voit (`terms` absent). La liste ne fait que décroître (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
+- `terms: { none: open_data }` : des données publiques librement réutilisables, sans conditions de service. `terms: { none: no_terms }` : l'éditeur n'en publie pas, et c'est établi.
+- `terms: { none: not_found }` : une adresse introuvable, refusée à la lecture ou ambiguë. Cela ne dit pas que l'éditeur n'a pas de conditions : l'hôte montre son texte sans lien. `connectors/terms_pending.yaml` nomme le connecteur avec la raison. La liste ne fait que décroître (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
 - Une définition [Custom API](custom-api.md) n'en porte pas : l'organisation est elle-même cliente du service.
 - Écrire ou corriger une adresse ne change aucune fonction : la version du connecteur ne monte pas, le commit porte une dispense par connecteur (`Version-dispense: <connecteur> — terms seul, aucune fonction ne change`), comme pour `logo_domain`.
 

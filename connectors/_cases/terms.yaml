@@ -17,6 +17,8 @@ accepted:
     terms: { none: open_data }
   - name: no_terms
     terms: { none: no_terms }
+  - name: not_found
+    terms: { none: not_found }
 
 # `fabrique_only` : une exigence d'écriture que l'hôte n'a pas (fabrique/refused_cases.py).
 refused:
@@ -43,7 +45,7 @@ refused:
     terms: { url: 3, checked_on: "2026-12-29" }
   - name: none_unknown
     refusal: terms_none_unknown
-    terms: { none: not_found }
+    terms: { none: to_be_read }
   - name: too_long
     refusal: terms_url_too_long
     terms:

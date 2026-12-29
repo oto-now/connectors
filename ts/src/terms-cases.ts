@@ -30,7 +30,8 @@ export const termsCases: TermsCases = {
       }
     },
     {"name": "open_data", "terms": {"none": "open_data"}},
-    {"name": "no_terms", "terms": {"none": "no_terms"}}
+    {"name": "no_terms", "terms": {"none": "no_terms"}},
+    {"name": "not_found", "terms": {"none": "not_found"}}
   ],
   "refused": [
     {"name": "not_a_table", "refusal": "terms_shape", "terms": "https://www.example.com/terms"},
@@ -48,7 +49,7 @@ export const termsCases: TermsCases = {
       "terms": {"url": "https://www.example.com/terms", "checkedOn": "2026-12-29", "title": "Terms"}
     },
     {"name": "address_not_a_text", "refusal": "terms_shape", "terms": {"url": 3, "checkedOn": "2026-12-29"}},
-    {"name": "none_unknown", "refusal": "terms_none_unknown", "terms": {"none": "not_found"}},
+    {"name": "none_unknown", "refusal": "terms_none_unknown", "terms": {"none": "to_be_read"}},
     {
       "name": "too_long",
       "refusal": "terms_url_too_long",

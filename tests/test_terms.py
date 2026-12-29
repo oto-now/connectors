@@ -41,7 +41,7 @@ def _names(cases):
 
 @pytest.mark.parametrize("case", CASES["accepted"], ids=_names(CASES["accepted"]))
 def test_an_accepted_value_passes_the_rule_and_the_schema(case, tmp_path):
-    check(_with(case["terms"]), _path(tmp_path))
+    check(_with(case["terms"]), _path(tmp_path, ["sellsy"] if case["name"] == "not_found" else ()))
 
 
 @pytest.mark.parametrize("case", CASES["refused"], ids=_names(CASES["refused"]))
@@ -76,10 +76,17 @@ def test_a_shared_connector_says_its_terms(tmp_path):
         check(_with(None), _path(tmp_path))
 
 
-def test_a_connector_of_the_pending_list_passes_without_and_leaves_it_with(tmp_path):
-    check(_with(None), _path(tmp_path, ["sellsy"]))
+def test_not_found_and_the_pending_list_go_together(tmp_path):
+    check(_with({"none": "not_found"}), _path(tmp_path, ["sellsy"]))
+    with pytest.raises(DescriptionError, match="terms_missing: .*as connectors/terms_pending.yaml names it"):
+        check(_with(None), _path(tmp_path, ["sellsy"]))
     with pytest.raises(DescriptionError, match="connector.terms is written: drop 'sellsy' from connectors/terms_pending.yaml"):
         check(_with(PAGE), _path(tmp_path, ["sellsy"]))
+
+
+def test_not_found_is_refused_outside_the_pending_list(tmp_path):
+    with pytest.raises(DescriptionError, match="not_found is for the connectors connectors/terms_pending.yaml names"):
+        check(_with({"none": "not_found"}), _path(tmp_path))
 
 
 def test_the_pending_list_names_described_connectors_and_their_reason():
@@ -90,9 +97,9 @@ def test_the_pending_list_names_described_connectors_and_their_reason():
             parse_pending(text)
 
 
-def test_every_shared_connector_says_its_terms_or_waits():
-    pending = load_pending(CONNECTORS)
-    assert {name for name, d in DESCRIPTIONS.items() if "terms" not in d.data["connector"]} == set(pending)
+def test_every_shared_connector_says_its_terms_and_the_list_names_those_not_found():
+    terms = {name: d.data["connector"]["terms"] for name, d in DESCRIPTIONS.items()}
+    assert {name for name, said in terms.items() if said.get("none") == "not_found"} == set(load_pending(CONNECTORS))
 
 
 def test_both_outputs_carry_the_terms():

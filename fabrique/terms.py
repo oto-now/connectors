@@ -5,9 +5,10 @@ Un hôte la montre à la personne avant qu'elle branche son compte. Trois formes
 - `terms: { url, checked_on }` : la page des conditions qui lient un client professionnel du service, et le jour où elle a
   été ouverte et lue ;
 - `terms: { none: open_data }` : des données publiques librement réutilisables, sans conditions de service ;
-  `terms: { none: no_terms }` : l'éditeur n'en publie pas. Une page seulement introuvable n'est ni l'un ni l'autre ;
-- rien, et le connecteur est nommé, avec ce qui reste à trancher, dans `connectors/terms_pending.yaml`. Cette liste ne
-  fait que décroître (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
+  `terms: { none: no_terms }` : l'éditeur n'en publie pas, et c'est établi ;
+- `terms: { none: not_found }` : la page n'a pas été trouvée ou reste à trancher. L'hôte montre alors son texte sans lien. Le
+  connecteur est nommé, avec la raison, dans `connectors/terms_pending.yaml`. Cette liste ne fait que décroître
+  (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
 
 La règle se juge avant le schéma, qui dit la même forme mais pas quoi écrire à la place. Les codes sont ceux des cas
 communs (`connectors/_cases/terms.yaml`), jugés dans l'ordre de `REFUSALS`.
@@ -25,7 +26,8 @@ from oto.connectors.rules.checks import DescriptionError
 
 PENDING_NAME = "terms_pending.yaml"
 PENDING_FILE = pathlib.PurePosixPath("connectors") / PENDING_NAME
-NONE = ("open_data", "no_terms")
+NOT_FOUND = "not_found"
+NONE = ("open_data", "no_terms", NOT_FOUND)
 MAX_LENGTH = 300
 #: Un nom de domaine en lettres latines simples, sans étiquette codée (`xn--`), qui montrerait un autre nom que le sien.
 HOST = re.compile(r"(?:(?!xn--)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
@@ -73,10 +75,10 @@ def terms_refusal(terms: object, today: datetime.date | None = None) -> tuple[st
         if terms["none"] in NONE:
             return None
         return "terms_none_unknown", (f"none is one of {', '.join(NONE)}: open_data for public data free to reuse, no_terms when "
-                                      f"the publisher has none; a page not found is an entry of {PENDING_FILE}")
+                                      f"the publisher has none, not_found for a connector that {PENDING_FILE} names")
     if not isinstance(terms, dict) or set(terms) != {"url", "checked_on"} or not isinstance(terms["url"], str):
         return "terms_shape", ('write { url: "https://…", checked_on: "YYYY-MM-DD" }, both of them, or '
-                               "{ none: open_data | no_terms }, alone")
+                               "{ none: open_data | no_terms | not_found }, alone")
     refusal = _url_refusal(terms["url"])
     if refusal is not None:
         return refusal
@@ -112,19 +114,22 @@ def load_pending(root: pathlib.Path) -> dict[str, str]:
 
 
 def check_terms(connector: dict, pending: dict[str, str], where: str) -> None:
-    """Un connecteur partagé dit ses conditions, ou figure dans la liste d'attente ; jamais les deux."""
+    """Un connecteur partagé dit ses conditions ; `not_found` et la liste d'attente vont ensemble, jamais l'un sans l'autre."""
+    waits = connector.get("name") in pending
     if "terms" not in connector:
-        if connector.get("name") in pending:
-            return
         raise DescriptionError(
             f'{where}: connector.terms: terms_missing: write terms: {{ url: "https://…", checked_on: "YYYY-MM-DD" }}, the page '
             "of the service's terms that bind a business customer, opened and read that day; or terms: { none: open_data } "
-            "or { none: no_terms }"
+            "or { none: no_terms }" + (f"; or {{ none: not_found }}, as {PENDING_FILE} names it" if waits else "")
         )
     refusal = terms_refusal(connector["terms"])
     if refusal is not None:
         raise DescriptionError(f"{where}: connector.terms: {refusal[0]}: {refusal[1]}")
-    if connector.get("name") in pending:
+    not_found = connector["terms"].get("none") == NOT_FOUND
+    if not_found and not waits:
+        raise DescriptionError(f"{where}: connector.terms: not_found is for the connectors {PENDING_FILE} names: find the page, "
+                               "opened and read at the publisher's")
+    if waits and not not_found:
         raise DescriptionError(f"{where}: connector.terms is written: drop {connector['name']!r} from {PENDING_FILE}")
 
 

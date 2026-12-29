@@ -826,11 +826,12 @@ export type ConnectorAccess =
 
 /**
  * Les conditions d'utilisation du service (règle 38) : `url`, la page qui lie un client professionnel, lue le `checkedOn`
- * (AAAA-MM-JJ) ; ou `none`, des données ouvertes (`open_data`) ou un éditeur qui n'en publie pas (`no_terms`).
+ * (AAAA-MM-JJ) ; ou `none`, des données ouvertes (`open_data`), un éditeur qui n'en
+ * publie pas (`no_terms`), ou une page qui n'a pas été trouvée (`not_found`).
  */
 export type ConnectorTerms =
   | { readonly url: string; readonly checkedOn: string; readonly none?: never }
-  | { readonly none: "open_data" | "no_terms"; readonly url?: never; readonly checkedOn?: never }
+  | { readonly none: "open_data" | "no_terms" | "not_found"; readonly url?: never; readonly checkedOn?: never }
 
 export type Connector = ConnectorAccess & {
   readonly name: string
@@ -847,8 +848,7 @@ export type Connector = ConnectorAccess & {
   /** Logo de l'outil, `connectors/<nom>/logo.png` : PNG carré 64 × 64, 16 Ko au plus, en base64 sans préfixe `data:`. */
   readonly logo?: string
   /**
-   * Les conditions d'utilisation du service. Absentes d'une définition Custom API, et d'un connecteur partagé dont
-   * l'adresse reste à trancher (`connectors/terms_pending.yaml`).
+   * Les conditions d'utilisation du service. Absentes d'une définition Custom API.
    */
   readonly terms?: ConnectorTerms
   /**

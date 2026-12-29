@@ -1,8 +1,8 @@
-# Les connecteurs partagés dont les conditions du service (`connector.terms`, règle 38) restent à écrire, et pourquoi.
+# Les connecteurs partagés dont les conditions du service (`connector.terms`, règle 38) restent à trouver, et pourquoi.
 #
-# Un connecteur nommé ici n'a pas de `terms` : sa page n'a pas été trouvée, refuse la lecture, ou laisse un choix. La
-# liste ne fait que décroître (fabrique/commits.py) : un connecteur nouveau dit ses conditions. Une page introuvable
-# n'est pas `none: no_terms`. Format : docs/conception/format-de-description.md, « Les conditions du service ».
+# Un connecteur nommé ici porte `terms: { none: not_found }` : sa page n'a pas été trouvée, refuse la lecture, ou laisse un
+# choix. La liste ne fait que décroître (fabrique/commits.py) : un connecteur nouveau dit ses conditions. Format :
+# docs/conception/format-de-description.md, « Les conditions du service ».
 pending:
   companies_house: pas de page de conditions trouvée ; reste à dire si ces données publiques relèvent de open_data
   jefacture: pas de page de conditions trouvée qui nomme ce service

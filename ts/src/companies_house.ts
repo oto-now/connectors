@@ -632,6 +632,7 @@ export const connector = defineConnector({
   apiVersion: "1.0.0",
   description: "The UK register of companies from Companies House's official API: search and advanced search (SIC code, status, type, location, incorporation date), company profile, officers and their other appointments, persons with significant control, filing history, charges and insolvency.",
   logoDomain: "gov.uk",
+  terms: {"none": "not_found"},
   baseUrl: "https://api.company-information.service.gov.uk",
   auth: {"kind": "api_key", "in": "header", "name": "Authorization", "key": "api_key"},
   credential: [{"name": "api_key", "label": "Companies House API key", "secret": true, "holder": "account"}],

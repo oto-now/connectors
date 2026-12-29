@@ -429,6 +429,7 @@ export const connector = defineConnector({
   version: "1.0.1",
   apiVersion: "2026-10",
   logoDomain: "jefacture.com",
+  terms: {"none": "not_found"},
   baseUrl: "https://api.btx.fr.banqup.com",
   auth: {
     "kind": "oauth2_user",

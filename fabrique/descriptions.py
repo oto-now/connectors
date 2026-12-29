@@ -259,8 +259,8 @@ pas dire :
    le profil Custom API refuse la sorte entière ;
 38. les conditions du service (`connector.terms`, docs/conception/format-de-description.md, « Les conditions du service ») :
    `{ url, checked_on }`, une adresse `https` au domaine simple, sans identifiants, port, fragment ni paramètre de suivi,
-   300 caractères au plus, et le jour de sa lecture ; ou `{ none: open_data | no_terms }`. Exigées d'un connecteur
-   partagé, sauf s'il figure dans `connectors/terms_pending.yaml`, qui ne fait que décroître. Les codes sont ceux des cas
+   300 caractères au plus, et le jour de sa lecture ; ou `{ none: open_data | no_terms | not_found }`. Exigées d'un
+   connecteur partagé ; `not_found` pour ceux de `connectors/terms_pending.yaml` seulement, qui ne fait que décroître. Les codes sont ceux des cas
    communs (`connectors/_cases/terms.yaml`, `fabrique/terms.py`). Jugée sur `connectors/<nom>/connector.yaml` seulement
    (`check`), avant le schéma.
 
