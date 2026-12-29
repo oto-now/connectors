@@ -17,6 +17,7 @@ from googleapiclient.discovery import build
 
 from oto.tools.common import FileTooLarge, UpstreamHTTPError
 from oto.tools.common import bounded_read
+from oto.tools.elevenlabs import client as elevenlabs
 from oto.tools.google.drive.lib import drive_client
 from oto.tools.grain.client import GrainClient
 from oto.tools.google.gmail.lib.gmail_client import GmailClient
@@ -316,3 +317,85 @@ def test_the_outlook_error_is_a_file_too_large():
     error = AttachmentTooLarge("a.pdf", 5, size=9)
     assert isinstance(error, FileTooLarge)
     assert str(error) == "attachment 'a.pdf' is 9 bytes: the limit is 5 bytes"
+
+
+# --- ElevenLabs: a generation is billed before it is read ---------------------
+
+@pytest.fixture
+def voices(server, monkeypatch):
+    monkeypatch.setattr(elevenlabs, "BASE_URL", server.url)
+    return elevenlabs.ElevenLabsClient("k")
+
+
+GENERATIONS = {
+    "speech": lambda client, **k: client.create_speech("v1", "hello", **k),
+    "music": lambda client, **k: client.create_music(prompt="calm", **k),
+    "sound": lambda client, **k: client.create_sound("rain", **k),
+}
+
+
+@pytest.mark.parametrize("name", GENERATIONS)
+@pytest.mark.parametrize("announced", [True, False])
+def test_a_generation_above_the_limit_is_cut(server, voices, name, announced):
+    server.body, server.kind, server.announced = b"x" * (8 * MB), "audio/mpeg", announced
+    with pytest.raises(FileTooLarge) as refused:
+        GENERATIONS[name](voices, max_bytes=MB)
+    assert refused.value.size == (8 * MB if announced else None)
+    assert server.calls == 1  # never replayed: it would be billed twice
+    assert GENERATIONS[name](voices, max_bytes=8 * MB)["content"] == server.body
+    assert GENERATIONS[name](voices)["content"] == server.body
+
+
+def _json(server, body):
+    server.body, server.kind = json.dumps(body).encode(), "application/json"
+
+
+def _encoded(size):
+    return base64.b64encode(b"x" * size).decode()
+
+
+def test_a_timed_speech_is_judged_on_its_audio_not_on_its_alignments(server, voices):
+    text = "a" * 20000
+    alignment = {"characters": list(text), "character_start_times_seconds": [1234.567] * len(text),
+                 "character_end_times_seconds": [1234.567] * len(text)}
+    _json(server, {"audio_base64": _encoded(MB), "alignment": alignment, "normalized_alignment": alignment})
+    out = voices.create_speech("v1", text, timestamps=True, max_bytes=MB)
+    assert len(out["content"]) == MB and out["alignment"] == alignment
+    with pytest.raises(FileTooLarge) as refused:
+        voices.create_speech("v1", text, timestamps=True, max_bytes=MB - 1)
+    assert refused.value.size == MB
+
+
+def test_a_timed_speech_far_above_the_limit_is_not_read_whole(server, voices):
+    _json(server, {"audio_base64": _encoded(24 * MB)})
+    server.announced = False
+    with pytest.raises(FileTooLarge):
+        voices.create_speech("v1", "hello", timestamps=True, max_bytes=MB)
+    assert server.sent < len(server.body)
+
+
+def test_the_previews_of_a_voice_count_together(server, voices):
+    _json(server, {"text": "hi", "previews": [{"generated_voice_id": str(i), "audio_base_64": _encoded(1000)}
+                                              for i in range(3)]})
+    assert len(voices.create_voice_design("calm", max_bytes=3000)["previews"]) == 3
+    with pytest.raises(FileTooLarge):
+        voices.create_voice_design("calm", max_bytes=2999)
+
+
+def test_a_refused_generation_stays_the_upstream_error(server, voices):
+    _json(server, {"detail": {"status": "quota_exceeded", "message": "no credits"}})
+    server.status = 401
+    with pytest.raises(UpstreamHTTPError) as refused:
+        voices.create_sound("rain", max_bytes=1)
+    assert "quota_exceeded" in str(refused.value.body)
+
+
+@pytest.mark.parametrize("call", [
+    *GENERATIONS.values(),
+    lambda client, **k: client.create_speech("v1", "hello", timestamps=True, **k),
+    lambda client, **k: client.create_voice_design("calm", **k),
+])
+def test_a_wrong_limit_is_refused_before_anything_is_billed(server, voices, call):
+    with pytest.raises(ValueError, match="max_bytes"):
+        call(voices, max_bytes=0)
+    assert server.calls == 0
