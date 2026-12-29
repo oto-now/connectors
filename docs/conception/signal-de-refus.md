@@ -1,7 +1,7 @@
 # Erreurs et signal de refus du service
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-11-06
+- **Dernière révision** : 2026-12-28
 
 ## Résumé
 
@@ -33,6 +33,7 @@ Une description dit les refus d'un appel dans une table structurée : `errors`, 
 Une entrée de `errors`, ou un refus d'une fonction dont `when` est un statut, porte :
 - `marks_account` : `credential_rejected` (le service refuse la clé ou le jeton du compte : clé invalide ou révoquée, session déconnectée, jeton révoqué) ou `quota_exhausted` (crédits ou quota de l'offre épuisés) ;
 - `body`, facultatif : une condition sur le corps JSON de la réponse, sur la valeur au chemin pointé `path` (un indice de liste en chiffres : `errors.0.extensions.code`), par un seul opérateur, `equals` ou `contains`, jamais les deux (le schéma refuse). `equals` : la valeur est égale à l'une des valeurs listées (texte, entier ou booléen), de même type et exacte (`190` n'est pas `"190"`, un texte garde sa casse). `contains` : la valeur est un texte qui contient l'un des textes listés, où qu'il soit, dans un mot compris, la casse à part : les deux côtés sont mis en minuscules par la casse Unicode par défaut, sans locale (`toLowerCase()` en JavaScript, `str.lower()` en Python, pas `casefold`, qui replierait aussi `ß` en `ss`). Une valeur absente, nulle, un nombre, un booléen, une liste ou un objet ne contient rien, ni un corps qui n'est pas du JSON ; un texte vide ne se déclare pas (le schéma exige des textes non vides, distincts, au moins un). L'entrée ne vaut que si la condition tient ; sinon l'hôte essaie l'entrée suivante du même statut.
+- `body: { text }`, sur un refus de fonction seulement (2026-12-28) : une condition sur le corps entier d'un document, pour un service qui répond un mot à la place du fichier (`when: 200`, `body: { text: ERROR }`). Elle tient si le corps, ses blancs ASCII de bord retirés (espace, tabulations, sauts de ligne et de page), est ce texte et rien d'autre, casse comprise ; un document qui contient ce mot parmi d'autres est un document. Le texte a de 1 à 64 caractères ASCII, sans blanc au bord. Elle demande un statut 2xx et `output.file` en `from: body`, et ne marque pas le compte. L'hôte la juge après le nom, le type et la borne du fichier, avant de le ranger : le refus part, rien n'est gardé, et le corps n'est recopié nulle part.
 
 Seul ce qui est déclaré marque : aucune entrée ne marque par défaut, un 401 compris. Une condition sur le corps dit un refus que le statut ne distingue pas.
 
@@ -57,7 +58,7 @@ errors:
 
 ### Contrôles
 
-La fabrique refuse (règle 10, [fabrique](fabrique.md)) : `body` ou `marks_account` sur un refus dont `when` est une condition en texte, que l'hôte ne sait pas évaluer ; un statut 2xx sans condition sur le corps, qui ferait de chaque succès un refus ; `credential_rejected` sur un 403 sans condition (un droit manquant n'est pas une clé refusée) et `quota_exhausted` sur un 429 sans condition (un débit dépassé n'est pas un crédit épuisé) ; une entrée qui marque et se dit rejouable ; une entrée à condition placée, dans sa table, après une entrée sans condition qui partage un de ses statuts, et qui ne serait donc jamais lue. Le test du schéma fait refuser douze variantes : marque inconnue, condition sans opérateur, `equals` à liste vide, à valeur qui n'est ni texte ni entier ni booléen, condition à clé inconnue, à chemin vide, `equals` et `contains` ensemble, `contains` à liste vide, à texte vide, à valeur qui n'est pas un texte, qui n'est pas une liste, à texte en double. Les cas communs (`connectors/_cases/errors.yaml`) disent, réponse par réponse, l'entrée retenue.
+La fabrique refuse (règle 10, [fabrique](fabrique.md)) : `body` ou `marks_account` sur un refus dont `when` est une condition en texte, que l'hôte ne sait pas évaluer ; un statut 2xx sans condition sur le corps, qui ferait de chaque succès un refus ; `credential_rejected` sur un 403 sans condition (un droit manquant n'est pas une clé refusée) et `quota_exhausted` sur un 429 sans condition (un débit dépassé n'est pas un crédit épuisé) ; une entrée qui marque et se dit rejouable ; une entrée à condition placée, dans sa table, après une entrée sans condition qui partage un de ses statuts, et qui ne serait donc jamais lue ; `body: { text }` hors d'un refus d'une fonction qui rend le corps de la réponse en fichier, sous un autre statut qu'un 2xx, ou avec `marks_account`. Le test du schéma fait refuser douze variantes : marque inconnue, condition sans opérateur, `equals` à liste vide, à valeur qui n'est ni texte ni entier ni booléen, condition à clé inconnue, à chemin vide, `equals` et `contains` ensemble, `contains` à liste vide, à texte vide, à valeur qui n'est pas un texte, qui n'est pas une liste, à texte en double. Les cas communs (`connectors/_cases/errors.yaml`) disent, réponse par réponse, l'entrée retenue ; ceux de `body: { text }` sont dans `connectors/_cases/session_login.json` (`wholeTexts`, `bodies`), que joue aussi oto-core.
 
 ## Décisions et alternatives écartées
 
@@ -73,7 +74,7 @@ La fabrique refuse (règle 10, [fabrique](fabrique.md)) : `body` ou `marks_accou
 ## Écart avec le code
 
 - Oto-core exécute la table et le signal (relu à son commit d26f513 : `error-table.ts`, `signal-declaration.ts`, `engine.ts`) : les refus à statut de la fonction, puis la table du connecteur, la première ligne dont un statut couvre la réponse et dont la condition tient ; une ligne qui marque rend le code de sa marque et pose la marque du compte, levée au premier appel réussi. Un paquet antérieur au commit qui écrit l'état d'un compte lit une entrée à condition comme une entrée sans condition (il rendrait tout 400 de `meta_ads` comme `authorization_expired`) ; un paquet antérieur à d26f513 refuse `contains` à la déclaration.
-- La lib lit la table pour un hôte qui sert la description (`oto/connectors/serve.py`, `refusal` : les refus à statut de la fonction, puis la table du connecteur, conditions `equals` et `contains` comprises), jouée contre les cas communs (`tests/test_error_cases.py`). Les clients écrits à la main nomment toujours leurs refus à leur façon : c'est l'hôte qui traduit leur erreur HTTP en refus nommé.
+- La lib lit la table pour un hôte qui sert la description (`oto/connectors/serve.py`, `refusal` : les refus à statut de la fonction, puis la table du connecteur, conditions `equals` et `contains` comprises, et `body: { text }` quand l'hôte donne le corps en octets), jouée contre les cas communs (`tests/test_error_cases.py`). Les clients écrits à la main nomment toujours leurs refus à leur façon : c'est l'hôte qui traduit leur erreur HTTP en refus nommé.
 
 ## Questions ouvertes
 
@@ -92,3 +93,4 @@ La fabrique refuse (règle 10, [fabrique](fabrique.md)) : `body` ou `marks_accou
 - 2026-10-23 : un 401 que la référence dit aussi un droit manquant ne marque pas — décidé par le mainteneur.
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-11-24 : `not_enabled` réservé à la plateforme (règle 27 de la fabrique) — décidé par le mainteneur.
+- 2026-12-28 : `body: { text }`, le refus d'un document dont le corps entier est un texte fixe — demandé à la relecture de `session_login`.

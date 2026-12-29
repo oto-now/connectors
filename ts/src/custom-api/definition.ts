@@ -111,6 +111,7 @@ function outputFile(file: Json): Json {
   if ("types" in file) out.types = copy(file.types)
   out.name = pick(file.name, ["header", "path", "template"])
   out.maxBytes = file.max_bytes ?? (file.from === "json" || file.from === "text" ? JSON_MAX_BYTES : DEFAULT_MAX_BYTES)
+  if (file.fallback_encoding !== undefined) out.fallbackEncoding = file.fallback_encoding
   return out
 }
 

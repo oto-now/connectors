@@ -8,7 +8,8 @@ library's own error, `oto.tools.common.credentials`).
 Raised from an answer: `Refused` (a refusal the description names: its error table, a refusal of the function, a check
 of the arguments or of the answer, a service account key that cannot be read), `UpstreamHTTPError` (a status the
 description names nothing for, `oto.tools.common.errors`, its body masked of every secret of the call), `TokenRefused`
-(the token endpoint of an exchange refused), `UnreadableAnswer` (a success that is not JSON, too large, or a token
+(the token endpoint of an exchange, or the sign-in of a session, refused), `SessionUnavailable` (a session that did not
+open, or that the vendor closed), `UnreadableAnswer` (a success that is not JSON, too large, or a token
 answer without its token), `Unreachable` (no answer: network failure or time out).
 
 No message carries a secret, the request's address (an `api_key` may travel in its query) nor a cause that would:
@@ -68,7 +69,7 @@ class Refused(EngineError):
 
 
 class TokenRefused(EngineError):
-    """The token endpoint of an exchange refused: `status_code`, `error` (the OAuth error code of its body, RFC 6749
+    """The token endpoint of an exchange, or the sign-in of a session (its 401 only), refused: `status_code`, `error` (the OAuth error code of its body, RFC 6749
     § 5.2, when readable), `marks_account` (`credential_rejected` when a service account's grant is no longer valid,
     `invalid_grant`). Nothing else of the body is read."""
 
@@ -84,6 +85,17 @@ class TokenRefused(EngineError):
     def credential_rejected(self) -> bool:
         """The refusal says the credential no longer authenticates."""
         return self.marks_account == "credential_rejected"
+
+
+class SessionUnavailable(EngineError):
+    """The session of an account (`session_login`) did not open, or the vendor closed it (`closed`: said by the declared
+    sign of an answer), and the password is not in question: retry later, the account is not marked."""
+
+    retryable = True
+
+    def __init__(self, message: str, *, closed: bool = False):
+        self.closed = closed
+        super().__init__(message)
 
 
 class UnreadableAnswer(EngineError):

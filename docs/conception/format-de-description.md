@@ -34,7 +34,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 |---|---|
 | Ce document | Le fichier, le bloc `connector`, le bloc `functions` (classe, côté d'action, donnée personnelle, délai, pagination), le bloc `exposure`, les contrôles. |
 | [Sortie d'une fonction](sortie.md) | `output.items`, `strip`, `keep`, `projection`, `sample`. |
-| [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse et d'en-tête, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), jeton de rafraîchissement du compte (`oauth2_refresh_token`), préfixe du jeton (`prefix`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
+| [Compte](compte.md) | `auth`, `credential`, `settings`, gabarits d'adresse et d'en-tête, `oauth2_user`, compte de service (`oauth2_jwt_bearer`), jeton de rafraîchissement du compte (`oauth2_refresh_token`), connexion par session (`session_login`), préfixe du jeton (`prefix`), plusieurs accès (`accesses`), compte de l'hôte et compte rattaché. |
 | [Niveaux d'accès](niveaux-d-acces.md) | `access_levels`, `scope_implies`, `default_level` (compte de service), `scopes` d'une fonction. |
 | [Corps d'une requête](corps-de-requete.md) | Corps en table, emboîté, entier, et ses clés libres. |
 | [Fichiers](fichiers.md) | `call.files`, `call.multipart` et `output.file`. |
@@ -323,3 +323,4 @@ Deux gardes de CI :
 - 2026-12-29 : `send`, `sends` et `send_limits`, dire ce qui part ; `require` compare un numéro à un argument (`same_number_as`) ; règle 36 ; absents de la description servie en Python — proposé, à valider par le mainteneur (source : oto-core, « Plafonds d'envoi »).
 - 2026-12-29 : `same_number_as` nomme un argument dont le `pattern` impose la forme internationale ; `sends: false` ne va pas avec `effect: send` — proposé, à valider par le mainteneur.
 - 2026-12-29 : `send` et `send_limits` vont avec tout compte hébergé, sans exiger `accounts_never_shared` — décidé par Alexis : un compte hébergé reste partageable, sauf `accounts_never_shared`.
+- 2026-12-28 : dixième mode d'authentification, `session_login`, un identifiant et un mot de passe échangés contre un cookie de session ([compte](compte.md), « La connexion par session ») ; règle 37 — conception acceptée après relecture de sécurité.

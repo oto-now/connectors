@@ -75,6 +75,7 @@ import * as threecx from "./threecx"
 import * as typeform from "./typeform"
 import * as wttjAts from "./wttj_ats"
 import * as yousign from "./yousign"
+import * as zeendoc from "./zeendoc"
 import * as zohoanalytics from "./zohoanalytics"
 import * as zohocrm from "./zohocrm"
 import * as zohodesk from "./zohodesk"
@@ -156,6 +157,7 @@ export { threecx }
 export { typeform }
 export { wttjAts }
 export { yousign }
+export { zeendoc }
 export { zohoanalytics }
 export { zohocrm }
 export { zohodesk }
@@ -240,6 +242,7 @@ export const connectors: readonly Connector[] = [
   typeform.connector,
   wttjAts.connector,
   yousign.connector,
+  zeendoc.connector,
   zohoanalytics.connector,
   zohocrm.connector,
   zohodesk.connector,
