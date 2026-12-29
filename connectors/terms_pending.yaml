@@ -5,9 +5,6 @@
 # n'est pas `none: no_terms`. Format : docs/conception/format-de-description.md, « Les conditions du service ».
 pending:
   companies_house: pas de page de conditions trouvée ; reste à dire si ces données publiques relèvent de open_data
-  discord: la page des conditions des développeurs, qui lient le détenteur d'un bot, refuse la lecture automatique
   jefacture: pas de page de conditions trouvée qui nomme ce service
   malibou: pas de page de conditions trouvée, seulement des mentions légales
-  pappers: le site refuse la lecture automatique
-  threecx: le site refuse la lecture automatique
   zeendoc: pas de page de conditions trouvée, seulement des mentions légales

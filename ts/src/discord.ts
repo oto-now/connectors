@@ -131,6 +131,7 @@ export const connector = defineConnector({
   apiVersion: "v10",
   description: "Discord, a messaging app for communities and teams: post a message to a channel of your server under your own bot's name, list the servers the bot is in and their channels. Your organization's own bot token; posting only, the bot never reads messages.",
   logoDomain: "discord.com",
+  terms: {"url": "https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service", "checkedOn": "2026-12-29"},
   baseUrl: "https://discord.com/api/v10",
   auth: {"kind": "api_key", "in": "header", "name": "Authorization", "key": "bot_token", "prefix": "Bot "},
   credential: [{"name": "bot_token", "label": "Bot token", "secret": true, "holder": "account"}],
