@@ -219,3 +219,8 @@ def test_a_person_is_read_by_the_same_id_as_a_first_message():
 def test_a_conversation_without_messages_is_not_said_to_be_an_exchange():
     said = " ".join(FUNCTIONS["find_chats_with_person"]["description"].split())
     assert "Only has_history: true says that messages were already exchanged" in said and "may be the first one" in said
+
+
+def test_business_accounts_are_said_not_supported():
+    assert " ".join(DESCRIPTION["connector"]["description"].split()).endswith(
+        "WhatsApp Business accounts are not supported.")

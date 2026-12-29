@@ -2,11 +2,15 @@
 """The `whatsapp_unipile` description as a host serves it: without `output.sample`, each `input` as served, `call` kept for the engine (`oto.connectors.descriptions.load`)."""
 DESCRIPTION = {'connector': {'name': 'whatsapp_unipile',
                'label': 'WhatsApp (Unipile)',
+               'description': 'The one-to-one WhatsApp conversations of the person who linked their own '
+                              'account: read them, reply, or write to a new contact, text only. Ask for the '
+                              "person's approval before each message. Groups are not served. WhatsApp "
+                              'Business accounts are not supported.',
                'logo_domain': 'www.whatsapp.com',
                'terms': {'url': 'https://www.whatsapp.com/legal/terms-of-service-eea',
                          'checked_on': '2026-12-29'},
                'namespace': 'whatsapp_unipile',
-               'version': '1.2.0',
+               'version': '1.2.1',
                'api_version': 'v2',
                'base_url': 'https://api.unipile.com/v2/{account_id}',
                'auth': {'kind': 'api_key', 'in': 'header', 'name': 'X-API-KEY', 'key': 'api_key'},
