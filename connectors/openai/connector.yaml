@@ -17,6 +17,7 @@
 #   text and image details), never an amount. No cost is declared: a single unit would add tokens billed at different
 #   rates, and no published table bounds the worst case of a call from its arguments. Left to the maintainer.
 # - Engagement: a generation spends the account's money and creates nothing at OpenAI: a write, on the act side.
+# - generate_image and edit_image run in the background (background: true): an image takes up to three minutes.
 # - What the agent must not see: the image comes back as base64 in data.0.b64_json; it becomes a file of the caller
 #   (output.file, from: base64), never bytes in the context.
 # - Limits: a generation takes up to minutes (180 s, the client's timeout); rate limits are per organization and per
@@ -57,7 +58,7 @@ connector:
   logo_domain: openai.com
   terms: { url: "https://openai.com/policies/services-agreement/", checked_on: "2026-12-29" }
   namespace: openai
-  version: 2.0.1
+  version: 2.1.0
   api_version: v1
   base_url: https://api.openai.com/v1
   auth: { kind: bearer, token: api_key }
@@ -153,6 +154,7 @@ functions:
       constants:
         body: { n: 1, output_format: png }
     timeout_s: 180
+    background: true
     output:
       file:
         from: base64
@@ -200,6 +202,7 @@ functions:
       constants:
         body: { n: 1, output_format: png }
     timeout_s: 180
+    background: true
     output:
       file:
         from: base64
