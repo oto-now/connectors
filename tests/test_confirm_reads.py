@@ -12,6 +12,7 @@ from fabrique.confirm_reads import CONFIRM_READS_REFUSALS, confirm_reads_refusal
 from fabrique.descriptions import Description, DescriptionError, check_rules, check_schema, load_all
 from fabrique.served import served
 from fabrique.typescript import function_definition
+from oto.connectors.rules.checks import check_arguments
 
 LOADED = cases.load()
 DATA = LOADED.description.data
@@ -152,3 +153,36 @@ def test_a_case_of_the_fabrique_alone_is_not_given_to_the_host():
     source = cases.typescript_source(LOADED)
     assert len(alone) == 4 and not any(f'"{name}"' in source for name in alone)
     assert '"same_number_as_an_unknown_argument"' in source
+
+
+def _only_compared(summary: str) -> dict:
+    """La fonction des cas, dont `to` ne part plus : la lecture désigne la conversation par `chat_id`, qui part."""
+    function = copy.deepcopy(_function("send_to_number"))
+    function["call"]["body"] = {name: argument for name, argument in function["call"]["body"].items() if argument != "to"}
+    function["confirm"]["summary"] = summary
+    return function
+
+
+def test_an_argument_that_is_only_compared_may_go_nowhere_in_the_call():
+    function = _only_compared("Send to {to} in {chat_id}: {text}")
+    check_arguments(function, "here")
+    del function["confirm"]["reads"]
+    with pytest.raises(DescriptionError, match="argument\\(s\\) to go nowhere in call"):
+        check_arguments(function, "here")
+
+
+@pytest.mark.parametrize("summary, told", [
+    ("Send to {to}: {text}", "confirm.summary must name {chat_id}"),
+    ("Send in {chat_id}: {text}", "confirm.summary must name {to}"),
+    ("Send {text}", "confirm.summary must name {chat_id} and {to}"),
+])
+def test_the_summary_names_the_compared_argument_and_the_one_that_leaves(summary, told):
+    with pytest.raises(DescriptionError, match=re.escape(told)):
+        check_arguments(_only_compared(summary), "here")
+
+
+def test_the_compared_person_is_read_by_an_argument_that_leaves():
+    function = _only_compared("Send to {to} in {chat_id}: {text}")
+    function["confirm"]["reads"][0]["arguments"] = {"chat_id": {"value": "c-1"}}
+    with pytest.raises(DescriptionError, match="must name the person by an argument that goes in call"):
+        check_arguments(function, "here")

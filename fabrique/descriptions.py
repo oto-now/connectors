@@ -7,7 +7,8 @@ pas dire :
 1. chaque argument d'entrée va à un seul endroit de `call` (chemin, query, corps,
    en-tête ou partie fichier), chaque `{param}` du chemin et chaque valeur de `query`,
    `body`, `headers` et `files` nomme un argument déclaré, un argument du chemin est requis, aucun
-   argument n'est sans place (l'argument qui forme le corps entier, règle 20, a la sienne), et le
+   argument n'est sans place (l'argument qui forme le corps entier, règle 20, a la sienne ; celui que compare
+   `same_number_as`, règle 34, peut n'en avoir aucune), et le
    `request_param` d'une pagination est un argument (placé en query ou au corps, emboîté ou non) ;
 2. chaque référence de `auth` (`key`, `token`, `username`, `password`, `client_id`,
    `client_secret`, `refresh_token`) nomme un champ de `credential` ; en `basic`, `username` est facultatif
