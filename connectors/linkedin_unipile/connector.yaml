@@ -59,6 +59,9 @@
 #   Unipile endpoint either, a raw request to LinkedIn's internal API relayed
 #   by the same proxy, with a batch body the format cannot say.
 #
+# get_chat has no method in the client: it reads one record before a message is
+# sent, to say who receives it.
+#
 # resolve_facet returns the facet candidates as Unipile lists them; the client
 # keeps only id and name.
 #
@@ -86,7 +89,7 @@ connector:
   label: LinkedIn (Unipile)
   logo_domain: www.linkedin.com
   namespace: linkedin_unipile
-  version: 1.8.0
+  version: 1.9.0
   api_version: v2
   base_url: https://api.unipile.com/v2/{account_id}
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -513,6 +516,43 @@ functions:
             sender: { first_name: Jane, profile_url: "https://www.example.test/in/u-0", public_picture_url: "https://media.example.test/u-0.jpg" }
             quoted: { sender: { first_name: Kim, public_picture_url: "https://media.example.test/u-2.jpg" } }
             forwarded: { sender: { first_name: Bo, public_picture_url: "https://media.example.test/u-3.jpg" } }
+
+  - name: get_chat
+    class: read
+    description: >-
+      Get one LinkedIn conversation of the connected account by its id from
+      list_chats: its name, whether it is a group (is_group), and the member on
+      the other side (user), absent from a group. It holds no message: read them
+      with list_chat_messages. In French: avec qui est cette conversation
+      linkedin.
+    input:
+      type: object
+      additionalProperties: false
+      required: [chat_id]
+      properties:
+        chat_id: { type: string, minLength: 1, description: "Id of the conversation, from list_chats." }
+    examples:
+      - { title: Who is in a conversation, input: { chat_id: 9f8eAbC1dEf2 } }
+    refusals:
+      - { code: chat_not_found, when: 404, message: "No LinkedIn conversation with this id for this account." }
+      - { code: identity_mismatch, when: "the id of the answer is not the one requested",
+          message: "The conversation received is not the one requested: nothing of it is shown. Retry once." }
+    expect:
+      - { kind: same_id, refusal: identity_mismatch, argument: chat_id, paths: [id], type: { path: object, equals: Chat } }
+    call:
+      method: GET
+      path: "/chats/{chat_id}"
+      path_slashes: { chat_id: encoded }
+    # The picture of the member opens without a login: it never reaches the agent.
+    output:
+      strip: [user.public_picture_url]
+      projection: [object, id, name, is_group, is_1to1, is_archived, is_readonly, unread_count, last_message_timestamp, user]
+      sample:
+        object: Chat
+        id: ch-0
+        name: Jane Doe
+        is_group: false
+        user: { id: u-0, display_name: Jane Doe, profile_url: "https://www.example.test/in/u-0", public_picture_url: "https://media.example.test/u-0.jpg" }
 
   - name: send_invitation
     class: sensitive
