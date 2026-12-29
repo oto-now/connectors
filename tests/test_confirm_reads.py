@@ -1,0 +1,98 @@
+"""Les lectures faites avant l'accord (`confirm.reads`, règle 34) : les cas communs contre la fabrique, la sortie
+TypeScript, et la sortie Python servie, qui n'en porte aucune."""
+from __future__ import annotations
+
+import copy
+import re
+
+import pytest
+
+from fabrique import confirm_reads_cases as cases
+from fabrique.confirm_reads import CONFIRM_READS_REFUSALS, confirm_reads_refusal
+from fabrique.descriptions import Description, DescriptionError, check_rules, check_schema, load_all
+from fabrique.served import served
+from fabrique.typescript import function_definition
+
+LOADED = cases.load()
+DATA = LOADED.description.data
+WHERE = "confirm_reads"
+
+
+def _function(name: str, data: dict = DATA) -> dict:
+    return next(f for f in data["functions"] if f["name"] == name)
+
+
+def test_the_functions_of_the_cases_are_accepted():
+    check_schema(DATA, WHERE)
+    check_rules(DATA, WHERE)
+    assert [f["name"] for f in DATA["functions"] if "reads" in f.get("confirm", {})] == [
+        "send_draft", "send_message", "close_chat"]
+
+
+@pytest.mark.parametrize("refused", LOADED.refused, ids=[refused["name"] for refused in LOADED.refused])
+def test_a_refused_case_is_refused_and_its_function_without_reads_is_not(refused):
+    changed = cases.with_refused(DATA, refused)
+    if refused["refusal"] == cases.FORM:
+        with pytest.raises(DescriptionError, match="does not match the description schema at functions/"):
+            check_schema(changed, WHERE)
+    else:
+        check_schema(changed, WHERE)
+        expected = f"function {refused['of']}: confirm.reads (rule 34): {refused['refusal']}: "
+        with pytest.raises(DescriptionError, match=re.escape(expected)):
+            check_rules(changed, WHERE)
+    _function(refused["of"], changed)["confirm"] = {"summary": "S"}
+    check_schema(changed, WHERE)
+    check_rules(changed, WHERE)
+
+
+def test_every_refusal_of_the_rule_has_a_case():
+    assert {refused["refusal"] for refused in LOADED.refused} == {cases.FORM, *CONFIRM_READS_REFUSALS}
+
+
+def test_a_case_that_the_fabrique_accepts_is_not_a_refused_case(tmp_path):
+    text = cases.CASES.read_text(encoding="utf-8")
+    broken = text.replace("reads: [{ function: get_billed_chat,", "reads: [{ function: get_chat,")
+    assert broken != text
+    path = tmp_path / "confirm_reads.yaml"
+    path.write_text(broken, encoding="utf-8")
+    with pytest.raises(DescriptionError, match="read_billed: the fabrique answers None, the file says confirm_read_function"):
+        cases.load(path)
+
+
+def test_typescript_qualifies_the_read_and_keeps_the_rest():
+    source = function_definition("x", _function("send_draft"))
+    assert '''  confirm: {
+    summary: "Send draft {draft_id}.",
+    reads: [
+      {
+        "function": "x.get_draft",
+        "arguments": {"draft_id": {"argument": "draft_id"}, "format": {"value": "full"}},
+        "show": {"draft": {"kind": "mail", "path": "message.payload", "label": "Draft"}}
+      }
+    ],
+  },
+''' in source
+    without = copy.deepcopy(_function("send_draft"))
+    del without["confirm"]["reads"]
+    assert '  confirm: { summary: "Send draft {draft_id}." },\n' in function_definition("x", without)
+
+
+def test_the_python_description_is_the_one_of_the_same_file_without_reads():
+    """Le moteur Python ne fait pas ces lectures : la description servie est celle du fichier qui ne les déclare pas."""
+    without = copy.deepcopy(DATA)
+    for function in without["functions"]:
+        function.get("confirm", {}).pop("reads", None)
+    path = LOADED.description.path
+    assert served(Description(path=path, data=DATA)) == served(Description(path=path, data=without))
+    assert "reads" in _function("send_draft")["confirm"]
+
+
+def test_no_served_description_carries_reads():
+    for description in load_all():
+        for function in served(description)["functions"]:
+            assert "reads" not in function.get("confirm", {}), f"{description.name}.{function['name']}"
+
+
+def test_a_function_without_reads_is_not_judged_by_rule_34():
+    assert confirm_reads_refusal(_function("get_chat"), DATA["functions"]) is None
+    assert confirm_reads_refusal({**_function("get_chat"), "confirm": {"by": "host"}}, []) is None

@@ -145,6 +145,18 @@ function asyncJob(connector: string, declared: Json): Json {
   return out
 }
 
+/** Le gabarit du résumé, et le nom de chaque lecture faite avant l'accord, qualifié ; ou les deux temps de l'hôte. */
+function confirm(connector: string, declared: Json): Json {
+  if ("by" in declared) return { by: declared.by }
+  const out: Json = { summary: declared.summary }
+  if ("reads" in declared) out.reads = declared.reads.map((read: Json) => confirmRead(connector, read))
+  return out
+}
+
+function confirmRead(connector: string, read: Json): Json {
+  return { ...copy(read), function: `${connector}.${read.function}` }
+}
+
 /** La définition d'une fonction, ou `NotGenerated`. */
 export function functionDefinition(connector: string, fn: Json): ConnectorFunction {
   if ("handwritten" in fn) throw new NotGenerated(`${connector}.${fn.name}: handwritten: the fabrique does not generate it`)
@@ -170,7 +182,7 @@ export function functionDefinition(connector: string, fn: Json): ConnectorFuncti
   if ("pagination" in fn) out.pagination = pagination(fn.pagination)
   if ("output" in fn) out.output = output(fn.output)
   if ("cost" in fn) out.cost = cost(fn.cost)
-  if ("confirm" in fn) out.confirm = "by" in fn.confirm ? { by: fn.confirm.by } : { summary: fn.confirm.summary }
+  if ("confirm" in fn) out.confirm = confirm(connector, fn.confirm)
   return out
 }
 

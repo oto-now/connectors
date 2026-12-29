@@ -107,8 +107,9 @@ MODES = ("byo_user", "byo_org")
 CALL_REFUSED = ("files", "multipart", "inline_files", "message")
 OUTPUT_REFUSED = ("file",)
 PROBE_REFUSED = ("balance",)
-#: The API's own two steps (`confirm.by: host`) belong to the host profile.
-CONFIRM_REFUSED = ("by",)
+#: The API's own two steps (`confirm.by: host`) belong to the host profile; the reads made before approval
+#: (`confirm.reads`), to a shared connector.
+CONFIRM_REFUSED = ("by", "reads")
 #: Headers that carry an identity: never a constant nor an argument of a definition, no more than those that route or
 #: frame the request (`oto.tools.common.request_headers.reserved_header`), which do not carry its key either.
 IDENTITY_HEADERS = ("authorization", "cookie", "set-cookie", "x-api-key", "api-key")

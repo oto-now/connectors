@@ -133,6 +133,150 @@ export const connectorSchema: JsonSchema = {
       "type": "string",
       "minLength": 1
     },
+    "visible_text": {
+      "description": "A text with at least one character that is not a space, by the definition of String.prototype.trim.",
+      "type": "string",
+      "pattern": "[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
+    },
+    "confirm_read": {
+      "description": "A read made before asking for approval: a GET function of class read of the same connector, without billed cost, rendered file, background nor async (rule 34).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "function",
+        "arguments",
+        "show"
+      ],
+      "properties": {
+        "function": {
+          "description": "The read, by its name in this file.",
+          "$ref": "#/$defs/identifier"
+        },
+        "arguments": {
+          "description": "Each argument of the read, every required one included, and where it comes from: argument, a required argument of the sensitive function; field, a value field of an earlier read, not optional; value, a constant.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "argument": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          }
+        },
+        "require": {
+          "description": "Values the answer must hold: at path, exactly equals; otherwise, or when absent, the call is refused with message.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "equals",
+              "message"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/visible_text"
+              },
+              "equals": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "message": {
+                "$ref": "#/$defs/visible_text"
+              }
+            }
+          }
+        },
+        "show": {
+          "description": "The fields shown, each named once per function. A read shows or requires something (rule 34).",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/confirm_field"
+          }
+        }
+      }
+    },
+    "confirm_field": {
+      "description": "A field shown under label, at path in the answer: value, a simple value or a list of them; list, only whether the list is empty, in two sentences (empty, filled); mail, a whole message (headers, tree of parts). Absent from the answer, it refuses the call, unless optional.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "label"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "value",
+            "list",
+            "mail"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/visible_text"
+        },
+        "label": {
+          "$ref": "#/$defs/visible_text"
+        },
+        "optional": {
+          "const": true
+        },
+        "empty": {
+          "$ref": "#/$defs/visible_text"
+        },
+        "filled": {
+          "$ref": "#/$defs/visible_text"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "list"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "empty",
+          "filled"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "empty"
+              ]
+            },
+            {
+              "required": [
+                "filled"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "dotted_path": {
       "description": "Dotted path of a value in a JSON response, a list index as a number: credits.remaining, accounts.0.balance. Each segment is non-empty, without space.",
       "type": "string",
@@ -2502,6 +2646,15 @@ export const connectorSchema: JsonSchema = {
                 "summary": {
                   "description": "Template shown before execution, with {param} placeholders.",
                   "$ref": "#/$defs/text"
+                },
+                "reads": {
+                  "description": "What the host reads at the vendor before asking for approval, in order, and shows after the summary: one to three reads, of a sensitive function only (rule 34).",
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "items": {
+                    "$ref": "#/$defs/confirm_read"
+                  }
                 }
               }
             },

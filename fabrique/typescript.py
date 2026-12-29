@@ -18,6 +18,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from .confirm_reads import confirm_fields
 from .descriptions import DEFAULT_TIMEOUT_S, PATH_PARAM, Description, act, inline_files, output_file
 from .message import message_spec
 
@@ -225,8 +226,16 @@ def function_definition(connector: str, function: dict) -> str:
     if "cost" in function:
         entries.append(("cost", _cost(function["cost"])))
     if "confirm" in function:
-        entries.append(("confirm", "{ summary: " + js(function["confirm"]["summary"]) + " }"))
+        entries.append(("confirm", _confirm(connector, function["confirm"])))
     return f"defineFunction({_object(entries, 0)})"
+
+
+def _confirm(connector: str, confirm: dict) -> str:
+    """Le gabarit du résumé et, quand elles sont déclarées, les lectures faites avant l'accord (`confirm_fields`)."""
+    fields = confirm_fields(connector, confirm)
+    if "reads" not in fields:
+        return "{ summary: " + js(fields["summary"]) + " }"
+    return _object([("summary", js(fields["summary"])), ("reads", js_block(fields["reads"], 2))], 1)
 
 
 def _file(file: dict) -> str:

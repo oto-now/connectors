@@ -289,6 +289,12 @@ refused:
     base: acme_planning
     changes: [{ path: functions.1.call.message, value: { at: raw, text: note } }]
     codes: [custom_api_key_not_allowed]
+  - name: reads_before_approval
+    base: acme_tickets
+    changes:
+      - path: functions.1.confirm.reads
+        value: [{ function: whoami, arguments: {}, show: { account: { kind: value, path: name, label: Account } } }]
+    codes: [custom_api_key_not_allowed]
   - name: balance
     base: acme_tickets
     changes: [{ path: connector.probe.balance, value: { path: credits, min: 1, unit: credits } }]

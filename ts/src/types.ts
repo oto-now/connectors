@@ -610,6 +610,32 @@ export type AsyncJob = {
   readonly noDeadline?: true
 }
 
+/**
+ * Un champ lu avant l'accord, au chemin pointé `path` de la réponse, montré sous `label` : `value`, une valeur simple ou une
+ * liste de valeurs simples ; `mail`, un message de courrier (ses en-têtes et l'arbre de ses parties), montré entier ;
+ * `list`, une liste dont on ne dit que si elle est vide (`empty`) ou non (`filled`). Absent chez le service, il refuse
+ * l'appel ; `optional`, il se dit non donné.
+ */
+export type ConfirmField = { readonly path: string; readonly label: string; readonly optional?: true } & (
+  | { readonly kind: "value" | "mail"; readonly empty?: never; readonly filled?: never }
+  | { readonly kind: "list"; readonly empty: string; readonly filled: string }
+)
+
+/** D'où vient un argument d'une lecture : un argument requis de la fonction, un champ déjà lu, ou une constante. */
+export type ConfirmSource = { readonly argument: string } | { readonly field: string } | { readonly value: string | number | boolean }
+
+/**
+ * Une lecture faite avant de demander l'accord : `function`, une lecture `GET` du même connecteur (son nom qualifié) ; ses
+ * `arguments` ; `require`, les valeurs exigées de sa réponse, chacune avec la phrase qui refuse l'appel ; `show`, ses champs
+ * montrés, nommés une fois par fonction.
+ */
+export type ConfirmRead = {
+  readonly function: string
+  readonly arguments: Readonly<Record<string, ConfirmSource>>
+  readonly require?: readonly { readonly path: string; readonly equals: string | number | boolean; readonly message: string }[]
+  readonly show: Readonly<Record<string, ConfirmField>>
+}
+
 export type ConnectorFunction = {
   /** `<connecteur>.<fonction>`. */
   readonly name: string
@@ -666,8 +692,11 @@ export type ConnectorFunction = {
    * La confirmation d'une fonction sensible : le gabarit du résumé que l'hôte remplit, ou `by: "host"`, les deux temps de
    * l'API elle-même (profil hôte seulement, règle 26) : appelée sans le paramètre de query réservé `confirm`, elle répond
    * `202 { status: "needs_confirmation", summary }` sans rien faire ; appelée avec `confirm=true`, elle exécute.
+   * `reads` : ce que l'hôte lit chez le service avant de demander l'accord, une à trois lectures, dans l'ordre (règle 34).
    */
-  readonly confirm?: { readonly summary: string; readonly by?: never } | { readonly by: "host"; readonly summary?: never }
+  readonly confirm?:
+    | { readonly summary: string; readonly reads?: readonly ConfirmRead[]; readonly by?: never }
+    | { readonly by: "host"; readonly summary?: never; readonly reads?: never }
 }
 
 /** Où lire le solde d'un compte payant dans la réponse de la sonde, et le seuil sous lequel elle n'est pas saine. */
