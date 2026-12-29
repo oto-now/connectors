@@ -15,8 +15,14 @@ from typing import Any, Optional
 import requests
 
 from ..const import _REQUEST_TIMEOUT
-from ..errors import UnipileError
+from ..errors import (
+    UnipileError,
+    UnipileRateLimited,
+    _parse_retry_after,
+    _retry_after_header,
+)
 from ...common.path_segment import path_segment as seg
+from ...http.client import refuse_redirect
 
 logger = logging.getLogger(__name__)
 
@@ -146,17 +152,37 @@ class _AccountsMixin:
 
     def account_alive(self, account_id: str) -> bool:
         """Is the account's SESSION alive? `GET /v2/{account_id}/users/me`:
-        200 = usable, 401 = disconnected (checkpoint / aborted login / dead cookie).
+        200 = usable, 401 = disconnected (checkpoint / aborted login / dead cookie),
+        404 = no such account.
         Distinct from the account's `status:'running'`, which can lie on a
         stillborn account (abandoned wizard). Used to bind only an account that is ACTUALLY
-        usable (a stillborn account preferred over the old healthy one = incident we've seen)."""
+        usable (a stillborn account preferred over the old healthy one = incident we've seen).
+
+        RAISES on any other answer, the probe could not tell: 429 (`users/me` counts
+        against the account's daily allowance, so a busy but healthy account gets
+        refused), 403, 5xx, redirect, network error. "Unknown" is never answered as
+        False: a rate-limited account would read as disconnected, and its owner be
+        told to reconnect for nothing."""
         try:
             resp = self.session.request(
                 "GET", f"{self.base_url}/{seg(account_id, 'account_id')}/users/me",
-                timeout=_REQUEST_TIMEOUT)
-        except requests.RequestException:
+                timeout=_REQUEST_TIMEOUT, allow_redirects=False)
+        except requests.RequestException as e:
+            raise UnipileError(
+                f"Unipile: network error ({type(e).__name__}).") from e
+        refuse_redirect(resp)
+        if resp.status_code == 200:
+            return True
+        if resp.status_code in (401, 404):
             return False
-        return resp.status_code == 200
+        if resp.status_code == 429:
+            raise UnipileRateLimited(
+                "Unipile 429: session probe rate-limited.",
+                retry_after=(_retry_after_header(resp.headers)
+                             or _parse_retry_after(resp.text)))
+        raise UnipileError(
+            f"Unipile {resp.status_code}: the session probe could not tell.",
+            status_code=resp.status_code)
 
     # ---- hosted auth -----------------------------------------------------
 

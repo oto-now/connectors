@@ -6,9 +6,11 @@ location/company/industry n'ont PAS la même forme selon l'API :
   recruiter       → [{id, priority?}]
 Envoyer la forme classic à recruiter/SN renvoyait 400 « Expected object »."""
 import pytest
+import requests
 
+from oto.tools.http.client import RedirectRefused
 from oto.tools.unipile import UnipileClient
-from oto.tools.unipile.client import UnipileError
+from oto.tools.unipile.client import UnipileError, UnipileRateLimited
 
 
 def _client(rec=None):
@@ -96,6 +98,53 @@ def test_account_alive(monkeypatch):
     monkeypatch.setattr(c.session, "request",
                         lambda *a, **k: type("R", (), {"status_code": 401})())
     assert c.account_alive("acc_x") is False
+
+
+def _probe(monkeypatch, status, text="", headers=None):
+    c = UnipileClient(api_key="k", account_id="acc")
+    resp = type("R", (), {"status_code": status, "text": text, "headers": headers or {}})()
+    monkeypatch.setattr(c.session, "request", lambda *a, **k: resp)
+    return c
+
+
+def test_account_alive_rate_limited_is_unknown_not_dead(monkeypatch):
+    c = _probe(monkeypatch, 429, '{"title": "We only allow 100 requests. Retry in 6 hours."}')
+    with pytest.raises(UnipileRateLimited) as e:
+        c.account_alive("acc_x")
+    assert e.value.retry_after == 6 * 3600
+
+
+@pytest.mark.parametrize("status", [204, 400, 402, 403, 409, 500, 502, 503])
+def test_account_alive_any_other_answer_is_unknown_not_dead(monkeypatch, status):
+    with pytest.raises(UnipileError) as e:
+        _probe(monkeypatch, status).account_alive("acc_x")
+    assert e.value.status_code == status
+
+
+def test_account_alive_network_error_is_unknown_not_dead(monkeypatch):
+    c = UnipileClient(api_key="k", account_id="acc")
+
+    def boom(*a, **k):
+        raise requests.ConnectTimeout("slow")
+
+    monkeypatch.setattr(c.session, "request", boom)
+    with pytest.raises(UnipileError):
+        c.account_alive("acc_x")
+
+
+@pytest.mark.parametrize("status,alive", [(200, True), (401, False), (404, False)])
+def test_account_alive_three_answers_tell(monkeypatch, status, alive):
+    assert _probe(monkeypatch, status).account_alive("acc_x") is alive
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_account_alive_a_redirect_is_unknown_and_not_followed(monkeypatch, status):
+    c = _probe(monkeypatch, status, headers={"Location": "https://example.com/login"})
+    answer, sent = c.session.request, []
+    monkeypatch.setattr(c.session, "request", lambda *a, **k: sent.append(k) or answer(*a, **k))
+    with pytest.raises(RedirectRefused):
+        c.account_alive("acc_x")
+    assert [k["allow_redirects"] for k in sent] == [False]
 
 
 # ---- reconnect ------------------------------------------------------------
