@@ -936,7 +936,7 @@ export const connector = defineConnector({
   name: "zohodesk",
   label: "Zoho Desk",
   namespace: "zohodesk",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1",
   description: "Zoho Desk, a customer support help desk: tickets (list, read, search, create, update), their threads and comments, the contacts and accounts of the customers, the departments and agents, and the Help Center articles.",
   logoDomain: "zoho.com",

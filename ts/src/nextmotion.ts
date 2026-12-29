@@ -303,6 +303,7 @@ export const searchTimeSlots = defineFunction({
       },
       "sub_visit_type_name": {
         "type": "string",
+        "personal": true,
         "description": "Filter appointment request time slots matching this exact sub-visit type name"
       },
       "doctor_id": {
@@ -313,6 +314,7 @@ export const searchTimeSlots = defineFunction({
       },
       "doctor_name": {
         "type": "string",
+        "personal": true,
         "description": "Filter appointment request time slots matching this exact doctor name"
       }
     }
@@ -855,12 +857,14 @@ export const createCalendarAbsence = defineFunction({
         "properties": {
           "title": {
             "type": "string",
+            "personal": true,
             "maxLength": 256,
             "default": "",
             "description": "Title or label for the calendar event, usually it's the patient's or doctor's full name"
           },
           "notes": {
             "type": "string",
+            "personal": true,
             "default": "",
             "description": "Additional notes or comments about the calendar event"
           },
@@ -998,12 +1002,14 @@ export const updateCalendarAbsence = defineFunction({
         "properties": {
           "title": {
             "type": "string",
+            "personal": true,
             "maxLength": 256,
             "default": "",
             "description": "Title or label for the calendar event, usually it's the patient's or doctor's full name"
           },
           "notes": {
             "type": "string",
+            "personal": true,
             "default": "",
             "description": "Additional notes or comments about the calendar event"
           },
@@ -1176,12 +1182,14 @@ export const createCalendarOpeningHour = defineFunction({
         "properties": {
           "title": {
             "type": "string",
+            "personal": true,
             "maxLength": 256,
             "default": "",
             "description": "Title or label for the calendar event, usually it's the patient's or doctor's full name"
           },
           "notes": {
             "type": "string",
+            "personal": true,
             "default": "",
             "description": "Additional notes or comments about the calendar event"
           },
@@ -1354,12 +1362,14 @@ export const updateCalendarOpeningHour = defineFunction({
         "properties": {
           "title": {
             "type": "string",
+            "personal": true,
             "maxLength": 256,
             "default": "",
             "description": "Title or label for the calendar event, usually it's the patient's or doctor's full name"
           },
           "notes": {
             "type": "string",
+            "personal": true,
             "default": "",
             "description": "Additional notes or comments about the calendar event"
           },
@@ -1559,7 +1569,7 @@ export const createAppointmentRoom = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "position": {
         "type": "integer",
         "minimum": -2147483648,
@@ -1630,7 +1640,7 @@ export const updateAppointmentRoom = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the appointment room (UUID)."
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "position": {
         "type": "integer",
         "minimum": -2147483648,
@@ -1736,7 +1746,7 @@ export const createAppointmentDevice = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "name": {"type": "string", "maxLength": 255, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 255, "description": "Display name"},
       "visit_types": {
         "type": "array",
         "items": {
@@ -1789,7 +1799,7 @@ export const updateAppointmentDevice = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the appointment device (UUID)."
       },
-      "name": {"type": "string", "maxLength": 255, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 255, "description": "Display name"},
       "visit_types": {
         "type": "array",
         "items": {
@@ -2114,7 +2124,11 @@ export const listTreatmentTypes = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "search": {"type": "string", "description": "Search through treatment types by name and pricing details."},
+      "search": {
+        "type": "string",
+        "personal": true,
+        "description": "Search through treatment types by name and pricing details."
+      },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50, "description": "Page size (1-100)."},
       "offset": {
         "type": "integer",
@@ -2305,7 +2319,7 @@ export const listTreatmentPackages = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "search": {"type": "string", "description": "Search through treatment packages by name."},
+      "search": {"type": "string", "personal": true, "description": "Search through treatment packages by name."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50, "description": "Page size (1-100)."},
       "offset": {
         "type": "integer",
@@ -2531,7 +2545,7 @@ export const listGlobalProducts = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "search": {"type": "string", "description": "Search through global products by name or brand."},
+      "search": {"type": "string", "personal": true, "description": "Search through global products by name or brand."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50, "description": "Page size (1-100)."},
       "offset": {
         "type": "integer",
@@ -2579,7 +2593,7 @@ export const createVisitType = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Visit type category ID"
       },
-      "subject": {"type": "string", "maxLength": 256, "description": "Display name of the visit type"},
+      "subject": {"type": "string", "personal": true, "maxLength": 256, "description": "Display name of the visit type"},
       "duration_minutes": {"type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Default duration in minutes"},
       "color": {"type": "string", "maxLength": 8, "description": "Hex color for the visit type (e.g. FEC0CB)"},
       "price": {
@@ -2605,7 +2619,12 @@ export const createVisitType = defineFunction({
               "default": "ffffff",
               "description": "Hex color for the sub-visit type (e.g. ffffff)"
             },
-            "subject": {"type": "string", "maxLength": 128, "description": "Display name of the sub-visit type"},
+            "subject": {
+              "type": "string",
+              "personal": true,
+              "maxLength": 128,
+              "description": "Display name of the sub-visit type"
+            },
             "duration_minutes": {"type": "integer", "description": "Duration in minutes"},
             "price": {
               "type": "string",
@@ -2766,7 +2785,7 @@ export const updateVisitType = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Visit type category ID"
       },
-      "subject": {"type": "string", "maxLength": 256, "description": "Display name of the visit type"},
+      "subject": {"type": "string", "personal": true, "maxLength": 256, "description": "Display name of the visit type"},
       "duration_minutes": {"type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Default duration in minutes"},
       "color": {"type": "string", "maxLength": 8, "description": "Hex color for the visit type (e.g. FEC0CB)"},
       "price": {
@@ -2792,7 +2811,12 @@ export const updateVisitType = defineFunction({
               "default": "ffffff",
               "description": "Hex color for the sub-visit type (e.g. ffffff)"
             },
-            "subject": {"type": "string", "maxLength": 128, "description": "Display name of the sub-visit type"},
+            "subject": {
+              "type": "string",
+              "personal": true,
+              "maxLength": 128,
+              "description": "Display name of the sub-visit type"
+            },
             "duration_minutes": {"type": "integer", "description": "Duration in minutes"},
             "price": {
               "type": "string",
@@ -2992,7 +3016,7 @@ export const createVisitTypeCategory = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "speciality": {
         "oneOf": [
           {
@@ -3063,7 +3087,7 @@ export const updateVisitTypeCategory = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the visit type category"
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "speciality": {
         "oneOf": [
           {
@@ -3175,7 +3199,7 @@ export const createTreatmentType = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Optional; if provided, the new treatment type gets this id, omit for server-generated"
       },
-      "name": {"type": "string", "maxLength": 256, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 256, "description": "Display name"},
       "pricings": {
         "type": "array",
         "items": {
@@ -3199,7 +3223,11 @@ export const createTreatmentType = defineFunction({
               "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
               "description": "Absolute rebate amount (with VAT included) to subtract from the price, the final price will be price minus rebate"
             },
-            "details": {"type": "string", "description": "Additional details or description for this pricing option"},
+            "details": {
+              "type": "string",
+              "personal": true,
+              "description": "Additional details or description for this pricing option"
+            },
             "vat_rate": {
               "type": "string",
               "format": "decimal",
@@ -3216,7 +3244,11 @@ export const createTreatmentType = defineFunction({
                     "type": "string",
                     "description": "Type of sub-treatment"
                   },
-                  "name": {"type": "string", "description": "Descriptive name for the subpricing item"},
+                  "name": {
+                    "type": "string",
+                    "personal": true,
+                    "description": "Descriptive name for the subpricing item"
+                  },
                   "price": {
                     "type": "string",
                     "pattern": "^\\d+(\\.\\d{1,2})?$",
@@ -3237,7 +3269,12 @@ export const createTreatmentType = defineFunction({
                     "pattern": "^\\d+(\\.\\d)?$",
                     "description": "Percentage VAT amount as decimal string (0.0 to 100.0) for the part of treatment price"
                   },
-                  "details": {"type": "string", "maxLength": 2048, "description": "Optional additional explanation"},
+                  "details": {
+                    "type": "string",
+                    "personal": true,
+                    "maxLength": 2048,
+                    "description": "Optional additional explanation"
+                  },
                   "distributed_to": {
                     "enum": [0, 1],
                     "type": ["integer", "null"],
@@ -3399,7 +3436,7 @@ export const updateTreatmentType = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the treatment type"
       },
-      "name": {"type": "string", "maxLength": 256, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 256, "description": "Display name"},
       "pricings": {
         "type": "array",
         "items": {
@@ -3423,7 +3460,11 @@ export const updateTreatmentType = defineFunction({
               "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
               "description": "Absolute rebate amount (with VAT included) to subtract from the price, the final price will be price minus rebate"
             },
-            "details": {"type": "string", "description": "Additional details or description for this pricing option"},
+            "details": {
+              "type": "string",
+              "personal": true,
+              "description": "Additional details or description for this pricing option"
+            },
             "vat_rate": {
               "type": "string",
               "format": "decimal",
@@ -3440,7 +3481,11 @@ export const updateTreatmentType = defineFunction({
                     "type": "string",
                     "description": "Type of sub-treatment"
                   },
-                  "name": {"type": "string", "description": "Descriptive name for the subpricing item"},
+                  "name": {
+                    "type": "string",
+                    "personal": true,
+                    "description": "Descriptive name for the subpricing item"
+                  },
                   "price": {
                     "type": "string",
                     "pattern": "^\\d+(\\.\\d{1,2})?$",
@@ -3461,7 +3506,12 @@ export const updateTreatmentType = defineFunction({
                     "pattern": "^\\d+(\\.\\d)?$",
                     "description": "Percentage VAT amount as decimal string (0.0 to 100.0) for the part of treatment price"
                   },
-                  "details": {"type": "string", "maxLength": 2048, "description": "Optional additional explanation"},
+                  "details": {
+                    "type": "string",
+                    "personal": true,
+                    "maxLength": 2048,
+                    "description": "Optional additional explanation"
+                  },
                   "distributed_to": {
                     "enum": [0, 1],
                     "type": ["integer", "null"],
@@ -3732,7 +3782,7 @@ export const createTreatmentPackage = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "price": {
         "type": "string",
         "format": "decimal",
@@ -3795,7 +3845,7 @@ export const updateTreatmentPackage = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the treatment package"
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "price": {
         "type": "string",
         "format": "decimal",
@@ -4022,7 +4072,7 @@ export const createAccountingDistribution = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "model": {
         "type": "array",
         "items": {
@@ -4040,6 +4090,7 @@ export const createAccountingDistribution = defineFunction({
             },
             "details": {
               "type": "string",
+              "personal": true,
               "maxLength": 2048,
               "description": "Description of the accounting distribution rule or context"
             }
@@ -4084,7 +4135,7 @@ export const updateAccountingDistribution = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the accounting distribution"
       },
-      "name": {"type": "string", "maxLength": 128, "description": "Display name"},
+      "name": {"type": "string", "personal": true, "maxLength": 128, "description": "Display name"},
       "model": {
         "type": "array",
         "items": {
@@ -4102,6 +4153,7 @@ export const updateAccountingDistribution = defineFunction({
             },
             "details": {
               "type": "string",
+              "personal": true,
               "maxLength": 2048,
               "description": "Description of the accounting distribution rule or context"
             }
@@ -4353,16 +4405,23 @@ export const createDoctor = defineFunction({
       },
       "first_name": {
         "type": "string",
+        "personal": true,
         "maxLength": 128,
         "description": "Collaborator's first name (required when the email does not match an existing user)"
       },
       "last_name": {
         "type": "string",
+        "personal": true,
         "maxLength": 128,
         "description": "Collaborator's last name (required when the email does not match an existing user)"
       },
-      "email": {"type": "string", "format": "email", "description": "Collaborator's email address (login)"},
-      "speciality": {"description": "Medical specialities for this collaborator"},
+      "email": {
+        "type": "string",
+        "personal": true,
+        "format": "email",
+        "description": "Collaborator's email address (login)"
+      },
+      "speciality": {"personal": true, "description": "Medical specialities for this collaborator"},
       "kind": {
         "enum": [5, 8, 9, 10, 11, 12, 13],
         "type": "integer",
@@ -4400,16 +4459,19 @@ export const createDoctor = defineFunction({
       },
       "id_no_1": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Custom internal identifier for this collaborator within the clinic"
       },
       "id_no_2": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Secondary custom identifier (e.g. insurance or external registration number)"
       },
       "id_no_3": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Tertiary custom identifier for local reference or integrations"
       },
@@ -4462,15 +4524,16 @@ export const updateDoctor = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the doctor (UUID)."
       },
-      "first_name": {"type": "string", "maxLength": 128, "description": "Collaborator's first name"},
-      "last_name": {"type": "string", "maxLength": 128, "description": "Collaborator's last name"},
+      "first_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Collaborator's first name"},
+      "last_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Collaborator's last name"},
       "email": {
         "type": "string",
+        "personal": true,
         "format": "email",
         "maxLength": 254,
         "description": "Collaborator's email address (login)"
       },
-      "speciality": {"description": "Medical specialities for this collaborator"},
+      "speciality": {"personal": true, "description": "Medical specialities for this collaborator"},
       "kind": {
         "enum": [5, 8, 9, 10, 11, 12, 13],
         "type": "integer",
@@ -4509,16 +4572,19 @@ export const updateDoctor = defineFunction({
       },
       "id_no_1": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Custom internal identifier for this collaborator within the clinic"
       },
       "id_no_2": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Secondary custom identifier (e.g. insurance or external registration number)"
       },
       "id_no_3": {
         "type": "string",
+        "personal": true,
         "default": "",
         "description": "Tertiary custom identifier for local reference or integrations"
       },
@@ -4683,17 +4749,23 @@ export const createLead = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "first_name": {"type": "string", "maxLength": 128, "description": "Lead's first name"},
-      "last_name": {"type": "string", "maxLength": 128, "description": "Lead's last name"},
-      "email": {"type": "string", "format": "email", "maxLength": 254, "description": "Lead's email address"},
-      "phone_number": {"type": "string", "maxLength": 50, "description": "Lead's phone number"},
-      "source": {"type": "string", "description": "Lead source object label ID"},
+      "first_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Lead's first name"},
+      "last_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Lead's last name"},
+      "email": {
+        "type": "string",
+        "personal": true,
+        "format": "email",
+        "maxLength": 254,
+        "description": "Lead's email address"
+      },
+      "phone_number": {"type": "string", "personal": true, "maxLength": 50, "description": "Lead's phone number"},
+      "source": {"type": "string", "personal": true, "description": "Lead source object label ID"},
       "is_done": {"type": "boolean", "description": "Whether the lead has been processed"},
-      "desired_treatment": {"type": "string", "description": "Lead desired treatment object label ID"},
-      "treatment_zone": {"type": "string", "description": "Lead treatment zone object label ID"},
-      "status": {"type": "string", "description": "Lead status object label ID"},
+      "desired_treatment": {"type": "string", "personal": true, "description": "Lead desired treatment object label ID"},
+      "treatment_zone": {"type": "string", "personal": true, "description": "Lead treatment zone object label ID"},
+      "status": {"type": "string", "personal": true, "description": "Lead status object label ID"},
       "last_contact_time": {"type": "string", "format": "date-time", "description": "Date of last contact"},
-      "last_channel_used": {"type": "string", "description": "Lead last channel object label ID"},
+      "last_channel_used": {"type": "string", "personal": true, "description": "Lead last channel object label ID"},
       "response_received": {"type": "boolean", "description": "Whether a response was received"},
       "response_time": {"type": "string", "format": "date-time", "description": "Date response was received"},
       "scheduled_appointment_time": {"type": "string", "format": "date-time", "description": "Scheduled appointment date"},
@@ -4716,7 +4788,12 @@ export const createLead = defineFunction({
         "description": "Number of messages sent"
       },
       "nurturing_time": {"type": "string", "format": "date-time", "description": "Date moved to nurturing"},
-      "external_reference": {"type": "string", "maxLength": 256, "description": "External reference (e.g., social media handle)"}
+      "external_reference": {
+        "type": "string",
+        "personal": true,
+        "maxLength": 256,
+        "description": "External reference (e.g., social media handle)"
+      }
     }
   },
   examples: [
@@ -4752,17 +4829,23 @@ export const updateLead = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the lead"
       },
-      "first_name": {"type": "string", "maxLength": 128, "description": "Lead's first name"},
-      "last_name": {"type": "string", "maxLength": 128, "description": "Lead's last name"},
-      "email": {"type": "string", "format": "email", "maxLength": 254, "description": "Lead's email address"},
-      "phone_number": {"type": "string", "maxLength": 50, "description": "Lead's phone number"},
-      "source": {"type": "string", "description": "Lead source object label ID"},
+      "first_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Lead's first name"},
+      "last_name": {"type": "string", "personal": true, "maxLength": 128, "description": "Lead's last name"},
+      "email": {
+        "type": "string",
+        "personal": true,
+        "format": "email",
+        "maxLength": 254,
+        "description": "Lead's email address"
+      },
+      "phone_number": {"type": "string", "personal": true, "maxLength": 50, "description": "Lead's phone number"},
+      "source": {"type": "string", "personal": true, "description": "Lead source object label ID"},
       "is_done": {"type": "boolean", "description": "Whether the lead has been processed"},
-      "desired_treatment": {"type": "string", "description": "Lead desired treatment object label ID"},
-      "treatment_zone": {"type": "string", "description": "Lead treatment zone object label ID"},
-      "status": {"type": "string", "description": "Lead status object label ID"},
+      "desired_treatment": {"type": "string", "personal": true, "description": "Lead desired treatment object label ID"},
+      "treatment_zone": {"type": "string", "personal": true, "description": "Lead treatment zone object label ID"},
+      "status": {"type": "string", "personal": true, "description": "Lead status object label ID"},
       "last_contact_time": {"type": "string", "format": "date-time", "description": "Date of last contact"},
-      "last_channel_used": {"type": "string", "description": "Lead last channel object label ID"},
+      "last_channel_used": {"type": "string", "personal": true, "description": "Lead last channel object label ID"},
       "response_received": {"type": "boolean", "description": "Whether a response was received"},
       "response_time": {"type": "string", "format": "date-time", "description": "Date response was received"},
       "scheduled_appointment_time": {"type": "string", "format": "date-time", "description": "Scheduled appointment date"},
@@ -4785,7 +4868,12 @@ export const updateLead = defineFunction({
         "description": "Number of messages sent"
       },
       "nurturing_time": {"type": "string", "format": "date-time", "description": "Date moved to nurturing"},
-      "external_reference": {"type": "string", "maxLength": 256, "description": "External reference (e.g., social media handle)"}
+      "external_reference": {
+        "type": "string",
+        "personal": true,
+        "maxLength": 256,
+        "description": "External reference (e.g., social media handle)"
+      }
     }
   },
   examples: [
@@ -4900,6 +4988,7 @@ export const createCall = defineFunction({
       },
       "phone_number": {
         "type": "string",
+        "personal": true,
         "maxLength": 50,
         "default": "",
         "description": "Phone number the call was made to or received from"
@@ -4909,7 +4998,7 @@ export const createCall = defineFunction({
         "format": "date-time",
         "description": "Date and time of the call (ISO 8601 format, e.g. 2025-06-05T10:00:00+02:00), timezone info is available in clinic list"
       },
-      "status": {"type": "string", "description": "Object label ID associated with this call"},
+      "status": {"type": "string", "personal": true, "description": "Object label ID associated with this call"},
       "direction": {
         "enum": ["incoming", "outgoing", "missed", "unknown"],
         "type": "string",
@@ -5273,7 +5362,11 @@ export const listSurveyForms = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "search": {"type": "string", "description": "Search through survey forms by name. Matches the template's name."},
+      "search": {
+        "type": "string",
+        "personal": true,
+        "description": "Search through survey forms by name. Matches the template's name."
+      },
       "type": {
         "enum": ["bolt_note", "treatment_consent", ""],
         "type": "string",
@@ -5498,14 +5591,20 @@ export const listPatients = defineFunction({
       },
       "search": {
         "type": "string",
+        "personal": true,
         "description": "Search through patients by (full/part of) name, birth date, phone number or ID. Matches (part of) the name, the birth date, the phone number or the id."
       },
       "birth_date": {
         "type": "string",
+        "personal": true,
         "format": "date",
         "description": "Filter patients matching this birth date (YYYY-MM-DD or MM-DD). `YYYY-MM-DD` or `MM-DD`."
       },
-      "phone_number": {"type": "string", "description": "Filter patients matching this phone number. That phone number."},
+      "phone_number": {
+        "type": "string",
+        "personal": true,
+        "description": "Filter patients matching this phone number. That phone number."
+      },
       "invoice_total_gt": {
         "type": "string",
         "format": "decimal",
@@ -5594,20 +5693,40 @@ export const createPatient = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "email": {"type": "string", "format": "email", "description": "Patient's email address"},
-      "first_name": {"type": "string", "description": "Patient's first name"},
-      "last_name": {"type": "string", "description": "Patient's last name"},
+      "email": {"type": "string", "personal": true, "format": "email", "description": "Patient's email address"},
+      "first_name": {"type": "string", "personal": true, "description": "Patient's first name"},
+      "last_name": {"type": "string", "personal": true, "description": "Patient's last name"},
       "gender": {
         "enum": [0, 1, 2],
         "type": "integer",
+        "personal": true,
         "description": "Patient's gender (0 = female, 1 = male, 2 = other)."
       },
-      "birth_date": {"type": "string", "format": "date", "description": "Patient's birth date (YYYY-MM-DD)"},
-      "postal_address": {"type": "string", "default": "", "description": "Patient's street address"},
-      "zip_code": {"type": "string", "default": "", "description": "Postal/ZIP code for the patient's street address"},
-      "city": {"type": "string", "default": "", "description": "City for the patient's street address"},
-      "phone_number": {"type": "string", "default": "", "description": "Patient's phone number"},
-      "patient_number": {"type": "string", "description": "Custom internal identifier of the patient within clinic"},
+      "birth_date": {
+        "type": "string",
+        "personal": true,
+        "format": "date",
+        "description": "Patient's birth date (YYYY-MM-DD)"
+      },
+      "postal_address": {"type": "string", "personal": true, "default": "", "description": "Patient's street address"},
+      "zip_code": {
+        "type": "string",
+        "personal": true,
+        "default": "",
+        "description": "Postal/ZIP code for the patient's street address"
+      },
+      "city": {
+        "type": "string",
+        "personal": true,
+        "default": "",
+        "description": "City for the patient's street address"
+      },
+      "phone_number": {"type": "string", "personal": true, "default": "", "description": "Patient's phone number"},
+      "patient_number": {
+        "type": "string",
+        "personal": true,
+        "description": "Custom internal identifier of the patient within clinic"
+      },
       "doctor": {
         "type": "string",
         "format": "uuid",
@@ -5654,20 +5773,40 @@ export const updatePatient = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Unique identifier of the patient"
       },
-      "email": {"type": "string", "format": "email", "description": "Patient's email address"},
-      "first_name": {"type": "string", "description": "Patient's first name"},
-      "last_name": {"type": "string", "description": "Patient's last name"},
+      "email": {"type": "string", "personal": true, "format": "email", "description": "Patient's email address"},
+      "first_name": {"type": "string", "personal": true, "description": "Patient's first name"},
+      "last_name": {"type": "string", "personal": true, "description": "Patient's last name"},
       "gender": {
         "enum": [0, 1, 2],
         "type": "integer",
+        "personal": true,
         "description": "Patient's gender (0 = female, 1 = male, 2 = other)."
       },
-      "birth_date": {"type": "string", "format": "date", "description": "Patient's birth date (YYYY-MM-DD)"},
-      "postal_address": {"type": "string", "default": "", "description": "Patient's street address"},
-      "zip_code": {"type": "string", "default": "", "description": "Postal/ZIP code for the patient's street address"},
-      "city": {"type": "string", "default": "", "description": "City for the patient's street address"},
-      "phone_number": {"type": "string", "default": "", "description": "Patient's phone number"},
-      "patient_number": {"type": "string", "description": "Custom internal identifier of the patient within clinic"},
+      "birth_date": {
+        "type": "string",
+        "personal": true,
+        "format": "date",
+        "description": "Patient's birth date (YYYY-MM-DD)"
+      },
+      "postal_address": {"type": "string", "personal": true, "default": "", "description": "Patient's street address"},
+      "zip_code": {
+        "type": "string",
+        "personal": true,
+        "default": "",
+        "description": "Postal/ZIP code for the patient's street address"
+      },
+      "city": {
+        "type": "string",
+        "personal": true,
+        "default": "",
+        "description": "City for the patient's street address"
+      },
+      "phone_number": {"type": "string", "personal": true, "default": "", "description": "Patient's phone number"},
+      "patient_number": {
+        "type": "string",
+        "personal": true,
+        "description": "Custom internal identifier of the patient within clinic"
+      },
       "doctor": {
         "type": "string",
         "format": "uuid",
@@ -5898,7 +6037,7 @@ export const updateQuote = defineFunction({
         "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
         "description": "Percentage rebate amount (0.00 to 100.00) to apply on the quote total, cannot be provided if the quote is being created using invoice ID"
       },
-      "tag": {"type": "string", "description": "Tag object label ID associated with this quote"},
+      "tag": {"type": "string", "personal": true, "description": "Tag object label ID associated with this quote"},
       "next_step_date": {
         "type": "string",
         "format": "date",
@@ -5906,7 +6045,7 @@ export const updateQuote = defineFunction({
       },
       "send_time": {"type": "string", "format": "date-time"},
       "last_contact_time": {"type": "string", "format": "date-time"},
-      "last_channel_used": {"type": "string", "description": "Last contact channel object label ID"},
+      "last_channel_used": {"type": "string", "personal": true, "description": "Last contact channel object label ID"},
       "follow_up_count": {"type": "integer", "minimum": 0},
       "last_follow_up_time": {"type": "string", "format": "date-time"},
       "next_follow_up_time": {"type": "string", "format": "date-time"},
@@ -6007,7 +6146,7 @@ export const validateQuote = defineFunction({
         "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
         "description": "Percentage rebate amount (0.00 to 100.00) to apply on the quote total, cannot be provided if the quote is being created using invoice ID"
       },
-      "tag": {"type": "string", "description": "Tag object label ID associated with this quote"},
+      "tag": {"type": "string", "personal": true, "description": "Tag object label ID associated with this quote"},
       "next_step_date": {
         "type": "string",
         "format": "date",
@@ -6015,7 +6154,7 @@ export const validateQuote = defineFunction({
       },
       "send_time": {"type": "string", "format": "date-time"},
       "last_contact_time": {"type": "string", "format": "date-time"},
-      "last_channel_used": {"type": "string", "description": "Last contact channel object label ID"},
+      "last_channel_used": {"type": "string", "personal": true, "description": "Last contact channel object label ID"},
       "follow_up_count": {"type": "integer", "minimum": 0},
       "last_follow_up_time": {"type": "string", "format": "date-time"},
       "next_follow_up_time": {"type": "string", "format": "date-time"},
@@ -6239,7 +6378,7 @@ export const payInvoice = defineFunction({
         "format": "date-time",
         "description": "Date (YYYY-MM-DD) when the payment is deferred to, can be used only with check payments"
       },
-      "voucher_code": {"type": "string", "description": "Gift card/voucher code applied to the payment"},
+      "voucher_code": {"type": "string", "personal": true, "description": "Gift card/voucher code applied to the payment"},
       "voucher_amount": {
         "type": "string",
         "format": "decimal",
@@ -6281,6 +6420,7 @@ export const payInvoice = defineFunction({
             },
             "voucher_code": {
               "type": "string",
+              "personal": true,
               "maxLength": 256,
               "description": "Gift card/voucher code applied to the payment"
             },
@@ -6754,7 +6894,7 @@ export const updatePayment = defineFunction({
         "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
         "description": "Amount paid using any other payment method as a decimal string with 2 decimal places"
       },
-      "voucher_code": {"type": "string", "description": "Gift card/voucher code applied to the payment"},
+      "voucher_code": {"type": "string", "personal": true, "description": "Gift card/voucher code applied to the payment"},
       "custom_medium_list": {
         "type": "array",
         "items": {
@@ -6816,6 +6956,7 @@ export const updatePayment = defineFunction({
             },
             "voucher_code": {
               "type": "string",
+              "personal": true,
               "maxLength": 256,
               "description": "Gift card/voucher code applied to the payment"
             },
@@ -6987,6 +7128,7 @@ export const createPaymentMedium = defineFunction({
       },
       "name": {
         "type": "string",
+        "personal": true,
         "maxLength": 128,
         "description": "Custom payment medium label; must not equal built-in reserved names: check, cash, card, transfer, stripe, voucher, other"
       }
@@ -7026,6 +7168,7 @@ export const updatePaymentMedium = defineFunction({
       },
       "name": {
         "type": "string",
+        "personal": true,
         "maxLength": 128,
         "description": "Custom payment medium label; must not equal built-in reserved names: check, cash, card, transfer, stripe, voucher, other"
       }
@@ -7285,7 +7428,7 @@ export const listProducts = defineFunction({
         "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         "description": "Id of the clinic (UUID), from list_clinics."
       },
-      "search": {"type": "string", "description": "Free-text search."},
+      "search": {"type": "string", "personal": true, "description": "Free-text search."},
       "stock_state": {
         "enum": ["low", "out", "ok"],
         "type": "string",
@@ -7531,7 +7674,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "3.2.0",
+  version: "3.2.2",
   apiVersion: "v4",
   logoDomain: "nextmotion.net",
   logo: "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",

@@ -12,6 +12,14 @@ minted here cannot change an ad account, whatever the code that holds it does.
 ⚠️ Changing `SCOPES` invalidates every token already issued (LinkedIn voids the
 previous tokens when another scope set is requested): the person must reconnect.
 
+**Matched Audiences is a separate consent, never the default**: `AUDIENCE_SCOPES` adds
+`rw_dmp_segments` (a separate LinkedIn product, granted per application) and is asked
+only when the consumer passes it to `authorize_url(scopes=...)`. It is a SUPERSET of
+`SCOPES` on purpose: since a consent with another scope set voids the person's previous
+token, a narrower audiences-only consent would kill their reporting access — the
+superset keeps every read working with the one token it yields. `rw_ads` is still never
+asked (streaming members into a segment does not need it).
+
 Lifetimes (LinkedIn documentation): the access token lives 60 days. A refresh token
 (365 days, NOT extended by a refresh: the new access token lives 60 days, the refresh
 token keeps its initial end) is only issued to applications enabled for
@@ -38,6 +46,11 @@ AUTHORIZE_URL = "https://www.linkedin.com/oauth/v2/authorization"
 TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken"
 #: Read-only on purpose: `rw_ads` is never asked.
 SCOPES = ("r_ads", "r_ads_reporting")
+#: The Matched Audiences consent: the reads plus DMP segments (create, stream members,
+#: delete). Asked only on request (`authorize_url(scopes=AUDIENCE_SCOPES)`).
+AUDIENCE_SCOPES = (*SCOPES, "rw_dmp_segments")
+#: Every scope this module may ask for; anything else is refused before any URL is built.
+KNOWN_SCOPES = frozenset(AUDIENCE_SCOPES)
 #: Lifetime announced by LinkedIn for every access token, when a response gives none.
 DEFAULT_EXPIRES_IN = 60 * 24 * 3600
 
@@ -73,15 +86,22 @@ class Grant:
     scope: str
 
 
-def authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
+def authorize_url(client_id: str, redirect_uri: str, state: str,
+                  scopes: tuple = SCOPES) -> str:
     """The URL of LinkedIn's consent page. `redirect_uri` must be declared, byte for
-    byte, among the application's Authorized redirect URLs."""
+    byte, among the application's Authorized redirect URLs. `scopes`: `SCOPES` (the
+    default, read-only) or `AUDIENCE_SCOPES`; a scope this module does not know is
+    refused."""
+    scopes = tuple(scopes or ())
+    if not scopes or not set(scopes) <= KNOWN_SCOPES:
+        raise ValueError(f"`scopes` must be a non-empty subset of {sorted(KNOWN_SCOPES)}; "
+                         f"got {scopes!r}.")
     params = {
         "response_type": "code",
         "client_id": require(client_id, "LINKEDIN_ADS_CLIENT_ID"),
         "redirect_uri": require(redirect_uri, "redirect_uri"),
         "state": require(state, "state"),
-        "scope": " ".join(SCOPES),
+        "scope": " ".join(scopes),
     }
     return f"{AUTHORIZE_URL}?{urlencode(params)}"
 

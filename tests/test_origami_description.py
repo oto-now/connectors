@@ -160,7 +160,8 @@ def _client_endpoints() -> dict[str, tuple[str, str]]:
         source = inspect.getsource(getattr(OrigamiClient, name))
         found = re.findall(r'self\._request\(\s*"([A-Z]+)",\s*f?"([^"]+)"', source)
         if len(found) == 1:
-            endpoints[name] = found[0]
+            method, path = found[0]
+            endpoints[name] = (method, re.sub(r"\{seg\((\w+), '\1'\)\}", r"{\1}", path))
     return endpoints
 
 
@@ -235,9 +236,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_0_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.1"
+    assert description["connector"]["version"] == "1.0.2"
     check(description, ORIGAMI)
 
 

@@ -43,6 +43,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 import requests
 
 from ..common.host_session import HostJar, SessionRejected
+from ..common.sent_url import sent_url
 
 # What the card may declare under `session`, and nothing else.
 _KEYS = {"login", "follow", "login_pages", "domain", "hosts", "max_redirects"}
@@ -166,15 +167,20 @@ class SessionConfig:
         domain = cfg.get("domain")
         if domain is not None and (not isinstance(domain, str) or "." not in domain.strip(".")):
             raise ValueError("session.domain: a registrable domain such as example.org")
-        self.domain = domain.strip(".").lower() if domain else None
+        self.domain = _ascii(domain.strip(".").lower()) if domain else None
         hosts = cfg.get("hosts", [])
         if not isinstance(hosts, list) or not all(isinstance(h, str) and h for h in hosts):
             raise ValueError("session.hosts: a list of host names")
-        self.hosts = frozenset(h.lower() for h in hosts)
+        self.hosts = frozenset(_ascii(h.lower()) for h in hosts)
         bound = cfg.get("max_redirects", MAX_REDIRECTS)
         if not isinstance(bound, int) or isinstance(bound, bool) or not 0 <= bound <= 10:
             raise ValueError("session.max_redirects: an integer from 0 to 10")
         self.max_redirects = bound
+
+
+def _ascii(host: str) -> str:
+    """A declared host as `requests` sends it, to compare with the host of a step."""
+    return host if host.isascii() else sent_url(f"https://{host}", "session host").hostname
 
 
 def _dotted(answer, path: str):
@@ -233,7 +239,7 @@ class SessionLogin:
         if guard is None:
             raise ValueError(f"auth_mode={self.mode!r} requires the host's egress guard")
         self._base_url = base_url
-        self._base_host = (urlsplit(base_url).hostname or "").lower()
+        self._base_host = sent_url(base_url, "base_url").hostname
         self._username, self._password = username, password
         self._cfg = config
         self._guard = guard
@@ -280,12 +286,13 @@ class SessionLogin:
         return bool(d) and (host == d or host.endswith("." + d))
 
     def _allowed(self, url: str) -> None:
-        p = urlsplit(url)
-        host = (p.hostname or "").lower()
-        if p.scheme not in ("http", "https") or not host:
-            raise SessionHopRefused("session login: a step leads to a non-http(s) address")
+        try:
+            p = sent_url(url)
+        except ValueError:
+            raise SessionHopRefused("session login: a step does not lead to a plain http(s) address") from None
+        host = p.hostname
         if host == self._base_host or host in self._cfg.hosts or self._under_domain(host):
-            self._guard(url)
+            self._guard(p.geturl())
             return
         raise SessionHopRefused(f"session login: a step leads to {host}, outside the "
                                 f"base URL's host, the card's hosts and its domain")

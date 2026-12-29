@@ -5,7 +5,7 @@ connector:
   label: Notion
   logo_domain: notion.com
   namespace: notion
-  version: 1.1.1
+  version: 1.1.2
   api_version: "2025-09-03"
   base_url: https://api.notion.com/v1
   auth:

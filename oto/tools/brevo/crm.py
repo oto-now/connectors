@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ._base import _BrevoBase
+from ..common.path_segment import path_segment as seg
 
 # entity → (collection path, filter prefix, paginates by page?)
 _ENTITIES: Dict[str, tuple] = {
@@ -83,7 +84,7 @@ class CrmMixin(_BrevoBase):
     def crm_get(self, entity: str, object_id: str) -> Dict[str, Any]:
         """Fetch a CRM object by id."""
         path, _, _ = self._entity(entity)
-        return self._request("GET", f"{path}/{object_id}")
+        return self._request("GET", f"{path}/{seg(object_id, 'object_id')}")
 
     def crm_create(self, entity: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Create a CRM object. Returns `{"id": …}`.
@@ -110,7 +111,7 @@ class CrmMixin(_BrevoBase):
         on deals and companies).
         """
         path, _, _ = self._entity(entity)
-        return self._request("PATCH", f"{path}/{object_id}", json=payload)
+        return self._request("PATCH", f"{path}/{seg(object_id, 'object_id')}", json=payload)
 
     def crm_link(
         self,
@@ -139,7 +140,7 @@ class CrmMixin(_BrevoBase):
                 "linkContactIds": link_contact_ids,
                 "unlinkContactIds": unlink_contact_ids,
                 "linkDealsIds": link_ids, "unlinkDealsIds": unlink_ids})
-        return self._request("PATCH", f"{path}/link-unlink/{object_id}", json=body)
+        return self._request("PATCH", f"{path}/link-unlink/{seg(object_id, 'object_id')}", json=body)
 
     # --- Metadata -------------------------------------------------------------
 
@@ -155,4 +156,4 @@ class CrmMixin(_BrevoBase):
         """Custom attributes declared on `deals` or `companies`."""
         if entity not in ("deals", "companies"):
             raise ValueError("crm_attributes only applies to deals and companies.")
-        return self._request("GET", f"/crm/attributes/{entity}")
+        return self._request("GET", f"/crm/attributes/{seg(entity, 'entity')}")

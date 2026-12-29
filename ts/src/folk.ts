@@ -159,7 +159,7 @@ export const updateGroup = defineFunction({
     "additionalProperties": false,
     "required": ["group_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "name": {"type": "string", "minLength": 1, "maxLength": 255},
       "visibility": {"type": "string", "enum": ["public", "private"]}
     }
@@ -190,7 +190,7 @@ export const listGroupMembers = defineFunction({
     "additionalProperties": false,
     "required": ["group_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "cursor": {
         "type": "string",
         "minLength": 1,
@@ -225,7 +225,7 @@ export const addGroupMember = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "user_id", "role"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "user_id": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "role": {"type": "string", "enum": ["admin", "contributor", "reader"]}
     }
@@ -256,7 +256,7 @@ export const updateGroupMember = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "user_id", "role"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "user_id": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "role": {"type": "string", "enum": ["admin", "contributor", "reader"]}
     }
@@ -287,7 +287,7 @@ export const removeGroupMember = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "user_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "user_id": {"type": "string", "minLength": 1, "description": "User id (usr_…)."}
     }
   },
@@ -318,7 +318,7 @@ export const getGroupCustomFields = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "entity_type"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "entity_type": {
         "type": "string",
         "minLength": 1,
@@ -339,6 +339,7 @@ export const getGroupCustomFields = defineFunction({
     method: "GET",
     path: "/groups/{group_id}/custom-fields/{entity_type}",
     pathParams: ["group_id", "entity_type"],
+    pathSlashes: {"entity_type": "encoded"},
     query: {"cursor": "cursor"},
     body: {},
     headers: {},
@@ -358,7 +359,7 @@ export const getGroupCustomField = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "entity_type", "custom_field_name"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "entity_type": {
         "type": "string",
         "minLength": 1,
@@ -375,6 +376,7 @@ export const getGroupCustomField = defineFunction({
     method: "GET",
     path: "/groups/{group_id}/custom-fields/{entity_type}/{custom_field_name}",
     pathParams: ["group_id", "entity_type", "custom_field_name"],
+    pathSlashes: {"entity_type": "encoded", "custom_field_name": "encoded"},
     query: {},
     body: {},
     headers: {},
@@ -393,7 +395,7 @@ export const createGroupCustomField = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "entity_type", "type", "name"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "entity_type": {
         "type": "string",
         "minLength": 1,
@@ -452,6 +454,7 @@ export const createGroupCustomField = defineFunction({
     method: "POST",
     path: "/groups/{group_id}/custom-fields/{entity_type}",
     pathParams: ["group_id", "entity_type"],
+    pathSlashes: {"entity_type": "refused"},
     query: {},
     body: {"type": "type", "name": "name", "options": "options", "config": "config"},
     headers: {},
@@ -470,7 +473,7 @@ export const updateGroupCustomField = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "entity_type", "custom_field_name"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "entity_type": {
         "type": "string",
         "minLength": 1,
@@ -538,6 +541,7 @@ export const updateGroupCustomField = defineFunction({
     method: "PATCH",
     path: "/groups/{group_id}/custom-fields/{entity_type}/{custom_field_name}",
     pathParams: ["group_id", "entity_type", "custom_field_name"],
+    pathSlashes: {"entity_type": "refused", "custom_field_name": "refused"},
     query: {},
     body: {"name": "name", "config": "config", "addOptions": "add_options", "removeOptions": "remove_options", "updateOptions": "update_options"},
     headers: {},
@@ -602,7 +606,7 @@ export const getPerson = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["person_id"],
-    "properties": {"person_id": {"type": "string", "minLength": 1, "description": "Person id (per_…)."}}
+    "properties": {"person_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Person id (per_…)."}}
   },
   examples: [
     { title: "One person", input: {"person_id": "per_00000000-0000-4000-8000-000000000001"} },
@@ -734,7 +738,7 @@ export const updatePerson = defineFunction({
     "additionalProperties": false,
     "required": ["person_id"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "Person id (per_…)."},
+      "person_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Person id (per_…)."},
       "first_name": {"type": "string", "maxLength": 500, "personal": true},
       "last_name": {"type": "string", "maxLength": 500, "personal": true},
       "full_name": {"type": "string", "maxLength": 1000, "personal": true},
@@ -836,7 +840,7 @@ export const deletePerson = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["person_id"],
-    "properties": {"person_id": {"type": "string", "minLength": 1, "description": "Person id (per_…)."}}
+    "properties": {"person_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Person id (per_…)."}}
   },
   examples: [
     { title: "Delete a person", input: {"person_id": "per_00000000-0000-4000-8000-000000000001"} },
@@ -907,7 +911,7 @@ export const getCompany = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["company_id"],
-    "properties": {"company_id": {"type": "string", "minLength": 1, "description": "Company id (com_…)."}}
+    "properties": {"company_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Company id (com_…)."}}
   },
   examples: [
     { title: "One company", input: {"company_id": "com_00000000-0000-4000-8000-000000000001"} },
@@ -1020,7 +1024,7 @@ export const updateCompany = defineFunction({
     "additionalProperties": false,
     "required": ["company_id"],
     "properties": {
-      "company_id": {"type": "string", "minLength": 1, "description": "Company id (com_…)."},
+      "company_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Company id (com_…)."},
       "name": {"type": "string", "maxLength": 1000},
       "description": {"type": "string", "maxLength": 5000},
       "funding_raised": {"anyOf": [{"type": "number"}, {"type": "string", "minLength": 1, "maxLength": 20}, {"type": "null"}]},
@@ -1104,7 +1108,7 @@ export const deleteCompany = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["company_id"],
-    "properties": {"company_id": {"type": "string", "minLength": 1, "description": "Company id (com_…)."}}
+    "properties": {"company_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Company id (com_…)."}}
   },
   examples: [
     { title: "Delete a company", input: {"company_id": "com_00000000-0000-4000-8000-000000000001"} },
@@ -1133,10 +1137,14 @@ export const listDeals = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
       "name": {"type": "string", "minLength": 1, "description": "Contains this text."},
@@ -1156,6 +1164,7 @@ export const listDeals = defineFunction({
     method: "GET",
     path: "/groups/{group_id}/{object_type}",
     pathParams: ["group_id", "object_type"],
+    pathSlashes: {"object_type": "encoded"},
     query: {"filter[name][like]": "name", "filter[companies][in][id]": "companies", "cursor": "cursor"},
     body: {},
     headers: {},
@@ -1175,13 +1184,17 @@ export const getDeal = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "deal_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
-      "deal_id": {"type": "string", "minLength": 1, "description": "Object id (obj_…)."}
+      "deal_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Object id (obj_…)."}
     }
   },
   examples: [
@@ -1192,6 +1205,7 @@ export const getDeal = defineFunction({
     method: "GET",
     path: "/groups/{group_id}/{object_type}/{deal_id}",
     pathParams: ["group_id", "object_type", "deal_id"],
+    pathSlashes: {"object_type": "encoded"},
     query: {},
     body: {},
     headers: {},
@@ -1210,10 +1224,14 @@ export const createDeal = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "name"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
       "name": {"type": "string", "maxLength": 1000},
@@ -1254,6 +1272,7 @@ export const createDeal = defineFunction({
     method: "POST",
     path: "/groups/{group_id}/{object_type}",
     pathParams: ["group_id", "object_type"],
+    pathSlashes: {"object_type": "refused"},
     query: {},
     body: {"name": "name", "people": "people", "companies": "companies", "customFieldValues": "custom_fields"},
     headers: {},
@@ -1272,13 +1291,17 @@ export const updateDeal = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "deal_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
-      "deal_id": {"type": "string", "minLength": 1, "description": "Object id (obj_…)."},
+      "deal_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Object id (obj_…)."},
       "name": {"type": "string", "maxLength": 1000},
       "people": {
         "type": "array",
@@ -1311,6 +1334,7 @@ export const updateDeal = defineFunction({
     method: "PATCH",
     path: "/groups/{group_id}/{object_type}/{deal_id}",
     pathParams: ["group_id", "object_type", "deal_id"],
+    pathSlashes: {"object_type": "refused"},
     query: {},
     body: {"name": "name", "people": "people", "companies": "companies", "customFieldValues": "custom_field_values"},
     headers: {},
@@ -1329,13 +1353,17 @@ export const deleteDeal = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "deal_id"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
-      "deal_id": {"type": "string", "minLength": 1, "description": "Object id (obj_…)."}
+      "deal_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Object id (obj_…)."}
     }
   },
   examples: [
@@ -1346,6 +1374,7 @@ export const deleteDeal = defineFunction({
     method: "DELETE",
     path: "/groups/{group_id}/{object_type}/{deal_id}",
     pathParams: ["group_id", "object_type", "deal_id"],
+    pathSlashes: {"object_type": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -1491,7 +1520,7 @@ export const updatePeopleBatch = defineFunction({
           "additionalProperties": false,
           "required": ["id"],
           "properties": {
-            "id": {"type": "string", "minLength": 1, "description": "Person id (per_…)."},
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Person id (per_…)."},
             "firstName": {"type": "string", "maxLength": 500, "personal": true},
             "lastName": {"type": "string", "maxLength": 500, "personal": true},
             "fullName": {"type": "string", "maxLength": 1000, "personal": true},
@@ -1708,7 +1737,7 @@ export const updateCompaniesBatch = defineFunction({
           "additionalProperties": false,
           "required": ["id"],
           "properties": {
-            "id": {"type": "string", "minLength": 1, "description": "Company id (com_…)."},
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Company id (com_…)."},
             "name": {"type": "string", "maxLength": 1000},
             "description": {"type": "string", "maxLength": 5000},
             "fundingRaised": {
@@ -1799,10 +1828,14 @@ export const createDealsBatch = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "records"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
       "records": {
@@ -1848,6 +1881,7 @@ export const createDealsBatch = defineFunction({
     method: "POST",
     path: "/groups/{group_id}/{object_type}/batch/create",
     pathParams: ["group_id", "object_type"],
+    pathSlashes: {"object_type": "refused"},
     query: {},
     body: {"records": "records"},
     headers: {},
@@ -1867,10 +1901,14 @@ export const updateDealsBatch = defineFunction({
     "additionalProperties": false,
     "required": ["group_id", "object_type", "records"],
     "properties": {
-      "group_id": {"type": "string", "minLength": 1, "description": "Group id (grp_…)."},
+      "group_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Group id (grp_…)."},
       "object_type": {
         "type": "string",
         "minLength": 1,
+        "maxLength": 500,
+        "not": {
+          "pattern": "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$"
+        },
         "description": "Object type of the group, as folk names it (deals for a deal pipeline)."
       },
       "records": {
@@ -1882,7 +1920,7 @@ export const updateDealsBatch = defineFunction({
           "additionalProperties": false,
           "required": ["id"],
           "properties": {
-            "id": {"type": "string", "minLength": 1, "description": "Object id (obj_…)."},
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Object id (obj_…)."},
             "name": {"type": "string", "maxLength": 1000},
             "people": {
               "type": "array",
@@ -1918,6 +1956,7 @@ export const updateDealsBatch = defineFunction({
     method: "POST",
     path: "/groups/{group_id}/{object_type}/batch/update",
     pathParams: ["group_id", "object_type"],
+    pathSlashes: {"object_type": "refused"},
     query: {},
     body: {"records": "records"},
     headers: {},
@@ -2007,7 +2046,7 @@ export const updateNote = defineFunction({
     "additionalProperties": false,
     "required": ["note_id"],
     "properties": {
-      "note_id": {"type": "string", "minLength": 1, "description": "Note id (nte_…)."},
+      "note_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Note id (nte_…)."},
       "content": {"type": "string", "minLength": 1, "maxLength": 100000, "personal": true},
       "visibility": {"type": "string", "enum": ["public", "private"]}
     }
@@ -2037,7 +2076,7 @@ export const deleteNote = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["note_id"],
-    "properties": {"note_id": {"type": "string", "minLength": 1, "description": "Note id (nte_…)."}}
+    "properties": {"note_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Note id (nte_…)."}}
   },
   examples: [
     { title: "Delete a note", input: {"note_id": "nte_00000000-0000-4000-8000-000000000001"} },
@@ -2200,6 +2239,7 @@ export const getInteraction = defineFunction({
     method: "GET",
     path: "/interactions/{interaction_id}",
     pathParams: ["interaction_id"],
+    pathSlashes: {"interaction_id": "encoded"},
     query: {"entity.id": "entity_id"},
     body: {},
     headers: {},
@@ -2255,6 +2295,7 @@ export const updateInteraction = defineFunction({
     method: "PATCH",
     path: "/interactions/{interaction_id}",
     pathParams: ["interaction_id"],
+    pathSlashes: {"interaction_id": "refused"},
     query: {},
     body: {"entity": "entity", "title": "title", "content": "content", "dateTime": "date_time", "activityType": "activity_type"},
     headers: {},
@@ -2290,6 +2331,7 @@ export const deleteInteraction = defineFunction({
     method: "DELETE",
     path: "/interactions/{interaction_id}",
     pathParams: ["interaction_id"],
+    pathSlashes: {"interaction_id": "refused"},
     query: {"entity.id": "entity_id"},
     body: {},
     headers: {},
@@ -2342,7 +2384,7 @@ export const getTask = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["task_id"],
-    "properties": {"task_id": {"type": "string", "minLength": 1, "description": "Task id (tsk_…)."}}
+    "properties": {"task_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Task id (tsk_…)."}}
   },
   examples: [
     { title: "One task", input: {"task_id": "tsk_00000000-0000-4000-8000-000000000001"} },
@@ -2438,7 +2480,7 @@ export const updateTask = defineFunction({
     "additionalProperties": false,
     "required": ["task_id"],
     "properties": {
-      "task_id": {"type": "string", "minLength": 1, "description": "Task id (tsk_…)."},
+      "task_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Task id (tsk_…)."},
       "title": {"type": "string", "minLength": 1, "maxLength": 255},
       "due_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD."},
       "due_time": {"type": ["string", "null"], "pattern": "^\\d{2}:\\d{2}$"},
@@ -2506,7 +2548,7 @@ export const deleteTask = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["task_id"],
-    "properties": {"task_id": {"type": "string", "minLength": 1, "description": "Task id (tsk_…)."}}
+    "properties": {"task_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Task id (tsk_…)."}}
   },
   examples: [
     { title: "Delete a task", input: {"task_id": "tsk_00000000-0000-4000-8000-000000000001"} },
@@ -2535,7 +2577,7 @@ export const markTaskDone = defineFunction({
     "additionalProperties": false,
     "required": ["task_id", "completed_at"],
     "properties": {
-      "task_id": {"type": "string", "minLength": 1, "description": "Task id (tsk_…)."},
+      "task_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Task id (tsk_…)."},
       "completed_at": {
         "type": "string",
         "format": "date-time",
@@ -2569,7 +2611,7 @@ export const markTaskTodo = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["task_id"],
-    "properties": {"task_id": {"type": "string", "minLength": 1, "description": "Task id (tsk_…)."}}
+    "properties": {"task_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Task id (tsk_…)."}}
   },
   examples: [
     { title: "Reopen a task", input: {"task_id": "tsk_00000000-0000-4000-8000-000000000001"} },
@@ -2672,7 +2714,9 @@ export const getReminder = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["reminder_id"],
-    "properties": {"reminder_id": {"type": "string", "minLength": 1, "description": "Reminder id (rmd_…)."}}
+    "properties": {
+      "reminder_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Reminder id (rmd_…)."}
+    }
   },
   examples: [
     { title: "One reminder", input: {"reminder_id": "rmd_00000000-0000-4000-8000-000000000001"} },
@@ -2700,7 +2744,7 @@ export const updateReminder = defineFunction({
     "additionalProperties": false,
     "required": ["reminder_id"],
     "properties": {
-      "reminder_id": {"type": "string", "minLength": 1, "description": "Reminder id (rmd_…)."},
+      "reminder_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Reminder id (rmd_…)."},
       "name": {"type": "string", "minLength": 1, "maxLength": 255},
       "recurrence_rule": {
         "type": "string",
@@ -2760,7 +2804,9 @@ export const deleteReminder = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["reminder_id"],
-    "properties": {"reminder_id": {"type": "string", "minLength": 1, "description": "Reminder id (rmd_…)."}}
+    "properties": {
+      "reminder_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Reminder id (rmd_…)."}
+    }
   },
   examples: [
     { title: "Delete a reminder", input: {"reminder_id": "rmd_00000000-0000-4000-8000-000000000001"} },
@@ -2821,7 +2867,7 @@ export const getWebhook = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["webhook_id"],
-    "properties": {"webhook_id": {"type": "string", "minLength": 1, "description": "Webhook id (wbk_…)."}}
+    "properties": {"webhook_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Webhook id (wbk_…)."}}
   },
   examples: [
     { title: "One webhook", input: {"webhook_id": "wbk_00000000-0000-4000-8000-000000000001"} },
@@ -2927,7 +2973,7 @@ export const updateWebhook = defineFunction({
     "additionalProperties": false,
     "required": ["webhook_id"],
     "properties": {
-      "webhook_id": {"type": "string", "minLength": 1, "description": "Webhook id (wbk_…)."},
+      "webhook_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Webhook id (wbk_…)."},
       "name": {"type": "string", "minLength": 1, "maxLength": 255},
       "target_url": {"type": "string", "pattern": "^https://", "maxLength": 2048},
       "subscribed_events": {
@@ -3005,7 +3051,7 @@ export const deleteWebhook = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["webhook_id"],
-    "properties": {"webhook_id": {"type": "string", "minLength": 1, "description": "Webhook id (wbk_…)."}}
+    "properties": {"webhook_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{40}$", "description": "Webhook id (wbk_…)."}}
   },
   examples: [
     { title: "Delete a webhook", input: {"webhook_id": "wbk_00000000-0000-4000-8000-000000000001"} },
@@ -3027,7 +3073,7 @@ export const connector = defineConnector({
   name: "folk",
   label: "folk",
   namespace: "folk",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "v1 (OpenAPI 2025-06-09)",
   logoDomain: "folk.app",
   logo: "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",

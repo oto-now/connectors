@@ -10,6 +10,7 @@ from typing import Optional, Dict, Any, List
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..http.client import refuse_redirect
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -82,7 +83,7 @@ class PhantombusterClient:
         Returns:
             Agent configuration and status
         """
-        return self._request("GET", f"agents/{agent_id}")
+        return self._request("GET", f"agents/{seg(agent_id, 'agent_id')}")
 
     def get_container(self, container_id: str) -> Dict[str, Any]:
         """
@@ -92,45 +93,10 @@ class PhantombusterClient:
             container_id: Container ID
 
         Returns:
-            Container status and metadata
+            Container status and metadata; `resultUrl` and `outputUrl`, when present, are the
+            addresses of its results and logs, the consumer's to read
         """
-        return self._request("GET", f"containers/{container_id}")
-
-    def get_container_results(self, container_id: str) -> Any:
-        """
-        Get parsed JSON results from container.
-
-        Args:
-            container_id: Container ID
-
-        Returns:
-            Parsed results
-        """
-        data = self.get_container(container_id)
-        result_url = data.get("resultUrl")
-        if result_url:
-            response = requests.get(result_url, timeout=_HTTP_TIMEOUT)
-            response.raise_for_status()
-            return response.json()
-        return None
-
-    def get_container_output(self, container_id: str) -> str:
-        """
-        Get container output logs.
-
-        Args:
-            container_id: Container ID
-
-        Returns:
-            Output text
-        """
-        data = self.get_container(container_id)
-        output_url = data.get("outputUrl")
-        if output_url:
-            response = requests.get(output_url, timeout=_HTTP_TIMEOUT)
-            response.raise_for_status()
-            return response.text
-        return ""
+        return self._request("GET", f"containers/{seg(container_id, 'container_id')}")
 
     def list_containers(self, agent_id: str = None, limit: int = 10) -> List[Dict[str, Any]]:
         """

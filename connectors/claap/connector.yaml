@@ -5,7 +5,7 @@ connector:
   label: Claap
   logo_domain: claap.io
   namespace: claap
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://api.claap.io/v1
   auth:

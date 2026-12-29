@@ -55,6 +55,7 @@ from typing import Any, Optional, Union
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..common import FieldFilter, raise_for_upstream
 
 # (connect, read) — an unreachable host must never block indefinitely.
@@ -208,7 +209,7 @@ class LuccaClient:
         `fields="extendedData"` pulls the extended-data block.
         """
         params = {"fields": fields} if fields else None
-        return self._get_v3(f"/api/v3/users/{user_id}", params)
+        return self._get_v3(f"/api/v3/users/{seg(user_id, 'user_id')}", params)
 
     # --- Leaves / absences (Timmi Absences) ---
 
@@ -247,7 +248,7 @@ class LuccaClient:
 
     def get_leave(self, leave_id: Union[int, str]) -> dict:
         """Fetch one leave by id. `GET /api/v3/leaves/{id}`."""
-        return self._get_v3(f"/api/v3/leaves/{leave_id}")
+        return self._get_v3(f"/api/v3/leaves/{seg(leave_id, 'leave_id')}")
 
     def list_leave_requests(self) -> list:
         """List leave requests (the workflow object behind an absence).
@@ -264,7 +265,7 @@ class LuccaClient:
 
     def get_leave_request(self, leave_request_id: Union[int, str]) -> dict:
         """Fetch one leave request by id. `GET /api/v3/leaveRequests/{id}`."""
-        return self._get_v3(f"/api/v3/leaveRequests/{leave_request_id}")
+        return self._get_v3(f"/api/v3/leaveRequests/{seg(leave_request_id, 'leave_request_id')}")
 
     # --- Expense claims (Cleemy Expenses) ---
 
@@ -330,7 +331,7 @@ class LuccaClient:
 
     def get_department(self, department_id: Union[int, str]) -> dict:
         """Fetch one department by id. `GET /api/v3/departments/{id}`."""
-        return self._get_v3(f"/api/v3/departments/{department_id}")
+        return self._get_v3(f"/api/v3/departments/{seg(department_id, 'department_id')}")
 
     def list_establishments(
         self,

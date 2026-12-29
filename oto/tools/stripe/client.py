@@ -51,6 +51,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BASE_URL = "https://api.stripe.com"
@@ -90,6 +91,16 @@ def _encode(value: Any, prefix: str = "") -> List[Tuple[str, Any]]:
     if isinstance(value, bool):
         return [(prefix, "true" if value else "false")]
     return [(prefix, value)]
+
+
+def _coupon(coupon_id: Any) -> str:
+    """Validated coupon id: the account may choose it (`create_coupon(id=…)`), so its `/` and `%` are encoded."""
+    return seg(coupon_id, "coupon_id", slashes="refused")
+
+
+def _product(product_id: Any) -> str:
+    """Validated product id: the account may choose it (`create_product(id=…)`), so its `/` and `%` are encoded."""
+    return seg(product_id, "product_id", slashes="refused")
 
 
 class StripeClient:
@@ -195,7 +206,7 @@ class StripeClient:
                 f"Stripe can only search in {', '.join(SEARCHABLE)} "
                 f"(got {resource!r}). Other resources are listed with "
                 "filters, not with a query.")
-        return self._get(f"/v1/{resource}/search", query=query, **params)
+        return self._get(f"/v1/{seg(resource, 'resource')}/search", query=query, **params)
 
     # ================================================================
     # Balance, balance transactions, payouts — "how much do we have"
@@ -220,7 +231,7 @@ class StripeClient:
 
     def get_balance_transaction(self, txn_id: str) -> Any:
         """GET /v1/balance_transactions/{id}."""
-        return self._get(f"/v1/balance_transactions/{txn_id}")
+        return self._get(f"/v1/balance_transactions/{seg(txn_id, 'txn_id')}")
 
     def list_payouts(self, **params: Any) -> Any:
         """GET /v1/payouts — transfers to the bank account: "when
@@ -235,7 +246,7 @@ class StripeClient:
     def get_payout(self, payout_id: str) -> Any:
         """GET /v1/payouts/{id}. The DETAIL of a payout is read with
         `list_balance_transactions(payout=payout_id)`."""
-        return self._get(f"/v1/payouts/{payout_id}")
+        return self._get(f"/v1/payouts/{seg(payout_id, 'payout_id')}")
 
     # ================================================================
     # Customers
@@ -250,7 +261,7 @@ class StripeClient:
     def get_customer(self, customer_id: str, **params: Any) -> Any:
         """GET /v1/customers/{id}. `expand` accepts in particular
         `subscriptions`, `default_source`, `tax`."""
-        return self._get(f"/v1/customers/{customer_id}", **params)
+        return self._get(f"/v1/customers/{seg(customer_id, 'customer_id')}", **params)
 
     def create_customer(self, **body: Any) -> Any:
         """POST /v1/customers — `email`, `name`, `phone`, `description`,
@@ -261,7 +272,7 @@ class StripeClient:
     def update_customer(self, customer_id: str, **body: Any) -> Any:
         """POST /v1/customers/{id} — same fields as creation. Only the
         fields provided change."""
-        return self._post(f"/v1/customers/{customer_id}", body)
+        return self._post(f"/v1/customers/{seg(customer_id, 'customer_id')}", body)
 
     def list_customer_payment_methods(self, customer_id: str, **params: Any) -> Any:
         """GET /v1/customers/{id}/payment_methods — the saved payment
@@ -271,7 +282,7 @@ class StripeClient:
         Args:
             **params: `type` (card, sepa_debit…), `limit`.
         """
-        return self._get(f"/v1/customers/{customer_id}/payment_methods", **params)
+        return self._get(f"/v1/customers/{seg(customer_id, 'customer_id')}/payment_methods", **params)
 
     # ================================================================
     # Subscriptions
@@ -293,7 +304,7 @@ class StripeClient:
 
     def get_subscription(self, subscription_id: str, **params: Any) -> Any:
         """GET /v1/subscriptions/{id}."""
-        return self._get(f"/v1/subscriptions/{subscription_id}", **params)
+        return self._get(f"/v1/subscriptions/{seg(subscription_id, 'subscription_id')}", **params)
 
     def list_subscription_items(self, subscription: str, **params: Any) -> Any:
         """GET /v1/subscription_items?subscription=… — the lines of a
@@ -316,11 +327,11 @@ class StripeClient:
 
     def get_invoice(self, invoice_id: str, **params: Any) -> Any:
         """GET /v1/invoices/{id}."""
-        return self._get(f"/v1/invoices/{invoice_id}", **params)
+        return self._get(f"/v1/invoices/{seg(invoice_id, 'invoice_id')}", **params)
 
     def get_invoice_lines(self, invoice_id: str, **params: Any) -> Any:
         """GET /v1/invoices/{id}/lines — the line-by-line detail."""
-        return self._get(f"/v1/invoices/{invoice_id}/lines", **params)
+        return self._get(f"/v1/invoices/{seg(invoice_id, 'invoice_id')}/lines", **params)
 
     def create_invoice(self, **body: Any) -> Any:
         """POST /v1/invoices — creates a DRAFT invoice. It is neither
@@ -338,7 +349,7 @@ class StripeClient:
         """POST /v1/invoices/{id} — edits an invoice. Once FINALIZED,
         Stripe only accepts `metadata`, `description` and a few ancillary
         fields; the rest is rejected on the API side."""
-        return self._post(f"/v1/invoices/{invoice_id}", body)
+        return self._post(f"/v1/invoices/{seg(invoice_id, 'invoice_id')}", body)
 
     def list_invoice_items(self, **params: Any) -> Any:
         """GET /v1/invoiceitems — filters `customer`, `invoice`, `pending`,
@@ -369,7 +380,7 @@ class StripeClient:
     def get_payment_intent(self, payment_intent_id: str, **params: Any) -> Any:
         """GET /v1/payment_intents/{id}. `last_payment_error` carries the
         authoritative failure reason (`code`, `decline_code`, `message`)."""
-        return self._get(f"/v1/payment_intents/{payment_intent_id}", **params)
+        return self._get(f"/v1/payment_intents/{seg(payment_intent_id, 'payment_intent_id')}", **params)
 
     def list_charges(self, **params: Any) -> Any:
         """GET /v1/charges — filters `customer`, `created`, `payment_intent`,
@@ -379,7 +390,7 @@ class StripeClient:
     def get_charge(self, charge_id: str, **params: Any) -> Any:
         """GET /v1/charges/{id}. On failure, `failure_code`/`failure_message` and
         above all `outcome.seller_message`, written for the merchant."""
-        return self._get(f"/v1/charges/{charge_id}", **params)
+        return self._get(f"/v1/charges/{seg(charge_id, 'charge_id')}", **params)
 
     def list_refunds(self, **params: Any) -> Any:
         """GET /v1/refunds — READ the refunds already issued (filters
@@ -389,7 +400,7 @@ class StripeClient:
 
     def get_refund(self, refund_id: str, **params: Any) -> Any:
         """GET /v1/refunds/{id}."""
-        return self._get(f"/v1/refunds/{refund_id}", **params)
+        return self._get(f"/v1/refunds/{seg(refund_id, 'refund_id')}", **params)
 
     def list_disputes(self, **params: Any) -> Any:
         """GET /v1/disputes — filters `charge`, `payment_intent`, `created`.
@@ -399,7 +410,7 @@ class StripeClient:
 
     def get_dispute(self, dispute_id: str, **params: Any) -> Any:
         """GET /v1/disputes/{id}."""
-        return self._get(f"/v1/disputes/{dispute_id}", **params)
+        return self._get(f"/v1/disputes/{seg(dispute_id, 'dispute_id')}", **params)
 
     # ================================================================
     # Catalog — products, prices, payment links, discounts
@@ -412,7 +423,7 @@ class StripeClient:
 
     def get_product(self, product_id: str, **params: Any) -> Any:
         """GET /v1/products/{id}."""
-        return self._get(f"/v1/products/{product_id}", **params)
+        return self._get(f"/v1/products/{_product(product_id)}", **params)
 
     def create_product(self, **body: Any) -> Any:
         """POST /v1/products — `name` (required), `description`, `active`,
@@ -422,7 +433,7 @@ class StripeClient:
     def update_product(self, product_id: str, **body: Any) -> Any:
         """POST /v1/products/{id} — same fields. `active=False` takes the
         product off sale without deleting anything."""
-        return self._post(f"/v1/products/{product_id}", body)
+        return self._post(f"/v1/products/{_product(product_id)}", body)
 
     def list_prices(self, **params: Any) -> Any:
         """GET /v1/prices — filters `product`, `active`, `currency`, `type`
@@ -432,7 +443,7 @@ class StripeClient:
 
     def get_price(self, price_id: str, **params: Any) -> Any:
         """GET /v1/prices/{id}."""
-        return self._get(f"/v1/prices/{price_id}", **params)
+        return self._get(f"/v1/prices/{seg(price_id, 'price_id')}", **params)
 
     def create_price(self, **body: Any) -> Any:
         """POST /v1/prices — `currency` + `product` required, plus `unit_amount`
@@ -449,7 +460,7 @@ class StripeClient:
         """POST /v1/prices/{id} — only `active`, `metadata`, `nickname`,
         `lookup_key` and the pricing options are modifiable; the
         amount is not (see `create_price`)."""
-        return self._post(f"/v1/prices/{price_id}", body)
+        return self._post(f"/v1/prices/{seg(price_id, 'price_id')}", body)
 
     def list_payment_links(self, **params: Any) -> Any:
         """GET /v1/payment_links — filter `active`, `limit`, `starting_after`."""
@@ -457,11 +468,11 @@ class StripeClient:
 
     def get_payment_link(self, payment_link_id: str, **params: Any) -> Any:
         """GET /v1/payment_links/{id}."""
-        return self._get(f"/v1/payment_links/{payment_link_id}", **params)
+        return self._get(f"/v1/payment_links/{seg(payment_link_id, 'payment_link_id')}", **params)
 
     def get_payment_link_line_items(self, payment_link_id: str, **params: Any) -> Any:
         """GET /v1/payment_links/{id}/line_items — what the link charges for."""
-        return self._get(f"/v1/payment_links/{payment_link_id}/line_items", **params)
+        return self._get(f"/v1/payment_links/{seg(payment_link_id, 'payment_link_id')}/line_items", **params)
 
     def create_payment_link(self, line_items: List[Dict[str, Any]], **body: Any) -> Any:
         """POST /v1/payment_links — a reusable URL that opens a payment page
@@ -479,7 +490,7 @@ class StripeClient:
     def update_payment_link(self, payment_link_id: str, **body: Any) -> Any:
         """POST /v1/payment_links/{id} — notably `active=False` to
         deactivate a link without deleting it."""
-        return self._post(f"/v1/payment_links/{payment_link_id}", body)
+        return self._post(f"/v1/payment_links/{seg(payment_link_id, 'payment_link_id')}", body)
 
     def list_coupons(self, **params: Any) -> Any:
         """GET /v1/coupons — the discount RULE (percent_off/amount_off,
@@ -488,7 +499,7 @@ class StripeClient:
 
     def get_coupon(self, coupon_id: str, **params: Any) -> Any:
         """GET /v1/coupons/{id}."""
-        return self._get(f"/v1/coupons/{coupon_id}", **params)
+        return self._get(f"/v1/coupons/{_coupon(coupon_id)}", **params)
 
     def create_coupon(self, **body: Any) -> Any:
         """POST /v1/coupons — `duration` (once | repeating | forever) required,
@@ -507,7 +518,7 @@ class StripeClient:
         module's top docstring) — a coupon you no longer want is
         retired by revoking its `promotion_code`s (`update_promotion_code`,
         `active=False`), not by touching it."""
-        return self._post(f"/v1/coupons/{coupon_id}", body)
+        return self._post(f"/v1/coupons/{_coupon(coupon_id)}", body)
 
     def list_promotion_codes(self, **params: Any) -> Any:
         """GET /v1/promotion_codes — filters `code`, `coupon`, `active`,
@@ -516,7 +527,7 @@ class StripeClient:
 
     def get_promotion_code(self, promotion_code_id: str, **params: Any) -> Any:
         """GET /v1/promotion_codes/{id}."""
-        return self._get(f"/v1/promotion_codes/{promotion_code_id}", **params)
+        return self._get(f"/v1/promotion_codes/{seg(promotion_code_id, 'promotion_code_id')}", **params)
 
     def create_promotion_code(self, **body: Any) -> Any:
         """POST /v1/promotion_codes — `coupon` (required) is the discount
@@ -558,7 +569,7 @@ class StripeClient:
         restrictions are frozen). `active=False` is the way to REVOKE
         a code without deleting it (no deletion exists in this
         client) — redemptions already made are not affected."""
-        return self._post(f"/v1/promotion_codes/{promotion_code_id}", body)
+        return self._post(f"/v1/promotion_codes/{seg(promotion_code_id, 'promotion_code_id')}", body)
 
     # ================================================================
     # Checkout — hosted sessions
@@ -572,11 +583,11 @@ class StripeClient:
 
     def get_checkout_session(self, session_id: str, **params: Any) -> Any:
         """GET /v1/checkout/sessions/{id}."""
-        return self._get(f"/v1/checkout/sessions/{session_id}", **params)
+        return self._get(f"/v1/checkout/sessions/{seg(session_id, 'session_id')}", **params)
 
     def get_checkout_session_line_items(self, session_id: str, **params: Any) -> Any:
         """GET /v1/checkout/sessions/{id}/line_items."""
-        return self._get(f"/v1/checkout/sessions/{session_id}/line_items", **params)
+        return self._get(f"/v1/checkout/sessions/{seg(session_id, 'session_id')}/line_items", **params)
 
     # ================================================================
     # Events — the account's activity feed
@@ -595,7 +606,7 @@ class StripeClient:
 
     def get_event(self, event_id: str, **params: Any) -> Any:
         """GET /v1/events/{id}."""
-        return self._get(f"/v1/events/{event_id}", **params)
+        return self._get(f"/v1/events/{seg(event_id, 'event_id')}", **params)
 
     # ================================================================
     # Webhooks — READ only (integration diagnostics)

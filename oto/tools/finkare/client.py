@@ -20,6 +20,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 # The prefix that marks a sandbox key. Anything else is treated as production —
 # failing towards the sandbox on an unknown prefix would silently swallow live work.
@@ -81,7 +82,7 @@ class FinkareClient:
     def cancel_invoice(self, invoice_id: str, reason: str = None) -> Dict[str, Any]:
         """Stops the collection workflow on this receivable."""
         body = {"reason": reason} if reason else {}
-        return self._request("POST", f"invoices/{invoice_id}/cancel", json=body,
+        return self._request("POST", f"invoices/{seg(invoice_id, 'invoice_id')}/cancel", json=body,
                              idempotent=True)
 
     # --- Debtors -----------------------------------------------------------
@@ -93,7 +94,7 @@ class FinkareClient:
         return self._request("GET", "debtors", params=query)
 
     def get_debtor(self, debtor_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"debtors/{debtor_id}")
+        return self._request("GET", f"debtors/{seg(debtor_id, 'debtor_id')}")
 
     def create_debtor(self, debtor: Dict[str, Any]) -> Dict[str, Any]:
         """`name` and `email` are required; `siret` is 14 digits, `country` ISO-3166
@@ -101,14 +102,14 @@ class FinkareClient:
         return self._request("POST", "debtors", json=debtor, idempotent=True)
 
     def update_debtor(self, debtor_id: str, debtor: Dict[str, Any]) -> Dict[str, Any]:
-        return self._request("PUT", f"debtors/{debtor_id}", json=debtor)
+        return self._request("PUT", f"debtors/{seg(debtor_id, 'debtor_id')}", json=debtor)
 
     def debtor_invoices(self, debtor_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"debtors/{debtor_id}/invoices")
+        return self._request("GET", f"debtors/{seg(debtor_id, 'debtor_id')}/invoices")
 
     def debtor_score(self, debtor_id: str) -> Dict[str, Any]:
         """Payment-behaviour score computed by Finkare."""
-        return self._request("GET", f"debtors/{debtor_id}/score")
+        return self._request("GET", f"debtors/{seg(debtor_id, 'debtor_id')}/score")
 
     # --- Payments (read-only) ----------------------------------------------
     def list_payments(self, status: str = None, from_date: str = None,
@@ -121,10 +122,10 @@ class FinkareClient:
         return self._request("GET", "payments", params=query)
 
     def get_payment(self, payment_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"payments/{payment_id}")
+        return self._request("GET", f"payments/{seg(payment_id, 'payment_id')}")
 
     def invoice_payments(self, invoice_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"payments/invoice/{invoice_id}")
+        return self._request("GET", f"payments/invoice/{seg(invoice_id, 'invoice_id')}")
 
     def payment_stats(self, period: str = None) -> Dict[str, Any]:
         """day|week|month|year — needs the `reports:read` scope, not `payments:read`."""
@@ -133,13 +134,13 @@ class FinkareClient:
 
     # --- Collection workflow ------------------------------------------------
     def workflow_status(self, invoice_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"workflow/invoice/{invoice_id}")
+        return self._request("GET", f"workflow/invoice/{seg(invoice_id, 'invoice_id')}")
 
     def workflow_history(self, invoice_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"workflow/invoice/{invoice_id}/history")
+        return self._request("GET", f"workflow/invoice/{seg(invoice_id, 'invoice_id')}/history")
 
     def workflow_next_action(self, invoice_id: str) -> Dict[str, Any]:
-        return self._request("GET", f"workflow/invoice/{invoice_id}/next-action")
+        return self._request("GET", f"workflow/invoice/{seg(invoice_id, 'invoice_id')}/next-action")
 
     def workflow_trigger(self, invoice_id: str, action: str,
                          reason: str = None) -> Dict[str, Any]:
@@ -148,7 +149,7 @@ class FinkareClient:
         body: Dict[str, Any] = {"action": action}
         if reason:
             body["reason"] = reason
-        return self._request("POST", f"workflow/invoice/{invoice_id}/trigger",
+        return self._request("POST", f"workflow/invoice/{seg(invoice_id, 'invoice_id')}/trigger",
                              json=body, idempotent=True)
 
     def workflow_stats(self) -> Dict[str, Any]:

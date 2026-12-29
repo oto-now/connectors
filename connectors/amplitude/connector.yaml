@@ -11,7 +11,7 @@ connector:
   label: Amplitude
   logo_domain: amplitude.com
   namespace: amplitude
-  version: 1.2.1
+  version: 1.2.2
   api_version: "Dashboard REST and Taxonomy api/2; charts and cohort list api/3; cohort download api/5"
   base_urls:
     setting: region

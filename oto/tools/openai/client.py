@@ -23,7 +23,7 @@ class OpenAIImageClient:
     OpenAI image client.
 
     Features:
-    - Text-to-image (gpt-image-2) via /v1/images/generations
+    - Text-to-image (GPT image models) via /v1/images/generations
     - Image editing / compositing via /v1/images/edits (subject + reference images)
 
     gpt-image models always return base64 (b64_json), never a URL.
@@ -31,7 +31,7 @@ class OpenAIImageClient:
 
     BASE_URL = "https://api.openai.com/v1"
 
-    def __init__(self, api_key: str = None, model: str = "gpt-image-2"):
+    def __init__(self, api_key: str = None, model: str = "gpt-image-2.5-sunburst-2026-09-08"):
         self.api_key = require(api_key, "OPENAI_API_KEY")
         self.model = model
 

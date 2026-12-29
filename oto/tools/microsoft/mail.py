@@ -56,11 +56,14 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional
-from urllib.parse import quote
+
+import requests
 
 from ..common import UpstreamHTTPError
+from ..common.bounded_read import FileTooLarge, check_max_bytes, read_bounded
 from ..common.credentials import require
-from ._transport import GraphBase, segment
+from ..common.path_segment import PathSegmentRefused, path_segment
+from ._transport import GraphBase, outlook_segment
 
 #: Graph's ceiling for an attachment sent in the body of a request.
 MAX_INLINE_ATTACHMENT = 3 * 1024 * 1024
@@ -71,7 +74,6 @@ _LIST_FIELDS = ("id,subject,from,toRecipients,ccRecipients,receivedDateTime,sent
                 "parentFolderId,webLink")
 _ATTACHMENT_FIELDS = "id,name,contentType,size,isInline,lastModifiedDateTime"
 _FILE_ATTACHMENT = "#microsoft.graph.fileAttachment"
-_CHUNK = 64 * 1024
 #: The most read of an error body, to take Graph's code and message from it.
 _ERROR_BODY_MAX = 16 * 1024
 _BODY_TAG = re.compile(r"<body[^>]*>", re.IGNORECASE)
@@ -101,16 +103,12 @@ class MailboxAccessError(UpstreamHTTPError):
                      "in Exchange and the delegated permission Mail.Read.Shared.",)
 
 
-class AttachmentTooLarge(ValueError):
+class AttachmentTooLarge(FileTooLarge):
     """An attachment above the `max_bytes` its reader accepts. `size` is the size
     Graph declared, or `None` when the content was cut off while read."""
 
-    def __init__(self, name: str, max_bytes: int, *, size: Optional[int] = None):
-        self.name = name
-        self.max_bytes = max_bytes
-        self.size = size
-        found = f"is {size} bytes" if size is not None else "goes beyond it"
-        super().__init__(f"attachment {name!r} {found}: the limit is {max_bytes} bytes")
+    def _text(self, noun: str = "attachment") -> str:
+        return super()._text(noun)
 
 
 class UnsupportedAttachment(ValueError):
@@ -132,19 +130,6 @@ class AttachmentContent:
     name: str
     content_type: str
     content: bytes
-
-
-def _read_bounded(resp: Any, name: str, max_bytes: int) -> bytes:
-    """A streamed body, refused as soon as it goes beyond `max_bytes`."""
-    declared = resp.headers.get("Content-Length")
-    if declared and declared.isdigit() and int(declared) > max_bytes:
-        raise AttachmentTooLarge(name, max_bytes, size=int(declared))
-    data = bytearray()
-    for chunk in resp.iter_content(_CHUNK):
-        data += chunk
-        if len(data) > max_bytes:
-            raise AttachmentTooLarge(name, max_bytes)
-    return bytes(data)
 
 
 def _upstream_error(resp: Any) -> UpstreamHTTPError:
@@ -241,11 +226,40 @@ class MailClient(GraphBase):
         """`/me`, or `/users/{mailbox}` for a shared or delegated mailbox."""
         if mailbox is None:
             return "/me"
-        return f"/users/{quote(require(mailbox, 'mailbox'), safe='@')}"
+        return f"/users/{path_segment(mailbox, 'mailbox', slashes='refused', safe='@')}"
 
     @classmethod
     def _message(cls, message_id: str, mailbox: Optional[str] = None) -> str:
-        return f"{cls._root(mailbox)}/messages/{segment(message_id, 'message_id')}"
+        """The path of a message to read."""
+        return (f"{cls._root(mailbox)}/messages/"
+                f"{outlook_segment(message_id, 'message_id', slashes='encoded')}")
+
+    def _written_message(self, message_id: str) -> str:
+        """The path of a message to change, in the person's own mailbox."""
+        return self._written("/me/messages", message_id, "message_id")
+
+    @staticmethod
+    @contextmanager
+    def _completing(lacks: str) -> Iterator[None]:
+        """An error met while completing the draft Graph just created keeps its class and
+        its code, and says that the draft exists, so that the caller does not create another one."""
+        try:
+            yield
+        except (UpstreamHTTPError, requests.RequestException) as e:
+            e.args = (f"A draft was created, not sent, {lacks}. Do not call again, it would create another draft: "
+                      f"complete this one or delete it in Outlook. {e}",)
+            raise
+
+    def _created_draft(self, draft_id: str, lacks: str) -> str:
+        """The path of the draft Graph just created, to complete it. A refusal says that
+        the draft exists, so that the caller does not create another one."""
+        try:
+            return self._written_message(draft_id)
+        except PathSegmentRefused:
+            raise PathSegmentRefused(
+                f"A draft was created, not sent, {lacks}: its id holds a slash, and Microsoft did not give back the "
+                "draft of this very id. Do not call again, it would create another draft: complete this one or delete "
+                "it in Outlook.") from None
 
     @staticmethod
     @contextmanager
@@ -285,7 +299,7 @@ class MailClient(GraphBase):
                 under `/users/{mailbox}`; the person's own when omitted.
         """
         root = self._root(mailbox)
-        path = (f"{root}/mailFolders/{segment(folder, 'folder')}/messages" if folder
+        path = (f"{root}/mailFolders/{outlook_segment(folder, 'folder', slashes='encoded')}/messages" if folder
                 else f"{root}/messages")
         params: Dict[str, Any] = {"$select": _LIST_FIELDS}
         if query is not None:
@@ -325,7 +339,7 @@ class MailClient(GraphBase):
         attachment; a file's content is in `contentBytes`, base64-encoded."""
         with self._reading(mailbox):
             return self._json("GET", f"{self._message(message_id, mailbox)}/attachments/"
-                                     f"{segment(attachment_id, 'attachment_id')}")
+                                     f"{outlook_segment(attachment_id, 'attachment_id', slashes='encoded')}")
 
     def get_attachment_content(self, message_id: str, attachment_id: str, *,
                                max_bytes: int, mailbox: Optional[str] = None
@@ -349,10 +363,11 @@ class MailClient(GraphBase):
             UpstreamHTTPError: Graph refused (its error code and message only,
                 never the body as received).
         """
-        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+        if max_bytes is None:
             raise ValueError("max_bytes must be a positive integer")
+        check_max_bytes(max_bytes)
         path = (f"{self._message(message_id, mailbox)}/attachments/"
-                f"{segment(attachment_id, 'attachment_id')}")
+                f"{outlook_segment(attachment_id, 'attachment_id', slashes='encoded')}")
         with self._reading(mailbox):
             meta = self._attachment_meta(path)
             kind = meta.get("@odata.type")
@@ -367,7 +382,7 @@ class MailClient(GraphBase):
             try:
                 if resp.status_code >= 400:
                     raise _upstream_error(resp)
-                content = _read_bounded(resp, name, max_bytes)
+                content = read_bounded(resp, name, max_bytes, error=AttachmentTooLarge)
                 content_type = (resp.headers.get("Content-Type") or meta.get("contentType")
                                 or "application/octet-stream")
             finally:
@@ -414,7 +429,10 @@ class MailClient(GraphBase):
             "ccRecipients": _recipients(cc, "cc"),
             "bccRecipients": _recipients(bcc, "bcc"),
         })
-        self._post_attachments(draft["id"], files)
+        if files:
+            with self._completing("with its text but without all its attachments"):
+                path = self._created_draft(draft["id"], "with its text but without its attachments")
+                self._post_attachments(f"{path}/attachments", files)
         return draft
 
     def create_reply_draft(self, message_id: str, *, body_html: str,
@@ -428,11 +446,15 @@ class MailClient(GraphBase):
         Returns the updated draft."""
         files = _attachments(attachments)
         action = "createReplyAll" if reply_all else "createReply"
-        draft = self._json("POST", f"{self._message(message_id)}/{action}")
-        updated = self._json("PATCH", self._message(draft["id"]), json={
-            "body": {"contentType": "HTML",
-                     "content": _above_quote(body_html or "", draft.get("body") or {})}})
-        self._post_attachments(draft["id"], files)
+        draft = self._json("POST", f"{self._written_message(message_id)}/{action}")
+        lacks = "without your text nor its attachments" if files else "without your text"
+        with self._completing(lacks):
+            path = self._created_draft(draft["id"], lacks)
+            updated = self._json("PATCH", path, json={
+                "body": {"contentType": "HTML",
+                         "content": _above_quote(body_html or "", draft.get("body") or {})}})
+        with self._completing("with your text but without all its attachments"):
+            self._post_attachments(f"{path}/attachments", files)
         return updated
 
     def add_attachments(self, message_id: str,
@@ -452,18 +474,19 @@ class MailClient(GraphBase):
 
         Returns the attachments as created."""
         files = _attachments(attachments)
-        return self._post_attachments(message_id, files)
+        if not files:
+            return []
+        return self._post_attachments(f"{self._written_message(message_id)}/attachments", files)
 
-    def _post_attachments(self, message_id: str,
+    def _post_attachments(self, path: str,
                           files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        return [self._json("POST", f"{self._message(message_id)}/attachments", json=file)
-                for file in files]
+        return [self._json("POST", path, json=file) for file in files]
 
     def send_draft(self, message_id: str) -> str:
         """POST /me/messages/{id}/send — sends a draft (it moves to Sent Items).
         Graph answers 202: the message is accepted, not yet delivered. Returns the
         id passed in, which is also the id of its copy in Sent Items (`sent_message`)."""
-        self._json("POST", f"{self._message(message_id)}/send")
+        self._json("POST", f"{self._written_message(message_id)}/send")
         return message_id
 
     def sent_message(self, message_id: str) -> Optional[Dict[str, Any]]:
@@ -486,12 +509,12 @@ class MailClient(GraphBase):
         """POST /me/messages/{id}/move — to a folder id or a well-known name
         (`archive`, `deleteditems`, `inbox`…). Returns the message, its id unchanged
         (immutable ids)."""
-        return self._json("POST", f"{self._message(message_id)}/move",
+        return self._json("POST", f"{self._written_message(message_id)}/move",
                           json={"destinationId": require(destination, "destination")})
 
     def delete(self, message_id: str) -> str:
         """DELETE /me/messages/{id} — removes the message from its folder; the
         mailbox keeps it as recoverable for its retention period. To put it in the
         trash folder instead, `move(message_id, "deleteditems")`. Returns the id."""
-        self._json("DELETE", self._message(message_id))
+        self._json("DELETE", self._written_message(message_id))
         return message_id

@@ -19,7 +19,7 @@ import yaml
 from fabrique import body_cases, nested_body_cases, python
 from fabrique import served as served_output
 from fabrique.build import generate, stale
-from fabrique.descriptions import CONNECTORS, Description, DescriptionError, check, served
+from fabrique.descriptions import CONNECTORS, Description, DescriptionError, check, load_all, served
 from fabrique.typescript import NotGenerated, connector_module, function_source, js_block
 
 SELLSY = CONNECTORS / "sellsy" / "connector.yaml"
@@ -703,6 +703,28 @@ def test_connector_carries_settings_urls_and_consent():
     assert '"clientAuth": "body"' in sellsy and '"tokenRequest": "json"' in sellsy
 
 
+def test_a_revocation_is_carried_with_the_stable_identifier():
+    description = _load(SELLSY)
+    _consent(description, identity={"function": "list_estimates", "path": "data.0.owner", "subject": "data.0.id"},
+             revoke={"url": "https://login.example/revoke", "token": "refresh_token", "client_auth": "none",
+                     "manage_url": "https://login.example/connections"})
+    source = connector_module(check(description, SELLSY)).source
+    assert '"identity": {"function": "sellsy.list_estimates", "path": "data.0.owner", "subject": "data.0.id"}' in source
+    revoke = source.split('"revoke": {')[1].split("}")[0]
+    assert '"clientAuth": "none"' in revoke and '"manageUrl": "https://login.example/connections"' in revoke
+    assert "client_auth" not in revoke and "manage_url" not in revoke
+
+
+@pytest.mark.parametrize("name", ["google_calendar", "google_sheets"])
+def test_the_google_consents_opened_to_a_person_can_be_withdrawn(name):
+    """Google retire d'un coup tous les jetons d'une personne pour un même projet : l'identifiant stable est exigé."""
+    path = CONNECTORS / name / "connector.yaml"
+    auth = check(_load(path), path).data["connector"]["auth"]
+    assert auth["revoke"] == {"url": "https://oauth2.googleapis.com/revoke", "token": "refresh_token", "client_auth": "none",
+                              "manage_url": "https://myaccount.google.com/connections"}
+    assert auth["identity"]["subject"] == "sub"
+
+
 # --- Règle 7 : niveaux d'accès (docs/conception/niveaux-d-acces.md) -----------------
 
 GMAIL = CONNECTORS / "gmail" / "connector.yaml"
@@ -854,7 +876,7 @@ def test_url_identity_rules_refuse(levels, mutate, message):
 def test_sheets_identity_is_read_at_an_address_and_levels_split_reads():
     description = check(_load(SHEETS), SHEETS)
     auth = description.data["connector"]["auth"]
-    assert auth["identity"] == {"url": "https://openidconnect.googleapis.com/v1/userinfo", "path": "email", "scopes": OPENID}
+    assert auth["identity"] == {"url": "https://openidconnect.googleapis.com/v1/userinfo", "path": "email", "subject": "sub", "scopes": OPENID}
     levels, implies = auth["access_levels"], auth["scope_implies"]
     functions = description.data["functions"]
     assert {f["name"] for f in functions if served(f, levels["read"]["scopes"], implies)} == {
@@ -1656,6 +1678,7 @@ def test_only_the_declared_files_are_carried():
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
                        "google_drive.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",
+                       "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body"}
 
 
@@ -1898,6 +1921,18 @@ FILE_REFUSALS = {"file_missing", "file_download_refused", "file_too_large", "fil
                  "file_foreign_origin", "file_extension_refused"}
 
 
+# Les fonctions qui envoient l'authentification du compte à un autre hôte que leur API, et cet hôte. En ajouter une demande
+# une relecture de sécurité : l'hôte appartient au tiers, et l'écran de connexion le nomme sinon.
+FILE_ORIGINS = {("slack", "download_file"): "https://files.slack.com",
+                ("slack_user", "download_file"): "https://files.slack.com"}
+
+
+def test_the_origins_that_receive_an_authentication_are_a_closed_list():
+    declared = {(d.name, f["name"]): f["output"]["file"]["origin"] for d in load_all() for f in d.data["functions"]
+                if "origin" in ((f.get("output") or {}).get("file") or {})}
+    assert declared == FILE_ORIGINS
+
+
 def test_file_cases_cover_the_format():
     from fabrique import file_cases
 
@@ -1909,7 +1944,8 @@ def test_file_cases_cover_the_format():
     assert {case["refusal"] for case in loaded.cases if "refusal" in case} == FILE_REFUSALS
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
-    assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url", "file_json_types",
+    assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url",
+                                               "file_origin_not_account", "file_origin_malformed", "file_json_types",
                                                "file_json_name", "file_json_max_bytes", "file_text_types",
                                                "file_text_max_bytes", "file_name_prefix_not_constant",
                                                "file_name_optional", "file_name_not_text", "file_name_unbounded",

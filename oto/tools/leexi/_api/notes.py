@@ -11,6 +11,7 @@ has no notes.
 from __future__ import annotations
 
 from typing import Any, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _NotesMixin:
@@ -37,7 +38,7 @@ class _NotesMixin:
 
     def get_call_note(self, uuid: str) -> Any:
         """GET /v1/call_notes/{uuid} — one note. Scope `read_calls`."""
-        return self._request("GET", f"/call_notes/{uuid}")
+        return self._request("GET", f"/call_notes/{seg(uuid, 'uuid')}")
 
     def update_call_note(self, uuid: str, locale: str, text: str) -> Any:
         """PATCH /v1/call_notes/{uuid} — rewrites a note. Scope `write_calls`.
@@ -50,7 +51,7 @@ class _NotesMixin:
             raise ValueError(
                 "`locale` and `text` are both required: the Leexi API replaces "
                 "the text of a language, it does not merge.")
-        return self._request("PATCH", f"/call_notes/{uuid}",
+        return self._request("PATCH", f"/call_notes/{seg(uuid, 'uuid')}",
                              json={"locale": locale, "text": text})
 
     def delete_call_note(self, uuid: str) -> Any:
@@ -59,4 +60,4 @@ class _NotesMixin:
         ⚠️ Real deletion, no trash on the API side — unlike
         `deactivate_user`, whose DELETE only deactivates.
         """
-        return self._request("DELETE", f"/call_notes/{uuid}")
+        return self._request("DELETE", f"/call_notes/{seg(uuid, 'uuid')}")

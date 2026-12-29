@@ -51,7 +51,6 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Optional
-from urllib.parse import quote
 
 import requests
 
@@ -111,6 +110,7 @@ from .feed import (
     _unpack_cursor,
     parse_feed,
 )
+from ..common.path_segment import path_segment as seg
 
 logger = logging.getLogger(__name__)
 
@@ -205,13 +205,12 @@ class UnipileClient(
             return msg.replace(acct, "<account>")
         return msg
 
-    def _sanitize_all(self, value: Any) -> Any:
-        """`_sanitize` on every string of a JSON value, keys included, at any depth."""
-        if isinstance(value, dict):
-            return {self._sanitize(k): self._sanitize_all(v) for k, v in value.items()}
-        if isinstance(value, list):
-            return [self._sanitize_all(v) for v in value]
-        return self._sanitize(value)
+    def _cause(self, body: Any) -> Optional[dict]:
+        """`type`, `title` and `status` of an error answer, the account masked; nothing else of it."""
+        if not isinstance(body, dict):
+            return None
+        return {key: self._sanitize(body[key]) for key in ("type", "title", "status")
+                if isinstance(body.get(key), (str, int))} or None
 
     def _request(
         self,
@@ -244,7 +243,6 @@ class UnipileClient(
                 if isinstance(kind, str) and kind and kind not in str(msg):
                     msg = f"{msg} [type: {kind}]"
             except (ValueError, AttributeError):
-                body = body if body is not None else (resp.text or None)
                 msg = resp.text or f"{resp.status_code} {resp.reason}"
             full = self._sanitize(f"Unipile {resp.status_code}: {msg}")
             # 429 = upstream quota (LinkedIn caps company/profile pages ~100/12h per
@@ -254,14 +252,14 @@ class UnipileClient(
             if resp.status_code == 429:
                 raise UnipileRateLimited(full, retry_after=(
                     _retry_after_header(resp.headers) or _parse_retry_after(msg)))
-            raise UnipileError(full, status_code=resp.status_code, body=self._sanitize_all(body))
+            raise UnipileError(full, status_code=resp.status_code, body=self._cause(body))
         if not resp.text:
             return None
         return resp.json()
 
     def _acct(self, sub_path: str) -> str:
         """Prefix a sub-path with `/{account_id}` (v2 path param)."""
-        return f"/{quote(self.account_id(), safe='')}{sub_path}"
+        return f"/{seg(self.account_id(), 'account_id')}{sub_path}"
 
     def uses_inboxes(self) -> bool:
         """Does this account's provider organize its messaging by inbox? (see

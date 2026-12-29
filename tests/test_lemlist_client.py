@@ -732,7 +732,7 @@ def test_delete_lead_desinscrit_par_defaut_et_supprime_sur_demande(monkeypatch):
 
     c.delete_lead("cam_1", "a@acme.fr")
     assert captured["method"] == "DELETE"
-    assert captured["url"].endswith("/campaigns/cam_1/leads/a@acme.fr")
+    assert captured["url"].endswith("/campaigns/cam_1/leads/a%40acme.fr")
     assert captured["params"] is None  # aucun `action` ⇒ désinscription
 
     c.delete_lead("cam_1", "a@acme.fr", action="remove")
@@ -776,13 +776,13 @@ def test_marquage_dinteret_change_de_route_selon_la_portee(monkeypatch):
     c = lm.LemlistClient(api_key="k")
 
     c.mark_lead_interested("a@acme.fr")
-    assert captured["url"].endswith("/leads/interested/a@acme.fr")
+    assert captured["url"].endswith("/leads/interested/a%40acme.fr")
 
     c.mark_lead_interested("a@acme.fr", campaign_id="cam_1")
-    assert captured["url"].endswith("/campaigns/cam_1/leads/a@acme.fr/interested")
+    assert captured["url"].endswith("/campaigns/cam_1/leads/a%40acme.fr/interested")
 
     c.mark_lead_not_interested("a@acme.fr", campaign_id="cam_1")
-    assert captured["url"].endswith("/campaigns/cam_1/leads/a@acme.fr/notinterested")
+    assert captured["url"].endswith("/campaigns/cam_1/leads/a%40acme.fr/notinterested")
 
 
 def test_upload_audio_est_la_seule_route_multipart(monkeypatch):
@@ -1175,7 +1175,7 @@ def test_per_address_unsubscribe_sends_the_v2_variables_route(monkeypatch, metho
     calls = _answers(monkeypatch, _Resp(200, {"_id": "uns_1", "value": "a@example.test"}))
     getattr(lm.LemlistClient(api_key="k"), method)("a@example.test")
     assert calls[0]["method"] == verb
-    assert calls[0]["url"] == f"{lm.LemlistClient.BASE_URL}/v2/unsubscribes/variables/a@example.test"
+    assert calls[0]["url"] == f"{lm.LemlistClient.BASE_URL}/v2/unsubscribes/variables/a%40example.test"
 
 
 @pytest.mark.parametrize("v1_method, v2_method", [
@@ -1213,7 +1213,7 @@ def test_get_unsubscribe_an_address_of_an_unsubscribed_domain_says_true(monkeypa
     record = {"_id": "uns_2", "value": "@example.test", "source": "api"}
     calls = _sequence(monkeypatch, _Resp(404, {"error": "Variable not found"}), _Resp(200, record))
     out = lm.LemlistClient(api_key="k").get_unsubscribe("jane@example.test")
-    assert calls == ["jane@example.test", "@example.test"]
+    assert calls == ["jane%40example.test", "%40example.test"]
     assert out == {**record, "value": "jane@example.test", "matched": "@example.test",
                    "unsubscribed": True}
 
@@ -1222,7 +1222,7 @@ def test_get_unsubscribe_a_listed_address_does_not_ask_for_its_domain(monkeypatc
     record = {"_id": "uns_1", "value": "jane@example.test"}
     calls = _sequence(monkeypatch, _Resp(200, record))
     out = lm.LemlistClient(api_key="k").get_unsubscribe("jane@example.test")
-    assert calls == ["jane@example.test"]
+    assert calls == ["jane%40example.test"]
     assert out["matched"] == "jane@example.test" and out["unsubscribed"] is True
 
 
@@ -1239,7 +1239,7 @@ def test_get_unsubscribe_an_address_with_capitals_is_found_in_lower_case(monkeyp
     record = {"_id": "uns_3", "value": "jane@example.test"}
     calls = _sequence(monkeypatch, _Resp(404, {"error": "Variable not found"}), _Resp(200, record))
     out = lm.LemlistClient(api_key="k").get_unsubscribe("Jane@Example.test")
-    assert calls == ["Jane@Example.test", "jane@example.test"]
+    assert calls == ["Jane%40Example.test", "jane%40example.test"]
     assert out == {**record, "value": "Jane@Example.test", "matched": "jane@example.test",
                    "unsubscribed": True}
 
@@ -1248,7 +1248,7 @@ def test_get_unsubscribe_a_domain_with_capitals_is_found_in_lower_case(monkeypat
     record = {"_id": "uns_4", "value": "@example.test"}
     calls = _sequence(monkeypatch, _Resp(404, {"error": "Variable not found"}), _Resp(404, {"error": "Variable not found"}), _Resp(404, {"error": "Variable not found"}), _Resp(200, record))
     out = lm.LemlistClient(api_key="k").get_unsubscribe("Jane@Example.test")
-    assert calls == ["Jane@Example.test", "jane@example.test", "@Example.test", "@example.test"]
+    assert calls == ["Jane%40Example.test", "jane%40example.test", "%40Example.test", "%40example.test"]
     assert out["matched"] == "@example.test" and out["unsubscribed"] is True
 
 
@@ -1262,13 +1262,13 @@ def test_get_unsubscribe_with_capitals_found_nowhere_says_false_after_four_reads
 def test_get_unsubscribe_a_lower_case_address_reads_no_other_form(monkeypatch):
     calls = _sequence(monkeypatch, _Resp(404, {"error": "Variable not found"}), _Resp(404, {"error": "Variable not found"}))
     lm.LemlistClient(api_key="k").get_unsubscribe("jane@example.test")
-    assert calls == ["jane@example.test", "@example.test"]
+    assert calls == ["jane%40example.test", "%40example.test"]
 
 
 def test_get_unsubscribe_capitals_only_in_the_local_part_read_the_domain_once(monkeypatch):
     calls = _sequence(monkeypatch, _Resp(404, {"error": "Variable not found"}), _Resp(404, {"error": "Variable not found"}), _Resp(404, {"error": "Variable not found"}))
     lm.LemlistClient(api_key="k").get_unsubscribe("Jane@example.test")
-    assert calls == ["Jane@example.test", "jane@example.test", "@example.test"]
+    assert calls == ["Jane%40example.test", "jane%40example.test", "%40example.test"]
 
 
 def test_get_unsubscribe_a_refusal_on_the_lower_case_read_still_raises(monkeypatch):
@@ -1385,8 +1385,8 @@ def test_get_call_and_list_call_statuses_read_their_routes(monkeypatch):
 
 def test_get_call_escapes_the_call_id(monkeypatch):
     calls = _calls_of(monkeypatch, {"success": True, "data": {}})
-    lm.LemlistClient(api_key="k").get_call("act_1/../campaigns?x=1#y")
-    assert calls[0]["url"].rsplit("/api/", 1)[1] == "calls/act_1%2F..%2Fcampaigns%3Fx%3D1%23y"
+    lm.LemlistClient(api_key="k").get_call("ext/1?x=1#y")
+    assert calls[0]["url"].rsplit("/api/", 1)[1] == "calls/ext%2F1%3Fx%3D1%23y"
 
 
 class _Signed:

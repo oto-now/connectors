@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from ..const import BLOCKED_SENDER_TYPES
+from ...common.path_segment import path_segment as seg
 
 
 class _ContactsMixin:
@@ -38,7 +39,7 @@ class _ContactsMixin:
 
     def get_contact(self, contact_id: str) -> Any:
         """GET /contacts/{id} — one contact. Scope `contacts:read`."""
-        return self._request("GET", f"/contacts/{contact_id}")
+        return self._request("GET", f"/contacts/{seg(contact_id, 'contact_id')}")
 
     def create_contact(self, payload: Dict[str, Any]) -> Any:
         """POST /contacts — create a contact. Scope `contacts:write`.
@@ -60,12 +61,12 @@ class _ContactsMixin:
         ⚠️ `is_subscribed=False` **unsubscribes** the contact from changelog
         broadcasts: it is a communication preference, not a mere field.
         """
-        return self._request("PATCH", f"/contacts/{contact_id}",
+        return self._request("PATCH", f"/contacts/{seg(contact_id, 'contact_id')}",
                              json=dict(payload))
 
     def delete_contact(self, contact_id: str) -> Any:
         """DELETE /contacts/{id} — **soft-delete**. Scope `contacts:write`."""
-        return self._request("DELETE", f"/contacts/{contact_id}")
+        return self._request("DELETE", f"/contacts/{seg(contact_id, 'contact_id')}")
 
     # --- company memberships -----------------------------------------------
 
@@ -74,7 +75,7 @@ class _ContactsMixin:
 
         Scopes `contacts:read` AND `companies:read`: without the second, it is refused.
         """
-        return self._request("GET", f"/contacts/{contact_id}/companies")
+        return self._request("GET", f"/contacts/{seg(contact_id, 'contact_id')}/companies")
 
     def add_contact_to_company(self, contact_id: str,
                                company_id: Optional[str] = None,
@@ -92,7 +93,7 @@ class _ContactsMixin:
             raise ValueError(
                 "designate the company by `company_id`, `company_name` or "
                 "`company_external_id`.")
-        return self._request("POST", f"/contacts/{contact_id}/companies",
+        return self._request("POST", f"/contacts/{seg(contact_id, 'contact_id')}/companies",
                              json=body)
 
     def remove_contact_from_company(self, contact_id: str,
@@ -102,7 +103,7 @@ class _ContactsMixin:
         Scope `contacts:write`. If it was the primary one, another takes over.
         """
         return self._request(
-            "DELETE", f"/contacts/{contact_id}/companies/{company_id}")
+            "DELETE", f"/contacts/{seg(contact_id, 'contact_id')}/companies/{seg(company_id, 'company_id')}")
 
     # --- what the contact is linked to --------------------------------------
 
@@ -112,7 +113,7 @@ class _ContactsMixin:
 
         Scopes `contacts:read` AND `issues:read`.
         """
-        return self._list(f"/contacts/{contact_id}/issues", limit, cursor)
+        return self._list(f"/contacts/{seg(contact_id, 'contact_id')}/issues", limit, cursor)
 
     def list_contact_projects(self, contact_id: str, limit: Optional[int] = None,
                               cursor: Optional[str] = None) -> Any:
@@ -120,7 +121,7 @@ class _ContactsMixin:
 
         Scopes `contacts:read` AND `projects:read`.
         """
-        return self._list(f"/contacts/{contact_id}/projects", limit, cursor)
+        return self._list(f"/contacts/{seg(contact_id, 'contact_id')}/projects", limit, cursor)
 
     # --- blocked senders -----------------------------------------------------
 
@@ -154,4 +155,4 @@ class _ContactsMixin:
     def unblock_sender(self, blocked_id: str) -> Any:
         """DELETE /contacts/blocked-senders/{id} — unblock. Scope `contacts:write`."""
         return self._request("DELETE",
-                             f"/contacts/blocked-senders/{blocked_id}")
+                             f"/contacts/blocked-senders/{seg(blocked_id, 'blocked_id')}")

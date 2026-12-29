@@ -185,8 +185,8 @@ def test_unset_arguments_are_dropped_and_lists_repeat(capture, cli):
 def test_path_ids_are_encoded(capture, cli):
     cli.get_contact_by_email("jane+test@example.com")
     assert capture["url"] == f"{BASE}/contacts/email/jane%2Btest@example.com"
-    cli.get_contact("a/b")
-    assert capture["url"] == f"{BASE}/contacts/a%2Fb"
+    cli.get_contact("a b?c")
+    assert capture["url"] == f"{BASE}/contacts/a%20b%3Fc"
 
 
 # --- refus avant appel ------------------------------------------------------------

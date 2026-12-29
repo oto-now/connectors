@@ -25,7 +25,7 @@ def _sender(value: str) -> str:
     if _ALPHA_SENDER.match(text):
         return text
     raise ValueError("`from_` must be an E.164 number of this account or an alphanumeric "
-                     f"sender ID (1-11 letters, digits, spaces); got {value!r}.")
+                     "sender ID (1-11 letters, digits, spaces).")
 
 
 class MessagesMixin:
@@ -74,4 +74,4 @@ def _message_sid(value: str) -> str:
     text = (value or "").strip()
     if text[:2] in ("SM", "MM"):
         return sid(text, text[:2], "message_sid")
-    raise ValueError(f"`message_sid` must start with SM or MM; got {value!r}.")
+    raise ValueError("`message_sid` must start with SM or MM.")

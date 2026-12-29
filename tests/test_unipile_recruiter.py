@@ -165,9 +165,8 @@ CALLS = {
         {"description", "salary"}, set()),
     "publishRecruiterJobPosting": (
         lambda c: c.publish_recruiter_job_posting("p-0", "j-0", mode="PROMOTED",
-                                                  budget={"currency": "EUR", "amount": 20, "scope": "DAILY"},
-                                                  bypass_email_verification=False),
-        {"mode", "budget", "bypass_email_verification"}, set()),
+                                                  budget={"currency": "EUR", "amount": 20, "scope": "DAILY"}),
+        {"mode", "budget"}, set()),
     "closeRecruiterJobPosting": (lambda c: c.close_recruiter_job_posting("p-0", "j-0"), set(), set()),
     "getRecruiterJobPostingBudget": (lambda c: c.get_recruiter_job_posting_budget("p-0", "j-0"), set(), set()),
     "getRecruiterJobSlotsCredits": (lambda c: c.recruiter_job_slots_credits(), set(), set()),
@@ -387,7 +386,7 @@ def test_the_pipeline_action_saves_with_the_stage_id_and_the_candidate_id():
     assert sent[0]["url"] == f"{BASE}/linkedin/recruiter/projects/p-0/pipeline/candidate/save"
 
 
-def test_an_error_keeps_unipile_status_and_body():
+def test_an_error_keeps_unipile_status_and_type():
     body = {"status": 409, "type": "errors/session_conflict", "title": "Session conflict",
             "detail": f"Another session uses the seat of {ACCOUNT}."}
     sent, raised = _sent(lambda c: pytest.raises(UnipileError, c.recruiter_job_slots_credits), body, 409)
@@ -398,15 +397,16 @@ def test_an_error_keeps_unipile_status_and_body():
     assert ACCOUNT not in str(error.body)
 
 
-@pytest.mark.parametrize("body, masked", [
-    ({"detail": "x", "errors": [{"path": f"/v2/{ACCOUNT}/x", "seen": [ACCOUNT, 3, None]}], "by": {ACCOUNT: {"id": ACCOUNT}}},
-     {"detail": "x", "errors": [{"path": "/v2/<account>/x", "seen": ["<account>", 3, None]}],
-      "by": {"<account>": {"id": "<account>"}}}),
-    ([f"unknown {ACCOUNT}", {"account_id": ACCOUNT}], ["unknown <account>", {"account_id": "<account>"}]),
+@pytest.mark.parametrize("body, kept", [
+    ({"status": 422, "type": f"errors/x-{ACCOUNT}", "title": "Refused", "detail": "jane@example.test",
+      "errors": [{"seen": [ACCOUNT, "Jane Doe"]}]}, {"type": "errors/x-<account>", "title": "Refused", "status": 422}),
+    ({"title": {"name": "Jane Doe"}, "status": 422}, {"status": 422}),
+    ({"detail": "jane@example.test"}, None),
+    (["Jane Doe"], None),
 ])
-def test_the_account_is_masked_at_every_depth_of_an_error_body(body, masked):
+def test_an_error_keeps_the_type_title_and_status_of_its_body_alone(body, kept):
     _, raised = _sent(lambda c: pytest.raises(UnipileError, c.recruiter_job_slots_credits), body, 422)
-    assert raised.value.body == masked
+    assert raised.value.body == kept
 
 
 def _open_paths(schema, prefix=()):
@@ -552,7 +552,8 @@ def test_each_recruiter_function_sends_what_the_client_sends(name):
 SENSITIVE = {"send_recruiter_inmail": "send", "publish_recruiter_job_posting": "send",
              "edit_recruiter_job_posting": "send", "verify_recruiter_company_email": "send",
              "close_recruiter_job_posting": "destroy", "sign_out_recruiter_session": "destroy",
-             "sign_out_other_recruiter_sessions": "destroy"}
+             "sign_out_other_recruiter_sessions": "destroy",
+             "submit_recruiter_company_otp": "send"}
 
 
 def test_what_spends_or_ends_something_is_confirmed_first():
@@ -626,6 +627,13 @@ def test_what_the_input_accepts(name, given, accepted):
     assert jsonschema.Draft202012Validator(_functions()[name]["input"]).is_valid(given) is accepted
 
 
+def _without_marks(node):
+    """Le schéma sans ses marques `personal: true`, que la référence d'Unipile n'a pas."""
+    if isinstance(node, dict):
+        return {k: _without_marks(v) for k, v in node.items() if not (k == "personal" and v is True)}
+    return [_without_marks(item) for item in node] if isinstance(node, list) else node
+
+
 def test_the_enums_the_description_lists_are_the_reference():
     functions = _functions()
     projects = functions["list_hiring_projects"]["input"]["properties"]
@@ -639,7 +647,7 @@ def test_the_enums_the_description_lists_are_the_reference():
     for field in set(recruiter.PEOPLE_SEARCH_FIELDS) - set(recruiter.SEARCH_WRITES) - {
             "keywords", "location", "current_company", "industry", "network_distance", "skills"}:
         expected = OPS[PEOPLE]["requestBody"]["properties"][field]
-        assert {k: v for k, v in people[field].items() if k != "personal"} == expected, field
+        assert _without_marks(people[field]) == expected, field
 
 
 # ---- la recherche telle qu'on la fait : Open to Work + compétence + lieu + intitulé ------------
@@ -787,6 +795,19 @@ def test_through_recruiter_a_numeric_id_that_differs_is_rejected():
 def test_through_a_product_an_id_of_another_family_only_is_accepted(requested, variant, answer):
     _, returned = _sent(lambda c: c.get_profile(requested, variant=variant), answer)
     assert returned["public_identifier"] == "marie-dupont"
+    assert returned["identity_verified"] is False and "never send a message" in returned["identity_note"]
+
+
+@pytest.mark.parametrize("requested,variant,answer,verified", [
+    ("ACoAAB1x2y3", "linkedin_recruiter", {"object": "UserProfile", "id": "AEMAAB9z8y7", "provider_id": "ACoAAB1x2y3"}, True),
+    ("ACoAAB1x2y3", None, {"object": "UserProfile", "id": "ACoAAB1x2y3"}, True),
+    ("marie-dupont", "linkedin_recruiter", {"object": "UserProfile", "id": "AEMAAB9z8y7", "public_identifier": "marie-dupont"}, True),
+    ("ACoAAB1x2y3", "linkedin_recruiter", {"object": "UserProfile", "id": "AEMAAB9z8y7", "public_identifier": "jean-autre"}, False),
+    ("marie-dupont", None, {"object": "UserProfile", "display_name": "Jean Autre"}, False),
+])
+def test_a_profile_says_when_no_id_proves_who_it_is(requested, variant, answer, verified):
+    _, returned = _sent(lambda c: c.get_profile(requested, variant=variant), answer)
+    assert ("identity_verified" in returned, "identity_note" in returned) == (not verified, not verified)
 
 
 def test_a_company_is_rejected_even_by_id_through_recruiter():

@@ -45,12 +45,12 @@ from __future__ import annotations
 import json
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
-from urllib.parse import quote
 
 import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.path_segment import path_segment
 
 #: (connect, read) — a long query can take a while, never an unbounded wait.
 _HTTP_TIMEOUT = (10, 60)
@@ -80,9 +80,9 @@ def _js(value: Any) -> str:
 def _segment(name: str, value: Any) -> str:
     """An id or name placed in a path: escaped, and never `.`/`..`."""
     s = str(value if value is not None else "").strip()
-    if not s or s in (".", ".."):
+    if not s:
         raise ValueError(f"`{name}` is required.")
-    return quote(s, safe="")
+    return path_segment(s, name, slashes="encoded", safe="")
 
 
 Params = List[Tuple[str, Any]]

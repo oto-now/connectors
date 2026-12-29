@@ -1,11 +1,25 @@
 # yaml-language-server: $schema=../connector.schema.json
 # Sellsy API v2 reference: https://api.sellsy.com/doc/v2/
+#
+# Two ways in, at Sellsy: a person's consent (authorization code with PKCE S256,
+# OAuth client of type public or private) and client_credentials (personal
+# client). This file describes client_credentials only. The consent is served
+# by the Python client (oto/tools/sellsy/auth.py) and its host: the format's
+# oauth2_user sends the token request as a form, and the reference documents a
+# JSON body for every grant on login.sellsy.com/oauth2/access-tokens.
+#
+# Quotas count per second, minute, day and month for the whole Sellsy account,
+# all integrations together, and answer 429. The Python client retries a 429
+# whatever the method (the request was not processed): to the next second with
+# jitter, or to the next minute (75 s per request by default), never past an
+# exhausted day or month quota; and a 502/503/504 on an idempotent request
+# only; a 500 is not retried.
 connector:
   name: sellsy
   label: Sellsy
   logo_domain: sellsy.com
   namespace: sellsy
-  version: 1.0.2
+  version: 1.1.0
   api_version: v2
   base_url: https://api.sellsy.com/v2
   auth:
@@ -35,7 +49,9 @@ connector:
         message: "Conflict with the current state of the Sellsy object." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Sellsy request quota exhausted: retry later or reduce paging." }
-    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+    - { status: 500, code: upstream_unavailable, retryable: false,
+        message: "Sellsy failed on this request: retry once, then check the arguments." }
+    - { status: [502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Sellsy is temporarily unavailable: retry later." }
 
 functions:

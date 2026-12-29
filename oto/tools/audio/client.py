@@ -13,6 +13,7 @@ from typing import Optional, Any
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -38,18 +39,18 @@ class AudioClient:
 
     def get(self, recording_id: str) -> dict:
         """Get a recording with transcript and summary."""
-        return self._request("GET", f"/api/audio/{recording_id}")
+        return self._request("GET", f"/api/audio/{seg(recording_id, 'recording_id')}")
 
     def delete(self, recording_id: str) -> dict:
         """Delete a recording."""
-        return self._request("DELETE", f"/api/audio/{recording_id}")
+        return self._request("DELETE", f"/api/audio/{seg(recording_id, 'recording_id')}")
 
     def summarize(self, recording_id: str, prompt: str = None) -> dict:
         """Trigger AI summary on a transcribed recording."""
         data = {}
         if prompt:
             data["prompt"] = prompt
-        return self._request("POST", f"/api/audio/{recording_id}/summarize", json=data)
+        return self._request("POST", f"/api/audio/{seg(recording_id, 'recording_id')}/summarize", json=data)
 
     def create(
         self,

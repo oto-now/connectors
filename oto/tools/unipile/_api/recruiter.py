@@ -18,10 +18,10 @@ read on the hiring project (`pipeline.stages[].id`, `talent_pool.channels[].id`)
 from __future__ import annotations
 
 from typing import Any, Optional
-from urllib.parse import quote
 
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 # Field names of each body, as the Unipile v2 reference names them.
 PEOPLE_SEARCH_FIELDS = (
@@ -80,10 +80,6 @@ def _page(cursor: Optional[str], limit: Optional[int]) -> dict:
     return params
 
 
-def _q(value: str) -> str:
-    return quote(str(value), safe="")
-
-
 # A list filtered by a body takes `filters` always: `{}` lists without a filter.
 
 
@@ -122,7 +118,7 @@ class _RecruiterMixin:
         """One hiring project: its pipeline stages (`pipeline.stages[].id`) and talent-pool channels
         (`talent_pool.channels[].id`)."""
         return without_open_addresses("get_hiring_project", self._request(
-            "GET", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}")))
+            "GET", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}")))
 
     def create_hiring_project(self, fields: dict) -> dict:
         """New hiring project (`name` and `visibility` required). Answers `{object, project_id}`."""
@@ -137,7 +133,7 @@ class _RecruiterMixin:
         if not body:
             raise UnipileError("edit hiring project: no field to change.")
         return self._request(
-            "PATCH", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}"), json=body)
+            "PATCH", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}"), json=body)
 
     # ---- pipeline -------------------------------------------------------
 
@@ -145,7 +141,7 @@ class _RecruiterMixin:
                                  cursor: Optional[str] = None, limit: Optional[int] = None) -> dict:
         body = _only("pipeline candidates", filters, PIPELINE_FIELDS)
         return without_open_addresses("list_pipeline_candidates", self._norm(self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/pipeline"),
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/pipeline"),
             params=_page(cursor, limit), json=body)), listed=True)
 
     def save_candidate_to_pipeline(self, project_id: str, candidate_id: str, stage_id: str) -> dict:
@@ -156,7 +152,7 @@ class _RecruiterMixin:
                                "(the stage id is read on the hiring project's pipeline).")
         return self._request(
             "POST",
-            self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/pipeline/candidate/save"),
+            self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/pipeline/candidate/save"),
             json={"stage_id": stage_id, "candidate_id": candidate_id})
 
     # ---- talent pool ----------------------------------------------------
@@ -165,21 +161,21 @@ class _RecruiterMixin:
                                     cursor: Optional[str] = None, limit: Optional[int] = None) -> dict:
         body = _only("talent pool applicants", filters, APPLICANT_FIELDS)
         return without_open_addresses("list_talent_pool_applicants", self._norm(self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/talent-pool/applicants"),
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/talent-pool/applicants"),
             params=_page(cursor, limit), json=body)), listed=True)
 
     def list_talent_pool_apply_starters(self, project_id: str, filters: dict,
                                         cursor: Optional[str] = None, limit: Optional[int] = None) -> dict:
         body = _only("talent pool apply starters", filters, APPLICANT_FIELDS)
         return without_open_addresses("list_talent_pool_apply_starters", self._norm(self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/talent-pool/apply-starters"),
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/talent-pool/apply-starters"),
             params=_page(cursor, limit), json=body)), listed=True)
 
     def get_talent_pool_applicant(self, project_id: str, applicant_id: str) -> dict:
         """One applicant. `applicant_id` is the applicant's Profile ID (`profile.id` of an applicants item)."""
         return without_open_addresses("get_talent_pool_applicant", self._request(
-            "GET", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}"
-                              f"/talent-pool/applicants/{_q(applicant_id)}")))
+            "GET", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}"
+                              f"/talent-pool/applicants/{seg(applicant_id, 'applicant_id')}")))
 
     def talent_pool_resume_url(self, project_id: str, applicant_profile_id: str) -> str:
         """The address of an applicant's resume (a file, behind the API key): the caller downloads it with the
@@ -187,8 +183,8 @@ class _RecruiterMixin:
         if not applicant_profile_id:
             raise UnipileError("talent pool resume: applicant_profile_id required.")
         return (f"{self.base_url}"
-                + self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}"
-                             f"/talent-pool/applicants/{_q(applicant_profile_id)}/resume"))
+                + self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}"
+                             f"/talent-pool/applicants/{seg(applicant_profile_id, 'applicant_profile_id')}/resume"))
 
     def search_talent_pool(self, project_id: str, filters: dict,
                            cursor: Optional[str] = None, limit: Optional[int] = None) -> dict:
@@ -204,7 +200,7 @@ class _RecruiterMixin:
             raise UnipileError("talent pool search: channel_id required (the project's RECRUITER_SEARCH "
                                "channel).")
         return without_open_addresses("search_talent_pool", self._norm(self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/talent-pool/search"),
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/talent-pool/search"),
             params=_page(cursor, limit), json=body)), listed=True)
 
     # ---- InMail ---------------------------------------------------------
@@ -230,7 +226,7 @@ class _RecruiterMixin:
             raise UnipileError("recruiter InMail: email goes with send_as EMAIL only.")
         body = {"users_ids": attendee_id, "text": text,
                 "specifics": {"linkedin": {"recruiter": options}}}
-        return self._request("POST", self._acct(f"/inboxes/{_q(inbox)}/chats/send"), json=body)
+        return self._request("POST", self._acct(f"/inboxes/{seg(inbox, 'inbox')}/chats/send"), json=body)
 
     # ---- sessions -------------------------------------------------------
 

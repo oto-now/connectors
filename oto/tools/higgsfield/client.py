@@ -62,6 +62,7 @@ import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.path_segment import PathSegmentRefused, path_segment
 
 BASE_URL = "https://api.higgsfield.ai"
 
@@ -134,16 +135,16 @@ def model_path(model: Any) -> str:
     """The model slug, checked: lowercase segments, no `..`, not an API endpoint."""
     text = str(model or "").strip().strip("/")
     if not _MODEL.match(text) or ".." in text or text.split("/", 1)[0] in _RESERVED:
-        raise ValueError(f"`model` must be a Higgsfield model slug such as "
-                         f"higgsfield-ai/soul/v2/standard, not {model!r}.")
-    return text
+        raise PathSegmentRefused(f"`model` must be a Higgsfield model slug such as "
+                                 f"higgsfield-ai/soul/v2/standard.")
+    return path_segment(text, "model", slashes="kept")
 
 
 def _request_id(value: Any) -> str:
     text = str(value or "").strip()
     if not _REQUEST_ID.match(text):
-        raise ValueError("`request_id` must be the UUID a submission answered.")
-    return text
+        raise PathSegmentRefused("`request_id` must be the UUID a submission answered.")
+    return path_segment(text, "request_id")
 
 
 def _params(params: Any) -> Dict[str, Any]:

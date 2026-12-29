@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
 from ._calls import body
 
 #: The kind of export → its path on the API.
@@ -31,7 +32,7 @@ class ExportsMixin:
                                              period_end=period_end, **extra))
 
     def _read_export(self, kind: str, export_id: int) -> dict:
-        return self.fetch(f"{EXPORTS[kind]}/{int(export_id)}")
+        return self.fetch(f"{EXPORTS[kind]}/{integer_id(export_id, 'export_id')}")
 
     def create_fec_export(self, period_start: str, period_end: str) -> dict:
         """`POST /exports/fecs`."""

@@ -30,6 +30,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
+
 LINE_OPS = ("create", "update", "delete")
 
 
@@ -75,14 +77,14 @@ class SupplierInvoicesMixin:
     def get_supplier_invoice(self, invoice_id: int) -> dict:
         """`GET /supplier_invoices/{id}` — the invoice, including `accounting_status`.
         Its lines are a sub-resource (`get_supplier_invoice_lines`)."""
-        return self.fetch(f"supplier_invoices/{int(invoice_id)}")
+        return self.fetch(f"supplier_invoices/{integer_id(invoice_id, 'invoice_id')}")
 
     def get_supplier_invoice_lines(self, invoice_id: int,
                                    max_pages: Optional[int] = None) -> list:
         """`GET /supplier_invoices/{id}/invoice_lines` — the lines, with their `id`
         (to pass to `update_supplier_invoice`) and their `vat_rate`. Cursor-paginated
         (20 by default on the API side): all pages are followed."""
-        return self.fetch_all_pages(f"supplier_invoices/{int(invoice_id)}/invoice_lines",
+        return self.fetch_all_pages(f"supplier_invoices/{integer_id(invoice_id, 'invoice_id')}/invoice_lines",
                                     max_pages=max_pages)
 
     def update_supplier_invoice(self, invoice_id: int, fields: Optional[dict] = None,
@@ -114,11 +116,11 @@ class SupplierInvoicesMixin:
             body["invoice_lines"] = invoice_lines
         if not body:
             raise ValueError("nothing to change: neither field nor line")
-        return self.put(f"supplier_invoices/{int(invoice_id)}", body)
+        return self.put(f"supplier_invoices/{integer_id(invoice_id, 'invoice_id')}", body)
 
     def validate_supplier_invoice_accounting(self, invoice_id: int) -> dict:
         """`PUT /supplier_invoices/{id}/validate_accounting` — moves the invoice to
         `complete` (accounting entry validated). No body. COMMITTING action: only to be
         run on explicit request; the API does not expose the reverse action.
         422 if the entry lines are not balanced."""
-        return self._appel("PUT", f"supplier_invoices/{int(invoice_id)}/validate_accounting")
+        return self._appel("PUT", f"supplier_invoices/{integer_id(invoice_id, 'invoice_id')}/validate_accounting")

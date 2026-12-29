@@ -16,6 +16,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from oto.tools.common.path_segment import PathSegmentRefused
 from oto.tools.google.sheets.lib.sheets_client import SheetsClient, SheetsClientError
 
 
@@ -57,6 +58,15 @@ def test_copy_sheet_sans_titre_ni_position_ne_touche_pas_a_la_copie():
     out = client.copy_sheet("sid", 0)
     batch.assert_not_called()
     assert out == {"spreadsheet_id": "sid", "id": 5, "title": "Copie de Modèle", "index": 1}
+
+
+@pytest.mark.parametrize("destination", ["", " ", "a/b", ".."])
+def test_copy_sheet_refuse_une_destination_invalide_avant_la_copie(destination):
+    client, batch = _client()
+    with pytest.raises(PathSegmentRefused, match="to_spreadsheet_id"):
+        client.copy_sheet("sid", 0, to_spreadsheet_id=destination)
+    client.sheets.sheets.return_value.copyTo.assert_not_called()
+    batch.assert_not_called()
 
 
 def test_copy_sheet_refuse_un_titre_vide_avant_la_copie():

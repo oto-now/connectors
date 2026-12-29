@@ -25,6 +25,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 
 class ZapierClient:
@@ -83,9 +84,9 @@ class ZapierClient:
             body.update(params)
         if preview_only:
             body["preview_only"] = True
-        return self._request("POST", f"/exposed/{action_id}/execute/", json=body)
+        return self._request("POST", f"/exposed/{seg(action_id, 'action_id')}/execute/", json=body)
 
     def execution_log(self, execution_log_id: str) -> Dict[str, Any]:
         """Fetch the detail of one execution (`execution_log_id` returned by
         `execute_action`)."""
-        return self._request("GET", f"/execution-log/{execution_log_id}/")
+        return self._request("GET", f"/execution-log/{seg(execution_log_id, 'execution_log_id')}/")

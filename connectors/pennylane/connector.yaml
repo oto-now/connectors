@@ -61,7 +61,7 @@ connector:
   label: Pennylane
   logo_domain: pennylane.com
   namespace: pennylane
-  version: 2.4.1
+  version: 2.4.2
   api_version: v2
   base_url: https://app.pennylane.com/api/external/v2
   auth:

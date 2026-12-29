@@ -96,7 +96,7 @@ connector:
   label: HeyReach
   logo_domain: heyreach.io
   namespace: heyreach
-  version: 1.0.2
+  version: 1.0.4
   api_version: public API (Postman collection, 2026-11)
   base_url: https://api.heyreach.io/api/public
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -555,7 +555,7 @@ functions:
         conversation_id: &conversation_id { type: string, minLength: 1, pattern: "[^.]", description: "Conversation id, as list_conversations gives it." }
     examples:
       - { title: One thread, input: { linkedin_account_id: 3001, conversation_id: "2-c0nv3rs4t10n" } }
-    call: { method: GET, path: "/inbox/GetChatroom/{linkedin_account_id}/{conversation_id}" }
+    call: { method: GET, path: "/inbox/GetChatroom/{linkedin_account_id}/{conversation_id}", path_slashes: { conversation_id: refused } }
     output:
       strip: [correspondentProfile.imageUrl]
       sample: { id: "c-0", correspondentProfile: { profileUrl: "https://profiles.example.test/in/l-0", imageUrl: "https://media.example.test/l-0.jpg" }, messages: [] }

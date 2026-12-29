@@ -69,8 +69,14 @@ PAGINATED = {"list_job_postings", "list_job_applicants", "list_hiring_projects",
 PERSONAL = {
     "resolve_facet": {"keywords"}, "endorse_profile": {"profile_id"}, "get_job_applicant": {"applicant_id"},
     "search_people": {"keywords", "advanced_keywords"}, "search_sales_navigator_people": {"keywords"},
-    "search_recruiter_people": {"keywords", "first_name", "last_name", "notes"}, "search_by_url": {"url"}, "search_sales_navigator_by_url": {"url"},
-    "search_recruiter_by_url": {"url"}, "list_member_posts": {"identifier"},
+    "search_recruiter_people": {
+        "first_name", "group", "job_function", "keywords", "last_name", "notes", "profile_language",
+    },
+    "search_by_url": {"url"}, "search_sales_navigator_by_url": {"url"},
+    "search_recruiter_by_url": {"url"}, "list_member_posts": {"identifier"}, "get_profile": {"identifier"},
+    "send_invitation": {"provider_id", "message"}, "send_message": {"text"},
+    "search_companies": {"keywords"}, "search_sales_navigator_companies": {"keywords"},
+    "list_hiring_projects": {"keywords"},
 }
 # Les fonctions décrites avant 1.2.0, et l'appel du client qui fait leur requête.
 EARLIER = {
@@ -411,11 +417,12 @@ def test_the_lists_page_by_cursor_as_the_client_does():
         assert function["output"]["items"] == "data", name
 
 
-def test_what_names_a_person_is_personal():
+def test_what_names_a_person_and_a_cursor_are_personal():
     functions = _functions()
     for name in set().union(*CLASSES.values()):
         properties = functions[name]["input"]["properties"]
-        assert {p for p, s in properties.items() if s.get("personal")} == PERSONAL.get(name, set()), name
+        expected = PERSONAL.get(name, set()) | ({"cursor"} & set(properties))
+        assert {p for p, s in properties.items() if s.get("personal")} == expected, name
 
 
 def test_open_addresses_are_stripped_description_and_client():

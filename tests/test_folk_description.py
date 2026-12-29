@@ -132,8 +132,8 @@ VALUES = {
     "visibility": "private", "group_id": GRP, "role": "reader", "entity_type": "person",
     "custom_field_name": "Deal Status", "type": "call", "options": [{"label": "Lead", "color": "#5738ff"}],
     "config": {"format": "currency", "currency": "EUR", "decimals": 0},
-    "add_options": [{"label": "Lost", "color": "#f54e50"}], "remove_options": ["opt_example1"],
-    "update_options": [{"id": "opt_example2", "label": "Won", "color": "#20cea9"}],
+    "add_options": [{"label": "Lost", "color": "#f54e50"}], "remove_options": ["opt_00000000-0000-4000-8000-000000000001"],
+    "update_options": [{"id": "opt_00000000-0000-4000-8000-000000000002", "label": "Won", "color": "#20cea9"}],
     "full_name": "Marie Martin", "first_name": "Marie", "last_name": "Martin", "job_title": "Head of Sales",
     "description": "Met at the trade show.", "emails": ["marie@example.test"], "phones": ["+33 1 99 00 00 00"],
     "addresses": ["1 rue de l'Exemple, Paris"], "urls": ["https://www.example.test/in/marie"],
@@ -141,14 +141,14 @@ VALUES = {
     "gender": "Female", "custom_field_values": {GRP: {"Stage": "Lead"}}, "company_id": COM, "industry": "Software",
     "funding_raised": 2000000, "last_funding_date": "2026-01-15", "foundation_year": "2015",
     "employee_range": "11-50", "object_type": "deals", "deal_id": "obj_00000000-0000-4000-8000-000000000001",
-    "people": [{"id": PER}], "custom_fields": {"Status": "Qualified"}, "note_id": "nte_example1",
+    "people": [{"id": PER}], "custom_fields": {"Status": "Qualified"}, "note_id": "nte_00000000-0000-4000-8000-000000000001",
     "entity": {"id": PER}, "content": "Interested in a pilot.", "title": "Intro call",
-    "date_time": "2026-10-22T09:30:00.000Z", "entity_id": PER, "interaction_id": "itr_example1",
-    "activity_type": "meeting", "only_assigned_to_me": True, "task_id": "tsk_example1", "due_at": "2026-10-29",
+    "date_time": "2026-10-22T09:30:00.000Z", "entity_id": PER, "interaction_id": "itr_00000000-0000-4000-8000-000000000001",
+    "activity_type": "meeting", "only_assigned_to_me": True, "task_id": "tsk_00000000-0000-4000-8000-000000000001", "due_at": "2026-10-29",
     "due_time": "09:30", "recurrence_frequency": "weekly", "assigned_users": [{"email": "me@example.test"}],
-    "is_public": False, "completed_at": "2026-10-22T10:00:00.000Z", "reminder_id": "rmd_example1",
+    "is_public": False, "completed_at": "2026-10-22T10:00:00.000Z", "reminder_id": "rmd_00000000-0000-4000-8000-000000000001",
     "recurrence_rule": "DTSTART;TZID=Europe/Paris:20261029T093000\nRRULE:FREQ=DAILY;COUNT=1",
-    "webhook_id": "wbk_example1", "target_url": "https://hooks.example.test/folk",
+    "webhook_id": "wbk_00000000-0000-4000-8000-000000000001", "target_url": "https://hooks.example.test/folk",
     "subscribed_events": [{"eventType": "person.created", "filter": {"groupId": GRP}}], "status": "inactive",
 }
 _TEXT_FILTERS = {"full_name": "Martin", "first_name": "Marie", "last_name": "Martin", "job_title": "Sales",
@@ -166,7 +166,7 @@ VALUES_OF = {
     "create_companies_batch": {"records": [_COMPANY_RECORD]},
     "update_companies_batch": {"records": [{"id": COM, "industry": "Retail"}]},
     "create_deals_batch": {"records": [_DEAL_RECORD]},
-    "update_deals_batch": {"records": [{"id": "obj_example1", "customFieldValues": {"Status": "Won"}}]},
+    "update_deals_batch": {"records": [{"id": "obj_00000000-0000-4000-8000-00000000eae1", "customFieldValues": {"Status": "Won"}}]},
     "update_deal": {"custom_field_values": {"Status": "Won"}},
 }
 
@@ -307,9 +307,9 @@ def _values(name: str, function: dict) -> dict:
     return {argument: values[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.2"
+    assert description["connector"]["version"] == "1.0.3"
     check(description, FOLK)
 
 
@@ -424,7 +424,7 @@ def test_the_query_booleans_go_true_or_false_as_the_host_writes_them():
 
 def test_the_assignees_are_all_by_id_or_all_by_email_as_the_client_requires():
     functions = _functions()
-    mixed = [{"id": "usr_example1"}, {"email": "me@example.test"}]
+    mixed = [{"id": "usr_00000000-0000-4000-8000-000000000001"}, {"email": "me@example.test"}]
     for name, argument in (("create_task", "assigned_users"), ("update_task", "assigned_users"),
                            ("update_reminder", "assigned_users")):
         required = {a: VALUES[a] for a in functions[name]["input"]["required"]}

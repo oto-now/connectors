@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from typing import Any, Optional
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from ..const import _SCRAPE_TIMEOUT, _sections_param, _slug_from_company_url
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 
 # A member profile address: `[https://][xx.|www.]linkedin.com/in/<slug>[/…][?…][#…]`.
@@ -46,9 +47,9 @@ def _member_path_segment(identifier: str) -> str:
     raw = _member_slug(identifier)
     slug = unicodedata.normalize("NFC", unquote(raw))
     if slug.isascii():
-        return quote(slug, safe="")
-    in_address = _ESCAPE.sub(lambda m: m.group(0).lower(), quote(slug, safe=""))
-    return quote(in_address, safe="")
+        return seg(slug, "identifier")
+    in_address = _ESCAPE.sub(lambda m: m.group(0).lower(), seg(slug, "identifier", safe=""))
+    return seg(in_address, "identifier", slashes="refused")
 
 
 # A member id rather than a slug: a provider id (`ACoA…`, `AE…`) or a numeric id. Slugs are
@@ -78,6 +79,26 @@ def _without_accents(identifier: str) -> str:
                    if not unicodedata.combining(c))
 
 
+# Said in the answer when none of its ids is the one requested.
+UNVERIFIED_IDENTITY = (
+    "The answer names this member by none of the ids requested: it may be someone else. Check the name and "
+    "the current job with the person who asks before relying on it, and never send a message on its word alone.")
+
+
+def _ids_of(resp: dict) -> list[str]:
+    """The ids by which an answer names its member or its company, "" for each one absent."""
+    specifics = resp.get("specifics") if isinstance(resp.get("specifics"), dict) else {}
+    return [str(resp.get(k) or "") for k in ("public_identifier", "id", "provider_id", "member_urn")] + [
+        str(specifics.get("member_id") or "")]
+
+
+def _names(requested: str, resp: dict) -> bool:
+    """True if one of the ids of `resp` is the one requested, in any of its forms."""
+    req = _comparable(requested)
+    cands = {_comparable(c) for c in _ids_of(resp)} - {""}
+    return req in cands or _without_accents(req) in {_without_accents(c) for c in cands}
+
+
 class _ProfilesMixin:
     """Member & company profiles, with the #153 anti-mismatch guard."""
 
@@ -99,14 +120,10 @@ class _ProfilesMixin:
         obj = resp.get("object")
         if obj and expect_object and obj != expect_object:
             return False  # e.g. requested UserProfile, received CompanyProfile (#148/#149)
-        req = _comparable(requested)
-        specifics = resp.get("specifics") if isinstance(resp.get("specifics"), dict) else {}
-        raw = [str(resp.get(k) or "") for k in ("public_identifier", "id", "provider_id",
-                                                 "member_urn")] + [str(specifics.get("member_id") or "")]
-        cands = {_comparable(c) for c in raw} - {""}
-        if not cands:
+        raw = _ids_of(resp)
+        if not any(_comparable(c) for c in raw):
             return True  # no id to compare → let it through
-        if req in cands or _without_accents(req) in {_without_accents(c) for c in cands}:
+        if _names(requested, resp):
             return True
         if not ids_may_differ:
             return False
@@ -122,7 +139,11 @@ class _ProfilesMixin:
         Unipile's default otherwise.
 
         #153 guard: rejects a response that doesn't match the requested member
-        (wrong pairing observed under concurrency) → retryable `UnipileError`."""
+        (wrong pairing observed under concurrency) → retryable `UnipileError`.
+
+        An answer with no id to compare with the one requested is served with
+        `identity_verified: False` and `identity_note`: nothing in it proves it is the
+        requested member, so nobody is written to on its word. Neither key otherwise."""
         params: dict[str, Any] = {}
         secs = _sections_param(sections)
         if secs:
@@ -147,13 +168,16 @@ class _ProfilesMixin:
                 f"received {got!r} (object={(data or {}).get('object')!r}). "
                 "Response rejected — retry."
             )
-        return without_open_addresses("get_profile", data)
+        profile = without_open_addresses("get_profile", data)
+        if isinstance(profile, dict) and not _names(identifier, data):
+            profile = {**profile, "identity_verified": False, "identity_note": UNVERIFIED_IDENTITY}
+        return profile
 
     def _get_company_raw(self, identifier: str) -> dict:
         """Raw company GET + #153 anti-mismatch guard. Raises as is
         (404 included) — the resolution fallback lives in `get_company`."""
         data = self._request(
-            "GET", self._acct(f"/linkedin/company/{quote(identifier, safe='')}"),
+            "GET", self._acct(f"/linkedin/company/{seg(identifier, 'identifier', slashes='refused')}"),
             timeout=_SCRAPE_TIMEOUT,
         )
         if not self._identity_ok(identifier, data, "CompanyProfile"):

@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 
 import requests
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 from . import _transport
 from .config import GRAPH_API_BASE, HTTP_TIMEOUT
@@ -100,7 +101,7 @@ class InstagramClient:
                 "InstagramClient: token and account identifier required — both "
                 "come from the consent (`oauth.connect`).")
         self.access_token = access_token
-        self.user_id = str(user_id)
+        self.user_id = seg(user_id, "user_id")
         self._renew = renew
         self._renouvele = False
         self._http = session or requests
@@ -143,7 +144,7 @@ class InstagramClient:
 
         The type is READ first, never guessed: requesting a feed post's metrics
         on a reel fails the entire call."""
-        meta = self._get(f"/{media_id}", "reading the post type",
+        meta = self._get(f"/{seg(media_id, 'media_id')}", "reading the post type",
                          fields="media_type,media_product_type")
         produit = str(meta.get("media_product_type") or "").upper()
         metriques = MEDIA_INSIGHT_METRICS.get(produit)
@@ -153,7 +154,7 @@ class InstagramClient:
                 f"media_product_type={produit or '?'}, "
                 f"media_type={meta.get('media_type') or '?'} "
                 f"(supported types: {', '.join(sorted(MEDIA_INSIGHT_METRICS))}).")
-        res = self._get(f"/{media_id}/insights", "reading the insights",
+        res = self._get(f"/{seg(media_id, 'media_id')}/insights", "reading the insights",
                         metric=",".join(metriques))
         return flatten_insights(res)
 

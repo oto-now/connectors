@@ -11,6 +11,7 @@
 import type { JsonSchema } from "../types"
 import { connectorSchema } from "../connector-schema"
 import { addressVerdict } from "./address"
+import { reservedHeader } from "./headers"
 import {
   AUTH_NOT_SUPPORTED,
   BASE_URL_INTERNAL,
@@ -81,7 +82,9 @@ const AUTH_REFUSED = ["token_urls", "access_levels", "scope_implies", "default_l
 /** The admitted kinds that send a token, whose Authorization prefix a definition does not change. */
 const TOKEN_KINDS = ["oauth2_client_credentials", "oauth2_user"]
 const MODES = ["byo_user", "byo_org"]
-export const FORBIDDEN_HEADERS = ["authorization", "cookie", "set-cookie", "host", "proxy-authorization", "x-api-key", "api-key"]
+/** Headers that carry an identity: never a constant nor an argument of a definition, no more than those that route or
+ * frame the request (`reservedHeader`), which do not carry its key either. */
+export const IDENTITY_HEADERS = ["authorization", "cookie", "set-cookie", "x-api-key", "api-key"]
 const CODED_RULES: readonly string[] = [...BODY_REFUSALS, ...NESTED_BODY_REFUSALS, ...LIST_BODY_REFUSALS]
 const WHERE = "definition"
 const FOREIGN = "it touches the resources of the host or goes beyond simple REST"
@@ -141,18 +144,21 @@ function headerTemplates(value: unknown, at: PathPart[]): Problem[] {
 
 function headers(value: unknown, at: PathPart[], auth: string | null): Problem[] {
   if (!isObject(value)) return []
-  return Object.keys(value)
-    .filter((name) => {
-      const low = name.toLowerCase()
-      return FORBIDDEN_HEADERS.includes(low) || low.startsWith("proxy-") || (auth !== null && low === auth.toLowerCase())
-    })
-    .map((name) =>
-      problem(
-        HEADER_AUTHENTICATES,
-        dotted([...at, name]),
-        `the header ${repr(name)} authenticates or routes the request: the secret lives in the vault, never in a definition`,
-      ),
-    )
+  return Object.keys(value).flatMap((name) => {
+    const low = name.toLowerCase()
+    const path = dotted([...at, name])
+    if (reservedHeader(name))
+      return [problem(HEADER_AUTHENTICATES, path, `the header ${repr(name)} routes or frames the request: never in a definition`)]
+    if (IDENTITY_HEADERS.includes(low) || (auth !== null && low === auth.toLowerCase()))
+      return [
+        problem(
+          HEADER_AUTHENTICATES,
+          path,
+          `the header ${repr(name)} authenticates the request: the secret lives in the vault, never in a definition`,
+        ),
+      ]
+    return []
+  })
 }
 
 function connectorProblems(connector: unknown): Problem[] {
@@ -176,6 +182,8 @@ function connectorProblems(connector: unknown): Problem[] {
         ),
       )
     out.push(...refusedKeys(auth, AUTH_REFUSED, [...at, "auth"], "a definition has neither settings nor access levels"))
+    const shared = "the host withdraws an authorization at its provider for a shared connector only"
+    out.push(...refusedKeys(auth, ["revoke"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject"], [...at, "auth", "identity"], shared))
     if (typeof kind === "string" && TOKEN_KINDS.includes(kind) && "prefix" in auth)
       out.push(
         problem(
@@ -185,6 +193,15 @@ function connectorProblems(connector: unknown): Problem[] {
         ),
       )
     for (const key of ["token_url", "authorize_url"]) out.push(...address(auth[key], [...at, "auth", key]))
+    const header = authHeaderName(auth)
+    if (header !== null && reservedHeader(header))
+      out.push(
+        problem(
+          HEADER_AUTHENTICATES,
+          dotted([...at, "auth", "name"]),
+          `the header ${repr(header)} routes or frames the request: it cannot carry the key`,
+        ),
+      )
     if (isObject(auth.identity)) out.push(...address(auth.identity.url, [...at, "auth", "identity", "url"]))
   }
   out.push(...address(connector.base_url, [...at, "base_url"]))

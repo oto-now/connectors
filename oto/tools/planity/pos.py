@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .firebase_ws import FirebaseRTDB, range_on
+from .firebase_ws import FirebaseRTDB, node_key, range_on
 
 NOEUD_PERIODES = "pos_periods"
 NOEUD_MOYENS_PAIEMENT = "business_payment_methods"
@@ -120,7 +120,7 @@ async def lire_periodes(db: FirebaseRTDB, business_id: str, gte_ms: int, lte_ms:
     Deliberately without receipts: a period carries dozens, each with a customer
     snapshot. A period list that embedded them would move thousands of records
     just to answer "how many sessions this month"."""
-    brut = await db.get(f"{NOEUD_PERIODES}/{business_id}",
+    brut = await db.get(f"{NOEUD_PERIODES}/{node_key(business_id, 'business_id')}",
                         range_on(INDEX_PERIODE, gte_ms, lte_ms, limit=limite))
     if not isinstance(brut, dict):
         return []
@@ -131,7 +131,7 @@ async def lire_periodes(db: FirebaseRTDB, business_id: str, gte_ms: int, lte_ms:
 
 
 async def lire_periode(db: FirebaseRTDB, business_id: str, period_id: str) -> Optional[dict]:
-    brut = await db.get(f"{NOEUD_PERIODES}/{business_id}/{period_id}")
+    brut = await db.get(f"{NOEUD_PERIODES}/{node_key(business_id, 'business_id')}/{node_key(period_id, 'period_id')}")
     if not isinstance(brut, dict) or not brut:
         return None
     return periode(period_id, brut, avec_tickets=True)
@@ -141,7 +141,8 @@ async def lire_ticket(db: FirebaseRTDB, business_id: str, period_id: str,
                       receipt_id: str) -> Optional[dict]:
     """A specific receipt. It lives UNDER its period — it has no address of its own."""
     brut = await db.get(
-        f"{NOEUD_PERIODES}/{business_id}/{period_id}/receipts/{receipt_id}")
+        f"{NOEUD_PERIODES}/{node_key(business_id, 'business_id')}/{node_key(period_id, 'period_id')}"
+        f"/receipts/{node_key(receipt_id, 'receipt_id')}")
     # Empty = absent. A skeleton receipt would read as a zero-euro receipt.
     if not isinstance(brut, dict) or not brut:
         return None
@@ -150,7 +151,7 @@ async def lire_ticket(db: FirebaseRTDB, business_id: str, period_id: str,
 
 async def lire_moyens_paiement(db: FirebaseRTDB, business_id: str) -> list[dict]:
     """The salon's payment methods — the table that gives `method` its name."""
-    brut = await db.get(f"{NOEUD_MOYENS_PAIEMENT}/{business_id}")
+    brut = await db.get(f"{NOEUD_MOYENS_PAIEMENT}/{node_key(business_id, 'business_id')}")
     if not isinstance(brut, dict):
         return []
     return [{"id": mid, "name": m.get("name"), "color": m.get("color"),

@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional
 from ...common import raise_for_upstream
 from ..const import (MERGE_METHODS, PULL_SORTS, PULL_STATES, REVIEW_EVENTS,
                      SORT_DIRECTIONS)
+from ...common.path_segment import path_segment as seg
 
 
 class _PullsMixin:
@@ -43,7 +44,7 @@ class _PullsMixin:
         self._check_choice("state", state, PULL_STATES)
         self._check_choice("sort", sort, PULL_SORTS)
         self._check_choice("direction", direction, SORT_DIRECTIONS)
-        return self._get(f"/repos/{owner}/{repo}/pulls", {
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls", {
             "state": state, "head": head, "base": base,
             "sort": sort, "direction": direction}, per_page, page)
 
@@ -57,7 +58,7 @@ class _PullsMixin:
         in the background on the first call. `null` means "not known yet" —
         ask again, and above all do not read it as "not mergeable".
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/pulls/{number}")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}")
 
     def create_pull(self, owner: str, repo: str,
                     payload: Dict[str, Any]) -> Any:
@@ -80,7 +81,7 @@ class _PullsMixin:
             raise ValueError(
                 "`title` required (or `issue`, to convert an existing "
                 "issue into a PR).")
-        return self._request("POST", f"/repos/{owner}/{repo}/pulls",
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls",
                              json=dict(payload))
 
     def update_pull(self, owner: str, repo: str, number: Any,
@@ -93,7 +94,7 @@ class _PullsMixin:
         ⚠️ You do not MERGE through here: `state="closed"` closes without merging.
         Merging is `merge_pull`.
         """
-        return self._request("PATCH", f"/repos/{owner}/{repo}/pulls/{number}",
+        return self._request("PATCH", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}",
                              json=dict(payload))
 
     def list_pull_files(self, owner: str, repo: str, number: Any,
@@ -105,7 +106,7 @@ class _PullsMixin:
         omitted beyond a certain size. A massive PR is therefore returned
         incomplete, without error.
         """
-        return self._get(f"/repos/{owner}/{repo}/pulls/{number}/files", None,
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/files", None,
                          per_page, page)
 
     def list_pull_commits(self, owner: str, repo: str, number: Any,
@@ -115,7 +116,7 @@ class _PullsMixin:
 
         ⚠️ Capped at 250 commits; beyond that, go through the repository's commits API.
         """
-        return self._get(f"/repos/{owner}/{repo}/pulls/{number}/commits", None,
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/commits", None,
                          per_page, page)
 
     def check_pull_merged(self, owner: str, repo: str, number: Any) -> bool:
@@ -125,7 +126,7 @@ class _PullsMixin:
         The 404 here is an ANSWER, not an error — hence this boolean, rather than
         letting an `UpstreamHTTPError` bubble up to say "no".
         """
-        resp = self._request("GET", f"/repos/{owner}/{repo}/pulls/{number}/merge",
+        resp = self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/merge",
                              raw=True)
         if resp.status_code == 204:
             return True
@@ -162,7 +163,7 @@ class _PullsMixin:
             if value is not None:
                 body[key] = value
         return self._request("PUT",
-                             f"/repos/{owner}/{repo}/pulls/{number}/merge",
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/merge",
                              json=body or None)
 
     def update_pull_branch(self, owner: str, repo: str, number: Any,
@@ -176,7 +177,7 @@ class _PullsMixin:
         body = ({"expected_head_sha": expected_head_sha}
                 if expected_head_sha else None)
         return self._request(
-            "PUT", f"/repos/{owner}/{repo}/pulls/{number}/update-branch",
+            "PUT", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/update-branch",
             json=body)
 
     # --- reviews --------------------------------------------------------------
@@ -185,7 +186,7 @@ class _PullsMixin:
                      per_page: Optional[int] = None,
                      page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/pulls/{number}/reviews — submitted reviews."""
-        return self._get(f"/repos/{owner}/{repo}/pulls/{number}/reviews", None,
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/reviews", None,
                          per_page, page)
 
     def create_review(self, owner: str, repo: str, number: Any,
@@ -203,7 +204,7 @@ class _PullsMixin:
         """
         self._check_choice("event", payload.get("event"), REVIEW_EVENTS)
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/pulls/{number}/reviews",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/reviews",
             json=dict(payload))
 
     def submit_review(self, owner: str, repo: str, number: Any,
@@ -219,7 +220,7 @@ class _PullsMixin:
             payload["body"] = body
         return self._request(
             "POST",
-            f"/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/events",
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/reviews/{seg(review_id, 'review_id')}/events",
             json=payload)
 
     def list_review_comments(self, owner: str, repo: str, number: Any,
@@ -231,7 +232,7 @@ class _PullsMixin:
         Distinct from thread comments, which are the issue's
         (`list_issue_comments`).
         """
-        return self._get(f"/repos/{owner}/{repo}/pulls/{number}/comments",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/comments",
                          {"since": since}, per_page, page)
 
     def create_review_comment(self, owner: str, repo: str, number: Any,
@@ -254,7 +255,7 @@ class _PullsMixin:
                         f"`{champ}` required for a new review comment "
                         "(except as a reply, with `in_reply_to`).")
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/pulls/{number}/comments",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/comments",
             json=dict(payload))
 
     # --- reviewers --------------------------------------------------------------
@@ -266,7 +267,7 @@ class _PullsMixin:
         ⚠️ Returns an OBJECT `{users: [...], teams: [...]}`, not a list.
         """
         return self._request(
-            "GET", f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers")
+            "GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/requested_reviewers")
 
     def request_reviewers(self, owner: str, repo: str, number: Any,
                           reviewers: Optional[List[str]] = None,
@@ -287,7 +288,7 @@ class _PullsMixin:
         if team_reviewers:
             body["team_reviewers"] = list(team_reviewers)
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/requested_reviewers",
             json=body)
 
     def remove_requested_reviewers(self, owner: str, repo: str, number: Any,
@@ -303,5 +304,5 @@ class _PullsMixin:
             raise ValueError("pass `reviewers` and/or `team_reviewers`.")
         return self._request(
             "DELETE",
-            f"/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+            f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/pulls/{seg(number, 'number')}/requested_reviewers",
             json=body)

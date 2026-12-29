@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 import requests
 
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 from ._blocklist import blocklist as _blocklist
 from ._deliverability import deliverability as _deliverability
 from ._email import email_security as _email_security
@@ -158,7 +159,7 @@ class InfosecClient:
 
     def whois(self, domain: str) -> dict:
         """Domain registration via RDAP."""
-        r = requests.get(self.RDAP_URL.format(domain=domain), timeout=20,
+        r = requests.get(self.RDAP_URL.format(domain=seg(domain, "domain")), timeout=20,
                          headers={"user-agent": self.user_agent}, allow_redirects=True)
         if r.status_code == 404:
             return {"domain": domain, "found": False,

@@ -39,7 +39,7 @@ MEASURE_FIELDS = ("Name", "Table", "Description", "Expression", "DisplayFolder",
 
 def _root(workspace_id: Optional[str]) -> str:
     return (f"{BASE_URL}/groups/{segment(workspace_id, 'workspace_id')}"
-            if workspace_id else BASE_URL)
+            if workspace_id is not None else BASE_URL)
 
 
 def _column(name: str) -> str:

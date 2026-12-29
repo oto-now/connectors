@@ -1,0 +1,141 @@
+# Common cases of a value placed in the path of a request, played by its two implementations:
+# oto/tools/common/path_segment.py (tests/test_path_segment.py) and ts/src/path-segment.ts (ts/test/path-segment.test.ts).
+#
+# A case: the value given, how its slashes are declared (`slashes`: kept, encoded or refused; none by default), its exact form
+# (`pattern`), and what is written in the path (`written`) or the refusal (`refused`, the end of its message).
+cases:
+  # --- Written as encodeURIComponent writes it ------------------------------------------------------------------------
+  - { name: identifier, value: "per-abc123", written: "per-abc123" }
+  - { name: integer, value: 42, written: "42" }
+  - { name: zero, value: 0, written: "0" }
+  - { name: email, value: "ada+test@example.test", written: "ada%2Btest%40example.test" }
+  - { name: spaces_and_accents, value: "Étape 2", written: "%C3%89tape%202" }
+  - { name: outside_the_basic_plane, value: "😀", written: "%F0%9F%98%80" }
+  - { name: characters_left_as_is, value: "a-b_c.d~e!f*g'h(i)", written: "a-b_c.d~e!f*g'h(i)" }
+  - { name: question_mark_and_hash, value: "a?b#c&d=e;f", written: "a%3Fb%23c%26d%3De%3Bf" }
+  - { name: colon, value: "urn:li:person:1", written: "urn%3Ali%3Aperson%3A1" }
+  - { name: dots_inside, value: "v1..2", written: "v1..2" }
+  - { name: three_dots, value: "...", written: "..." }
+  - { name: a_parameter_after_a_name, value: "a;x=1", written: "a%3Bx%3D1" }
+  - { name: dots_inside_before_a_semicolon, value: "a..;x", written: "a..%3Bx" }
+  - { name: three_dots_before_a_semicolon, value: "...;x", written: "...%3Bx" }
+  - { name: dots_after_a_semicolon, value: ";..", written: "%3B.." }
+  - { name: leading_dot, value: ".well-known", written: ".well-known" }
+  - { name: surrounding_space_kept, value: " a ", written: "%20a%20" }
+
+  # --- Refused --------------------------------------------------------------------------------------------------------
+  - { name: empty, value: "", refused: "must not be empty: give the one a list or search function returns." }
+  - { name: blank, value: "  ", refused: "must not be empty: give the one a list or search function returns." }
+  - { name: no_break_space, value: "\u00A0", refused: "must not be empty: give the one a list or search function returns." }
+  - { name: byte_order_mark, value: "\uFEFF", refused: "must not be empty: give the one a list or search function returns." }
+  - { name: escaped_space, value: "%20", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: dot, value: ".", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots, value: "..", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_semicolon, value: "..;", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_parameter, value: "..;x=1", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: dot_before_a_semicolon, value: ".;", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_two_dots_before_a_semicolon, value: "a/..;/b", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_two_dots_before_a_semicolon, value: "a/..;x/b", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_question_mark, value: "..?x", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_hash, value: "..#x", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: one_dot_before_a_question_mark, value: ".?", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_two_dots_before_a_question_mark, value: "a/..?x", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_two_dots_before_an_escaped_hash, value: "a/..%23x", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_two_dots_before_an_escaped_question_mark, value: "..%3Fx", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_two_dots_before_a_twice_escaped_question_mark, value: "..%253Fx", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: a_hash_after_a_letter, value: "C#", written: "C%23" }
+  - { name: a_question_mark_after_a_letter, value: "a..?x", written: "a..%3Fx" }
+  - { name: three_dots_before_a_hash, value: "...#x", written: "...%23x" }
+  - { name: two_dots_before_a_space, value: ".. ", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_after_a_space, value: " ..", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: one_dot_between_spaces, value: " . ", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_no_break_space, value: "..\u00a0", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: two_dots_before_a_space_and_a_semicolon, value: ".. ;x", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_two_dots_before_a_space, value: "a/.. /b", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_two_dots_before_an_escaped_space, value: "a/..%20/b", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_two_dots_before_an_escaped_space, value: "..%20", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_two_dots_after_a_twice_escaped_space, value: "%2520..", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: spaces_around_an_identifier_are_sent, value: " a b ", written: "%20a%20b%20" }
+  - { name: two_dots_then_a_space_and_a_letter, value: ".. a", written: "..%20a" }
+  - { name: three_dots_before_a_space, value: "... ", written: "...%20" }
+  - { name: refused_two_dots_before_an_escaped_semicolon, value: "..%3b", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_twice_escaped_dots_before_a_semicolon, value: "%252e%252e;x", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: escaped_dot, value: "%2e", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: escaped_two_dots, value: "%2E%2e", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: half_escaped_two_dots, value: ".%2e", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: slash, value: "a/b", refused: "must not hold a slash: give the identifier alone, not a path nor an address." }
+  - { name: slash_alone, value: "/", refused: "must not hold a slash: give the identifier alone, not a path nor an address." }
+  - { name: dots_between_slashes, value: "../a", refused: "must not hold a slash: give the identifier alone, not a path nor an address." }
+  - { name: escaped_slash, value: "a%2Fb", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: escaped_dots_between_slashes, value: "..%2fa", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: backslash, value: "a\\b", refused: "must not hold a backslash: give the value exactly as the service returns it." }
+  - { name: escaped_backslash, value: "..%5c", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: null_character, value: "a\0", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: line_feed, value: "a\nb", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: dots_and_line_feed, value: "..\n", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: tab, value: ".\t.", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: delete_character, value: "a\x7F", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: next_line, value: "a\x85b", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: escaped_line_feed, value: "a%0Ab", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: escaped_next_line, value: "a%C2%85", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: control_characters_alone, value: "\x1C\x85", refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: "null", value: null, refused: "must be a text or an integer: give the one a list or search function returns." }
+  - { name: boolean, value: true, refused: "must be a text or an integer: give the one a list or search function returns." }
+  - { name: decimal, value: 1.5, refused: "must be a text or an integer: give the one a list or search function returns." }
+  - { name: list, value: ["a"], refused: "must be a text or an integer: give the one a list or search function returns." }
+  - { name: object, value: { id: a }, refused: "must be a text or an integer: give the one a list or search function returns." }
+  - { name: percent_alone, value: "100%", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: percent_not_an_escape, value: "50%zz", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+  - { name: escaped_letter, value: "%41", refused: "must not hold a percent sign: give the value exactly as the service returns it, not percent-encoded." }
+
+  # --- slashes: kept --------------------------------------------------------------------------------------------------
+  - { name: kept_path, value: "Contracts/2026/nda v2.docx", slashes: kept, written: "Contracts/2026/nda%20v2.docx" }
+  - { name: kept_percent, value: "rates/100%.pdf", slashes: kept, written: "rates/100%25.pdf" }
+  - { name: kept_one_segment, value: "guides", slashes: kept, written: "guides" }
+  - { name: kept_dots_between_slashes, value: "a/../b", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_ends_by_dots_between_slashes, value: "a/..", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_leading_slash, value: "/a", slashes: kept, refused: "must not be empty: give the path without a slash at its start or its end, nor two in a row." }
+  - { name: kept_trailing_slash, value: "a/", slashes: kept, refused: "must not be empty: give the path without a slash at its start or its end, nor two in a row." }
+  - { name: kept_double_slash, value: "a//b", slashes: kept, refused: "must not be empty: give the path without a slash at its start or its end, nor two in a row." }
+  - { name: kept_escaped_slash, value: "a/b%2Fc", slashes: kept, refused: "must not hold a slash: give the identifier alone, not a path nor an address." }
+  - { name: kept_backslash, value: "a/b\\c", slashes: kept, refused: "must not hold a backslash: give the value exactly as the service returns it." }
+
+  # --- slashes: encoded -----------------------------------------------------------------------------------------------
+  - { name: encoded_address, value: "https://www.example.test/", slashes: encoded, written: "https%3A%2F%2Fwww.example.test%2F" }
+  - { name: encoded_name, value: "Sales / Q3", slashes: encoded, written: "Sales%20%2F%20Q3" }
+  - { name: encoded_address_with_escape, value: "https://example.test/a%2Fb", slashes: encoded, written: "https%3A%2F%2Fexample.test%2Fa%252Fb" }
+  - { name: encoded_twice_escaped_letter, value: "a%2541", slashes: encoded, written: "a%252541" }
+  - { name: encoded_twice_escaped_dots, value: "a/%252e%252e/b", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_twice_escaped_backslash, value: "a%255cb", slashes: encoded, written: "a%25255cb" }
+  - { name: encoded_twice_escaped_control, value: "a%25C2%2585", slashes: encoded, refused: "must not hold a control character: give the value exactly as the service returns it." }
+  - { name: kept_twice_escaped_dots, value: "a/%252E%252E", slashes: kept, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: kept_twice_escaped_slash, value: "a/b%252Fc", slashes: kept, refused: "must not hold a slash: give the identifier alone, not a path nor an address." }
+  - { name: encoded_percent, value: "-20% / Q3", slashes: encoded, written: "-20%25%20%2F%20Q3" }
+  - { name: encoded_two_dots, value: "..", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_dots_between_slashes, value: "a/../b", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_escaped_dots_between_slashes, value: "a/%2e%2e/b", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_blank, value: " ", slashes: encoded, refused: "must not be empty: give the one a list or search function returns." }
+  - { name: encoded_backslash, value: "'A\\B'!A1", slashes: encoded, written: "'A%5CB'!A1" }
+  - { name: encoded_two_dots_before_a_backslash, value: "..\\a", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: encoded_dots_between_escaped_backslashes, value: "a%5c..%5cb", slashes: encoded, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+
+  # --- slashes: refused ----------------------------------------------------------------------------------------------
+  - { name: refused_plain, value: "Leads 2", slashes: refused, written: "Leads%202" }
+  - { name: refused_percent, value: "Margin 50%", slashes: refused, written: "Margin%2050%25" }
+  - { name: refused_escaped_letters, value: "n%c3%a9e-1", slashes: refused, written: "n%25c3%25a9e-1" }
+  - { name: refused_backslash, value: "a\\b", slashes: refused, written: "a%5Cb" }
+  - { name: refused_slash, value: "Margin / Q3", slashes: refused, refused: "must not hold a slash: the service does not say how it reads one here. Give an identifier without a slash, or do it in the service itself." }
+  - { name: refused_slash_of_another_route, value: "x/rows/5", slashes: refused, refused: "must not hold a slash: the service does not say how it reads one here. Give an identifier without a slash, or do it in the service itself." }
+  - { name: refused_escaped_slash, value: "x%2frows%2f5", slashes: refused, refused: "must not hold a slash: the service does not say how it reads one here. Give an identifier without a slash, or do it in the service itself." }
+  - { name: refused_twice_escaped_slash, value: "x%252Frows", slashes: refused, refused: "must not hold a slash: the service does not say how it reads one here. Give an identifier without a slash, or do it in the service itself." }
+  - { name: refused_two_dots, value: "..", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_escaped_two_dots, value: "%2e%2E", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_dots_before_a_backslash, value: "..\\a", slashes: refused, refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }
+  - { name: refused_empty, value: "", slashes: refused, refused: "must not be empty: give the one a list or search function returns." }
+
+  # --- pattern: the exact form ---------------------------------------------------------------------------------------
+  - { name: pattern_matches, value: "rec_1", pattern: "rec_[0-9]+", written: "rec_1" }
+  - { name: pattern_on_the_whole_value, value: "rec_1x", pattern: "rec_[0-9]+", refused: "does not have the expected form: give the value exactly as the service returns it." }
+  - { name: pattern_alternatives, value: "ax", pattern: "a|b", refused: "does not have the expected form: give the value exactly as the service returns it." }
+  - { name: pattern_digits_are_ascii, value: "\uFF11\uFF12", pattern: "[0-9]+", refused: "does not have the expected form: give the value exactly as the service returns it." }
+  - { name: pattern_after_the_refusals, value: "..", pattern: ".*", refused: "must not be '.' or '..', nor hold one as a path segment: give the value exactly as the service returns it." }

@@ -14,6 +14,7 @@ from typing import Any, Optional
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import PathSegmentRefused, path_segment as seg
 
 
 _DEFAULT_BASE_URL = "https://mcp.oto.cx"
@@ -24,6 +25,15 @@ class DatastoreError(RuntimeError):
         self.status = status
         self.detail = detail
         super().__init__(f"{status}: {detail}")
+
+
+def _table(namespace: str) -> str:
+    """The table, as one path segment. The server decodes the path before it chooses the route: a `/`, even encoded,
+    would name another object."""
+    try:
+        return seg(namespace, "namespace", slashes="refused")
+    except PathSegmentRefused as e:
+        raise PathSegmentRefused(f"{e} A table is addressed by its number.") from None
 
 
 class DatastoreClient:
@@ -76,15 +86,15 @@ class DatastoreClient:
         return self._req("POST", "/api/datastore/namespaces", json=corps)
 
     def delete_namespace(self, namespace: str) -> dict:
-        return self._req("DELETE", f"/api/datastore/namespaces/{namespace}")
+        return self._req("DELETE", f"/api/datastore/namespaces/{_table(namespace)}")
 
     def url(self, namespace: str) -> str:
-        return self._req("GET", f"/api/datastore/namespaces/{namespace}/url")["url"]
+        return self._req("GET", f"/api/datastore/namespaces/{_table(namespace)}/url")["url"]
 
     # --- rows ---------------------------------------------------------------
 
     def append(self, namespace: str, row: dict) -> dict:
-        return self._req("POST", f"/api/datastore/namespaces/{namespace}/rows", json=row)
+        return self._req("POST", f"/api/datastore/namespaces/{_table(namespace)}/rows", json=row)
 
     def list_rows(
         self,
@@ -96,23 +106,23 @@ class DatastoreClient:
         if filter:
             for k, v in filter.items():
                 params.append(("filter", f"{k}:{v}"))
-        return self._req("GET", f"/api/datastore/namespaces/{namespace}/rows", params=params)
+        return self._req("GET", f"/api/datastore/namespaces/{_table(namespace)}/rows", params=params)
 
     def get(self, namespace: str, row_id: str) -> dict:
-        return self._req("GET", f"/api/datastore/namespaces/{namespace}/rows/{row_id}")
+        return self._req("GET", f"/api/datastore/namespaces/{_table(namespace)}/rows/{seg(row_id, 'row_id')}")
 
     def update(self, namespace: str, row_id: str, patch: dict) -> dict:
-        return self._req("PATCH", f"/api/datastore/namespaces/{namespace}/rows/{row_id}", json=patch)
+        return self._req("PATCH", f"/api/datastore/namespaces/{_table(namespace)}/rows/{seg(row_id, 'row_id')}", json=patch)
 
     def delete_row(self, namespace: str, row_id: str) -> dict:
-        return self._req("DELETE", f"/api/datastore/namespaces/{namespace}/rows/{row_id}")
+        return self._req("DELETE", f"/api/datastore/namespaces/{_table(namespace)}/rows/{seg(row_id, 'row_id')}")
 
     # --- sharing ---------------------------------------------------------------
 
     def share(self, namespace: str, email: str, permission: str = "write") -> dict:
-        return self._req("POST", f"/api/datastore/namespaces/{namespace}/share",
+        return self._req("POST", f"/api/datastore/namespaces/{_table(namespace)}/share",
                          json={"email": email, "permission": permission})
 
     def unshare(self, namespace: str, email: str) -> dict:
-        return self._req("DELETE", f"/api/datastore/namespaces/{namespace}/share",
+        return self._req("DELETE", f"/api/datastore/namespaces/{_table(namespace)}/share",
                          json={"email": email})

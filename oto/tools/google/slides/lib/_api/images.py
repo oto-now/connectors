@@ -8,6 +8,8 @@ own — it is composed into `SlidesClient`, which builds `slides_service` and
 
 from pathlib import Path
 
+from .....common.path_segment import path_segment
+
 
 class _ImagesMixin:
     """Images: insertion, Drive upload, placeholder replacement."""
@@ -77,7 +79,8 @@ class _ImagesMixin:
             mime_type = 'image/png'
 
         file_metadata = {'name': file_name}
-        if folder_id:
+        if folder_id is not None:
+            path_segment(folder_id, 'folder_id')
             file_metadata['parents'] = [folder_id]
 
         media = MediaFileUpload(image_path, mimetype=mime_type)

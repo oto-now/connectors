@@ -38,7 +38,10 @@ class AnthropicBatchClient:
         results = client.run_batch(requests)
     """
 
-    DEFAULT_MODEL = "claude-sonnet-4-20250514"
+    DEFAULT_MODEL = "claude-sonnet-5-6"
+    # Ce modèle pense toujours, et sa pensée compte dans ce plafond : trop bas, la réponse
+    # revient coupée ou vide.
+    DEFAULT_MAX_TOKENS = 4096
 
     def __init__(self, api_key: str = None):
         """
@@ -94,7 +97,7 @@ class AnthropicBatchClient:
         system_prompt: str = None,
         user_template: str = "{data}",
         model: str = None,
-        max_tokens: int = 500,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> List[Dict]:
         """
         Prepare batch requests from items.
@@ -104,7 +107,7 @@ class AnthropicBatchClient:
             system_prompt: System prompt
             user_template: User message template with {data} placeholder
             model: Model to use
-            max_tokens: Max response tokens
+            max_tokens: Max output tokens, thinking included
 
         Returns:
             List of batch request objects
@@ -143,7 +146,7 @@ class AnthropicBatchClient:
         input_file: str,
         prompt_file: str,
         model: str = None,
-        max_tokens: int = 500,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> List[Dict]:
         """
         Prepare batch requests from input JSON and prompt file.
@@ -152,7 +155,7 @@ class AnthropicBatchClient:
             input_file: Path to input JSON (with 'items', 'profiles', or list)
             prompt_file: Path to prompt template file
             model: Model to use
-            max_tokens: Max response tokens
+            max_tokens: Max output tokens, thinking included
 
         Returns:
             List of batch request objects
@@ -246,7 +249,9 @@ class AnthropicBatchClient:
             batch_id: Batch ID
 
         Returns:
-            List of result dicts with 'id', 'success', 'response', 'parsed'
+            List of result dicts with 'id', 'success', 'stop_reason', 'response', 'parsed'
+            (or 'error'). A refusal, an output that misses its schema or a message without
+            text is not a success. 'stop_reason' == 'max_tokens' means a cut response.
         """
         results = []
 
@@ -257,8 +262,14 @@ class AnthropicBatchClient:
             }
 
             if result.result.type == "succeeded":
-                text = result.result.message.content[0].text
+                message = result.result.message
+                # Par type, jamais par position : un bloc de pensée précède le texte.
+                text = "".join(b.text for b in message.content if b.type == "text")
+                item["stop_reason"] = message.stop_reason
                 item["response"] = text
+                if message.stop_reason in ("refusal", "schema_enforcement_failed") or not text:
+                    item["success"] = False
+                    item["error"] = f"no usable response (stop_reason: {message.stop_reason})"
                 # Try to parse JSON
                 if "{" in text:
                     try:
@@ -301,7 +312,7 @@ class AnthropicBatchClient:
         prompt_file: str,
         output_file: str = None,
         model: str = None,
-        max_tokens: int = 500,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
         poll_interval: int = 10,
     ) -> Dict[str, Any]:
         """
@@ -312,7 +323,7 @@ class AnthropicBatchClient:
             prompt_file: Path to prompt template file
             output_file: Optional path to save results
             model: Model to use
-            max_tokens: Max response tokens
+            max_tokens: Max output tokens, thinking included
             poll_interval: Seconds between status checks
 
         Returns:

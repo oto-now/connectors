@@ -23,6 +23,7 @@ from typing import Any, Dict, Optional
 from ..const import (MESSAGE_DIRECTIONS, MESSAGE_ORDERS, MESSAGE_TYPES,
                      PAIN_LEVELS, THREAD_EXPANDS, THREAD_ORIGINS,
                      THREAD_STATUSES, THREAD_TABS)
+from ...common.path_segment import path_segment as seg
 
 
 class _ThreadsMixin:
@@ -81,7 +82,7 @@ class _ThreadsMixin:
             for v in values:
                 self._check_choice("expand", v, THREAD_EXPANDS)
             expand = ",".join(values) or None
-        return self._request("GET", f"/threads/{thread_id}",
+        return self._request("GET", f"/threads/{seg(thread_id, 'thread_id')}",
                              params={"expand": expand})
 
     def create_thread(self, payload: Dict[str, Any]) -> Any:
@@ -114,11 +115,11 @@ class _ThreadsMixin:
         """
         self._check_choice("pain_level", payload.get("pain_level"), PAIN_LEVELS)
         self._check_choice("status", payload.get("status"), THREAD_STATUSES)
-        return self._request("PATCH", f"/threads/{thread_id}", json=dict(payload))
+        return self._request("PATCH", f"/threads/{seg(thread_id, 'thread_id')}", json=dict(payload))
 
     def delete_thread(self, thread_id: str) -> Any:
         """DELETE /threads/{id} — **soft-delete** a thread. Scope `threads:write`."""
-        return self._request("DELETE", f"/threads/{thread_id}")
+        return self._request("DELETE", f"/threads/{seg(thread_id, 'thread_id')}")
 
     # --- messages (OUTBOUND) -----------------------------------------------
 
@@ -140,7 +141,7 @@ class _ThreadsMixin:
         self._check_choice("order", order, MESSAGE_ORDERS)
         self._check_choice("type", type, MESSAGE_TYPES)
         self._check_choice("direction", direction, MESSAGE_DIRECTIONS)
-        return self._list(f"/threads/{thread_id}/messages", limit, cursor, {
+        return self._list(f"/threads/{seg(thread_id, 'thread_id')}/messages", limit, cursor, {
             "order": order, "type": type, "direction": direction,
             "user_id": user_id, "q": q,
             "created_after": created_after, "created_before": created_before,
@@ -161,7 +162,7 @@ class _ThreadsMixin:
         inferred channel is not configured for the workspace — so it is not
         a defect in the content sent.
         """
-        return self._request("POST", f"/threads/{thread_id}/messages",
+        return self._request("POST", f"/threads/{seg(thread_id, 'thread_id')}/messages",
                              json=dict(payload))
 
     # --- internal comments -------------------------------------------------
@@ -172,7 +173,7 @@ class _ThreadsMixin:
 
         Visible to the team only.
         """
-        return self._list(f"/threads/{thread_id}/comments", limit, cursor)
+        return self._list(f"/threads/{seg(thread_id, 'thread_id')}/comments", limit, cursor)
 
     def post_comment(self, thread_id: str, content: str,
                      attachments: Optional[Any] = None) -> Any:
@@ -184,7 +185,7 @@ class _ThreadsMixin:
         body: Dict[str, Any] = {"content": content}
         if attachments is not None:
             body["attachments"] = attachments
-        return self._request("POST", f"/threads/{thread_id}/comments", json=body)
+        return self._request("POST", f"/threads/{seg(thread_id, 'thread_id')}/comments", json=body)
 
     def update_comment(self, thread_id: str, comment_id: str,
                        payload: Dict[str, Any]) -> Any:
@@ -193,7 +194,7 @@ class _ThreadsMixin:
         Scope `comments:write`. Fields: `content`, `attachments`.
         """
         return self._request("PATCH",
-                             f"/threads/{thread_id}/comments/{comment_id}",
+                             f"/threads/{seg(thread_id, 'thread_id')}/comments/{seg(comment_id, 'comment_id')}",
                              json=dict(payload))
 
     def delete_comment(self, thread_id: str, comment_id: str) -> Any:
@@ -202,7 +203,7 @@ class _ThreadsMixin:
         Scope `comments:write`.
         """
         return self._request("DELETE",
-                             f"/threads/{thread_id}/comments/{comment_id}")
+                             f"/threads/{seg(thread_id, 'thread_id')}/comments/{seg(comment_id, 'comment_id')}")
 
     # --- link to Linear -----------------------------------------------------
 
@@ -228,5 +229,5 @@ class _ThreadsMixin:
         if not body:
             raise ValueError(
                 "linking a thread requires at least `issue_ids` or `project_ids`.")
-        return self._request("POST", f"/threads/{thread_id}/customer-needs",
+        return self._request("POST", f"/threads/{seg(thread_id, 'thread_id')}/customer-needs",
                              json=body)

@@ -4,12 +4,13 @@ import time
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
-from urllib.parse import urlparse, parse_qs, quote
+from urllib.parse import urlparse, parse_qs
 
 import requests
 
 from ..common.credentials import require
 from ..common import FieldFilter, raise_for_upstream
+from ..common.path_segment import path_segment as seg
 from .pacing import DEFAULT_MIN_INTERVAL_S, SHARED_PACER, FolkPacer
 
 
@@ -195,6 +196,26 @@ def _assigned_users_payload(assigned_users: List[Any]) -> List[Dict[str, str]]:
     return out
 
 
+#: The words that are no object type of a group, whatever the case: the other resources of `groups/{group_id}/`, and the
+#: two names folk reserves. Any other word may be the name a customer gave an object type.
+RESERVED_OBJECT_TYPES = frozenset({"members", "custom-fields", "person", "company"})
+#: The length folk documents for its identifiers (`grp_`, `obj_`… then a UUID), in the characters they are made of.
+IDENTIFIER = "[A-Za-z0-9_-]{40}"
+
+
+def _objects(group_id: Any, object_type: Any, *, slashes: str = "refused") -> str:
+    """The path of the objects of one type in a group, its identifier in the form folk documents. folk does not say how
+    it reads a `/` in the name of a type: only a read sends it."""
+    if isinstance(object_type, str) and object_type.strip().lower() in RESERVED_OBJECT_TYPES:
+        raise ValueError("object_type must name an object type of the group, as folk shows it: this word is reserved.")
+    return f"groups/{seg(group_id, 'group_id', pattern=IDENTIFIER)}/{seg(object_type, 'object_type', slashes=slashes)}"
+
+
+def _object(group_id: Any, object_type: Any, object_id: Any, *, slashes: str = "refused") -> str:
+    """The path of one object of a group. Its identifier is required."""
+    return f"{_objects(group_id, object_type, slashes=slashes)}/{seg(object_id, 'id', pattern=IDENTIFIER)}"
+
+
 class FolkClient:
     BASE_URL = "https://api.folk.app/v1"
 
@@ -288,28 +309,28 @@ class FolkClient:
         }).get("data", {})
 
     def update_group(self, group_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"groups/{group_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"groups/{seg(group_id, 'group_id')}", json=fields).get("data", {})
 
     # entity_type/custom_field_name are free-form names (spaces, accents…), not
-    # opaque ids — quote() otherwise a name like "Deal Status" breaks the path.
+    # opaque ids — encoded, otherwise a name like "Deal Status" breaks the path.
 
     def get_group_custom_fields(self, group_id: str, entity_type: str = "person") -> List[Dict]:
         # Paginated on the API side (cursor, up to 100/page) — a group with >20 custom
         # fields (default limit) was silently truncated by a plain
         # `_request`.
-        return self._paginate(f"groups/{group_id}/custom-fields/{quote(entity_type, safe='')}")
+        return self._paginate(f"groups/{seg(group_id, 'group_id')}/custom-fields/{seg(entity_type, 'entity_type', slashes='encoded')}")
 
     def get_group_custom_field(self, group_id: str, entity_type: str,
                                custom_field_name: str) -> Dict:
         return self._request(
             "GET",
-            f"groups/{group_id}/custom-fields/{quote(entity_type, safe='')}/"
-            f"{quote(custom_field_name, safe='')}",
+            f"groups/{seg(group_id, 'group_id')}/custom-fields/{seg(entity_type, 'entity_type', slashes='encoded')}/"
+            f"{seg(custom_field_name, 'custom_field_name', slashes='encoded')}",
         ).get("data", {})
 
     def create_group_custom_field(self, group_id: str, entity_type: str, **field) -> Dict:
         return self._request(
-            "POST", f"groups/{group_id}/custom-fields/{quote(entity_type, safe='')}",
+            "POST", f"groups/{seg(group_id, 'group_id')}/custom-fields/{seg(entity_type, 'entity_type', slashes='refused')}",
             json=field,
         ).get("data", {})
 
@@ -328,32 +349,32 @@ class FolkClient:
         # the response and a re-fetch.
         data = self._request(
             "PATCH",
-            f"groups/{group_id}/custom-fields/{quote(entity_type, safe='')}/"
-            f"{quote(custom_field_name, safe='')}",
+            f"groups/{seg(group_id, 'group_id')}/custom-fields/{seg(entity_type, 'entity_type', slashes='refused')}/"
+            f"{seg(custom_field_name, 'custom_field_name', slashes='refused')}",
             json=fields,
         ).get("data", {})
         return data.get("item", data)
 
     # --- Group members ---
-    # user_id is an opaque id (usr_…), no quote() needed (≠ entity_type/
+    # user_id is an opaque id (usr_…), encoding is a no-op (≠ entity_type/
     # custom_field_name which are free-form names).
 
     def list_group_members(self, group_id: str) -> List[Dict]:
         # Paginated on the API side (cursor, up to 100/page) — same bug as
         # get_group_custom_fields avoided up front: _paginate, not _request.
-        return self._paginate(f"groups/{group_id}/members")
+        return self._paginate(f"groups/{seg(group_id, 'group_id')}/members")
 
     def add_group_member(self, group_id: str, user_id: str, role: str) -> Dict:
-        return self._request("POST", f"groups/{group_id}/members", json={
+        return self._request("POST", f"groups/{seg(group_id, 'group_id')}/members", json={
             "id": user_id, "role": role,
         }).get("data", {})
 
     def remove_group_member(self, group_id: str, user_id: str) -> Dict:
-        return self._request("DELETE", f"groups/{group_id}/members/{user_id}")
+        return self._request("DELETE", f"groups/{seg(group_id, 'group_id')}/members/{seg(user_id, 'user_id')}")
 
     def update_group_member(self, group_id: str, user_id: str, role: str) -> Dict:
         return self._request(
-            "PATCH", f"groups/{group_id}/members/{user_id}", json={"role": role},
+            "PATCH", f"groups/{seg(group_id, 'group_id')}/members/{seg(user_id, 'user_id')}", json={"role": role},
         ).get("data", {})
 
     # --- People ---
@@ -362,7 +383,7 @@ class FolkClient:
         return self._paginate("people", filter_params(filters))
 
     def get_person(self, person_id: str) -> Dict:
-        return self._request("GET", f"people/{person_id}").get("data", {})
+        return self._request("GET", f"people/{seg(person_id, 'person_id')}").get("data", {})
 
     @staticmethod
     def person_body(first_name: str = None, last_name: str = None,
@@ -415,10 +436,10 @@ class FolkClient:
         return self._request("POST", "people", json=body).get("data", {})
 
     def update_person(self, person_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"people/{person_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"people/{seg(person_id, 'person_id')}", json=fields).get("data", {})
 
     def delete_person(self, person_id: str) -> Dict:
-        return self._request("DELETE", f"people/{person_id}")
+        return self._request("DELETE", f"people/{seg(person_id, 'person_id')}")
 
     # --- Companies ---
 
@@ -426,7 +447,7 @@ class FolkClient:
         return self._paginate("companies", filter_params(filters))
 
     def get_company(self, company_id: str) -> Dict:
-        return self._request("GET", f"companies/{company_id}").get("data", {})
+        return self._request("GET", f"companies/{seg(company_id, 'company_id')}").get("data", {})
 
     @staticmethod
     def company_body(name: str = None, emails: List[str] = None,
@@ -449,19 +470,19 @@ class FolkClient:
         return self._request("POST", "companies", json=body).get("data", {})
 
     def update_company(self, company_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"companies/{company_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"companies/{seg(company_id, 'company_id')}", json=fields).get("data", {})
 
     def delete_company(self, company_id: str) -> Dict:
-        return self._request("DELETE", f"companies/{company_id}")
+        return self._request("DELETE", f"companies/{seg(company_id, 'company_id')}")
 
     # --- Deals (objects in groups) ---
 
     def list_deals(self, group_id: str, object_type: str = "deals", **filters) -> List[Dict]:
-        return self._paginate(f"groups/{group_id}/{object_type}", filter_params(filters))
+        return self._paginate(_objects(group_id, object_type, slashes="encoded"), filter_params(filters))
 
     def get_deal(self, group_id: str, deal_id: str, object_type: str = "deals") -> Dict:
         return self._request(
-            "GET", f"groups/{group_id}/{object_type}/{deal_id}"
+            "GET", _object(group_id, object_type, deal_id, slashes="encoded")
         ).get("data", {})
 
     @staticmethod
@@ -486,14 +507,14 @@ class FolkClient:
                     custom_fields: Dict = None) -> Dict:
         body = self.deal_body(name, people_ids=people_ids,
                               company_ids=company_ids, custom_fields=custom_fields)
-        return self._request("POST", f"groups/{group_id}/{object_type}", json=body).get("data", {})
+        return self._request("POST", _objects(group_id, object_type), json=body).get("data", {})
 
     def update_deal(self, group_id: str, deal_id: str, object_type: str = "deals",
                     **fields) -> Dict:
-        return self._request("PATCH", f"groups/{group_id}/{object_type}/{deal_id}", json=fields).get("data", {})
+        return self._request("PATCH", _object(group_id, object_type, deal_id), json=fields).get("data", {})
 
     def delete_deal(self, group_id: str, deal_id: str, object_type: str = "deals") -> Dict:
-        return self._request("DELETE", f"groups/{group_id}/{object_type}/{deal_id}")
+        return self._request("DELETE", _object(group_id, object_type, deal_id))
 
     # --- Batch (people, companies, deals) ---
     # developer.folk.app/api-reference/batch-requests (endpoints shipped
@@ -550,14 +571,14 @@ class FolkClient:
                            object_type: str = "deals") -> List[Dict]:
         """`POST /groups/{groupId}/{objectType}/batch/create`. Never matched
         with existing deals: two records with the same name make two deals."""
-        return self._batch(f"groups/{group_id}/{object_type}/batch/create", records)
+        return self._batch(f"{_objects(group_id, object_type)}/batch/create", records)
 
     def update_deals_batch(self, group_id: str, records: List[Dict],
                            object_type: str = "deals") -> List[Dict]:
         """`POST /groups/{groupId}/{objectType}/batch/update`. Records of one
         deal are merged (last value wins, `customFieldValues` field by field)
         and validated as a whole."""
-        return self._batch(f"groups/{group_id}/{object_type}/batch/update", records)
+        return self._batch(f"{_objects(group_id, object_type)}/batch/update", records)
 
     # --- Notes ---
 
@@ -579,10 +600,10 @@ class FolkClient:
         }).get("data", {})
 
     def update_note(self, note_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"notes/{note_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"notes/{seg(note_id, 'note_id')}", json=fields).get("data", {})
 
     def delete_note(self, note_id: str) -> Dict:
-        return self._request("DELETE", f"notes/{note_id}")
+        return self._request("DELETE", f"notes/{seg(note_id, 'note_id')}")
 
     # --- Interactions ---
 
@@ -628,18 +649,18 @@ class FolkClient:
         return self._paginate("interactions/upcoming", {"entity.id": entity_id},
                               limit=None, max_items=max_items)
 
-    # quote() on the id: unlike the other Folk ids (opaque, 40 chars),
+    # slashes='encoded' on the id: unlike the other Folk ids (opaque, 40 chars),
     # `get` declares an id of 1 to 512 characters — IMPORTED interactions
     # carry the synthetic id of their source. Seen live: Gmail ids of
     # 60+ characters containing `+` and `_`. Folk accepts them escaped OR raw
     # (tested both); we escape anyway, because nothing guarantees
     # that a future source's id won't carry a `/` or a `?`, which would
     # break the path. Update/delete ids are 40 chars (logged interactions
-    # only): quote() is a no-op there.
+    # only), without a `/`: it is refused there.
 
     def get_interaction(self, interaction_id: str, entity_id: str) -> Dict:
         return self._request(
-            "GET", f"interactions/{quote(interaction_id, safe='')}",
+            "GET", f"interactions/{seg(interaction_id, 'interaction_id', slashes='encoded')}",
             params={"entity.id": entity_id},
         ).get("data", {})
 
@@ -660,13 +681,13 @@ class FolkClient:
         body: Dict[str, Any] = {"entity": {"id": entity_id}}
         body.update(fields)
         return self._request(
-            "PATCH", f"interactions/{quote(interaction_id, safe='')}",
+            "PATCH", f"interactions/{seg(interaction_id, 'interaction_id', slashes='refused')}",
             json=body,
         ).get("data", {})
 
     def delete_interaction(self, interaction_id: str, entity_id: str) -> Dict:
         return self._request(
-            "DELETE", f"interactions/{quote(interaction_id, safe='')}",
+            "DELETE", f"interactions/{seg(interaction_id, 'interaction_id', slashes='refused')}",
             params={"entity.id": entity_id},
         )
 
@@ -694,7 +715,7 @@ class FolkClient:
         return self._paginate("tasks", params)
 
     def get_task(self, task_id: str) -> Dict:
-        return self._request("GET", f"tasks/{task_id}").get("data", {})
+        return self._request("GET", f"tasks/{seg(task_id, 'task_id')}").get("data", {})
 
     def create_task(self, entity_id: str, title: str, due_at: str,
                     due_time: str = None, description: str = None,
@@ -723,10 +744,10 @@ class FolkClient:
             fields = dict(fields)
             fields["assignedUsers"] = _assigned_users_payload(
                 fields["assignedUsers"])
-        return self._request("PATCH", f"tasks/{task_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"tasks/{seg(task_id, 'task_id')}", json=fields).get("data", {})
 
     def delete_task(self, task_id: str) -> Dict:
-        return self._request("DELETE", f"tasks/{task_id}")
+        return self._request("DELETE", f"tasks/{seg(task_id, 'task_id')}")
 
     # Paths taken from the OpenAPI (`/mark-as-done`, `/mark-as-todo`), NOT from the
     # reminders→tasks migration page, whose example writes `/mark-done` —
@@ -745,13 +766,13 @@ class FolkClient:
                             .isoformat(timespec="milliseconds")
                             .replace("+00:00", "Z"))
         return self._request(
-            "POST", f"tasks/{task_id}/mark-as-done",
+            "POST", f"tasks/{seg(task_id, 'task_id')}/mark-as-done",
             json={"completedAt": completed_at},
         ).get("data", {})
 
     def mark_task_todo(self, task_id: str) -> Dict:
         # No body: reopening a task resets `completedAt` to null.
-        return self._request("POST", f"tasks/{task_id}/mark-as-todo").get("data", {})
+        return self._request("POST", f"tasks/{seg(task_id, 'task_id')}/mark-as-todo").get("data", {})
 
     # --- Reminders (DEPRECATED at Folk since 2026-08-13) ---
     # Removal announced for February 2027; the successor is `tasks` above
@@ -781,13 +802,13 @@ class FolkClient:
         }).get("data", {})
 
     def get_reminder(self, reminder_id: str) -> Dict:
-        return self._request("GET", f"reminders/{reminder_id}").get("data", {})
+        return self._request("GET", f"reminders/{seg(reminder_id, 'reminder_id')}").get("data", {})
 
     def update_reminder(self, reminder_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"reminders/{reminder_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"reminders/{seg(reminder_id, 'reminder_id')}", json=fields).get("data", {})
 
     def delete_reminder(self, reminder_id: str) -> Dict:
-        return self._request("DELETE", f"reminders/{reminder_id}")
+        return self._request("DELETE", f"reminders/{seg(reminder_id, 'reminder_id')}")
 
     # --- Users (workspace members, read-only) ---
 
@@ -801,7 +822,7 @@ class FolkClient:
         """Fetch a workspace user by ID. `user_id="me"` returns the current user."""
         if user_id == "me":
             return self.get_current_user()
-        return self._request("GET", f"users/{user_id}").get("data", {})
+        return self._request("GET", f"users/{seg(user_id, 'user_id')}").get("data", {})
 
     # --- Webhooks ---
 
@@ -809,7 +830,7 @@ class FolkClient:
         return self._paginate("webhooks")
 
     def get_webhook(self, webhook_id: str) -> Dict:
-        return self._request("GET", f"webhooks/{webhook_id}").get("data", {})
+        return self._request("GET", f"webhooks/{seg(webhook_id, 'webhook_id')}").get("data", {})
 
     def create_webhook(self, name: str, target_url: str,
                        subscribed_events: List[Dict]) -> Dict:
@@ -820,7 +841,7 @@ class FolkClient:
         }).get("data", {})
 
     def update_webhook(self, webhook_id: str, **fields) -> Dict:
-        return self._request("PATCH", f"webhooks/{webhook_id}", json=fields).get("data", {})
+        return self._request("PATCH", f"webhooks/{seg(webhook_id, 'webhook_id')}", json=fields).get("data", {})
 
     def delete_webhook(self, webhook_id: str) -> Dict:
-        return self._request("DELETE", f"webhooks/{webhook_id}")
+        return self._request("DELETE", f"webhooks/{seg(webhook_id, 'webhook_id')}")

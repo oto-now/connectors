@@ -15,15 +15,17 @@ live in the `oto_mcp/tools/http.py` adapter.
 """
 from __future__ import annotations
 
+import io
 import threading
 import time
 from abc import ABC
 from collections.abc import Callable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import requests
 from requests.auth import HTTPBasicAuth
 
+from ..common.path_segment import DOT_SEGMENT
 from .session import SessionConfig, SessionLogin, VisitorSession
 
 AUTH_MODES = ("bearer", "header", "query", "basic", "oauth2", "session", "visitor", "none")
@@ -252,6 +254,22 @@ def refuse_redirect(r: requests.Response) -> None:
         raise RedirectRefused(r.status_code, r.headers.get("Location") or "")
 
 
+_MAX_DECODINGS = 10  # a real path needs one or two; each one reads the whole path again
+
+
+def _stays_under_the_base(path: str) -> None:
+    """Refuse a `.` or `..` segment, however it is encoded: it would leave the path of `base_url`. `DOT_SEGMENT`
+    says what some servers read as one: `.. `, `..;x`."""
+    read = path.split("?", 1)[0].split("#", 1)[0]
+    for _ in range(_MAX_DECODINGS):
+        if any(DOT_SEGMENT.match(part) for part in read.replace("\\", "/").split("/")):
+            raise ValueError("path must not hold '.' or '..' as a segment: write it in full, relative to base_url")
+        read, before = unquote(read), read
+        if read == before:
+            return
+    raise ValueError("path is percent-encoded too many times: write it in its plain form, relative to base_url")
+
+
 class HttpConnectorClient:
     """HTTP node: (base_url, auth_mode, fields) → `.request(method, path, …)`.
 
@@ -319,6 +337,7 @@ class HttpConnectorClient:
             raise ValueError(f"the session mode only reads: {'|'.join(READ_METHODS)}, not {method}")
         if not path.startswith("/"):
             raise ValueError("path must start with / (relative to base_url)")
+        _stays_under_the_base(path)
         if data is not None and json is not None:
             raise ValueError("a body is either json or data, not both")
         if (data is None) != (content_type is None):
@@ -398,6 +417,7 @@ class HttpConnectorClient:
         `requests.HTTPError`, like `request`."""
         if not path.startswith("/"):
             raise ValueError("path must start with / (relative to base_url)")
+        _stays_under_the_base(path)
         s = self._ready()
         url = self._base_url + path
 
@@ -424,12 +444,12 @@ def _bounded(r: requests.Response, max_bytes: int) -> bytes:
     declared = r.headers.get("Content-Length")
     if declared and declared.isdigit() and int(declared) > max_bytes:
         raise ValueError(f"response of {declared} bytes > limit {max_bytes}")
-    data = bytearray()
+    data = io.BytesIO()
     for chunk in r.iter_content(64 * 1024):
-        data += chunk
-        if len(data) > max_bytes:
+        data.write(chunk)
+        if data.tell() > max_bytes:
             raise ValueError(f"response > limit {max_bytes} bytes")
-    return bytes(data)
+    return data.getvalue()  # shares the buffer: the body is not held twice
 
 
 def _charset(content_type: str) -> str:

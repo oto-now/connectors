@@ -48,6 +48,41 @@ def test_description_is_valid(path):
     assert description["connector"]["name"] == path.parent.name
 
 
+def _open_invalid_requests(errors: list[dict]) -> list[dict]:
+    """Les lignes `invalid_request` d'un statut 2xx sans liste fermée de codes (`equals`, des textes ou des nombres)."""
+    def answered(entry):
+        statuses = entry["status"] if isinstance(entry["status"], list) else [entry["status"]]
+        return any(str(status).startswith("2") for status in statuses)
+
+    def closed(entry):
+        codes = entry.get("body", {}).get("equals", [])
+        return bool(codes) and all(isinstance(code, (str, int)) and not isinstance(code, bool) for code in codes)
+
+    return [e for e in errors if e["code"] == "invalid_request" and answered(e) and not closed(e)]
+
+
+@pytest.mark.parametrize("path", DESCRIPTIONS, ids=lambda p: p.parent.name)
+def test_an_invalid_request_under_a_2xx_names_its_codes(path):
+    """`invalid_request` dit un refus certain : rien n'a été fait. Sous un 2xx, seuls des codes nommés le prouvent ; le
+    fourre-tout d'un tiers qui répond 200 à tout porte un autre code (`unknown_refusal`)."""
+    assert _open_invalid_requests(_load(path)["connector"].get("errors", [])) == []
+
+
+@pytest.mark.parametrize("status, body, refused", [
+    (200, {"path": "ok", "equals": [False]}, True),
+    ("2xx", {"path": "ok", "equals": [False]}, True),
+    ([200, 400], {"path": "error", "contains": ["invalid"]}, True),
+    (200, None, True),
+    (200, {"path": "error", "equals": ["bad_channel", False]}, True),
+    (200, {"path": "status_code", "equals": [40501]}, False),
+    (200, {"path": "error", "equals": ["no_text"]}, False),
+    (400, None, False),
+])
+def test_an_open_invalid_request_is_seen(status, body, refused):
+    entry = {"status": status, "code": "invalid_request", **({"body": body} if body else {})}
+    assert bool(_open_invalid_requests([entry])) is refused
+
+
 def _sellsy() -> dict:
     return copy.deepcopy(_load(ROOT / "sellsy" / "connector.yaml"))
 
@@ -586,6 +621,53 @@ def _url_identity_with_a_template(d):
 def _url_identity_without_path(d):
     _with_url_identity(d)
     del d["connector"]["auth"]["identity"]["path"]
+
+
+REVOKE = {"url": "https://login.example/revoke", "token": "refresh_token", "client_auth": "none",
+          "manage_url": "https://login.example/connections"}
+
+
+def _with_revoke(d, **changes):
+    """La même identité, avec l'identifiant stable de la personne, et la révocation chez le fournisseur."""
+    _with_url_identity(d)
+    auth = d["connector"]["auth"]
+    auth["identity"]["subject"] = "sub"
+    auth["revoke"] = {key: value for key, value in (REVOKE | changes).items() if value is not None}
+
+
+@pytest.mark.parametrize("changes", [
+    {}, {"manage_url": None}, {"token": "access_token"}, {"client_auth": "body"}, {"client_auth": "basic"},
+], ids=str)
+def test_a_revocation_is_valid(changes):
+    description = _sellsy()
+    _with_revoke(description, **changes)
+    _validate(description)
+
+
+def test_a_revocation_under_an_identity_function_is_valid():
+    description = _sellsy()
+    _oauth2_user(description, identity={"function": "list_estimates", "path": "data", "subject": "data.0.id"}, revoke=REVOKE)
+    _validate(description)
+
+
+@pytest.mark.parametrize("changes", [
+    {"url": None}, {"token": None}, {"client_auth": None}, {"url": "http://login.example/revoke"},
+    {"url": "https://{domain}.example/revoke"}, {"url": "https://login.example/revoke?token=1"}, {"token": "id_token"},
+    {"client_auth": "jwt"}, {"manage_url": "http://login.example/connections"}, {"method": "GET"},
+], ids=str)
+def test_an_invalid_revocation_is_rejected(changes):
+    description = _sellsy()
+    _with_revoke(description, **changes)
+    with pytest.raises(ValidationError):
+        _validate(description)
+
+
+def test_a_revocation_without_the_stable_identifier_is_rejected():
+    description = _sellsy()
+    _with_revoke(description)
+    del description["connector"]["auth"]["identity"]["subject"]
+    with pytest.raises(ValidationError):
+        _validate(description)
 
 
 @pytest.mark.parametrize("mutate", [

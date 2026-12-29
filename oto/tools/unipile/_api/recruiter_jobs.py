@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import re
 from typing import Any, Optional
-from urllib.parse import quote
 
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
 from .recruiter import _only
+from ...common.path_segment import path_segment as seg
 
 # Fields of a Recruiter job posting body, as the Unipile v2 reference names them.
 JOB_FIELDS = (
@@ -38,10 +38,6 @@ def _job_body(what: str, fields: dict, allowed: tuple) -> dict:
     if missing:
         raise UnipileError(f"{what}: {', '.join(missing)} required.")
     return body
-
-
-def _q(value: str) -> str:
-    return quote(str(value), safe="")
 
 
 class _RecruiterJobsMixin:
@@ -66,19 +62,19 @@ class _RecruiterJobsMixin:
 
     def get_recruiter_job_posting(self, job_id: str) -> dict:
         return without_open_addresses("get_recruiter_job_posting", self._request(
-            "GET", self._acct(f"/linkedin/recruiter/jobs/{_q(job_id)}")))
+            "GET", self._acct(f"/linkedin/recruiter/jobs/{seg(job_id, 'job_id')}")))
 
     def get_project_job_posting(self, project_id: str) -> dict:
         """The job posting of a hiring project."""
         return without_open_addresses("get_project_job_posting", self._request(
-            "GET", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs")))
+            "GET", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs")))
 
     def create_recruiter_job_posting(self, project_id: str, fields: dict) -> dict:
         """Draft a job posting in an existing hiring project. Answers `{object, job_id, project_id}`; publish
         it next."""
         body = _job_body("create recruiter job posting", fields, JOB_FIELDS)
         return self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs"), json=body)
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs"), json=body)
 
     def create_recruiter_job_posting_in_new_project(self, fields: dict) -> dict:
         """Draft a job posting in a NEW hiring project, named by `fields.project_name`. Answers
@@ -94,11 +90,10 @@ class _RecruiterJobsMixin:
         if not body:
             raise UnipileError("edit recruiter job posting: no field to change.")
         return self._request(
-            "PATCH", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs/{_q(job_id)}"), json=body)
+            "PATCH", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs/{seg(job_id, 'job_id')}"), json=body)
 
     def publish_recruiter_job_posting(self, project_id: str, job_id: str, mode: str,
-                                      budget: Optional[dict] = None,
-                                      bypass_email_verification: Optional[bool] = None) -> dict:
+                                      budget: Optional[dict] = None) -> dict:
         """Publish a drafted job posting. `mode` FREE (requires eligibility) or PROMOTED; `budget`
         `{currency, amount, scope: DAILY|TOTAL}` with PROMOTED only — left out when LinkedIn offers no choice
         of budget or a prepaid job slot is available. Spends money in PROMOTED mode."""
@@ -115,19 +110,17 @@ class _RecruiterJobsMixin:
         body: dict[str, Any] = {"mode": mode}
         if budget is not None:
             body["budget"] = budget
-        if bypass_email_verification is not None:
-            body["bypass_email_verification"] = bool(bypass_email_verification)
         return self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs/{_q(job_id)}/publish"),
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs/{seg(job_id, 'job_id')}/publish"),
             json=body)
 
     def close_recruiter_job_posting(self, project_id: str, job_id: str) -> dict:
         return self._request(
-            "POST", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs/{_q(job_id)}/close"))
+            "POST", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs/{seg(job_id, 'job_id')}/close"))
 
     def get_recruiter_job_posting_budget(self, project_id: str, job_id: str) -> dict:
         return self._request(
-            "GET", self._acct(f"/linkedin/recruiter/projects/{_q(project_id)}/jobs/{_q(job_id)}/budget"))
+            "GET", self._acct(f"/linkedin/recruiter/projects/{seg(project_id, 'project_id')}/jobs/{seg(job_id, 'job_id')}/budget"))
 
     def recruiter_job_slots_credits(self) -> dict:
         """Job slots of the current contract: `{total, used, available}`."""
@@ -139,10 +132,10 @@ class _RecruiterJobsMixin:
         """Start the verification that the user belongs to `company_id`: LinkedIn emails a code to `email`.
         Answers `{object, challenge_id}`."""
         return self._request(
-            "POST", self._acct(f"/linkedin/recruiter/company/{_q(company_id)}/member/verify-email"),
+            "POST", self._acct(f"/linkedin/recruiter/company/{seg(company_id, 'company_id')}/member/verify-email"),
             json={"email": email})
 
     def submit_recruiter_company_otp(self, company_id: str, email: str, code: str, challenge_id: str) -> dict:
         return self._request(
-            "POST", self._acct(f"/linkedin/recruiter/company/{_q(company_id)}/member/submit-otp"),
+            "POST", self._acct(f"/linkedin/recruiter/company/{seg(company_id, 'company_id')}/member/submit-otp"),
             json={"email": email, "code": code, "challenge_id": challenge_id})

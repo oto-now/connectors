@@ -184,6 +184,33 @@
             "refusal": { "$ref": "#/$defs/identifier" },
             "path": { "description": "Dotted path in the response.", "$ref": "#/$defs/text" }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "refusal", "argument", "paths"],
+          "properties": {
+            "kind": {
+              "description": "One of the ids at paths is the one given in argument, whatever the case, the percent-encoding or the accents. An answer with no id there fails.",
+              "const": "same_id"
+            },
+            "refusal": { "$ref": "#/$defs/identifier" },
+            "argument": { "description": "Required text argument holding the id asked for.", "$ref": "#/$defs/identifier" },
+            "paths": {
+              "description": "Dotted paths of the ids in the response.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/text" }
+            },
+            "type": {
+              "description": "The kind of record expected: the text at path, when the response gives one, is equals. An id alone may belong to a record of another kind.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "equals"],
+              "properties": { "path": { "$ref": "#/$defs/text" }, "equals": { "$ref": "#/$defs/text" } }
+            }
+          }
         }
       ]
     },
@@ -647,7 +674,8 @@
                   "required": ["function", "path"],
                   "properties": {
                     "function": { "$ref": "#/$defs/identifier" },
-                    "path": { "$ref": "#/$defs/text" }
+                    "path": { "$ref": "#/$defs/text" },
+                    "subject": { "$ref": "#/$defs/identity_subject" }
                   }
                 },
                 {
@@ -657,10 +685,23 @@
                   "properties": {
                     "url": { "description": "Fixed https address, called with the access token and no argument.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" },
                     "path": { "$ref": "#/$defs/text" },
+                    "subject": { "$ref": "#/$defs/identity_subject" },
                     "scopes": { "description": "Scopes this address requires, all of them.", "$ref": "#/$defs/scope_list" }
                   }
                 }
               ]
+            },
+            "revoke": {
+              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded, to a fixed address (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "token", "client_auth"],
+              "properties": {
+                "url": { "description": "Fixed https address that takes the token.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" },
+                "token": { "description": "The token sent, as parameter token.", "enum": ["refresh_token", "access_token"] },
+                "client_auth": { "description": "How the client id and secret reach the revocation endpoint: in the body, as HTTP Basic, or not at all.", "enum": ["body", "basic", "none"] },
+                "manage_url": { "description": "Fixed https address where the person sees and withdraws the access of an application at the provider.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" }
+              }
             },
             "from_token": {
               "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting.",
@@ -676,6 +717,10 @@
           "dependentRequired": { "scope_implies": ["access_levels"] },
           "allOf": [
             { "not": { "required": ["scopes", "access_levels"] } },
+            {
+              "if": { "required": ["revoke"] },
+              "then": { "properties": { "identity": { "required": ["subject"] } } }
+            },
             {
               "if": { "properties": { "refresh": { "const": "refresh_token" } } },
               "then": { "required": ["rotates"] },
@@ -731,6 +776,10 @@
           "additionalProperties": false
         }
       ]
+    },
+    "identity_subject": {
+      "description": "Dotted path, in the same response, of the identifier the provider never changes for this person (sub in OpenID Connect), unlike an email address. Required with revoke.",
+      "$ref": "#/$defs/text"
     },
     "client_auth": {
       "description": "How the client id and secret reach the token endpoint: in the request body, or as HTTP Basic.",
@@ -808,6 +857,10 @@
         "auth": {
           "description": "from: url only. none (default): a signed address that receives no secret. account: the account's authentication, set only when the address has the origin of the resolved base URL; otherwise nothing is downloaded.",
           "enum": ["none", "account"]
+        },
+        "origin": {
+          "description": "auth: account only (rule 17 of the fabrique). The one origin that receives the account's authentication for the download, in place of that of the base URL: a third party that serves its files from another host. A constant: https:// and one exact host name in lowercase ASCII, without port, path, credentials, wildcard nor final dot, never an IP address. An address of any other origin is refused before the download.",
+          "type": "string"
         },
         "types": {
           "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. Required, except with from: json, which refuses it (its type is application/json); with from: text, every type is text/* or application/json, and no announced type is read (the answer is JSON).",
@@ -966,6 +1019,12 @@
             "body_list": {
               "description": "true: the JSON body built (a map, nested or not, with its constants, or the whole-body argument) is sent as the only element of a JSON list, for a vendor whose body is a bare array of one object (rule 23 of the fabrique). Requires a body; never with files.",
               "const": true
+            },
+            "path_slashes": {
+              "description": "Path argument to what its own slashes become (rule 33 of the fabrique). By default a value that holds a slash is refused before anything is sent, as are an empty value, . and .., a percent sign, a backslash and a control character. kept: the value is a path (guides/install), its segments are checked and encoded one by one, its slashes kept. encoded: the value is one segment that holds slashes (a site address, a name a person typed), they are encoded with the rest; only for a service that documents it. refused: a percent sign or a backslash is admitted and encoded, a slash never.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "enum": ["kept", "encoded", "refused"] }
             },
             "headers": { "$ref": "#/$defs/argument_map" },
             "files": {

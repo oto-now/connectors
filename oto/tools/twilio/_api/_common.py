@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Optional, Sequence, Tuple
 
+from ...common.path_segment import path_segment
+
 Form = Sequence[Tuple[str, str]]
 
 MIN_PAGE_SIZE, MAX_PAGE_SIZE = 1, 1000
@@ -39,7 +41,7 @@ def e164(value: Optional[str], name: str) -> str:
     """A phone number in E.164 (`+` then 7 to 15 digits), refused locally otherwise."""
     text = (value or "").strip()
     if not _E164.match(text):
-        raise ValueError(f"`{name}` must be an E.164 phone number such as +33612345678; got {value!r}.")
+        raise ValueError(f"`{name}` must be an E.164 phone number such as +33612345678.")
     return text
 
 
@@ -47,14 +49,14 @@ def sid(value: Optional[str], prefix: str, name: str) -> str:
     """A Twilio SID (`prefix` + 32 hex), refused locally otherwise: it lands in a path."""
     text = (value or "").strip()
     if not re.match(rf"^{prefix}[0-9a-fA-F]{{32}}$", text):
-        raise ValueError(f"`{name}` must be a Twilio SID starting with {prefix}; got {value!r}.")
-    return text
+        raise ValueError(f"`{name}` must be a Twilio SID starting with {prefix}.")
+    return path_segment(text, name)
 
 
 def choice(name: str, value: Optional[str], allowed: tuple) -> Optional[str]:
     if value is None:
         return None
     if value not in allowed:
-        raise ValueError(f"`{name}` invalid: {value!r}. Accepted values: "
+        raise ValueError(f"`{name}` invalid. Accepted values: "
                          + ", ".join(repr(a) for a in allowed))
     return value

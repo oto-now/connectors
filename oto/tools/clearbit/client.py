@@ -9,6 +9,8 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, Any
 
+from ..common.path_segment import path_segment
+
 
 def extract_domain(company_name: str) -> str:
     """
@@ -54,19 +56,20 @@ def download_logo(
     Returns:
         Dict with status, image_path, filename, domain, source
     """
+    in_address = path_segment(domain, "domain")
     # Logo sources in order of preference (public endpoints, no auth needed)
     logo_sources = [
         {
             "name": "Google Favicon",
-            "url": f"https://www.google.com/s2/favicons?domain={domain}&sz={size}",
+            "url": f"https://www.google.com/s2/favicons?domain={in_address}&sz={size}",
         },
         {
             "name": "Clearbit",
-            "url": f"https://logo.clearbit.com/{domain}?size={size}",
+            "url": f"https://logo.clearbit.com/{in_address}?size={size}",
         },
         {
             "name": "DuckDuckGo",
-            "url": f"https://icons.duckduckgo.com/ip3/{domain}.ico",
+            "url": f"https://icons.duckduckgo.com/ip3/{in_address}.ico",
         }
     ]
 

@@ -26,6 +26,7 @@ from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..common.errors import UpstreamHTTPError
 from ..zoho.auth import ZohoAuthError, cred_key, get_access_token, invalidate
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -178,7 +179,7 @@ class ZohoDeskClient:
     def get_ticket(self, ticket_id: str, include: Optional[str] = None) -> dict:
         """Get a single ticket. include: contacts,products,assignee,team,..."""
         params = {"include": include} if include else None
-        return self._request("GET", f"tickets/{ticket_id}", params=params)
+        return self._request("GET", f"tickets/{seg(ticket_id, 'ticket_id')}", params=params)
 
     def create_ticket(self, data: dict) -> dict:
         """Create a ticket. Required: subject, departmentId, contactId (or contact dict)."""
@@ -186,7 +187,7 @@ class ZohoDeskClient:
 
     def update_ticket(self, ticket_id: str, data: dict) -> dict:
         """Patch ticket fields (status, priority, assignee, customFields, ...)."""
-        return self._request("PATCH", f"tickets/{ticket_id}", json=data)
+        return self._request("PATCH", f"tickets/{seg(ticket_id, 'ticket_id')}", json=data)
 
     def delete_ticket(self, ticket_id: str) -> dict:
         """Move a single ticket to trash (uses the bulk endpoint with one id)."""
@@ -204,10 +205,10 @@ class ZohoDeskClient:
     # --- Threads (replies / comments on a ticket) ---
 
     def list_threads(self, ticket_id: str) -> dict:
-        return self._request("GET", f"tickets/{ticket_id}/threads")
+        return self._request("GET", f"tickets/{seg(ticket_id, 'ticket_id')}/threads")
 
     def get_thread(self, ticket_id: str, thread_id: str) -> dict:
-        return self._request("GET", f"tickets/{ticket_id}/threads/{thread_id}")
+        return self._request("GET", f"tickets/{seg(ticket_id, 'ticket_id')}/threads/{seg(thread_id, 'thread_id')}")
 
     # --- Contacts ---
 
@@ -216,7 +217,7 @@ class ZohoDeskClient:
         return self._request("GET", "contacts", params=params)
 
     def get_contact(self, contact_id: str) -> dict:
-        return self._request("GET", f"contacts/{contact_id}")
+        return self._request("GET", f"contacts/{seg(contact_id, 'contact_id')}")
 
     def create_contact(self, data: dict) -> dict:
         """Create a contact. Required: lastName. Optional: firstName, email, phone, accountId."""
@@ -263,7 +264,7 @@ class ZohoDeskClient:
 
     def get_article(self, article_id: str) -> dict:
         """Get a single article, including its full HTML body (`answer`)."""
-        return self._request("GET", f"articles/{article_id}")
+        return self._request("GET", f"articles/{seg(article_id, 'article_id')}")
 
     def search_articles(
         self,

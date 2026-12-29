@@ -72,7 +72,7 @@ connector:
   label: DataForSEO
   logo_domain: dataforseo.com
   namespace: dataforseo
-  version: 1.0.5
+  version: 1.0.6
   api_version: v3
   base_url: https://api.dataforseo.com/v3
   auth: { kind: basic, username: login, password: password }

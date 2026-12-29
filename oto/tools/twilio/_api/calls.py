@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Optional, Sequence
 
+from ...common.path_segment import path_segment as seg
 from ._common import choice, e164, form, sid
 from ._common import page_size as _page_size
 
@@ -89,7 +90,7 @@ class CallsMixin:
         the MP3."""
         from ..client import RECORDING_MAX_BYTES
 
-        fmt = choice("audio_format", audio_format, RECORDING_FORMATS)
+        fmt = seg(choice("audio_format", audio_format, RECORDING_FORMATS), "audio_format")
         rid = sid(recording_sid, "RE", "recording_sid")
         cap = RECORDING_MAX_BYTES if max_bytes is None else int(max_bytes)
         if cap < 1:

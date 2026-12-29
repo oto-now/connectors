@@ -112,7 +112,7 @@ class EngagementMixin:
 
     def get_contact_by_email(self, email: str) -> Any:
         """GET /contacts/email/{email} — one contact by email."""
-        return self._request("GET", f"/contacts/email/{path_id('email', email)}")
+        return self._request("GET", f"/contacts/email/{path_id('email', email, slashes='refused')}")
 
     def list_contacts(self, ids: Optional[List[str]] = None, name: Optional[str] = None,
                       account_id: Optional[str] = None) -> Any:

@@ -38,7 +38,7 @@ BOT = "xoxb-test"
 USER = "xoxp-test"
 
 # Les méthodes publiques que ni l'un ni l'autre côté ne décrit (motifs : `LEFT_OUT` de `tests/test_slack_description.py`).
-LEFT_OUT = {"fetch_file", "download_file", "create_usergroup", "update_usergroup", "set_usergroup_users",
+LEFT_OUT = {"create_usergroup", "update_usergroup", "set_usergroup_users",
             "disable_usergroup", "enable_usergroup"}
 # Décrites du côté du bot seulement, et pourquoi.
 LEFT_TO_SLACK = {
@@ -93,8 +93,12 @@ def _load(path) -> dict:
     return copy.deepcopy(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
+# Les fonctions sans méthode du client : l'hôte garde le contenu d'un fichier, un consommateur du client le lit lui-même.
+NOT_IN_THE_CLIENT = {"download_file"}
+
+
 def _functions(path=SLACK_USER) -> dict[str, dict]:
-    return {f["name"]: f for f in _load(path)["functions"]}
+    return {f["name"]: f for f in _load(path)["functions"] if f["name"] not in NOT_IN_THE_CLIENT}
 
 
 def _public_methods() -> set[str]:
@@ -180,9 +184,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_0_1_and_passes_the_fabrique():
+def test_the_description_is_version_2_1_0_and_passes_the_fabrique():
     description = _load(SLACK_USER)
-    assert description["connector"]["version"] == "2.0.1"
+    assert description["connector"]["version"] == "2.1.0"
     check(description, SLACK_USER)
 
 
@@ -365,7 +369,7 @@ def test_the_typescript_output_and_the_python_table():
     for name in _functions():
         assert f'name: "slack_user.{name}",' in module.source, name
     table = python.declared([checked])["slack_user"]
-    assert set(table) == set(_functions())
+    assert set(table) == set(_functions()) | NOT_IN_THE_CLIENT
     assert DECLARED.get("slack_user") == table, "oto/connectors/declared.py is out of date: run `python -m fabrique`"
 
 
@@ -400,3 +404,23 @@ def test_update_message_takes_the_author_as_delete_message_does():
     assert _one("update_message", {**arguments, "as_user": True}, both)["token"] == USER
     assert _one("update_message", {**arguments, "as_user": False}, both)["token"] == BOT
     assert _one("update_message", arguments, both)["token"] == BOT
+
+
+def _download_file() -> dict:
+    return next(f for f in _load(SLACK_USER)["functions"] if f["name"] == "download_file")
+
+
+def test_download_file_sends_the_token_to_the_file_host_only():
+    function = _download_file()
+    assert "download_file" not in _public_methods()
+    assert function["call"] == _functions()["file_info"]["call"]
+    assert function["input"]["properties"]["file_name"]["personal"] is True, "a file name often names a person"
+    file = function["output"]["file"]
+    assert (file["from"], file["path"], file["auth"], file["origin"]) == (
+        "url", "file.url_private_download", "account", "https://files.slack.com")
+    assert DECLARED["slack_user"]["download_file"]["file"]["origin"] == "https://files.slack.com"
+
+
+def test_download_file_refuses_a_remote_file_before_any_download():
+    conditions = [r["body"] for r in _download_file()["refusals"] if r["code"] == "file_not_stored_by_slack"]
+    assert conditions == [{"path": "file.is_external", "equals": [True]}, {"path": "file.mode", "equals": ["external"]}]

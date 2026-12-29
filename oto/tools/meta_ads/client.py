@@ -16,6 +16,7 @@ from typing import Any, Optional
 
 import requests
 
+from ..common.path_segment import PathSegmentRefused, path_segment
 from . import _transport
 from .config import (
     AD_ACCOUNT_FIELDS,
@@ -44,10 +45,10 @@ _ID_NUMERIQUE = re.compile(r"^\d+$")
 def _verifier(valeur: Any, motif: re.Pattern, nom: str, forme: str) -> str:
     v = str(valeur or "").strip()
     if not v:
-        raise ValueError(f"{nom} is required.")
+        raise PathSegmentRefused(f"{nom} is required: give the id a list function returns.")
     if not motif.fullmatch(v):
-        raise ValueError(f"{nom} must be {forme}; got {v!r}.")
-    return v
+        raise PathSegmentRefused(f"{nom} must be {forme}: give the id a list function returns.")
+    return path_segment(v, nom)
 
 
 def ad_account_id(valeur: str) -> str:
@@ -55,7 +56,7 @@ def ad_account_id(valeur: str) -> str:
     would designate ANOTHER node (opaque "unsupported get request" refusal)."""
     v = _verifier(valeur, _ID_COMPTE, "ad_account_id",
                   "digits, optionally prefixed by act_")
-    return v if v.startswith("act_") else f"act_{v}"
+    return path_segment(v if v.startswith("act_") else f"act_{v}", "ad_account_id")
 
 
 def objet_id(valeur: str) -> str:

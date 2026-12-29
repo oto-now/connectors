@@ -44,12 +44,12 @@ Requires: requests
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
-from urllib.parse import quote
 
 import requests
 
 from ..common import raise_for_upstream
 from ..common.credentials import require
+from ..common.path_segment import path_segment
 
 #: (connect, read) — never an unbounded wait.
 _HTTP_TIMEOUT = (10, 60)
@@ -66,11 +66,10 @@ def _clean(params: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _segment(name: str, value: str) -> str:
-    """A reference placed in a path: escaped, and never `.`/`..` (which `quote`
-    leaves intact and which would change the path)."""
-    if not isinstance(value, str) or not value.strip() or value in (".", ".."):
+    """Validated reference, percent-encoded for its place in a path."""
+    if not isinstance(value, str):
         raise ValueError(f"`{name}` must be a non-empty reference.")
-    return quote(value, safe="")
+    return path_segment(value, name, slashes="refused")
 
 
 class WttjAtsClient:

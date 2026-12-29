@@ -11,12 +11,12 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
-from urllib.parse import quote
 
 import requests
 
 from ..const import _REQUEST_TIMEOUT
 from ..errors import UnipileError
+from ...common.path_segment import path_segment as seg
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ class _AccountsMixin:
         same person will start from a NEW `account_id` — so the ownership history
         on the caller's side (dead bindings) will no longer rebind this account.
         204 expected; an unknown id bubbles up as a 404 `UnipileError`."""
-        self._request("DELETE", f"/accounts/{quote(account_id, safe='')}")
+        self._request("DELETE", f"/accounts/{seg(account_id, 'account_id')}")
 
     def account_id(self) -> str:
         """LinkedIn `account_id`: the one provided, otherwise the 1st LinkedIn account of the
@@ -125,7 +125,7 @@ class _AccountsMixin:
         diagnostic that LIES costs hours. Case-insensitive comparison, on
         `provider` (v2) with `type` fallback (v1), and the failure message LISTS the
         providers actually seen."""
-        if self._account_id:
+        if self._account_id is not None:
             return self._account_id
         seen: list[str] = []
         for acc in self.list_accounts():
@@ -152,7 +152,7 @@ class _AccountsMixin:
         usable (a stillborn account preferred over the old healthy one = incident we've seen)."""
         try:
             resp = self.session.request(
-                "GET", f"{self.base_url}/{quote(account_id, safe='')}/users/me",
+                "GET", f"{self.base_url}/{seg(account_id, 'account_id')}/users/me",
                 timeout=_REQUEST_TIMEOUT)
         except requests.RequestException:
             return False

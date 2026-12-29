@@ -9,6 +9,8 @@ from typing import Optional, Dict, Any, List
 
 from o_browser import BrowserClient
 
+from ..common.path_segment import path_segment
+
 
 class PappersClient(BrowserClient):
     """
@@ -105,7 +107,7 @@ class PappersClient(BrowserClient):
         siren = re.sub(r"\s", "", siren)
 
         # Try simple URL first
-        simple_url = f"{self.BASE_URL}/entreprise/{siren}"
+        simple_url = f"{self.BASE_URL}/entreprise/{path_segment(siren, 'siren')}"
         await self.goto(simple_url)
         await self._wait_for_cloudflare()
         await self.wait(1)

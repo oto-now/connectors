@@ -31,6 +31,8 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
+from ..common.plain_path import plain_path
 
 
 def _to_rfc3339(value: Optional[str]) -> Optional[str]:
@@ -70,7 +72,7 @@ class GoCardlessClient:
 
     def fetch(self, endpoint: str, params: Optional[dict] = None, retries: int = 3) -> dict:
         """GET on the API with retry on rate-limit (429)."""
-        url = f"{self.BASE_URL}/{endpoint.lstrip('/')}"
+        url = f"{self.BASE_URL}/{plain_path(endpoint.lstrip('/'), 'endpoint')}"
         for attempt in range(retries):
             try:
                 response = self.session.get(url, params=params, timeout=30)
@@ -155,13 +157,13 @@ class GoCardlessClient:
         return self._read("payments", params)["payments"]
 
     def get_payment(self, payment_id: str) -> dict:
-        return self._read(f"payments/{payment_id}")["payments"]
+        return self._read(f"payments/{seg(payment_id, 'payment_id')}")["payments"]
 
     def get_mandate(self, mandate_id: str) -> dict:
-        return self._read(f"mandates/{mandate_id}")["mandates"]
+        return self._read(f"mandates/{seg(mandate_id, 'mandate_id')}")["mandates"]
 
     def get_customer(self, customer_id: str) -> dict:
-        return self._read(f"customers/{customer_id}")["customers"]
+        return self._read(f"customers/{seg(customer_id, 'customer_id')}")["customers"]
 
     def list_events(self, payment: Optional[str] = None, mandate: Optional[str] = None,
                     action: Optional[str] = None, resource_type: Optional[str] = None,
@@ -208,7 +210,7 @@ class GoCardlessClient:
         return self._read("payouts", params)["payouts"]
 
     def get_payout(self, payout_id: str) -> dict:
-        return self._read(f"payouts/{payout_id}")["payouts"]
+        return self._read(f"payouts/{seg(payout_id, 'payout_id')}")["payouts"]
 
     def list_payout_items(self, payout_id: str) -> list:
         """All the lines of a payout, all pages read.

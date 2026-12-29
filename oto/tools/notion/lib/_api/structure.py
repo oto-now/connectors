@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple
 
 from .._ids import notion_id
+from ....common.path_segment import path_segment as seg
 
 _VIEW_TYPES = ("table", "board", "list", "calendar", "timeline", "gallery",
                "form", "chart", "map", "dashboard")
@@ -98,7 +99,7 @@ class _StructureMixin:
                 f"database — its title cannot be changed here.")
         if meta:
             result["database"] = self._request(
-                'PATCH', f'databases/{db_id}', data=meta, use_cache=False)
+                'PATCH', f"databases/{seg(db_id, 'database_id')}", data=meta, use_cache=False)
         if not result:
             raise ValueError("Nothing to update: pass properties, title, "
                              "description or in_trash.")

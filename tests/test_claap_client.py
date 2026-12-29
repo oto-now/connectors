@@ -17,6 +17,7 @@ import pytest
 
 from oto.tools.claap import client as cl
 from oto.tools.common.errors import UpstreamHTTPError
+from oto.tools.common.path_segment import PathSegmentRefused
 
 
 class _Resp:
@@ -313,12 +314,10 @@ def test_transcript_segment_missing_field(cli, capture):
     lambda c, v: c.delete_recording(v),
     lambda c, v: c.get_recording_view(v),
 ])
-def test_id_with_slash_cannot_reach_another_endpoint(capture, cli, call):
-    """`../users/x` avec une clé d'espace qui supprime : le `/` est échappé."""
-    call(cli, "../users/x")
-    method, url = capture["calls"][-1]
-    path = url[len(BASE):]
-    assert "/users/" not in path and "%2F" in path
+def test_id_with_slash_is_refused(capture, cli, call):
+    with pytest.raises(PathSegmentRefused):
+        call(cli, "a/b")
+    assert capture["calls"] == []
 
 
 @pytest.mark.parametrize("bad", ["..", ".", "", "  ", None])

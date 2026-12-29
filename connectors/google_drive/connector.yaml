@@ -38,16 +38,16 @@
 # deleting a comment, and reopening one.
 # Personal data (personal: true), never journaled by the host: the email a file
 # is shared with, the text of a reply to a comment, the free description of an
-# uploaded file, and the files query, which can name an owner or a reader.
-# A file name names a document, not a person: not marked, it keeps a call
-# readable in the journal, like the ids.
+# uploaded file, the files and shared drives queries, which can name an owner or
+# a reader, and the names of files and folders, which often name a person or a
+# client. Ids are not: they keep a call traceable.
 # Values come from the Python client and the public reference, not checked by a real call.
 connector:
   name: google_drive
   label: Google Drive
   logo_domain: drive.google.com
   namespace: google_drive
-  version: 1.4.3
+  version: 1.4.4
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -153,6 +153,7 @@ functions:
           description: "Maximum number of items in the page."
         page_token: &page_token
           type: string
+          personal: true
           minLength: 1
           description: "nextPageToken of the previous page."
       if: { required: [drive_id] }
@@ -228,6 +229,7 @@ functions:
         file_id: *file_id
         file_name:
           type: string
+          personal: true
           minLength: 1
           maxLength: 255
           description: "name of the file, from get_file or list_files; without an extension, add the one of its mimeType (.pdf for application/pdf): the extension decides the type of the file."
@@ -302,6 +304,7 @@ functions:
           description: "Format of the result."
         file_name:
           type: string
+          personal: true
           minLength: 1
           maxLength: 255
           description: "Name of the result, its extension that of mime_type: .txt, .csv, .pdf, .docx, .xlsx or .pptx."
@@ -348,6 +351,7 @@ functions:
       properties:
         query:
           type: string
+          personal: true
           minLength: 1
           description: "Shared drive query, e.g. name contains 'Finance'."
         page_size:
@@ -416,6 +420,7 @@ functions:
       properties:
         name: &file_name
           type: string
+          personal: true
           minLength: 1
           maxLength: 255
           description: "Name of the file or folder."
@@ -465,6 +470,7 @@ functions:
           type: string
           minLength: 1
           maxLength: 255
+          personal: true
           description: "Name of the file in Drive, extension included, e.g. Signed contract.pdf."
         parent_ids:
           type: array

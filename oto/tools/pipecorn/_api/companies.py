@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from ...common.path_segment import path_segment as seg
 from .search import _texts
 
 #: Pipecorn's company size bands.
@@ -38,7 +39,7 @@ _WEBHOOK = re.compile(r"^https?://\S+$")
 
 def _whole(name: str, value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError(f"`{name}` must be a whole number of 0 or more; got {value!r}.")
+        raise ValueError(f"`{name}` must be a whole number of 0 or more.")
     return value
 
 
@@ -103,7 +104,7 @@ class CompaniesMixin:
         one at least. `limit`: at most this many companies (1 to 1000). No credit: it draws on the
         plan's company import limits."""
         if not isinstance(webhook_url, str) or not _WEBHOOK.match(webhook_url.strip()):
-            raise ValueError(f"`webhook_url` must be an http(s) address; got {webhook_url!r}.")
+            raise ValueError("`webhook_url` must be an http(s) address.")
         if not isinstance(name, str) or not name.strip():
             raise ValueError("A company search needs a `name`.")
         body: Dict[str, Any] = {"webhook_url": webhook_url.strip(), "name": name.strip()}
@@ -124,8 +125,8 @@ class CompaniesMixin:
         poll it backing off from 2 s to 30 s."""
         ident = list_id.strip() if isinstance(list_id, str) else ""
         if not _LIST_ID.match(ident):
-            raise ValueError(f"`list_id` must be the id a company search returned (a UUID); got {list_id!r}.")
-        return self._call("GET", f"{self.BASE_URL}/lists/{ident}")
+            raise ValueError("`list_id` must be the id a company search returned (a UUID).")
+        return self._call("GET", f"{self.BASE_URL}/lists/{seg(ident, 'list_id')}")
 
     def preview_companies(self, *, keyword: Optional[str] = None,
                           included_industries: Optional[List[str]] = None,

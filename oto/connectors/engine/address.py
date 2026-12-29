@@ -21,7 +21,7 @@ from oto.tools.common.url_guard import assert_public_https_url
 from .errors import AccountSettingError, AddressRefused
 
 #: What a `text` or `choice` value may hold to enter an address: letters, digits, `-` and `_`.
-SUBSTITUTABLE = re.compile(r"^[A-Za-z0-9_-]+$")
+SUBSTITUTABLE = re.compile(r"[A-Za-z0-9_-]+")
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 #: At most, in characters, a setting value.
 SETTING_VALUE_MAX = 2000
@@ -56,7 +56,7 @@ def _value_problem(setting: dict, value: object) -> Optional[str]:
         return f"is longer than {SETTING_VALUE_MAX} characters"
     if setting["type"] == "url":
         return _https_problem(value)
-    if not SUBSTITUTABLE.match(value):
+    if not SUBSTITUTABLE.fullmatch(value):
         return "may only hold letters, digits, - and _"
     if setting["type"] == "choice":
         return None if value in setting["choices"] else f"must be one of {', '.join(setting['choices'])}"

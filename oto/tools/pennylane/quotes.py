@@ -24,6 +24,8 @@ from __future__ import annotations
 import json
 from typing import Optional
 
+from ..common.integer_id import integer_id
+
 QUOTE_STATUSES = ("pending", "accepted", "denied", "invoiced", "expired")
 
 
@@ -78,11 +80,11 @@ class QuotesMixin:
     def get_quote(self, quote_id: int) -> dict:
         """`GET /quotes/{id}` — the quote, including `public_file_url` (PDF, expiring
         link) and `status`."""
-        return self.fetch(f"quotes/{int(quote_id)}")
+        return self.fetch(f"quotes/{integer_id(quote_id, 'quote_id')}")
 
     def get_quote_lines(self, quote_id: int) -> list:
         """`GET /quotes/{id}/invoice_lines` — the quote's lines."""
-        data = self.fetch(f"quotes/{int(quote_id)}/invoice_lines")
+        data = self.fetch(f"quotes/{integer_id(quote_id, 'quote_id')}/invoice_lines")
         return data.get("items", []) if isinstance(data, dict) else []
 
     def update_quote_status(self, quote_id: int, status: str) -> dict:
@@ -91,14 +93,14 @@ class QuotesMixin:
         if status not in QUOTE_STATUSES:
             raise ValueError(f"unknown quote status: {status!r} "
                              f"(expected: {', '.join(QUOTE_STATUSES)})")
-        return self.put(f"quotes/{int(quote_id)}/update_status", {"status": status})
+        return self.put(f"quotes/{integer_id(quote_id, 'quote_id')}/update_status", {"status": status})
 
     def create_invoice_from_quote(self, quote_id: int, draft: bool = True,
                                   external_reference: str = None,
                                   customer_invoice_template_id: int = None) -> dict:
         """`POST /customer_invoices/create_from_quote` — a customer invoice that
         takes over the quote (customer, lines…). Draft by default."""
-        body = {"quote_id": int(quote_id), "draft": draft}
+        body = {"quote_id": integer_id(quote_id, "quote_id"), "draft": draft}
         if external_reference:
             body["external_reference"] = external_reference
         if customer_invoice_template_id:

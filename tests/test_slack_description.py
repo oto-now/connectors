@@ -42,8 +42,6 @@ USER = "xoxp-test"
 # Les méthodes publiques du client qui ne sont pas une fonction de la description, et pourquoi.
 LEFT_OUT = {
     "search_messages": "the user token only: search:read is a user-token scope",
-    "fetch_file": "the file is read on files.slack.com with the token, another origin than base_url",
-    "download_file": "the same download, written to a local path",
     "create_usergroup": "form-encoded body",
     "update_usergroup": "form-encoded body",
     "set_usergroup_users": "form-encoded body",
@@ -122,8 +120,12 @@ def _description() -> dict:
     return copy.deepcopy(yaml.safe_load(SLACK.read_text(encoding="utf-8")))
 
 
+# Les fonctions sans méthode du client : l'hôte garde le contenu d'un fichier, un consommateur du client le lit lui-même.
+NOT_IN_THE_CLIENT = {"download_file"}
+
+
 def _functions() -> dict[str, dict]:
-    return {f["name"]: f for f in _description()["functions"]}
+    return {f["name"]: f for f in _description()["functions"] if f["name"] not in NOT_IN_THE_CLIENT}
 
 
 def _public_methods() -> set[str]:
@@ -206,9 +208,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_0_1_and_passes_the_fabrique():
+def test_the_description_is_version_2_1_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.0.1"
+    assert description["connector"]["version"] == "2.1.0"
     check(description, SLACK)
 
 
@@ -377,7 +379,7 @@ def test_each_error_code_of_the_client_has_its_entry_under_a_200():
     under_200 = [e for e in errors if e["status"] == 200]
     assert under_200 == errors[:len(under_200)]
     *coded, last = under_200
-    assert last["body"] == {"path": "ok", "equals": [False]} and last["code"] == "invalid_request"
+    assert last["body"] == {"path": "ok", "equals": [False]} and last["code"] == "unknown_refusal"
     seen = {}
     for entry in coded:
         assert entry["body"]["path"] == "error" and set(entry["body"]) == {"path", "equals"}, entry["code"]
@@ -441,7 +443,7 @@ def test_the_typescript_output_and_the_python_table():
     for name in LEFT_OUT:
         assert f'"slack.{name}"' not in module.source, name
     table = python.declared([checked])["slack"]
-    assert set(table) == set(_functions())
+    assert set(table) == set(_functions()) | NOT_IN_THE_CLIENT
     assert DECLARED.get("slack") == table, "oto/connectors/declared.py is out of date: run `python -m fabrique`"
 
 
@@ -458,7 +460,7 @@ def test_what_the_client_sends_on_the_user_token_is_described_by_slack_user():
     user_side = {f["name"] for f in yaml.safe_load((CONNECTORS / "slack_user" / "connector.yaml").read_text(
         encoding="utf-8"))["functions"]}
     routed = {name for name, _ in ROUTED_TO_THE_USER["by_reading"]} | ROUTED_TO_THE_USER["by_author"]
-    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages", "unarchive_channel"}
+    assert user_side == (routed - {"post_ephemeral"}) | {"search_messages", "unarchive_channel"} | NOT_IN_THE_CLIENT
 
 
 def test_the_oauth_access_installs_the_hosts_app_and_names_the_workspace():
@@ -481,3 +483,23 @@ def test_the_oauth_access_installs_the_hosts_app_and_names_the_workspace():
     assert "usergroups:write" not in scopes, "its writes are left to the client (form-encoded body)"
     sent = _sent_by_the_client("auth_test", {})
     assert sent["method"] == "GET" and sent["url"].endswith("/auth.test") and sent["headers"] == {"Authorization": f"Bearer {BOT}"}
+
+
+def _download_file() -> dict:
+    return next(f for f in _description()["functions"] if f["name"] == "download_file")
+
+
+def test_download_file_sends_the_token_to_the_file_host_only():
+    function = _download_file()
+    assert "download_file" not in _public_methods()
+    assert function["call"] == _functions()["file_info"]["call"]
+    assert function["input"]["properties"]["file_name"]["personal"] is True, "a file name often names a person"
+    file = function["output"]["file"]
+    assert (file["from"], file["path"], file["auth"], file["origin"]) == (
+        "url", "file.url_private_download", "account", "https://files.slack.com")
+    assert DECLARED["slack"]["download_file"]["file"]["origin"] == "https://files.slack.com"
+
+
+def test_download_file_refuses_a_remote_file_before_any_download():
+    conditions = [r["body"] for r in _download_file()["refusals"] if r["code"] == "file_not_stored_by_slack"]
+    assert conditions == [{"path": "file.is_external", "equals": [True]}, {"path": "file.mode", "equals": ["external"]}]

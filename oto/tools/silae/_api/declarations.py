@@ -38,6 +38,7 @@ class _DeclarationsMixin:
         segments: Optional[Sequence[str]] = None,
         code_organisme: Optional[str] = None,
         numero_affiliation: Optional[str] = None,
+        max_bytes: Optional[int] = None,
     ) -> dict:
         """The content of one DSN — whole, or only the blocks named in `segments` —
         decoded from base64 as `{"data": bytes, "filename", "mimetype"}`. Silae does not
@@ -49,6 +50,7 @@ class _DeclarationsMixin:
             type_dsn, fraction, code_organisme, numero_affiliation: as listed by
                 `list_dsn_mensuelles` for that DSN.
             segments: blocks to read, as "S21.G00.30".
+            max_bytes: the largest content accepted, `FileTooLarge` above it.
         """
         if not etablissement:
             raise ValueError("etablissement (internal name) is required")
@@ -66,10 +68,11 @@ class _DeclarationsMixin:
         if numero_affiliation is not None:
             body["numeroAffiliation"] = numero_affiliation
         rendu = self.call("v1/InfosDeclaration/AcquisitionContenuPartielDSN", body,
-                          numero_dossier=numero_dossier)
+                          numero_dossier=numero_dossier, max_bytes=max_bytes)
         an, mo = mois(periode)
         nom = f"silae-dsn-{numero_dossier}-{an:04d}-{mo:02d}-f{int(fraction)}.dsn"
-        return self._document(rendu, "contenuPartiel", nom, "application/octet-stream")
+        return self._document(rendu, "contenuPartiel", nom, "application/octet-stream",
+                              max_bytes)
 
     def etat_declarations(self, numero_dossier: str, *, type_declaration: str,
                           periode: Optional[str] = None) -> Any:

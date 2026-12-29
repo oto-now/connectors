@@ -64,7 +64,7 @@ connector:
   label: Origami
   logo_domain: origami.chat
   namespace: origami
-  version: 1.0.1
+  version: 1.0.2
   api_version: v2
   base_url: https://origami.chat/api/v2
   auth: { kind: bearer, token: api_key }

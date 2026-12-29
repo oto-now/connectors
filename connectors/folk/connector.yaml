@@ -72,7 +72,7 @@ connector:
   label: folk
   logo_domain: folk.app
   namespace: folk
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1 (OpenAPI 2025-06-09)
   base_url: https://api.folk.app/v1
   auth: { kind: bearer, token: api_key }
@@ -201,7 +201,7 @@ functions:
       additionalProperties: false
       required: [group_id]
       properties:
-        group_id: &group_id { type: string, minLength: 1, description: "Group id (grp_…)." }
+        group_id: &group_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Group id (grp_…)." }
         name: *group_name
         visibility: *visibility
     examples:
@@ -309,6 +309,7 @@ functions:
       - { title: The people fields of a group, input: { group_id: grp_00000000-0000-4000-8000-000000000001, entity_type: person } }
     call:
       method: GET
+      path_slashes: { entity_type: encoded }
       path: "/groups/{group_id}/custom-fields/{entity_type}"
       query: { cursor: cursor }
       constants: { query: { limit: 100 } }
@@ -330,7 +331,7 @@ functions:
         custom_field_name: &custom_field_name { type: string, minLength: 1, maxLength: 500, description: "Field name, as shown in folk." }
     examples:
       - { title: One field, input: { group_id: grp_00000000-0000-4000-8000-000000000001, entity_type: person, custom_field_name: Deal Status } }
-    call: { method: GET, path: "/groups/{group_id}/custom-fields/{entity_type}/{custom_field_name}" }
+    call: { method: GET, path: "/groups/{group_id}/custom-fields/{entity_type}/{custom_field_name}", path_slashes: { entity_type: encoded, custom_field_name: encoded } }
     cost: *request
 
   - name: create_group_custom_field
@@ -383,6 +384,7 @@ functions:
         input: { group_id: grp_00000000-0000-4000-8000-000000000001, entity_type: deals, type: numericField, name: Amount, config: { format: currency, currency: EUR, decimals: 0 } }
     call:
       method: POST
+      path_slashes: { entity_type: refused }
       path: "/groups/{group_id}/custom-fields/{entity_type}"
       body: { type: type, name: name, options: options, config: config }
     cost: *request
@@ -427,6 +429,7 @@ functions:
     call:
       method: PATCH
       path: "/groups/{group_id}/custom-fields/{entity_type}/{custom_field_name}"
+      path_slashes: { entity_type: refused, custom_field_name: refused }
       body: { name: name, config: config, addOptions: add_options, removeOptions: remove_options, updateOptions: update_options }
     cost: *request
 
@@ -493,7 +496,7 @@ functions:
       additionalProperties: false
       required: [person_id]
       properties:
-        person_id: &person_id { type: string, minLength: 1, description: "Person id (per_…)." }
+        person_id: &person_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Person id (per_…)." }
     examples:
       - { title: One person, input: { person_id: per_00000000-0000-4000-8000-000000000001 } }
     call: { method: GET, path: "/people/{person_id}" }
@@ -709,7 +712,7 @@ functions:
       additionalProperties: false
       required: [company_id]
       properties:
-        company_id: &company_id { type: string, minLength: 1, description: "Company id (com_…)." }
+        company_id: &company_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Company id (com_…)." }
     examples:
       - { title: One company, input: { company_id: com_00000000-0000-4000-8000-000000000001 } }
     call: { method: GET, path: "/companies/{company_id}" }
@@ -845,7 +848,7 @@ functions:
       required: [group_id, object_type]
       properties:
         group_id: *group_id
-        object_type: &object_type { type: string, minLength: 1, description: "Object type of the group, as folk names it (deals for a deal pipeline)." }
+        object_type: &object_type { type: string, minLength: 1, maxLength: 500, not: { pattern: "^\\s*([Mm][Ee][Mm][Bb][Ee][Rr][Ss]|[Cc][Uu][Ss][Tt][Oo][Mm]-[Ff][Ii][Ee][Ll][Dd][Ss]|[Pp][Ee][Rr][Ss][Oo][Nn]|[Cc][Oo][Mm][Pp][Aa][Nn][Yy])\\s*$" }, description: "Object type of the group, as folk names it (deals for a deal pipeline)." }
         name: *filter_text
         companies: *filter_company
         cursor: *cursor
@@ -853,6 +856,7 @@ functions:
       - { title: The deals of a group, input: { group_id: grp_00000000-0000-4000-8000-000000000001, object_type: deals } }
     call:
       method: GET
+      path_slashes: { object_type: encoded }
       path: "/groups/{group_id}/{object_type}"
       query:
         "filter[name][like]": name
@@ -874,10 +878,10 @@ functions:
       properties:
         group_id: *group_id
         object_type: *object_type
-        deal_id: &deal_id { type: string, minLength: 1, description: "Object id (obj_…)." }
+        deal_id: &deal_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Object id (obj_…)." }
     examples:
       - { title: One deal, input: { group_id: grp_00000000-0000-4000-8000-000000000001, object_type: deals, deal_id: obj_00000000-0000-4000-8000-000000000001 } }
-    call: { method: GET, path: "/groups/{group_id}/{object_type}/{deal_id}" }
+    call: { method: GET, path: "/groups/{group_id}/{object_type}/{deal_id}", path_slashes: { object_type: encoded } }
     cost: *request
 
   - name: create_deal
@@ -908,6 +912,7 @@ functions:
           custom_fields: { Status: Qualified }
     call:
       method: POST
+      path_slashes: { object_type: refused }
       path: "/groups/{group_id}/{object_type}"
       body: { name: name, people: people, companies: companies, customFieldValues: custom_fields }
     cost: *request
@@ -935,6 +940,7 @@ functions:
       - { title: Move a deal to won, input: { group_id: grp_00000000-0000-4000-8000-000000000001, object_type: deals, deal_id: obj_00000000-0000-4000-8000-000000000001, custom_field_values: { Status: Won } } }
     call:
       method: PATCH
+      path_slashes: { object_type: refused }
       path: "/groups/{group_id}/{object_type}/{deal_id}"
       body: &deal_fields { name: name, people: people, companies: companies, customFieldValues: custom_field_values }
     cost: *request
@@ -956,7 +962,7 @@ functions:
       - { title: Delete a deal, input: { group_id: grp_00000000-0000-4000-8000-000000000001, object_type: deals, deal_id: obj_00000000-0000-4000-8000-000000000001 } }
     confirm:
       summary: "Delete folk {object_type} object {deal_id} of group {group_id}."
-    call: { method: DELETE, path: "/groups/{group_id}/{object_type}/{deal_id}" }
+    call: { method: DELETE, path: "/groups/{group_id}/{object_type}/{deal_id}", path_slashes: { object_type: refused } }
     cost: *request
 
   # --- Batches (up to 100 records in one request) -----------------------------------------
@@ -1179,7 +1185,7 @@ functions:
           records: [{ name: Example Corp renewal }, { name: Example Labs pilot, customFieldValues: { Status: Lead } }]
     confirm:
       summary: "Create up to 100 {object_type} objects in folk group {group_id} in one request."
-    call: { method: POST, path: "/groups/{group_id}/{object_type}/batch/create", body: { records: records } }
+    call: { method: POST, path: "/groups/{group_id}/{object_type}/batch/create", path_slashes: { object_type: refused }, body: { records: records } }
     cost: *request
 
   - name: update_deals_batch
@@ -1221,7 +1227,7 @@ functions:
             - { id: obj_00000000-0000-4000-8000-000000000002, customFieldValues: { Status: Won } }
     confirm:
       summary: "Update up to 100 {object_type} objects of folk group {group_id} in one request."
-    call: { method: POST, path: "/groups/{group_id}/{object_type}/batch/update", body: { records: records } }
+    call: { method: POST, path: "/groups/{group_id}/{object_type}/batch/update", path_slashes: { object_type: refused }, body: { records: records } }
     cost: *request
 
   # --- Notes -------------------------------------------------------------------------------
@@ -1281,7 +1287,7 @@ functions:
       additionalProperties: false
       required: [note_id]
       properties:
-        note_id: &note_id { type: string, minLength: 1, description: "Note id (nte_…)." }
+        note_id: &note_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Note id (nte_…)." }
         content: *note_content
         visibility: *visibility
     examples:
@@ -1392,7 +1398,7 @@ functions:
         entity_id: *entity_id
     examples:
       - { title: One interaction, input: { interaction_id: itr_00000000-0000-4000-8000-000000000001, entity_id: per_00000000-0000-4000-8000-000000000001 } }
-    call: { method: GET, path: "/interactions/{interaction_id}", query: { entity.id: entity_id } }
+    call: { method: GET, path: "/interactions/{interaction_id}", path_slashes: { interaction_id: encoded }, query: { entity.id: entity_id } }
     cost: *request
 
   - name: update_interaction
@@ -1419,6 +1425,7 @@ functions:
     call:
       method: PATCH
       path: "/interactions/{interaction_id}"
+      path_slashes: { interaction_id: refused }
       body: { entity: entity, title: title, content: content, dateTime: date_time, activityType: activity_type }
     cost: *request
 
@@ -1439,7 +1446,7 @@ functions:
       - { title: Delete an interaction, input: { interaction_id: itr_00000000-0000-4000-8000-000000000001, entity_id: per_00000000-0000-4000-8000-000000000001 } }
     confirm:
       summary: "Delete folk interaction {interaction_id} of {entity_id}."
-    call: { method: DELETE, path: "/interactions/{interaction_id}", query: { entity.id: entity_id } }
+    call: { method: DELETE, path: "/interactions/{interaction_id}", path_slashes: { interaction_id: refused }, query: { entity.id: entity_id } }
     cost: *request
 
   # --- Tasks ------------------------------------------------------------------------------------
@@ -1477,7 +1484,7 @@ functions:
       additionalProperties: false
       required: [task_id]
       properties:
-        task_id: &task_id { type: string, minLength: 1, description: "Task id (tsk_…)." }
+        task_id: &task_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Task id (tsk_…)." }
     examples:
       - { title: One task, input: { task_id: tsk_00000000-0000-4000-8000-000000000001 } }
     call: { method: GET, path: "/tasks/{task_id}" }
@@ -1677,7 +1684,7 @@ functions:
       additionalProperties: false
       required: [reminder_id]
       properties:
-        reminder_id: &reminder_id { type: string, minLength: 1, description: "Reminder id (rmd_…)." }
+        reminder_id: &reminder_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Reminder id (rmd_…)." }
     examples:
       - { title: One reminder, input: { reminder_id: rmd_00000000-0000-4000-8000-000000000001 } }
     call: { method: GET, path: "/reminders/{reminder_id}" }
@@ -1757,7 +1764,7 @@ functions:
       additionalProperties: false
       required: [webhook_id]
       properties:
-        webhook_id: &webhook_id { type: string, minLength: 1, description: "Webhook id (wbk_…)." }
+        webhook_id: &webhook_id { type: string, pattern: "^[A-Za-z0-9_-]{40}$", description: "Webhook id (wbk_…)." }
     examples:
       - { title: One webhook, input: { webhook_id: wbk_00000000-0000-4000-8000-000000000001 } }
     call: { method: GET, path: "/webhooks/{webhook_id}" }

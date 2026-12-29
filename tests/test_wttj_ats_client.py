@@ -94,8 +94,8 @@ def test_offre_avec_ses_etapes(calls, client):
 
 
 def test_reference_echappee_dans_le_chemin(calls, client):
-    client.get_candidate("a/b c")
-    assert calls[0]["url"] == f"{BASE_URL}/candidates/a%2Fb%20c"
+    client.get_candidate("a%b c")
+    assert calls[0]["url"] == f"{BASE_URL}/candidates/a%25b%20c"
 
 
 @pytest.mark.parametrize("ref", ["", "  ", ".", ".."])

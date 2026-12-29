@@ -121,6 +121,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BASE_URL = "https://api.tally.so"
@@ -222,7 +223,7 @@ class TallyClient:
 
     def get_form(self, form_id: str) -> Any:
         """GET /forms/{formId} — one form with all its blocks and settings."""
-        return self._get(f"/forms/{form_id}")
+        return self._get(f"/forms/{seg(form_id, 'form_id')}")
 
     def create_form(self, blocks: List[Dict[str, Any]], status: str, **body: Any) -> Any:
         """POST /forms — create a form.
@@ -250,7 +251,7 @@ class TallyClient:
         subset deletes every block you left out. Read the current set with
         `get_blocks` first.
         """
-        return self._patch(f"/forms/{form_id}", body)
+        return self._patch(f"/forms/{seg(form_id, 'form_id')}", body)
 
     def delete_form(self, form_id: str) -> Any:
         """DELETE /forms/{formId} — move a form to the trash.
@@ -258,7 +259,7 @@ class TallyClient:
         Recoverable: Tally trashes rather than purges, and the form can be
         restored from the dashboard.
         """
-        return self._delete(f"/forms/{form_id}")
+        return self._delete(f"/forms/{seg(form_id, 'form_id')}")
 
     # ================================================================
     # Questions and blocks
@@ -271,7 +272,7 @@ class TallyClient:
         `fields`. The `id` here is what `submissions[].responses[].questionId`
         points at — this is the lookup table that makes a submission readable.
         """
-        return self._get(f"/forms/{form_id}/questions")
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/questions")
 
     def update_question(self, form_id: str, question_id: str, **body: Any) -> Any:
         """PATCH /forms/{formId}/questions/{questionId} — rename a question.
@@ -279,7 +280,7 @@ class TallyClient:
         Args:
             **body: `title`. It is the only editable field on this endpoint.
         """
-        return self._patch(f"/forms/{form_id}/questions/{question_id}", body)
+        return self._patch(f"/forms/{seg(form_id, 'form_id')}/questions/{seg(question_id, 'question_id')}", body)
 
     def get_blocks(self, form_id: str) -> Any:
         """GET /forms/{formId}/blocks — the form's blocks, the authoring view.
@@ -288,7 +289,7 @@ class TallyClient:
         was answered); this is the editing view (every block, including layout
         ones — titles, dividers, page breaks — that are never answered).
         """
-        return self._get(f"/forms/{form_id}/blocks")
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/blocks")
 
     def update_blocks(self, form_id: str, blocks: List[Dict[str, Any]], **body: Any) -> Any:
         """PATCH /forms/{formId}/blocks — replace the form's blocks.
@@ -300,7 +301,7 @@ class TallyClient:
             blocks: the full ordered block list.
             **body: `settings`.
         """
-        return self._patch(f"/forms/{form_id}/blocks", {"blocks": blocks, **body})
+        return self._patch(f"/forms/{seg(form_id, 'form_id')}/blocks", {"blocks": blocks, **body})
 
     # ================================================================
     # Submissions
@@ -321,12 +322,12 @@ class TallyClient:
                 after this submission id — the right cursor for incremental
                 ingestion, and cheaper than date windows).
         """
-        return self._get(f"/forms/{form_id}/submissions", **params)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/submissions", **params)
 
     def get_submission(self, form_id: str, submission_id: str) -> Any:
         """GET /forms/{formId}/submissions/{submissionId} — one submission,
         with its responses and the form's questions."""
-        return self._get(f"/forms/{form_id}/submissions/{submission_id}")
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/submissions/{seg(submission_id, 'submission_id')}")
 
     def delete_submission(self, form_id: str, submission_id: str) -> Any:
         """DELETE /forms/{formId}/submissions/{submissionId} — delete one
@@ -335,7 +336,7 @@ class TallyClient:
         ⚠️ Unlike forms and workspaces, Tally's docs do NOT describe a trash
         for submissions. Treat this as destroying a respondent's answer.
         """
-        return self._delete(f"/forms/{form_id}/submissions/{submission_id}")
+        return self._delete(f"/forms/{seg(form_id, 'form_id')}/submissions/{seg(submission_id, 'submission_id')}")
 
     # ================================================================
     # Analytics
@@ -349,28 +350,28 @@ class TallyClient:
             period: REQUIRED — "today", "yesterday", "24h", "7d", "30d",
                 "3m", "6m", "12m" or "all".
         """
-        return self._get(f"/forms/{form_id}/analytics/metrics", period=period)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/analytics/metrics", period=period)
 
     def analytics_visits(self, form_id: str, period: str) -> Any:
         """GET /forms/{formId}/analytics/visits — visit counts over time."""
-        return self._get(f"/forms/{form_id}/analytics/visits", period=period)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/analytics/visits", period=period)
 
     def analytics_submissions(self, form_id: str, period: str) -> Any:
         """GET /forms/{formId}/analytics/submissions — completed and partial
         submission counts over time."""
-        return self._get(f"/forms/{form_id}/analytics/submissions", period=period)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/analytics/submissions", period=period)
 
     def analytics_dimensions(self, form_id: str, period: str) -> Any:
         """GET /forms/{formId}/analytics/dimensions — visitor breakdown by
         source, browser, OS, device and location."""
-        return self._get(f"/forms/{form_id}/analytics/dimensions", period=period)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/analytics/dimensions", period=period)
 
     def analytics_drop_off(self, form_id: str, period: str) -> Any:
         """GET /forms/{formId}/analytics/drop-off — per-question drop-off.
 
         Where respondents abandon the form, question by question.
         """
-        return self._get(f"/forms/{form_id}/analytics/drop-off", period=period)
+        return self._get(f"/forms/{seg(form_id, 'form_id')}/analytics/drop-off", period=period)
 
     # ================================================================
     # Workspaces
@@ -387,7 +388,7 @@ class TallyClient:
 
     def get_workspace(self, workspace_id: str) -> Any:
         """GET /workspaces/{workspaceId} — one workspace with its members and folders."""
-        return self._get(f"/workspaces/{workspace_id}")
+        return self._get(f"/workspaces/{seg(workspace_id, 'workspace_id')}")
 
     def create_workspace(self, name: str) -> Any:
         """POST /workspaces — create a workspace and join it. Requires a Pro plan."""
@@ -395,7 +396,7 @@ class TallyClient:
 
     def update_workspace(self, workspace_id: str, name: str) -> Any:
         """PATCH /workspaces/{workspaceId} — rename a workspace. `name` is required."""
-        return self._patch(f"/workspaces/{workspace_id}", {"name": name})
+        return self._patch(f"/workspaces/{seg(workspace_id, 'workspace_id')}", {"name": name})
 
     def delete_workspace(self, workspace_id: str) -> Any:
         """DELETE /workspaces/{workspaceId} — trash a workspace AND every form in it.
@@ -403,7 +404,7 @@ class TallyClient:
         Recoverable: workspace and forms go to the trash; forms in DRAFT or
         PUBLISHED are marked DELETED and can be restored.
         """
-        return self._delete(f"/workspaces/{workspace_id}")
+        return self._delete(f"/workspaces/{seg(workspace_id, 'workspace_id')}")
 
     # ================================================================
     # Folders (Pro)
@@ -414,7 +415,7 @@ class TallyClient:
 
         Each folder carries `parentId` (null = top level) for the hierarchy.
         """
-        return self._get(f"/workspaces/{workspace_id}/folders")
+        return self._get(f"/workspaces/{seg(workspace_id, 'workspace_id')}/folders")
 
     def create_folder(self, workspace_id: str, name: str, **body: Any) -> Any:
         """POST /workspaces/{workspaceId}/folders — create a folder. Pro plan.
@@ -422,16 +423,17 @@ class TallyClient:
         Args:
             **body: `parentId` to nest it inside another folder.
         """
-        return self._post(f"/workspaces/{workspace_id}/folders", {"name": name, **body})
+        return self._post(f"/workspaces/{seg(workspace_id, 'workspace_id')}/folders", {"name": name, **body})
 
     def update_folder(self, workspace_id: str, folder_id: str, name: str) -> Any:
         """PATCH /workspaces/{workspaceId}/folders/{id} — rename a folder. Pro plan."""
-        return self._patch(f"/workspaces/{workspace_id}/folders/{folder_id}", {"name": name})
+        return self._patch(f"/workspaces/{seg(workspace_id, 'workspace_id')}"
+                           f"/folders/{seg(folder_id, 'folder_id')}", {"name": name})
 
     def delete_folder(self, workspace_id: str, folder_id: str) -> Any:
         """DELETE /workspaces/{workspaceId}/folders/{id} — delete a folder and
         its ENTIRE subtree, moving any forms they contain to the trash. Pro plan."""
-        return self._delete(f"/workspaces/{workspace_id}/folders/{folder_id}")
+        return self._delete(f"/workspaces/{seg(workspace_id, 'workspace_id')}/folders/{seg(folder_id, 'folder_id')}")
 
     # ================================================================
     # Organization — members and invites
@@ -443,7 +445,7 @@ class TallyClient:
         `organization_id` comes from `get_me()` or from any form's
         `organizationId`.
         """
-        return self._get(f"/organizations/{organization_id}/users")
+        return self._get(f"/organizations/{seg(organization_id, 'organization_id')}/users")
 
     def remove_organization_user(self, organization_id: str, user_id: str) -> Any:
         """DELETE /organizations/{organizationId}/users/{userId} — remove a
@@ -453,11 +455,11 @@ class TallyClient:
         remove themselves. Removing a user also **kills every API key that
         user created** — including, potentially, the one making this call.
         """
-        return self._delete(f"/organizations/{organization_id}/users/{user_id}")
+        return self._delete(f"/organizations/{seg(organization_id, 'organization_id')}/users/{seg(user_id, 'user_id')}")
 
     def list_invites(self, organization_id: str) -> Any:
         """GET /organizations/{organizationId}/invites — pending invitations."""
-        return self._get(f"/organizations/{organization_id}/invites")
+        return self._get(f"/organizations/{seg(organization_id, 'organization_id')}/invites")
 
     def create_invites(self, organization_id: str, workspace_ids: List[str],
                        emails: str) -> Any:
@@ -468,13 +470,14 @@ class TallyClient:
             emails: ⚠️ a STRING, not an array — that asymmetry with
                 `workspace_ids` is in Tally's spec, not a mistake here.
         """
-        return self._post(f"/organizations/{organization_id}/invites",
+        return self._post(f"/organizations/{seg(organization_id, 'organization_id')}/invites",
                           {"workspaceIds": workspace_ids, "emails": emails})
 
     def cancel_invite(self, organization_id: str, invite_id: str) -> Any:
         """DELETE /organizations/{organizationId}/invites/{inviteId} — cancel a
         pending invitation. Only its creator can cancel it."""
-        return self._delete(f"/organizations/{organization_id}/invites/{invite_id}")
+        return self._delete(f"/organizations/{seg(organization_id, 'organization_id')}"
+                            f"/invites/{seg(invite_id, 'invite_id')}")
 
     # ================================================================
     # Webhooks
@@ -525,7 +528,7 @@ class TallyClient:
         Args:
             **body: `signingSecret`, `httpHeaders`.
         """
-        return self._patch(f"/webhooks/{webhook_id}", {
+        return self._patch(f"/webhooks/{seg(webhook_id, 'webhook_id')}", {
             "formId": form_id, "url": url, "eventTypes": event_types,
             "isEnabled": is_enabled, **body})
 
@@ -535,12 +538,12 @@ class TallyClient:
         If it is the form's last webhook, Tally also marks the form's webhooks
         integration deleted.
         """
-        return self._delete(f"/webhooks/{webhook_id}")
+        return self._delete(f"/webhooks/{seg(webhook_id, 'webhook_id')}")
 
     def list_webhook_events(self, webhook_id: str, **params: Any) -> Any:
         """GET /webhooks/{webhookId}/events — delivery attempts for one webhook,
         with status, response code and retry state. Paginated (`page`)."""
-        return self._get(f"/webhooks/{webhook_id}/events", **params)
+        return self._get(f"/webhooks/{seg(webhook_id, 'webhook_id')}/events", **params)
 
     def retry_webhook_event(self, webhook_id: str, event_id: str) -> Any:
         """POST /webhooks/{webhookId}/events/{eventId} — re-deliver a failed event.
@@ -548,4 +551,4 @@ class TallyClient:
         Fires a real HTTP request at the configured endpoint. If that endpoint
         is not idempotent, a retry is a second delivery, not a correction.
         """
-        return self._post(f"/webhooks/{webhook_id}/events/{event_id}")
+        return self._post(f"/webhooks/{seg(webhook_id, 'webhook_id')}/events/{seg(event_id, 'event_id')}")

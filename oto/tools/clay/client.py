@@ -32,13 +32,14 @@ from __future__ import annotations
 import re
 import shlex
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
 
 import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
+from ..common.sent_url import sent_url
 
 SOURCE_TYPES = ("people", "companies")
 
@@ -60,6 +61,11 @@ def _raise(resp: Any) -> None:
             body["retry_after"] = retry
         raise UpstreamHTTPError(429, body, service="clay")
     raise_for_upstream(resp, service="clay")
+
+
+def _routine(routine_id: Any) -> str:
+    """A validated routine identifier, the colon of `function:t_…` sent as is."""
+    return seg(routine_id, "routine_id", safe="!*'():")
 
 
 class ClayClient:
@@ -125,7 +131,7 @@ class ClayClient:
         body: Dict[str, Any] = {"items": items}
         if webhook_id:
             body["webhook_id"] = webhook_id
-        return self._request("POST", f"/routines/{routine_id}/run", json=body)
+        return self._request("POST", f"/routines/{_routine(routine_id)}/run", json=body)
 
     def get_run_results(
         self,
@@ -144,13 +150,13 @@ class ClayClient:
         if limit:
             params["limit"] = limit
         return self._request(
-            "GET", f"/routines/run/{routine_run_id}/results", params=params)
+            "GET", f"/routines/run/{seg(routine_run_id, 'routine_run_id')}/results", params=params)
 
     def create_batch_upload_url(self, routine_id: str) -> Dict[str, Any]:
         """`POST /routines/{routine_id}/run-batch/upload-url` — presigned PUT URL
         for the input JSONL file (`{file_id, upload_url}`)."""
         return self._request(
-            "POST", f"/routines/{routine_id}/run-batch/upload-url", json={})
+            "POST", f"/routines/{_routine(routine_id)}/run-batch/upload-url", json={})
 
     def upload_batch_file(self, upload_url: str, jsonl: str) -> None:
         """PUT the JSONL to the presigned URL (outside the API: no key header)."""
@@ -170,13 +176,13 @@ class ClayClient:
         if webhook_id:
             body["webhook_id"] = webhook_id
         return self._request(
-            "POST", f"/routines/{routine_id}/run-batch/start", json=body)
+            "POST", f"/routines/{_routine(routine_id)}/run-batch/start", json=body)
 
     def get_batch_run_results(self, routine_run_id: str) -> Dict[str, Any]:
         """`GET /routines/run-batch/{routine_run_id}/results` — progress and
         results of a batch run."""
         return self._request(
-            "GET", f"/routines/run-batch/{routine_run_id}/results")
+            "GET", f"/routines/run-batch/{seg(routine_run_id, 'routine_run_id')}/results")
 
     # --- search (Clay's GTM database) ---------------------------------------
 
@@ -204,7 +210,7 @@ class ClayClient:
         Each call advances: calling again = the following page."""
         body = {"limit": limit} if limit else {}
         return self._request(
-            "POST", f"/search/filters-mode/{search_id}/run", json=body)
+            "POST", f"/search/filters-mode/{seg(search_id, 'search_id')}/run", json=body)
 
     def get_query_reference(self) -> Dict[str, Any]:
         """`GET /search/query-mode/reference` — Clay query grammar."""
@@ -222,7 +228,7 @@ class ClayClient:
         1-500, default 20)."""
         body = {"limit": limit} if limit else {}
         return self._request(
-            "POST", f"/search/query-mode/{search_id}/run", json=body)
+            "POST", f"/search/query-mode/{seg(search_id, 'search_id')}/run", json=body)
 
     # --- tables (Enterprise) --------------------------------------------------
 
@@ -273,13 +279,12 @@ def is_clay_webhook_url(url: str) -> bool:
     """True if `url` is an https URL on a `clay.com` host (or subdomain).
 
     Destination guard: a "Clay webhook" that pointed elsewhere would turn
-    oto into a POST relay to any host."""
+    oto into a POST relay to any host. The address is judged as `requests` sends it."""
     try:
-        p = urlparse((url or "").strip())
+        p = sent_url((url or "").strip())
     except ValueError:
         return False
-    host = (p.hostname or "").lower()
-    return p.scheme == "https" and (host == "clay.com" or host.endswith(".clay.com"))
+    return p.scheme == "https" and (p.hostname == "clay.com" or p.hostname.endswith(".clay.com"))
 
 
 def parse_curl(text: str) -> Dict[str, Optional[str]]:

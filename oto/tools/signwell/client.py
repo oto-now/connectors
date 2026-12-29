@@ -44,8 +44,10 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BASE_URL = "https://www.signwell.com/api/v1"
@@ -80,10 +82,14 @@ class SignWellClient:
 
     def _request(self, method: str, path: str, *,
                  params: Optional[Dict[str, Any]] = None,
-                 json_body: Any = None) -> Any:
+                 json_body: Any = None,
+                 max_bytes: Optional[int] = None) -> Any:
+        check_max_bytes(max_bytes)
         resp = self.session.request(
             method, f"{self.BASE_URL}{path}", params=_clean(params or {}),
-            json=json_body, timeout=_HTTP_TIMEOUT)
+            json=json_body, timeout=_HTTP_TIMEOUT,
+            stream=max_bytes is not None)
+        load_bounded(resp, "document", max_bytes)
         raise_for_upstream(resp, service="signwell")
         content = resp.content or b""
         if resp.status_code == 204 or not content.strip():
@@ -94,8 +100,8 @@ class SignWellClient:
         # PDF, ZIP or CSV: handed back as-is, never decoded as text.
         return content
 
-    def _get(self, path: str, **params: Any) -> Any:
-        return self._request("GET", path, params=params)
+    def _get(self, path: str, max_bytes: Optional[int] = None, **params: Any) -> Any:
+        return self._request("GET", path, params=params, max_bytes=max_bytes)
 
     def _post(self, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
         return self._request("POST", path, json_body=_clean(body) if body else None)
@@ -119,11 +125,11 @@ class SignWellClient:
 
     def get_api_application(self, application_id: str) -> Any:
         """GET /api_applications/{id} — one API application's settings."""
-        return self._get(f"/api_applications/{application_id}")
+        return self._get(f"/api_applications/{seg(application_id, 'application_id')}")
 
     def delete_api_application(self, application_id: str) -> Any:
         """DELETE /api_applications/{id} — delete an API application (204)."""
-        return self._delete(f"/api_applications/{application_id}")
+        return self._delete(f"/api_applications/{seg(application_id, 'application_id')}")
 
     # ================================================================
     # Documents
@@ -151,12 +157,12 @@ class SignWellClient:
     def get_document(self, document_id: str) -> Any:
         """GET /documents/{id} — status, recipients (with their signing links),
         fields and files."""
-        return self._get(f"/documents/{document_id}")
+        return self._get(f"/documents/{seg(document_id, 'document_id')}")
 
     def delete_document(self, document_id: str) -> Any:
         """DELETE /documents/{id} — delete a document; cancels signing if in
         progress (204)."""
-        return self._delete(f"/documents/{document_id}")
+        return self._delete(f"/documents/{seg(document_id, 'document_id')}")
 
     def send_document(self, document_id: str, **body: Any) -> Any:
         """POST /documents/{id}/send — update a draft's settings and send it.
@@ -166,7 +172,7 @@ class SignWellClient:
                 `reminders`, `apply_signing_order`, `embedded_signing`,
                 `redirect_url`, `labels`, `metadata`, … (see the spec).
         """
-        return self._post(f"/documents/{document_id}/send", body)
+        return self._post(f"/documents/{seg(document_id, 'document_id')}/send", body)
 
     def send_reminder(self, document_id: str,
                       recipients: Optional[List[Dict[str, Any]]] = None) -> Any:
@@ -176,7 +182,7 @@ class SignWellClient:
             recipients: `[{name?, email?}]` to target; omitted, every recipient
                 who has not signed yet is reminded.
         """
-        return self._post(f"/documents/{document_id}/remind",
+        return self._post(f"/documents/{seg(document_id, 'document_id')}/remind",
                           {"recipients": recipients} if recipients else None)
 
     def update_recipients(self, document_id: str,
@@ -187,7 +193,7 @@ class SignWellClient:
             recipients: `[{id, name, email, subject?, message?, passcode?,
                 passcode_delivery?}]` — `id`, `name` and `email` are all required.
         """
-        return self._patch(f"/documents/{document_id}/recipients", {"recipients": recipients})
+        return self._patch(f"/documents/{seg(document_id, 'document_id')}/recipients", {"recipients": recipients})
 
     def update_authentication(self, document_id: str,
                               recipients: List[Dict[str, Any]]) -> Any:
@@ -196,27 +202,33 @@ class SignWellClient:
         Args:
             recipients: `[{id, passcode?, passcode_delivery?}]`.
         """
-        return self._patch(f"/documents/{document_id}/authentication",
+        return self._patch(f"/documents/{seg(document_id, 'document_id')}/authentication",
                            {"recipients": recipients})
 
-    def get_completed_pdf(self, document_id: str, **params: Any) -> Any:
+    def get_completed_pdf(self, document_id: str, *, max_bytes: Optional[int] = None,
+                          **params: Any) -> Any:
         """GET /documents/{id}/completed_pdf — the signed document.
 
         Args:
+            max_bytes: the largest file accepted, `FileTooLarge` above it.
             **params: `url_only` (true → `{file_url}` JSON; default false →
                 raw PDF/ZIP bytes), `audit_page` (append the audit trail),
                 `file_format` ("pdf" or "zip").
         """
-        return self._get(f"/documents/{document_id}/completed_pdf", **params)
+        return self._get(f"/documents/{seg(document_id, 'document_id')}/completed_pdf",
+                         max_bytes, **params)
 
-    def get_nom151_certificate(self, document_id: str, **params: Any) -> Any:
+    def get_nom151_certificate(self, document_id: str, *, max_bytes: Optional[int] = None,
+                               **params: Any) -> Any:
         """GET /documents/{id}/nom151_certificate — the Mexican NOM-151
         certificate of a completed document (422 where it does not apply).
 
         Args:
+            max_bytes: the largest file accepted, `FileTooLarge` above it.
             **params: `url_only`, `object_only`.
         """
-        return self._get(f"/documents/{document_id}/nom151_certificate", **params)
+        return self._get(f"/documents/{seg(document_id, 'document_id')}/nom151_certificate",
+                         max_bytes, **params)
 
     # ================================================================
     # Templates
@@ -239,16 +251,16 @@ class SignWellClient:
 
     def get_template(self, template_id: str) -> Any:
         """GET /document_templates/{id} — one template."""
-        return self._get(f"/document_templates/{template_id}")
+        return self._get(f"/document_templates/{seg(template_id, 'template_id')}")
 
     def update_template(self, template_id: str, **body: Any) -> Any:
         """PUT /document_templates/{id} — change a template's settings (`name`,
         `subject`, `message`, `draft`, `expires_in`, `reminders`, `labels`, …)."""
-        return self._put(f"/document_templates/{template_id}", body)
+        return self._put(f"/document_templates/{seg(template_id, 'template_id')}", body)
 
     def delete_template(self, template_id: str) -> Any:
         """DELETE /document_templates/{id} — delete a template (204)."""
-        return self._delete(f"/document_templates/{template_id}")
+        return self._delete(f"/document_templates/{seg(template_id, 'template_id')}")
 
     def create_document_from_template(self, recipients: List[Dict[str, Any]],
                                       **body: Any) -> Any:
@@ -278,7 +290,7 @@ class SignWellClient:
 
     def get_bulk_send(self, bulk_send_id: str) -> Any:
         """GET /bulk_sends/{id} — one bulk send."""
-        return self._get(f"/bulk_sends/{bulk_send_id}")
+        return self._get(f"/bulk_sends/{seg(bulk_send_id, 'bulk_send_id')}")
 
     def get_bulk_send_documents(self, bulk_send_id: str, **params: Any) -> Any:
         """GET /bulk_sends/{id}/documents — the documents a bulk send produced.
@@ -286,7 +298,7 @@ class SignWellClient:
         Args:
             **params: `page`, `limit`.
         """
-        return self._get(f"/bulk_sends/{bulk_send_id}/documents", **params)
+        return self._get(f"/bulk_sends/{seg(bulk_send_id, 'bulk_send_id')}/documents", **params)
 
     def get_bulk_send_csv_template(self, template_ids: List[str], **params: Any) -> Any:
         """GET /bulk_sends/csv_template — the CSV to fill for a bulk send.
@@ -341,4 +353,4 @@ class SignWellClient:
 
     def delete_webhook(self, webhook_id: str) -> Any:
         """DELETE /hooks/{id} — unregister a webhook (204)."""
-        return self._delete(f"/hooks/{webhook_id}")
+        return self._delete(f"/hooks/{seg(webhook_id, 'webhook_id')}")

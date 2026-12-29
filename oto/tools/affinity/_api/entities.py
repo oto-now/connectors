@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from ..values import ENTITY_KINDS, _choice, _id, _ids, _limit
+from ..values import ENTITY_KINDS, _choice, _id, _ids, _limit, _segment
 
 
 class _EntitiesMixin:
@@ -43,19 +43,19 @@ class _EntitiesMixin:
     def get_person(self, person_id: Any, *, field_ids: Optional[List[str]] = None,
                    field_types: Optional[List[str]] = None) -> Any:
         """GET /v2/persons/{id} — no field data unless fields are requested."""
-        return self._v2("GET", f"/persons/{_id(person_id, 'person_id')}",
+        return self._v2("GET", f"/persons/{_segment(person_id, 'person_id')}",
                         params=self._fields(field_ids, field_types))
 
     def get_company(self, company_id: Any, *, field_ids: Optional[List[str]] = None,
                     field_types: Optional[List[str]] = None) -> Any:
         """GET /v2/companies/{id} — no field data unless fields are requested."""
-        return self._v2("GET", f"/companies/{_id(company_id, 'company_id')}",
+        return self._v2("GET", f"/companies/{_segment(company_id, 'company_id')}",
                         params=self._fields(field_ids, field_types))
 
     def get_opportunity(self, opportunity_id: Any) -> Any:
         """GET /v2/opportunities/{id} — name and list; field values live on its
         list entry (opportunities have no global fields)."""
-        return self._v2("GET", f"/opportunities/{_id(opportunity_id, 'opportunity_id')}")
+        return self._v2("GET", f"/opportunities/{_segment(opportunity_id, 'opportunity_id')}")
 
     def entity_list_entries(self, kind: str, entity_id: Any, *,
                             cursor: Optional[str] = None,
@@ -64,7 +64,7 @@ class _EntitiesMixin:
         is on, with ALL its field values (list fields included)."""
         if kind == "opportunity":
             raise ValueError("An opportunity has a single list entry: read it from its list.")
-        return self._v2("GET", f"/{self._plural(kind)}/{_id(entity_id, 'id')}/list-entries",
+        return self._v2("GET", f"/{self._plural(kind)}/{_segment(entity_id, 'id')}/list-entries",
                         params={"cursor": cursor, "limit": _limit(limit)})
 
     def relationships(self, kind: str, entity_id: Any, *, cursor: Optional[str] = None,
@@ -73,7 +73,7 @@ class _EntitiesMixin:
         `interactionScore` (0-1, ≥ 0.7 ≈ regular contact), strongest first."""
         if kind == "opportunity":
             raise ValueError("Relationships exist for persons and companies only.")
-        return self._v2("GET", f"/{self._plural(kind)}/{_id(entity_id, 'id')}/relationships",
+        return self._v2("GET", f"/{self._plural(kind)}/{_segment(entity_id, 'id')}/relationships",
                         params={"cursor": cursor, "limit": _limit(limit)})
 
     def global_fields(self, kind: str, *, cursor: Optional[str] = None,
@@ -91,7 +91,7 @@ class _EntitiesMixin:
         not return and which v1 updates REPLACE."""
         path = {"person": "persons", "company": "organizations",
                 "opportunity": "opportunities"}[_choice("kind", kind, ENTITY_KINDS)]
-        return self._v1("GET", f"/{path}/{_id(entity_id, 'id')}")
+        return self._v1("GET", f"/{path}/{_segment(entity_id, 'id')}")
 
     # --- entities: writes ----------------------------------------------------
 
@@ -120,7 +120,7 @@ class _EntitiesMixin:
         }.items() if v is not None}
         if not body:
             raise ValueError("Nothing to update.")
-        return self._v1("PUT", f"/persons/{_id(person_id, 'person_id')}", json=body)
+        return self._v1("PUT", f"/persons/{_segment(person_id, 'person_id')}", json=body)
 
     def create_organization(self, name: str, domain: Optional[str] = None,
                             person_ids: Optional[List[Any]] = None) -> Any:
@@ -144,7 +144,7 @@ class _EntitiesMixin:
             "person_ids": _ids(person_ids, "person_ids")}.items() if v is not None}
         if not body:
             raise ValueError("Nothing to update.")
-        return self._v1("PUT", f"/organizations/{_id(organization_id, 'organization_id')}",
+        return self._v1("PUT", f"/organizations/{_segment(organization_id, 'organization_id')}",
                         json=body)
 
     def create_opportunity(self, name: str, list_id: Any,
@@ -171,7 +171,7 @@ class _EntitiesMixin:
         }.items() if v is not None}
         if not body:
             raise ValueError("Nothing to update.")
-        return self._v1("PUT", f"/opportunities/{_id(opportunity_id, 'opportunity_id')}",
+        return self._v1("PUT", f"/opportunities/{_segment(opportunity_id, 'opportunity_id')}",
                         json=body)
 
     def update_entity_fields(self, kind: str, entity_id: Any,
@@ -180,6 +180,6 @@ class _EntitiesMixin:
         values at once. Each update is `{"id": field_id, "value": field_value(...)}`."""
         if kind == "opportunity":
             raise ValueError("Opportunities have no global fields: write them on the list entry.")
-        return self._v2("PATCH", f"/{self._plural(kind)}/{_id(entity_id, 'id')}/fields",
+        return self._v2("PATCH", f"/{self._plural(kind)}/{_segment(entity_id, 'id')}/fields",
                         json={"operation": "update-fields",
                               "updates": self._updates(updates)})

@@ -36,6 +36,9 @@ export const listFields = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       }
     }
@@ -68,6 +71,7 @@ export const listRecords = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {"pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Ff][Ii][Ll][Ee][Ss])$"},
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "fields": {
@@ -117,6 +121,7 @@ export const getRecord = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {"pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Ff][Ii][Ll][Ee][Ss])$"},
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "record_id": {
@@ -154,6 +159,9 @@ export const searchRecords = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "criteria": {
@@ -204,6 +212,9 @@ export const createRecord = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "data": {
@@ -244,6 +255,9 @@ export const updateRecord = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "data": {
@@ -295,6 +309,9 @@ export const listNotes = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "record_id": {
@@ -348,6 +365,9 @@ export const createNote = defineFunction({
       "module": {
         "type": "string",
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$",
+        "not": {
+          "pattern": "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$"
+        },
         "description": "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
       },
       "record_id": {
@@ -423,7 +443,7 @@ export const connector = defineConnector({
   name: "zohocrm",
   label: "Zoho CRM",
   namespace: "zohocrm",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v8",
   description: "Zoho CRM, a customer relationship manager: the modules of the account (leads, contacts, accounts, deals, custom modules) and their fields, the records of a module (list, read, search, create, update), the notes of a record, and COQL, Zoho's SQL-like query language over the records.",
   logoDomain: "zoho.com",

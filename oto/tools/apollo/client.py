@@ -13,6 +13,7 @@ import requests
 from ..common.credentials import require
 from ..http.client import refuse_redirect
 from ._tasks import _TasksMixin
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -557,7 +558,7 @@ class ApolloClient(_TasksMixin):
                 f"(signed 64-bit integer, possibly negative) — received: {rid!r}")
 
         status, body = self._request_tolerating(
-            "GET", f"webhook_result/{rid}", tolere=(404,))
+            "GET", f"webhook_result/{seg(rid, 'request_id')}", tolere=(404,))
         body = body if isinstance(body, dict) else {}
         if status == 404:
             if body.get("error_code") == "result_pending":
@@ -681,7 +682,7 @@ class ApolloClient(_TasksMixin):
         Returns:
             Job postings list
         """
-        return self._request("GET", f"organizations/{org_id}/job_postings")
+        return self._request("GET", f"organizations/{seg(org_id, 'org_id')}/job_postings")
 
     # ------------------------------------------------------------------
     # Email accounts & schedules (read prerequisites for sequences/emails:
@@ -813,7 +814,7 @@ class ApolloClient(_TasksMixin):
         """
         if not (sequence_id or "").strip():
             raise ValueError("sequence_id required")
-        return self._request("PUT", f"sequences/{sequence_id}", json=fields)
+        return self._request("PUT", f"sequences/{seg(sequence_id, 'sequence_id')}", json=fields)
 
     def activate_sequence(self, sequence_id: str) -> Dict[str, Any]:
         """
@@ -824,20 +825,20 @@ class ApolloClient(_TasksMixin):
         """
         if not (sequence_id or "").strip():
             raise ValueError("sequence_id required")
-        return self._request("POST", f"emailer_campaigns/{sequence_id}/approve")
+        return self._request("POST", f"emailer_campaigns/{seg(sequence_id, 'sequence_id')}/approve")
 
     def deactivate_sequence(self, sequence_id: str) -> Dict[str, Any]:
         """Deactivate a sequence (0 credit). 422 if already inactive."""
         if not (sequence_id or "").strip():
             raise ValueError("sequence_id required")
-        return self._request("POST", f"emailer_campaigns/{sequence_id}/abort")
+        return self._request("POST", f"emailer_campaigns/{seg(sequence_id, 'sequence_id')}/abort")
 
     def archive_sequence(self, sequence_id: str) -> Dict[str, Any]:
         """Archive a sequence (0 credit). Requires being its owner or
         having "full access" shared access."""
         if not (sequence_id or "").strip():
             raise ValueError("sequence_id required")
-        return self._request("POST", f"emailer_campaigns/{sequence_id}/archive")
+        return self._request("POST", f"emailer_campaigns/{seg(sequence_id, 'sequence_id')}/archive")
 
     def add_contacts_to_sequence(
         self,
@@ -911,7 +912,7 @@ class ApolloClient(_TasksMixin):
         # here would be silently ignored, same flaw as the historical `organization_domain`
         # on `match_person` (see the comment earlier in this file).
         return self._request(
-            "POST", f"emailer_campaigns/{sequence_id}/add_contact_ids", params=params)
+            "POST", f"emailer_campaigns/{seg(sequence_id, 'sequence_id')}/add_contact_ids", params=params)
 
     def update_sequence_contact_status(
         self,
@@ -1057,7 +1058,7 @@ class ApolloClient(_TasksMixin):
         data: Dict[str, Any] = {}
         if surface:
             data["surface"] = surface
-        return self._request("POST", f"emailer_messages/{message_id}/send_now", json=data)
+        return self._request("POST", f"emailer_messages/{seg(message_id, 'message_id')}/send_now", json=data)
 
     def check_email_send_status(self, message_id: str) -> Dict[str, Any]:
         """
@@ -1170,7 +1171,7 @@ class ApolloClient(_TasksMixin):
         """
         if not (message_id or "").strip():
             raise ValueError("message_id required")
-        return self._request("GET", f"emailer_messages/{message_id}/activities")
+        return self._request("GET", f"emailer_messages/{seg(message_id, 'message_id')}/activities")
 
     # ------------------------------------------------------------------
     # Conversations (recorded calls/video meetings — conditional cost: 1 credit
@@ -1237,7 +1238,7 @@ class ApolloClient(_TasksMixin):
         """
         if not (conversation_id or "").strip():
             raise ValueError("conversation_id required")
-        return self._request("GET", f"conversations/{conversation_id}")
+        return self._request("GET", f"conversations/{seg(conversation_id, 'conversation_id')}")
 
     def export_conversations(self, start_time: str, end_time: str, email: str) -> Dict[str, Any]:
         """
@@ -1274,7 +1275,7 @@ class ApolloClient(_TasksMixin):
         """
         if not (export_id or "").strip():
             raise ValueError("export_id required")
-        return self._request("GET", f"conversations/export/{export_id}")
+        return self._request("GET", f"conversations/export/{seg(export_id, 'export_id')}")
 
     # ------------------------------------------------------------------
     # Contacts — the people IN the key owner's workspace,
@@ -1464,7 +1465,7 @@ class ApolloClient(_TasksMixin):
         """
         if not (contact_id or "").strip():
             raise ValueError("contact_id required")
-        return self._request("GET", f"contacts/{contact_id}")
+        return self._request("GET", f"contacts/{seg(contact_id, 'contact_id')}")
 
     # Documented writable fields on `PATCH /contacts/{id}`. Frozen here rather than
     # opened to free **kwargs: an invented field name goes into the body,
@@ -1513,4 +1514,4 @@ class ApolloClient(_TasksMixin):
             raise ValueError(
                 "typed_custom_fields must be an object {field_id: value} — "
                 "keyed by the id returned by list_typed_custom_fields(), not by name")
-        return self._request("PATCH", f"contacts/{contact_id}", json=data)
+        return self._request("PATCH", f"contacts/{seg(contact_id, 'contact_id')}", json=data)

@@ -24,6 +24,7 @@ from typing import Any, BinaryIO, Dict, List, Optional, Tuple, Union
 
 import requests
 
+from ..common.integer_id import integer_id
 from ..common.credentials import require
 from .errors import PennylaneFirmError, Refusals, error_from_response
 from .multipart import MultipartStream
@@ -187,7 +188,7 @@ class PennylaneFirmClient:
 
     def get_company(self, company_id: int) -> dict:
         """One company of the firm by its firm-side id. Scope companies:readonly."""
-        return self._request("GET", f"/companies/{int(company_id)}",
+        return self._request("GET", f"/companies/{integer_id(company_id, 'company_id')}",
                              refusals={404: _COMPANY_NOT_FOUND})
 
     # --- Fiscal years -----------------------------------------------------
@@ -197,7 +198,7 @@ class PennylaneFirmClient:
         """List the fiscal years of one company, one page (per_page <= 100).
         Scope fiscal_years:readonly."""
         return self._request(
-            "GET", f"/companies/{int(company_id)}/fiscal_years",
+            "GET", f"/companies/{integer_id(company_id, 'company_id')}/fiscal_years",
             params=_query(page=page, per_page=per_page))
 
     # --- DMS ----------------------------------------------------------------
@@ -216,7 +217,7 @@ class PennylaneFirmClient:
         `filter`: clauses on id. Scope dms_files:readonly.
         """
         return self._cursor_list(
-            f"/companies/{int(company_id)}/dms/folders",
+            f"/companies/{integer_id(company_id, 'company_id')}/dms/folders",
             _query(filter=_encode_filter(filter), limit=limit),
             cursor=cursor, all_pages=all_pages, max_pages=max_pages)
 
@@ -237,9 +238,9 @@ class PennylaneFirmClient:
         clauses = list(filter or [])
         if parent_folder_id is not None:
             clauses.append({"field": "parent_folder_id", "operator": "eq",
-                            "value": str(int(parent_folder_id))})
+                            "value": str(integer_id(parent_folder_id, "parent_folder_id"))})
         return self._cursor_list(
-            f"/companies/{int(company_id)}/dms/files",
+            f"/companies/{integer_id(company_id, 'company_id')}/dms/files",
             _query(filter=_encode_filter(clauses or None), limit=limit),
             cursor=cursor, all_pages=all_pages, max_pages=max_pages)
 
@@ -254,9 +255,9 @@ class PennylaneFirmClient:
             raise ValueError("create_dms_folder needs a folder name")
         body: Dict[str, Any] = {"name": name}
         if parent_folder_id is not None:
-            body["parent_folder_id"] = int(parent_folder_id)
+            body["parent_folder_id"] = integer_id(parent_folder_id, "parent_folder_id")
         return self._request(
-            "POST", f"/companies/{int(company_id)}/dms/folders",
+            "POST", f"/companies/{integer_id(company_id, 'company_id')}/dms/folders",
             json_body=body, refusals={422: _FOLDER_REJECTED})
 
     def list_dms_file_changes(self, company_id: int,
@@ -273,7 +274,7 @@ class PennylaneFirmClient:
             raise ValueError("list_dms_file_changes takes start_date or "
                              "cursor, never both")
         return self._request(
-            "GET", f"/companies/{int(company_id)}/changelogs/dms_files",
+            "GET", f"/companies/{integer_id(company_id, 'company_id')}/changelogs/dms_files",
             params=_query(start_date=start_date, cursor=cursor, limit=limit),
             refusals={422: _START_DATE_TOO_OLD})
 
@@ -307,13 +308,13 @@ class PennylaneFirmClient:
             raise ValueError(f"name must be 1 to {MAX_UPLOAD_NAME} characters")
         mime = (content_type or mimetypes.guess_type(filename)[0]
                 or "application/octet-stream")
-        fields: Dict[str, str] = {"parent_folder_id": str(int(parent_folder_id))}
+        fields: Dict[str, str] = {"parent_folder_id": str(integer_id(parent_folder_id, "parent_folder_id"))}
         if name is not None:
             fields["name"] = name
         body = MultipartStream(fields, "file", fileobj, filename, mime)
         if body.file_size == 0:
             raise ValueError("upload_dms_file got an empty file")
         return self._request(
-            "POST", f"/companies/{int(company_id)}/dms/files",
+            "POST", f"/companies/{integer_id(company_id, 'company_id')}/dms/files",
             data=body, headers={"Content-Type": body.content_type},
             timeout=timeout, refusals={422: _FILE_REJECTED})

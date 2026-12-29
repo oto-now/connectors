@@ -1,6 +1,6 @@
 {
   "name": "@otomata_tech/connectors",
-  "version": "1.281.0",
+  "version": "1.285.0",
   "description": "Shared connector definitions generated from connectors/*/connector.yaml by the fabrique. Structural data only: the host runs the requests.",
   "license": "MIT",
   "repository": {
@@ -18,8 +18,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
+    "./path-segment": "./src/path-segment.ts",
     "./cost-cases": "./src/cost-cases.ts",
     "./file-cases": "./src/file-cases.ts",
+    "./same-id-cases": "./src/same-id-cases.ts",
     "./strip-cases": "./src/strip-cases.ts",
     "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",

@@ -58,7 +58,7 @@ connector:
     lines, one per payment, failure, chargeback, refund or fee. Read only.
   logo_domain: gocardless.com
   namespace: gocardless
-  version: 1.0.0
+  version: 1.0.1
   api_version: "2015-07-06"
   base_urls:
     setting: environment

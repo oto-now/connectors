@@ -42,8 +42,10 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import requests
 
-from ..common import UpstreamHTTPError, raise_for_upstream
+from ..common import FileTooLarge, UpstreamHTTPError, raise_for_upstream
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..http.client import refuse_redirect
 from . import auth
 
@@ -92,9 +94,9 @@ class ZeendocClient:
         """
         self.login = require(login, "ZEENDOC_LOGIN")
         self.password = require(password, "ZEENDOC_PASSWORD")
-        self.url_client = self._slug(
-            "url_client", require(url_client, "ZEENDOC_URL_CLIENT"))
-        self.root = f"{self.BASE_URL}/{self.url_client}"
+        cabinet = self._slug("url_client", require(url_client, "ZEENDOC_URL_CLIENT"))
+        self.url_client = cabinet
+        self.root = f"{self.BASE_URL}/{cabinet}"
         self._key = auth.cred_key(self.root, self.login, self.password)
         self.session = requests.Session()
         # binder → its field names, read once per client.
@@ -107,36 +109,36 @@ class ZeendocClient:
         text = value.strip() if isinstance(value, str) else ""
         if not _SLUG.match(text):
             raise ValueError(
-                f"`{name}` must be an id of letters, digits, '-' or '_'; got {value!r}.")
-        return text
+                f"`{name}` must be an id of letters, digits, '-' or '_'.")
+        return seg(text, name)
 
     @staticmethod
     def _field(name: str, value: Any) -> str:
         if not isinstance(value, str) or not _FIELD.match(value.strip()):
             raise ValueError(
                 f"`{name}` must be a field or property name such as custom_t1 or "
-                f"Creation_Date; got {value!r}.")
-        return value.strip()
+                "Creation_Date.")
+        return seg(value.strip(), name)
 
     @staticmethod
     def _res_id(value: Any) -> int:
         if isinstance(value, str) and value.strip().isdigit():
             value = int(value.strip())
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f"`res_id` must be a document id (integer >= 1); got {value!r}.")
+            raise ValueError("`res_id` must be a document id (integer >= 1).")
         return value
 
     @staticmethod
     def _value(name: str, value: Any) -> str:
         if isinstance(value, bool) or not isinstance(value, (str, int, float)) \
                 or str(value).strip() == "":
-            raise ValueError(f"`{name}` must be a non-empty text or number; got {value!r}.")
+            raise ValueError(f"`{name}` must be a non-empty text or number.")
         return str(value).strip()
 
     @staticmethod
     def _choice(name: str, value: Any, allowed: Sequence[str]) -> str:
         if value not in allowed:
-            raise ValueError(f"`{name}` invalid: {value!r}. Accepted values: "
+            raise ValueError(f"`{name}` invalid. Accepted values: "
                              + ", ".join(allowed) + ".")
         return value
 
@@ -216,14 +218,17 @@ class ZeendocClient:
                 and "page=no_right" in (resp.headers.get("Location") or ""))
 
     def _send(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None,
-              json: Any = None, stream: bool = False) -> requests.Response:
+              json: Any = None, name: str = "",
+              max_bytes: Optional[int] = None) -> requests.Response:
         """A call in the account's session, logging in again once if Zeendoc says
-        the session is over."""
+        the session is over. `max_bytes` bounds the answer, the document `name`: it is
+        read under the limit before anything looks at it."""
         for renewed in (False, True):
             cookie = auth.get_session_cookie(
                 self.root, login=self.login, password=self.password, key=self._key)
             resp = self._attempt(method, path, cookie, params=params, json=json,
-                                 stream=stream)
+                                 stream=max_bytes is not None)
+            load_bounded(resp, name, max_bytes)
             if not self._session_over(path, resp):
                 return resp
             resp.close()
@@ -364,13 +369,17 @@ class ZeendocClient:
                 service="zeendoc")
         return found["document"][0]
 
-    def get_document_text(self, binder: str, res_id: int) -> str:
+    def get_document_text(self, binder: str, res_id: int, *,
+                          max_bytes: Optional[int] = None) -> str:
         """GET /Ihm/View/Get_Texte_Document.php — the text Zeendoc extracted from the
-        document (OCR), laid out as on the page. 404 on an unknown document."""
+        document (OCR), laid out as on the page. 404 on an unknown document. A text above
+        `max_bytes`, as Zeendoc sends it, raises `FileTooLarge` without being read whole."""
+        check_max_bytes(max_bytes)
         b = self._slug("binder", binder)
         rid = self._res_id(res_id)
         resp = self._send("GET", "/Ihm/View/Get_Texte_Document.php",
-                          params={"Coll_Id": b, "Res_Id": rid, "Format": "Raw"})
+                          params={"Coll_Id": b, "Res_Id": rid, "Format": "Raw"},
+                          name=f"{b}_{rid}.txt", max_bytes=max_bytes)
         raise_for_upstream(resp, service="zeendoc")
         if resp.content.strip() == b"ERROR":
             raise UpstreamHTTPError(
@@ -389,24 +398,23 @@ class ZeendocClient:
         b = self._slug("binder", binder)
         rid = self._res_id(res_id)
         wanted = FILE_VERSIONS[self._choice("version", version, tuple(FILE_VERSIONS))]
-        resp = self._send("GET", "/Ihm/View/Get_Doc.php", stream=True, params={
-            "Coll_Id": b, "Id": rid, "Confirm": "Ok", "Action": "DOWNLOAD",
-            "Version": wanted, "Pages": 0, "linked_option": "no", "Comments": 1,
-            "Valider_Download": "ok"})
-        with resp:
-            if self._no_right("/Ihm/", resp):
-                raise UpstreamHTTPError(
-                    404, {"error": f"no document {rid} visible to this user in {b}"},
-                    service="zeendoc", method="GET", url=resp.url)
-            raise_for_upstream(resp, service="zeendoc")
-            content = bytearray()
-            for chunk in resp.iter_content(chunk_size=1 << 16):
-                content.extend(chunk)
-                if len(content) > MAX_FILE_BYTES:
-                    raise UpstreamHTTPError(
-                        413, {"error": f"file larger than {MAX_FILE_BYTES // (1 << 20)} MB"},
-                        service="zeendoc", method="GET", url=resp.url)
-            named = _FILENAME.search(resp.headers.get("Content-Disposition") or "")
+        params = {"Coll_Id": b, "Id": rid, "Confirm": "Ok", "Action": "DOWNLOAD",
+                  "Version": wanted, "Pages": 0, "linked_option": "no", "Comments": 1,
+                  "Valider_Download": "ok"}
+        try:
+            resp = self._send("GET", "/Ihm/View/Get_Doc.php", params=params,
+                              name=f"{b}_{rid}", max_bytes=MAX_FILE_BYTES)
+        except FileTooLarge as e:
+            raise UpstreamHTTPError(
+                413, {"error": f"file larger than {MAX_FILE_BYTES // (1 << 20)} MB"},
+                service="zeendoc", method="GET", url=f"{self.root}/Ihm/View/Get_Doc.php") from e
+        if self._no_right("/Ihm/", resp):
+            raise UpstreamHTTPError(
+                404, {"error": f"no document {rid} visible to this user in {b}"},
+                service="zeendoc", method="GET", url=resp.url)
+        raise_for_upstream(resp, service="zeendoc")
+        content = resp.content
+        named = _FILENAME.search(resp.headers.get("Content-Disposition") or "")
         filename = named.group(1).strip() if named else f"{b}_{rid}"
         if wanted == "PDF":
             if not content.startswith(b"%PDF"):
@@ -415,4 +423,4 @@ class ZeendocClient:
             content_type = "application/pdf"
         else:
             content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        return {"filename": filename, "content_type": content_type, "content": bytes(content)}
+        return {"filename": filename, "content_type": content_type, "content": content}

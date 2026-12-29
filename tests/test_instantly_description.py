@@ -195,7 +195,7 @@ def _cases():
 
 def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.1"
+    assert description["connector"]["version"] == "1.1.2"
     module = connector_module(check(description, INSTANTLY))
     assert module.generated and module.skipped == []
 

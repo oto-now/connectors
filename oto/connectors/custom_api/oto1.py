@@ -31,10 +31,10 @@ from __future__ import annotations
 
 import copy
 from typing import Any, Optional
-from urllib.parse import quote, unquote
 
 from jsonschema import Draft202012Validator
 
+from ...tools.common.path_segment import PathSegmentRefused, path_segment
 from . import problems as p
 from .errors import standard_errors
 from .naming import class_of, confirmation, identifier
@@ -214,14 +214,14 @@ def _function(op: dict, i: int, variables: dict[str, str], used: set[str], repor
                 f"{at}.input.properties.{arg}", value, f"the variable {arg!r} becomes a constant of the {where}"
             )
             if where == "path":
-                raw = str(value)
-                if any(v in ("", ".", "..") or "/" in v or "\\" in v for v in (raw, unquote(raw))):
+                try:
+                    path = path.replace("{" + arg + "}", path_segment(str(variables[arg]), arg))
+                except PathSegmentRefused as refused:
                     report.block(
                         p.VARIABLE_INVALID,
                         f"definition.variables.{arg}",
-                        "the variable fills a path argument and must be one path segment",
+                        f"the variable fills a path argument and must be one path segment: {refused}",
                     )
-                path = path.replace("{" + arg + "}", quote(raw, safe=""))
             else:
                 constants[where][arg] = value
             continue

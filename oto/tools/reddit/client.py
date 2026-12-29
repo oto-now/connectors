@@ -16,9 +16,12 @@ Contract (base ``https://api.redditapis.com``, all reads GET) :
 - ``/api/reddit/comments/:id?limit=`` — a post + its nested comment tree
 """
 
+import re
 from typing import Any, Dict, List, Optional
 
 import requests
+
+from ..common.path_segment import path_segment as seg
 
 _REDDIT_WEB = "https://reddit.com"
 
@@ -109,7 +112,7 @@ class RedditClient:
 
         `depth` bounds how deep the reply tree is walked (0 = top-level only).
         """
-        pid = _post_id(url_or_id)
+        pid = seg(_post_id(url_or_id), "url_or_id")
         data = self._get(f"/api/reddit/comments/{pid}", {"limit": comment_limit})
         comments = [
             _comment(c, 0, depth)
@@ -207,7 +210,7 @@ def _post_id(url_or_id: str) -> str:
     """Extract a bare post id from a full URL, a permalink, or a t3_ fullname."""
     s = (url_or_id or "").strip()
     if "/comments/" in s:
-        return s.split("/comments/", 1)[1].split("/", 1)[0]
+        return re.split(r"[/?#]", s.split("/comments/", 1)[1], maxsplit=1)[0]
     if s.startswith("t3_"):
         return s[3:]
     return s

@@ -59,7 +59,7 @@
 #
 # Errors. Slack answers a refused call with HTTP 200 and {ok: false, error: <code>}: each code the client names
 # (_SLACK_ERROR_STATUS) has its entry under status 200, on the condition error equals the code, grouped as the client
-# groups them; any other ok: false is invalid_request, last. The five codes the client counts as authentication (401:
+# groups them; any other ok: false is unknown_refusal, last. The five codes the client counts as authentication (401:
 # not_authed, invalid_auth, account_inactive, token_revoked, token_expired) mark the account credential_rejected; the
 # host always sends the token, so not_authed says it was refused too. ratelimited and HTTP 429 are retryable (Slack sets
 # Retry-After, which the host reads); a Slack incident (internal_error… or HTTP 5xx) is not: a post may have gone
@@ -68,13 +68,12 @@
 #
 # Not described here, left to the hand-written client:
 # - search_messages: the user token only (search:read is a user-token scope);
-# - fetch_file and download_file: the file is read at file.url_private_download (or url_private) of files.info, on
-#   files.slack.com with the account's token; the format sends the account's token to the origin of base_url only
-#   (slack.com), a file can be of any type (output.file lists its extensions), and download_file writes to a local path;
-#   file_info, which reads the metadata, is described;
 # - create_usergroup, update_usergroup, set_usergroup_users, disable_usergroup, enable_usergroup: the client sends their
 #   body form-encoded (users and channels as comma-separated text), and the format sends a JSON body;
 # - the as_user argument of every method that takes it (one token: the bot token).
+#
+# download_file (2.1.0) has no client method: the host keeps the content of a file, a consumer of the client reads it
+# itself. A remote file (is_external, mode external) is refused before any download: Slack only holds its link.
 #
 # Two accesses (2.0.0, connectors #384). key: the bot token of the workspace's own app, pasted, as before. oauth: the
 # host's distributed Slack app, installed in one click (Slack OAuth v2, https://slack.com/oauth/v2/authorize then
@@ -97,7 +96,7 @@ connector:
   label: Slack
   logo_domain: slack.com
   namespace: slack
-  version: 2.0.1
+  version: 2.1.0
   api_version: Web API
   base_url: https://slack.com/api
   accesses:
@@ -180,8 +179,8 @@ connector:
     - { status: 200, body: { path: error, equals: [internal_error, fatal_error, service_unavailable, request_timeout] },
         code: upstream_unavailable, retryable: false,
         message: "Slack failed. A read can be retried; a post may have gone through: read the channel back before posting again." }
-    - { status: 200, body: { path: ok, equals: [false] }, code: invalid_request, retryable: false,
-        message: "Slack refused the request: check the arguments against the method's reference." }
+    - { status: 200, body: { path: ok, equals: [false] }, code: unknown_refusal, retryable: false,
+        message: "Slack answered with an error this connector does not know: a post may have gone through. Read the channel back before posting again." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Slack rate limit reached for this method: wait, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,
@@ -547,6 +546,70 @@ functions:
     examples:
       - { title: One file, input: { file_id: F0000000001 } }
     call: { method: GET, path: /files.info, query: { file: file_id } }
+    cost: *request
+
+  # files.info gives the address of the content, on files.slack.com, read with the account's token: origin names that host,
+  # the only one that receives it. url_private_download only, never url_private, which is any address for a remote file.
+  - name: download_file
+    class: read
+    description: >-
+      Download the content of one file shared in Slack, as a file of
+      yours, kept 24 hours: the answer gives its file id, to pass as is to a
+      function that takes a file. Never the bytes. file_id and file_name are
+      the id and name of a message's files[], or of file_info. The extension
+      decides the type: PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text,
+      Markdown, PNG, JPEG, GIF, WebP, ZIP or audio (mp3, wav, m4a, ogg), 50 MB
+      at most. Any other type (a video, a HEIC photo) is refused: the person
+      opens it in Slack. A file only linked in Slack (Google Drive, Dropbox)
+      is refused: read it where it is stored. In French: télécharger un fichier slack,
+      récupérer une pièce jointe d'un message slack.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, file_name]
+      properties:
+        file_id: { type: string, minLength: 1, description: "Slack file id (F…)." }
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          personal: true
+          description: "name of the file, from the message's files[] or file_info, copied as is; without an extension, add the one of its mimetype (.pdf for application/pdf): the extension decides the type of the file."
+    examples:
+      - { title: One PDF, input: { file_id: F0000000001, file_name: Contract 2026.pdf } }
+    refusals:
+      - &remote_file { code: file_not_stored_by_slack, when: 200, body: { path: file.is_external, equals: [true] },
+          message: "This file is only linked in Slack, which does not store it: read it where it is stored. Nothing was downloaded." }
+      - { <<: *remote_file, body: { path: file.mode, equals: [external] } }
+    call: { method: GET, path: /files.info, query: { file: file_id } }
+    timeout_s: 120
+    output:
+      file:
+        from: url
+        path: file.url_private_download
+        auth: account
+        origin: https://files.slack.com
+        types:
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+          odt: [application/vnd.oasis.opendocument.text]
+          ods: [application/vnd.oasis.opendocument.spreadsheet]
+          csv: [text/csv, application/vnd.ms-excel, text/comma-separated-values]
+          txt: [text/plain]
+          md: [text/markdown, text/x-markdown, text/plain]
+          png: [image/png]
+          jpg: [image/jpeg]
+          jpeg: [image/jpeg]
+          gif: [image/gif]
+          webp: [image/webp]
+          zip: [application/zip, application/x-zip-compressed]
+          mp3: [audio/mpeg, audio/mp3]
+          wav: [audio/wav, audio/x-wav, audio/wave]
+          m4a: [audio/mp4, audio/x-m4a, audio/m4a]
+          ogg: [audio/ogg]
+        name: { template: "{file_name}" }
     cost: *request
 
   # --- User groups ---------------------------------------------------------------

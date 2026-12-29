@@ -1,0 +1,351 @@
+{
+ "oto/tools/affinity/_api/activity.py": {
+  "_ActivityMixin.list_notes": 1
+ },
+ "oto/tools/affinity/_api/entities.py": {
+  "_EntitiesMixin.entity_list_entries": 1,
+  "_EntitiesMixin.get_entity_v1": 1,
+  "_EntitiesMixin.global_fields": 1,
+  "_EntitiesMixin.relationships": 1,
+  "_EntitiesMixin.update_entity_fields": 1
+ },
+ "oto/tools/affinity/_api/lists.py": {
+  "_ListsMixin.dropdown_options": 1
+ },
+ "oto/tools/affinity/client.py": {
+  "AffinityClient._v2": 1
+ },
+ "oto/tools/ahrefs/client.py": {
+  "AhrefsClient.gsc_report": 1,
+  "AhrefsClient.web_analytics": 1
+ },
+ "oto/tools/aiark/client.py": {
+  "AiArkClient._request": 1
+ },
+ "oto/tools/aircall/client.py": {
+  "AircallClient._call_file": 1,
+  "AircallClient.get_action_items": 1,
+  "AircallClient.get_call": 1,
+  "AircallClient.get_contact": 1,
+  "AircallClient.get_number": 1,
+  "AircallClient.get_sentiments": 1,
+  "AircallClient.get_summary": 1,
+  "AircallClient.get_team": 1,
+  "AircallClient.get_topics": 1,
+  "AircallClient.get_transcription": 1,
+  "AircallClient.get_user": 1
+ },
+ "oto/tools/amplitude/client.py": {
+  "AmplitudeClient.sessions": 1
+ },
+ "oto/tools/apollo/client.py": {
+  "ApolloClient._send": 1
+ },
+ "oto/tools/attio/client.py": {
+  "AttioClient._request": 1
+ },
+ "oto/tools/brevo/contacts.py": {
+  "ContactsMixin._list_membership": 1
+ },
+ "oto/tools/browser/g2.py": {
+  "G2Client.search_products": 1
+ },
+ "oto/tools/browser/linkedin/search.py": {
+  "SearchMixin.search_companies": 1
+ },
+ "oto/tools/browser/pappers.py": {
+  "PappersClient._get_company_url_from_api": 2
+ },
+ "oto/tools/cognism/client.py": {
+  "CognismClient._request": 1,
+  "CognismClient.filter_values": 1
+ },
+ "oto/tools/collective/client.py": {
+  "CollectiveClient.scrape_jobs": 1
+ },
+ "oto/tools/common/scrub/model.py": {
+  "_is_router": 1
+ },
+ "oto/tools/crisp/client.py": {
+  "CrispClient._tree": 1,
+  "CrispClient.get_helpdesk_content": 1,
+  "CrispClient.get_helpdesk_entry": 1,
+  "CrispClient.get_helpdesk_metadata": 1,
+  "CrispClient.list_helpdesk_pages": 1,
+  "CrispClient.list_helpdesk_tree": 1
+ },
+ "oto/tools/crunchbase/client.py": {
+  "permalink": 1
+ },
+ "oto/tools/dataforseo/_api/ai.py": {
+  "AiMixin._mentions": 1
+ },
+ "oto/tools/dataforseo/_api/onpage.py": {
+  "OnPageMixin._report": 1
+ },
+ "oto/tools/figma/client.py": {
+  "FigmaClient._request": 1
+ },
+ "oto/tools/finkare/client.py": {
+  "FinkareClient._request": 1
+ },
+ "oto/tools/folk/client.py": {
+  "FolkClient._request": 1
+ },
+ "oto/tools/forager/client.py": {
+  "ForagerClient._account_path": 1,
+  "ForagerClient._autocomplete": 1
+ },
+ "oto/tools/fullenrich/client.py": {
+  "FullenrichClient.submit": 1
+ },
+ "oto/tools/gemini/client.py": {
+  "GeminiClient._url": 1
+ },
+ "oto/tools/github/_api/repos.py": {
+  "_ReposMixin.create_branch": 1
+ },
+ "oto/tools/google/ads/client.py": {
+  "GoogleAdsClient._call": 1,
+  "GoogleAdsClient.search": 1
+ },
+ "oto/tools/google/chat/lib/chat_client.py": {
+  "ChatClient.find_dm": 1
+ },
+ "oto/tools/google/docs/lib/docs_client.py": {
+  "DocsClient._create_from_markdown": 1,
+  "DocsClient.create": 1
+ },
+ "oto/tools/heyreach/_api/inbox.py": {
+  "InboxMixin.get_conversation": 2
+ },
+ "oto/tools/higgsfield/client.py": {
+  "HiggsfieldClient._request": 1
+ },
+ "oto/tools/hithorizons/client.py": {
+  "HitHorizonsClient._request": 2
+ },
+ "oto/tools/http/session.py": {
+  "_ascii": 1
+ },
+ "oto/tools/hunter/client.py": {
+  "HunterClient._request": 1
+ },
+ "oto/tools/infosec/client.py": {
+  "InfosecClient.headers": 2,
+  "normalize_domain": 1
+ },
+ "oto/tools/instagram_business/client.py": {
+  "InstagramBusinessClient.__init__": 1,
+  "InstagramBusinessClient._request": 1
+ },
+ "oto/tools/instagram_meta/client.py": {
+  "InstagramClient.get_account_insights": 1,
+  "InstagramClient.get_profile": 1,
+  "InstagramClient.get_recent_media": 1
+ },
+ "oto/tools/jefacture/client.py": {
+  "JefactureClient.get_connection": 2,
+  "JefactureClient.get_document": 2,
+  "JefactureClient.get_payment": 2,
+  "JefactureClient.list_account_movements": 2,
+  "JefactureClient.list_balance_offsets": 2,
+  "JefactureClient.list_connections": 1,
+  "JefactureClient.list_documents": 1,
+  "JefactureClient.list_payment_accounts": 1,
+  "JefactureClient.list_reconciliations": 1
+ },
+ "oto/tools/kaspr/client.py": {
+  "KasprClient._request": 1
+ },
+ "oto/tools/lemlist/client.py": {
+  "LemlistClient._request": 1
+ },
+ "oto/tools/lighton/client.py": {
+  "LightOnClient._request": 1
+ },
+ "oto/tools/linkedin_ads/client.py": {
+  "LinkedInAdsClient.get_ad_account": 1,
+  "LinkedInAdsClient.get_campaign": 2,
+  "LinkedInAdsClient.get_campaign_group": 2,
+  "LinkedInAdsClient.get_creative": 2,
+  "LinkedInAdsClient.search_campaign_groups": 1,
+  "LinkedInAdsClient.search_campaigns": 1,
+  "LinkedInAdsClient.search_creatives": 1
+ },
+ "oto/tools/lucca/client.py": {
+  "LuccaClient.__init__": 1
+ },
+ "oto/tools/make/client.py": {
+  "MakeClient._request": 1
+ },
+ "oto/tools/malibou/client.py": {
+  "MalibouClient._get": 2,
+  "MalibouClient.get_collaborator": 1
+ },
+ "oto/tools/meta_ads/client.py": {
+  "MetaAdsClient._get": 1,
+  "MetaAdsClient._post": 1,
+  "MetaAdsClient.list_objects": 1
+ },
+ "oto/tools/microsoft/directory.py": {
+  "DirectoryClient.list_group_members": 1
+ },
+ "oto/tools/microsoft/mail.py": {
+  "MailClient.create_reply_draft": 1
+ },
+ "oto/tools/mux/client.py": {
+  "MuxClient.get_asset": 1,
+  "MuxClient.get_upload": 1
+ },
+ "oto/tools/n8n/client.py": {
+  "N8nClient._request": 1
+ },
+ "oto/tools/nextmotion/_api/sales.py": {
+  "_SalesMixin._statistics": 1
+ },
+ "oto/tools/notion/lib/notion_client.py": {
+  "NotionClient._request": 1
+ },
+ "oto/tools/onet/client.py": {
+  "ONetClient.get_occupation": 1,
+  "ONetClient.get_occupation_tasks": 1
+ },
+ "oto/tools/payfit/client.py": {
+  "PayfitClient._company_path": 1
+ },
+ "oto/tools/pennylane/bank.py": {
+  "BankMixin.list_changes": 1
+ },
+ "oto/tools/pennylane/invoicing.py": {
+  "InvoicingMixin._of_invoice": 1
+ },
+ "oto/tools/phantombuster/client.py": {
+  "PhantombusterClient._request": 1
+ },
+ "oto/tools/pipecorn/_api/lists.py": {
+  "ListsMixin.list_lists": 1
+ },
+ "oto/tools/pipecorn/_api/searches.py": {
+  "SearchesMixin.list_searches": 1
+ },
+ "oto/tools/pipedrive/client.py": {
+  "PipedriveClient._url": 5
+ },
+ "oto/tools/planity/algolia.py": {
+  "AlgoliaClient.search_customers": 1
+ },
+ "oto/tools/planity/firebase_ws.py": {
+  "FirebaseRTDB.connect": 1
+ },
+ "oto/tools/planity/rest_api.py": {
+  "PlanityREST._call": 1
+ },
+ "oto/tools/promptwatch/client.py": {
+  "PromptWatchClient._request": 1
+ },
+ "oto/tools/qonto/client.py": {
+  "QontoClient.get_attachment": 1,
+  "QontoClient.get_client": 1,
+  "QontoClient.get_client_invoice": 1,
+  "QontoClient.get_statement": 1,
+  "QontoClient.get_supplier_invoice": 1,
+  "QontoClient.get_transaction": 1,
+  "QontoClient.list_transaction_attachments": 1
+ },
+ "oto/tools/recruitee/client.py": {
+  "RecruiteeClient._request": 1
+ },
+ "oto/tools/salesforce/client.py": {
+  "SalesforceClient._url_for": 2
+ },
+ "oto/tools/silae/_api/editions.py": {
+  "_EditionsMixin._generer": 1,
+  "_EditionsMixin._lancer": 1,
+  "_EditionsMixin.statut_edition": 2
+ },
+ "oto/tools/slack/client.py": {
+  "SlackClient._request": 1
+ },
+ "oto/tools/supabase/client.py": {
+  "_project_path": 2
+ },
+ "oto/tools/teamtailor/client.py": {
+  "TeamtailorClient.get_candidate": 1,
+  "TeamtailorClient.get_job": 1
+ },
+ "oto/tools/threecx/auth.py": {
+  "_client_token": 1,
+  "_user_token": 1
+ },
+ "oto/tools/threecx/client.py": {
+  "ThreeCXClient._request": 1,
+  "ThreeCXClient.list_calls": 1,
+  "_base_url": 1
+ },
+ "oto/tools/threecx/schema.py": {
+  "Schema.path": 5
+ },
+ "oto/tools/topograph/client.py": {
+  "TopographClient._request": 1
+ },
+ "oto/tools/unipile/_api/content.py": {
+  "_ContentMixin._engagement_page": 1
+ },
+ "oto/tools/unipile/_api/network.py": {
+  "_NetworkMixin.handle_invitation": 1
+ },
+ "oto/tools/unipile/_api/search.py": {
+  "_SearchMixin.search": 2
+ },
+ "oto/tools/unipile/client.py": {
+  "UnipileClient.__init__": 1,
+  "UnipileClient._acct": 1
+ },
+ "oto/tools/unipile/feed.py": {
+  "_map_feed_item": 1
+ },
+ "oto/tools/unsplash/client.py": {
+  "UnsplashClient._get_random_via_source": 3
+ },
+ "oto/tools/urbanisme/client.py": {
+  "UrbanismeClient.layer": 1
+ },
+ "oto/tools/webflow/client.py": {
+  "WebflowClient._request": 1
+ },
+ "oto/tools/wordpress/client.py": {
+  "WordPressClient._item": 1,
+  "WordPressClient._url": 2,
+  "normalize_site_url": 3
+ },
+ "oto/tools/wttj/client.py": {
+  "WTTJClient._parse_job": 2,
+  "WTTJClient.scrape_jobs": 1
+ },
+ "oto/tools/zeendoc/auth.py": {
+  "get_session_cookie": 1
+ },
+ "oto/tools/zerobounce/client.py": {
+  "ZeroBounceClient._request": 1
+ },
+ "oto/tools/zoho/auth.py": {
+  "get_access_token": 1
+ },
+ "oto/tools/zoho/client.py": {
+  "ZohoClient._request": 1
+ },
+ "oto/tools/zohoanalytics/client.py": {
+  "ZohoAnalyticsClient._v2": 1,
+  "ZohoAnalyticsClient.query_sql": 1
+ },
+ "oto/tools/zohodesk/client.py": {
+  "ZohoDeskClient._request": 1
+ },
+ "oto/tools/zohosign/client.py": {
+  "ZohoSignClient._send": 1
+ },
+ "oto/connectors/custom_api/openapi_connector.py": {
+  "_server": 2
+ }
+}

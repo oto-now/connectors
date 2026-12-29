@@ -31,25 +31,29 @@ spends it.
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ._transport import GraphBase
 
 CONFLICT_BEHAVIORS = ("fail", "replace", "rename")
 
 
 def _encode_path(path: str) -> str:
-    """`Contrats/2026/nda v2.docx` → segments percent-encoded, slashes kept."""
-    cleaned = (path or "").strip().strip("/")
-    if not cleaned:
-        raise ValueError("path is empty")
-    return quote(cleaned, safe="/")
+    """`Contrats/2026/nda v2.docx` → segments validated and percent-encoded, slashes
+    kept."""
+    return seg((path or "").strip().strip("/"), "path", slashes="kept", safe="")
 
 
 def _odata_string(value: str) -> str:
     """A literal for an OData function argument: single quotes doubled."""
     return value.replace("'", "''")
+
+
+def odata_segment(value: str, name: str, *, slashes: str = "refused") -> str:
+    """Validated text, as an OData literal of a path (`search(q='…')`): quotes doubled,
+    then everything percent-encoded."""
+    return seg(_odata_string(value or ""), name, slashes=slashes, safe="")
 
 
 class FilesClient(GraphBase):
@@ -61,12 +65,18 @@ class FilesClient(GraphBase):
         """`/drives/{d}/items/{id}`, `/drives/{d}/root:/{path}:` or `/drives/{d}/root`."""
         if item_id and path:
             raise ValueError("item_id and path are mutually exclusive: use only one")
-        base = f"/drives/{require(drive_id, 'drive_id')}"
+        base = f"/drives/{seg(drive_id, 'drive_id')}"
         if item_id:
-            return f"{base}/items/{item_id}"
+            return f"{base}/items/{seg(item_id, 'item_id')}"
         if path:
             return f"{base}/root:/{_encode_path(path)}:"
         return f"{base}/root"
+
+    @staticmethod
+    def _refuse_blank_id(value: Optional[str], name: str) -> None:
+        """An omitted id has a default place; a blank one is a mistake, refused before a write."""
+        if value is not None:
+            seg(value, name)
 
     # ================================================================
     # Sites
@@ -80,16 +90,16 @@ class FilesClient(GraphBase):
     def get_site(self, site_id: str) -> Dict[str, Any]:
         """GET /sites/{id} — `site_id` is the composite id
         `{hostname},{site-collection-guid},{web-guid}` returned by search."""
-        return self._json("GET", f"/sites/{site_id}")
+        return self._json("GET", f"/sites/{seg(site_id, 'site_id')}")
 
     def get_site_by_path(self, hostname: str, site_path: str) -> Dict[str, Any]:
         """GET /sites/{hostname}:/{path} — e.g. `contoso.sharepoint.com` +
         `sites/Marketing`, as read in the site's URL."""
-        return self._json("GET", f"/sites/{hostname}:/{_encode_path(site_path)}")
+        return self._json("GET", f"/sites/{seg(hostname, 'hostname')}:/{_encode_path(site_path)}")
 
     def list_site_drives(self, site_id: str, *, limit: int = 100) -> List[Dict[str, Any]]:
         """GET /sites/{id}/drives — the site's document libraries."""
-        return self._paged(f"/sites/{site_id}/drives", limit=limit)
+        return self._paged(f"/sites/{seg(site_id, 'site_id')}/drives", limit=limit)
 
     # ================================================================
     # Drives
@@ -102,11 +112,11 @@ class FilesClient(GraphBase):
     def get_user_drive(self, user: str) -> Dict[str, Any]:
         """GET /users/{id or userPrincipalName}/drive — that colleague's OneDrive,
         if they shared it with the signed-in person."""
-        return self._json("GET", f"/users/{quote(user, safe='@')}/drive")
+        return self._json("GET", f"/users/{seg(user, 'user', safe='@')}/drive")
 
     def get_drive(self, drive_id: str) -> Dict[str, Any]:
         """GET /drives/{id}."""
-        return self._json("GET", f"/drives/{drive_id}")
+        return self._json("GET", f"/drives/{seg(drive_id, 'drive_id')}")
 
     # ================================================================
     # Items
@@ -130,17 +140,19 @@ class FilesClient(GraphBase):
         files of the whole drive (SharePoint's index, not a live scan: a file
         uploaded seconds ago may not be found yet)."""
         return self._paged(
-            f"/drives/{drive_id}/root/search(q='{quote(_odata_string(query), safe='')}')",
+            f"/drives/{seg(drive_id, 'drive_id')}/root/search(q='{odata_segment(query, 'query', slashes='encoded')}')",
             limit=limit)
 
     def download(self, drive_id: str, *, item_id: Optional[str] = None,
-                 path: Optional[str] = None, format: Optional[str] = None) -> bytes:
+                 path: Optional[str] = None, format: Optional[str] = None,
+                 max_bytes: Optional[int] = None) -> bytes:
         """GET …/content — the file's bytes. `format="pdf"` converts an Office
-        document server-side (refused by Graph for a type it cannot convert)."""
+        document server-side (refused by Graph for a type it cannot convert).
+        Above `max_bytes`, `FileTooLarge` (the converted document counts, not its source)."""
         params = {"format": format} if format else None
-        resp = self._request("GET", f"{self._item_path(drive_id, item_id, path)}/content",
-                             params=params, headers={"Accept": "*/*"})
-        return resp.content
+        return self._file(f"{self._item_path(drive_id, item_id, path)}/content",
+                          path or item_id or "", max_bytes,
+                          params=params, headers={"Accept": "*/*"})
 
     def upload(self, drive_id: str, filename: str, content: bytes, *,
                parent_id: Optional[str] = None, parent_path: Optional[str] = None,
@@ -156,13 +168,15 @@ class FilesClient(GraphBase):
         """
         if conflict not in CONFLICT_BEHAVIORS:
             raise ValueError(f"conflict must be one of {', '.join(CONFLICT_BEHAVIORS)}")
+        self._refuse_blank_id(parent_id, "parent_id")
         name = (filename or "").strip()
         if not name or "/" in name:
             raise ValueError("filename is a file name, without '/'")
         parent = self._item_path(drive_id, parent_id, parent_path)
         # `root:/a/b:` → `root:/a/b/name:` ; `root` ou `items/{id}` → `…:/name:`
-        target = (f"{parent[:-1]}/{quote(name)}:" if parent.endswith(":")
-                  else f"{parent}:/{quote(name)}:")
+        encoded = seg(name, "filename", slashes="refused", safe="")
+        target = (f"{parent[:-1]}/{encoded}:" if parent.endswith(":")
+                  else f"{parent}:/{encoded}:")
         return self._json("PUT", f"{target}/content", data=content,
                           params={"@microsoft.graph.conflictBehavior": conflict},
                           headers={"Content-Type": content_type})
@@ -173,6 +187,7 @@ class FilesClient(GraphBase):
         """POST …/children — a new folder `name` in the parent (root when neither)."""
         if conflict not in CONFLICT_BEHAVIORS:
             raise ValueError(f"conflict must be one of {', '.join(CONFLICT_BEHAVIORS)}")
+        self._refuse_blank_id(parent_id, "parent_id")
         parent = self._item_path(drive_id, parent_id, parent_path)
         return self._json("POST", f"{parent}/children", json={
             "name": require(name, "name"), "folder": {},

@@ -13,11 +13,14 @@ from typing import Optional
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
+from oto.tools.common.bounded_read import FileTooLarge, check_max_bytes
 from oto.tools.common.credentials import require
 
 from ._reply import (
     REPLY_HEADERS, latest_of, reply_recipients, reply_subject, threading_headers,
 )
+from ....common.path_segment import path_segment
+from ..._requests import GoogleRequest
 
 SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
 
@@ -46,8 +49,8 @@ def _nfc(name: str) -> str:
     return unicodedata.normalize('NFC', name)
 
 
-def _matching_attachments(named: list[tuple[str, str, str]], filename: str) -> list[tuple[str, str, str]]:
-    """The attachments `(id, mimeType, name)` whose name is `filename`: equal in
+def _matching_attachments(named: list[tuple], filename: str) -> list[tuple]:
+    """The attachments `(id, mimeType, name, …)` whose name is `filename`: equal in
     Unicode NFC; failing that, equal once case and surrounding spaces are
     ignored, if exactly one attachment matches that way (several: none, rather
     than a guess)."""
@@ -71,7 +74,8 @@ class GmailClient:
     """
 
     def __init__(self, credentials: Optional[Credentials] = None):
-        self.service = build('gmail', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'))
+        self.service = build('gmail', 'v1', credentials=require(credentials, 'GOOGLE_CREDENTIALS'),
+                             requestBuilder=GoogleRequest)
 
     def list_messages(
         self,
@@ -529,6 +533,9 @@ class GmailClient:
 
     def archive_messages(self, message_ids: list[str]) -> list[dict]:
         """Archive messages (remove INBOX label). Returns list of results."""
+        message_ids = list(message_ids)
+        for mid in message_ids:  # every one before the first write
+            path_segment(mid, "message_id")
         results = []
         for mid in message_ids:
             res = self.service.users().messages().modify(
@@ -565,7 +572,8 @@ class GmailClient:
                 })
         return attachments
 
-    def get_attachment(self, message_id: str, filename: str, index: int = 0) -> dict:
+    def get_attachment(self, message_id: str, filename: str, index: int = 0, *,
+                       max_bytes: Optional[int] = None) -> dict:
         """Fetch the CONTENT of an attachment by its file NAME.
 
         Returns {filename, mimeType, size, data: bytes}. The **filename** is the
@@ -578,19 +586,23 @@ class GmailClient:
         (an accent may be composed on one side and decomposed on the other);
         failing an equal name, case and surrounding spaces are ignored, but only
         when a single attachment then matches. The returned `filename` is the
-        attachment's own name. Raises `GmailClientError` if not found.
+        attachment's own name. Raises `GmailClientError` if not found, and
+        `FileTooLarge` above `max_bytes`, judged on the size the message announces,
+        before the content is asked for.
         """
+        check_max_bytes(max_bytes)
         msg = self.service.users().messages().get(
             userId='me', id=message_id, format='full',
         ).execute()
         named = [
-            (part['body']['attachmentId'], part.get('mimeType', ''), part['filename'])
+            (part['body']['attachmentId'], part.get('mimeType', ''), part['filename'],
+             part['body'].get('size'))
             for part in self._iter_parts(msg.get('payload', {}))
             if part.get('filename') and part.get('body', {}).get('attachmentId')
         ]
         matches = _matching_attachments(named, filename)
         if not matches:
-            available = ', '.join(repr(name) for _, _, name in named[:20]) or 'none'
+            available = ', '.join(repr(name) for _, _, name, _ in named[:20]) or 'none'
             raise GmailClientError(
                 f"Attachment {filename!r} not found in message {message_id!r} "
                 f"(attachments: {available})."
@@ -599,11 +611,15 @@ class GmailClient:
             raise GmailClientError(
                 f"index {index} out of range ({len(matches)} attachments named {filename!r})."
             )
-        att_id, mime, filename = matches[index]
+        att_id, mime, filename, size = matches[index]
+        if max_bytes is not None and isinstance(size, int) and size > max_bytes:
+            raise FileTooLarge(filename, max_bytes, size=size)
         att = self.service.users().messages().attachments().get(
             userId='me', messageId=message_id, id=att_id,
         ).execute()
         data = base64.urlsafe_b64decode(att['data'])
+        if max_bytes is not None and len(data) > max_bytes:
+            raise FileTooLarge(filename, max_bytes, size=len(data))
         return {
             'filename': filename,
             'mimeType': mime or 'application/octet-stream',

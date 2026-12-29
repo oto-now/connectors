@@ -16,6 +16,7 @@ import requests
 
 from ...common import raise_for_upstream
 from ..const import (CALL_DATE_FILTERS, CALL_ORDERS, HTTP_TIMEOUT)
+from ...common.path_segment import path_segment as seg
 
 
 class _CallsMixin:
@@ -71,7 +72,7 @@ class _CallsMixin:
 
         ⚠️ **404 = outside the key's scope**, not necessarily nonexistent.
         """
-        return self._request("GET", f"/calls/{uuid}")
+        return self._request("GET", f"/calls/{seg(uuid, 'uuid')}")
 
     def presign_recording_url(self, extension: str) -> Any:
         """POST /v1/calls/presign_recording_url — upload URL. Scope `write_calls`.

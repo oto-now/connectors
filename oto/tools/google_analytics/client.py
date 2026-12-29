@@ -46,8 +46,10 @@ from typing import Any, Iterable, Optional, Sequence, Union
 
 import requests
 
+from ..common.integer_id import integer_id
 from ..common.credentials import require
 from ..common import UpstreamHTTPError
+from ..common.path_segment import path_segment
 from . import auth
 
 ADMIN_BASE = "https://analyticsadmin.googleapis.com/v1beta"
@@ -64,7 +66,7 @@ _MAX_PAGES = 50
 DEFAULT_START_DATE = "30daysAgo"
 DEFAULT_END_DATE = "yesterday"
 
-_PROPERTY_RE = re.compile(r"^(?:properties/)?(\d+)$")
+_PROPERTY_RE = re.compile(r"^(?:properties/)?([0-9]+)$")
 
 # Keys of a GA4 FilterExpression: a filter carrying one is passed through as is.
 _EXPRESSION_KEYS = frozenset({"andGroup", "orGroup", "notExpression", "filter"})
@@ -145,7 +147,7 @@ def property_name(prop: Union[str, int]) -> str:
             f"Invalid GA4 property: {prop!r}. Expected the property's numeric "
             "identifier (`123456789` or `properties/123456789`) — not a measurement ID "
             "`G-…`, nor an account ID.")
-    return f"properties/{m.group(1)}"
+    return path_segment(f"properties/{integer_id(m.group(1), 'property')}", "property", slashes="kept")
 
 
 def _names(values: Union[str, Iterable[str], None], kind: str) -> list[str]:

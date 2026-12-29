@@ -9,7 +9,13 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from ._base import _BrevoBase
+from ._base import _BrevoBase, _number
+from ..common.path_segment import path_segment as seg
+
+
+def _contact(identifier: Any) -> str:
+    """Validated identifier of a contact: an email or an external id may hold a `/`, encoded; `@` stays as is."""
+    return seg(identifier, "identifier", slashes="refused", safe="!*'()@")
 
 
 class ContactsMixin(_BrevoBase):
@@ -65,7 +71,7 @@ class ContactsMixin(_BrevoBase):
             "identifierType": identifier_type,
             "startDate": start_date, "endDate": end_date,
         })
-        return self._request("GET", f"/contacts/{identifier}", params=params or None)
+        return self._request("GET", f"/contacts/{_contact(identifier)}", params=params or None)
 
     def upsert_contact(
         self,
@@ -111,7 +117,7 @@ class ContactsMixin(_BrevoBase):
         })
         params = self._clean({"identifierType": identifier_type})
         return self._request(
-            "PUT", f"/contacts/{identifier}", json=body, params=params or None)
+            "PUT", f"/contacts/{_contact(identifier)}", json=body, params=params or None)
 
     def delete_contact(self, identifier: str,
                        identifier_type: Optional[str] = None) -> Dict[str, Any]:
@@ -121,7 +127,7 @@ class ContactsMixin(_BrevoBase):
         Returns an empty body (204) on success.
         """
         params = self._clean({"identifierType": identifier_type})
-        return self._request("DELETE", f"/contacts/{identifier}", params=params or None)
+        return self._request("DELETE", f"/contacts/{_contact(identifier)}", params=params or None)
 
     def contact_campaign_stats(
         self, identifier: str,
@@ -130,7 +136,7 @@ class ContactsMixin(_BrevoBase):
         """A contact's campaign stats (opens, clicks, bounces…)."""
         params = self._clean({"startDate": start_date, "endDate": end_date})
         return self._request(
-            "GET", f"/contacts/{identifier}/campaignStats", params=params or None)
+            "GET", f"/contacts/{_contact(identifier)}/campaignStats", params=params or None)
 
     def import_contacts(
         self,
@@ -203,12 +209,12 @@ class ContactsMixin(_BrevoBase):
                    folder_id: Optional[int] = None) -> Dict[str, Any]:
         """List contact lists, for the account or for one folder."""
         params = self._clean({"limit": limit, "offset": offset, "sort": sort})
-        path = f"/contacts/folders/{folder_id}/lists" if folder_id else "/contacts/lists"
+        path = f"/contacts/folders/{seg(folder_id, 'folder_id')}/lists" if folder_id else "/contacts/lists"
         return self._request("GET", path, params=params)
 
     def get_list(self, list_id: int) -> Dict[str, Any]:
         """A list's details (name, folder, contact count, blacklisted)."""
-        return self._request("GET", f"/contacts/lists/{int(list_id)}")
+        return self._request("GET", f"/contacts/lists/{_number(list_id, 'list_id')}")
 
     def list_contacts_of_list(
         self, list_id: int, limit: int = 50, offset: int = 0,
@@ -220,7 +226,7 @@ class ContactsMixin(_BrevoBase):
             "modifiedSince": modified_since, "sort": sort,
         })
         return self._request(
-            "GET", f"/contacts/lists/{int(list_id)}/contacts", params=params)
+            "GET", f"/contacts/lists/{_number(list_id, 'list_id')}/contacts", params=params)
 
     def create_list(self, name: str, folder_id: int) -> Dict[str, Any]:
         """Create a list. `folder_id` is **mandatory** on Brevo's side (see `list_folders`)."""
@@ -231,11 +237,11 @@ class ContactsMixin(_BrevoBase):
                     folder_id: Optional[int] = None) -> Dict[str, Any]:
         """Rename a list or move it to another folder."""
         body = self._clean({"name": name, "folderId": folder_id})
-        return self._request("PUT", f"/contacts/lists/{int(list_id)}", json=body)
+        return self._request("PUT", f"/contacts/lists/{_number(list_id, 'list_id')}", json=body)
 
     def delete_list(self, list_id: int) -> Dict[str, Any]:
         """Delete a list for good; its contacts stay in the account. Empty body (204) on success."""
-        return self._request("DELETE", f"/contacts/lists/{int(list_id)}")
+        return self._request("DELETE", f"/contacts/lists/{_number(list_id, 'list_id')}")
 
     def _list_membership(self, list_id: int, action: str, emails, ids, ext_ids, all_):
         given = [x for x in (emails, ids, ext_ids) if x]
@@ -245,7 +251,7 @@ class ContactsMixin(_BrevoBase):
         body = self._clean({
             "emails": emails, "ids": ids, "extIds": ext_ids, "all": all_ or None})
         return self._request(
-            "POST", f"/contacts/lists/{int(list_id)}/contacts/{action}", json=body)
+            "POST", f"/contacts/lists/{_number(list_id, 'list_id')}/contacts/{action}", json=body)
 
     def add_to_list(
         self, list_id: int, emails: Optional[List[str]] = None,

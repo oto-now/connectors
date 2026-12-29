@@ -82,6 +82,33 @@ export const getExport = defineFunction({
   output: { file: { from: "url", path: "export.url", auth: "account", types: {"csv": ["text/csv"]}, name: { template: "export-{export_id}.csv" }, maxBytes: 64 } },
 })
 
+export const getDocument = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["document_id"],
+    "properties": {"document_id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"document_id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{document_id}",
+    pathParams: ["document_id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "document.url", auth: "account", origin: "https://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{document_id}.csv" }, maxBytes: 64 } },
+})
+
 export const getAttachment = defineFunction({
   name: "file_cases.get_attachment",
   connector: "file_cases",
@@ -397,6 +424,7 @@ export const connector = defineConnector({
     getRecording,
     getCallRecording,
     getExport,
+    getDocument,
     getAttachment,
     getPart,
     getMailAttachment,
@@ -417,7 +445,7 @@ export const fileRefusals = ["file_download_refused", "file_extension_refused", 
 export type FileRefusal = (typeof fileRefusals)[number]
 
 /** The refusals of a declaration (rule 17 of the fabrique) that carry a code, the same on both sides, in the order they are judged. */
-export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
+export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_origin_not_account", "file_origin_malformed", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
 
 export type FileDeclarationRefusal = (typeof fileDeclarationRefusals)[number]
 
@@ -558,6 +586,411 @@ export const refusedBodyWithAuth = defineFunction({
     headers: {},
   },
   output: { file: { from: "body", auth: "none", types: {"mp3": ["audio/mpeg"]}, name: { template: "recording-{id}.mp3" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginWithoutAuth = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "none", origin: "https://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginWithAuthNone = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "none", origin: "https://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginWithBody = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "body", origin: "https://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginWithBase64AuthJudgedFirst = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "base64", path: "data", auth: "account", origin: "https://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginWildcard = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://*.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginHttp = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "http://files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginPath = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://files.example.test/", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginPort = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://files.example.test:443", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginUser = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://user@files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginUpperCase = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://Files.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginFinalDot = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://files.example.test.", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginIpAddress = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://127.0.0.1", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginNotAscii = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://fichiers.é.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginArgument = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://{id}.example.test", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
+})
+
+export const refusedOriginFinalLineBreak = defineFunction({
+  name: "file_cases.get_document",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one document as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"id": "d-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/documents/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", path: "url", auth: "account", origin: "https://files.example.test\n", types: {"csv": ["text/csv"]}, name: { template: "document-{id}.csv" }, maxBytes: 52428800 } },
 })
 
 export const refusedJsonAuthJudgedBeforeTypes = defineFunction({
@@ -1338,6 +1771,185 @@ export const fileCases: readonly FileCase[] = [
     refusal: "file_foreign_origin",
   },
   {
+    name: "declared_origin_receives_the_account",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test/d/1.csv?v=2"}}
+    },
+    download: {"status": 200, "headers": {"Content-Type": "text/csv"}, "text": "id,total\n1,9\n"},
+    file: {"name": "document-d-1.csv", "mime": "text/csv", "size": 13},
+  },
+  {
+    name: "api_origin_foreign_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://api.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "other_host_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://docs.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "http_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "http://files.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "longer_host_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test.other.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "subdomain_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://a.files.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "origin_as_user",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test@other.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "user_on_the_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://user@files.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "other_port_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test:8443/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "default_port_written_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test:443/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "backslash_before_the_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://other.test\\@files.example.test/d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "backslash_in_the_path_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test/\\other.test/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "control_character_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test/d\n/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "final_dot_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test./d/1.csv"}}
+    },
+    refusal: "file_foreign_origin",
+  },
+  {
+    name: "redirection_not_followed_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test/d/1.csv"}}
+    },
+    download: {"status": 302, "headers": {"Location": "https://other.test/sign-in"}, "text": ""},
+    refusal: "file_download_refused",
+  },
+  {
+    name: "sign_in_page_under_origin",
+    function: getDocument,
+    args: {"document_id": "d-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"document": {"url": "https://files.example.test/d/1.csv"}}
+    },
+    download: {"status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "text": "<html>Sign in</html>"},
+    refusal: "file_type_refused",
+  },
+  {
     name: "base64_named_by_field",
     function: getAttachment,
     args: {"id": "a-1"},
@@ -1958,6 +2570,81 @@ export const fileRefusedFunctions: readonly FileRefusedFunction[] = [
     name: "body_with_auth",
     function: refusedBodyWithAuth,
     refusal: "file_auth_not_url",
+  },
+  {
+    name: "origin_without_auth",
+    function: refusedOriginWithoutAuth,
+    refusal: "file_origin_not_account",
+  },
+  {
+    name: "origin_with_auth_none",
+    function: refusedOriginWithAuthNone,
+    refusal: "file_origin_not_account",
+  },
+  {
+    name: "origin_with_body",
+    function: refusedOriginWithBody,
+    refusal: "file_origin_not_account",
+  },
+  {
+    name: "origin_with_base64_auth_judged_first",
+    function: refusedOriginWithBase64AuthJudgedFirst,
+    refusal: "file_auth_not_url",
+  },
+  {
+    name: "origin_wildcard",
+    function: refusedOriginWildcard,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_http",
+    function: refusedOriginHttp,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_path",
+    function: refusedOriginPath,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_port",
+    function: refusedOriginPort,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_user",
+    function: refusedOriginUser,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_upper_case",
+    function: refusedOriginUpperCase,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_final_dot",
+    function: refusedOriginFinalDot,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_ip_address",
+    function: refusedOriginIpAddress,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_not_ascii",
+    function: refusedOriginNotAscii,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_argument",
+    function: refusedOriginArgument,
+    refusal: "file_origin_malformed",
+  },
+  {
+    name: "origin_final_line_break",
+    function: refusedOriginFinalLineBreak,
+    refusal: "file_origin_malformed",
   },
   {
     name: "json_auth_judged_before_types",

@@ -16,6 +16,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -89,16 +90,16 @@ class AttioResource:
         if sort:
             body["sorts"] = sort
 
-        return self.client._request("POST", f"objects/{self.object_type}/records/query", json=body)
+        return self.client._request("POST", f"objects/{seg(self.object_type, 'object_type')}/records/query", json=body)
 
     def get(self, record_id: str) -> Dict[str, Any]:
         """Get a specific record."""
-        return self.client._request("GET", f"objects/{self.object_type}/records/{record_id}")
+        return self.client._request("GET", f"objects/{seg(self.object_type, 'object_type')}/records/{seg(record_id, 'record_id')}")
 
     def create(self, **attributes) -> Dict[str, Any]:
         """Create a new record."""
         data = {"data": {"values": attributes}}
-        return self.client._request("POST", f"objects/{self.object_type}/records", json=data)
+        return self.client._request("POST", f"objects/{seg(self.object_type, 'object_type')}/records", json=data)
 
     def update(self, record_id: str, overwrite_multiselect: bool = False,
                **attributes) -> Dict[str, Any]:
@@ -113,7 +114,7 @@ class AttioResource:
         """
         method = "PUT" if overwrite_multiselect else "PATCH"
         data = {"data": {"values": attributes}}
-        return self.client._request(method, f"objects/{self.object_type}/records/{record_id}", json=data)
+        return self.client._request(method, f"objects/{seg(self.object_type, 'object_type')}/records/{seg(record_id, 'record_id')}", json=data)
 
     def merge(self, primary_record_id: str, secondary_record_id: str) -> Dict[str, Any]:
         """Merge two records of the SAME object (beta endpoint at Attio, signal #886).
@@ -127,11 +128,11 @@ class AttioResource:
         """
         data = {"data": {"primary_record_id": primary_record_id,
                          "secondary_record_id": secondary_record_id}}
-        return self.client._request("POST", f"objects/{self.object_type}/records/merge", json=data)
+        return self.client._request("POST", f"objects/{seg(self.object_type, 'object_type')}/records/merge", json=data)
 
     def delete(self, record_id: str) -> Dict[str, Any]:
         """Delete a record."""
-        return self.client._request("DELETE", f"objects/{self.object_type}/records/{record_id}")
+        return self.client._request("DELETE", f"objects/{seg(self.object_type, 'object_type')}/records/{seg(record_id, 'record_id')}")
 
     def search(
         self,
@@ -151,7 +152,7 @@ class AttioResource:
         if filters:
             data["filter"] = filters
 
-        return self.client._request("POST", f"objects/{self.object_type}/records/query", json=data)
+        return self.client._request("POST", f"objects/{seg(self.object_type, 'object_type')}/records/query", json=data)
 
 
 class AttioNotes:
@@ -236,11 +237,11 @@ class AttioNotes:
 
     def get(self, note_id: str) -> Dict[str, Any]:
         """Get a single note by ID."""
-        return self.client._request("GET", f"notes/{note_id}")
+        return self.client._request("GET", f"notes/{seg(note_id, 'note_id')}")
 
     def delete(self, note_id: str) -> Dict[str, Any]:
         """Delete a note by ID. Attio API does not support updating note body."""
-        return self.client._request("DELETE", f"notes/{note_id}")
+        return self.client._request("DELETE", f"notes/{seg(note_id, 'note_id')}")
 
 
 class AttioTasks:
@@ -364,15 +365,15 @@ class AttioTasks:
             }]
         if not task_data:
             raise ValueError("Nothing to update — pass at least one updatable field")
-        return self.client._request("PATCH", f"tasks/{task_id}", json={"data": task_data})
+        return self.client._request("PATCH", f"tasks/{seg(task_id, 'task_id')}", json={"data": task_data})
 
     def get(self, task_id: str) -> Dict[str, Any]:
         """Get a single task by ID."""
-        return self.client._request("GET", f"tasks/{task_id}")
+        return self.client._request("GET", f"tasks/{seg(task_id, 'task_id')}")
 
     def delete(self, task_id: str) -> Dict[str, Any]:
         """Delete a task by ID."""
-        return self.client._request("DELETE", f"tasks/{task_id}")
+        return self.client._request("DELETE", f"tasks/{seg(task_id, 'task_id')}")
 
 
 class AttioLists:
@@ -387,7 +388,7 @@ class AttioLists:
 
     def get(self, list_id_or_slug: str) -> Dict[str, Any]:
         """Get a single list by ID or slug."""
-        return self.client._request("GET", f"lists/{list_id_or_slug}")
+        return self.client._request("GET", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}")
 
     def create(
         self,
@@ -422,11 +423,11 @@ class AttioLists:
 
     def update(self, list_id_or_slug: str, **attributes) -> Dict[str, Any]:
         """Update an existing list (name, api_slug, access controls)."""
-        return self.client._request("PATCH", f"lists/{list_id_or_slug}", json={"data": attributes})
+        return self.client._request("PATCH", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}", json={"data": attributes})
 
     def views(self, list_id_or_slug: str) -> Dict[str, Any]:
         """List saved views for a list."""
-        return self.client._request("GET", f"lists/{list_id_or_slug}/views")
+        return self.client._request("GET", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/views")
 
 
 class AttioEntries:
@@ -449,11 +450,11 @@ class AttioEntries:
             body["filter"] = filter
         if sorts is not None:
             body["sorts"] = sorts
-        return self.client._request("POST", f"lists/{list_id_or_slug}/entries/query", json=body)
+        return self.client._request("POST", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/entries/query", json=body)
 
     def get(self, list_id_or_slug: str, entry_id: str) -> Dict[str, Any]:
         """Get a single list entry by ID."""
-        return self.client._request("GET", f"lists/{list_id_or_slug}/entries/{entry_id}")
+        return self.client._request("GET", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/entries/{seg(entry_id, 'entry_id')}")
 
     def create(
         self,
@@ -471,7 +472,7 @@ class AttioEntries:
             "parent_object": parent_object,
             "entry_values": entry_values if entry_values is not None else {},
         }
-        return self.client._request("POST", f"lists/{list_id_or_slug}/entries", json={"data": data})
+        return self.client._request("POST", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/entries", json={"data": data})
 
     def update(
         self,
@@ -487,13 +488,13 @@ class AttioEntries:
         method = "PUT" if overwrite_multiselect else "PATCH"
         return self.client._request(
             method,
-            f"lists/{list_id_or_slug}/entries/{entry_id}",
+            f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/entries/{seg(entry_id, 'entry_id')}",
             json={"data": {"entry_values": entry_values}},
         )
 
     def delete(self, list_id_or_slug: str, entry_id: str) -> Dict[str, Any]:
         """Delete a list entry (removes the record from the list)."""
-        return self.client._request("DELETE", f"lists/{list_id_or_slug}/entries/{entry_id}")
+        return self.client._request("DELETE", f"lists/{seg(list_id_or_slug, 'list_id_or_slug')}/entries/{seg(entry_id, 'entry_id')}")
 
 
 class AttioWorkspaceMembers:
@@ -508,7 +509,7 @@ class AttioWorkspaceMembers:
 
     def get(self, workspace_member_id: str) -> Dict[str, Any]:
         """Get a single workspace member by ID, without its avatar address."""
-        return _without_addresses(self.client._request("GET", f"workspace_members/{workspace_member_id}"),
+        return _without_addresses(self.client._request("GET", f"workspace_members/{seg(workspace_member_id, 'workspace_member_id')}"),
                                   AVATAR_ADDRESS_FIELDS)
 
 
@@ -520,7 +521,7 @@ class AttioComments:
 
     def get(self, comment_id: str) -> Dict[str, Any]:
         """Get a single comment by ID."""
-        return self.client._request("GET", f"comments/{comment_id}")
+        return self.client._request("GET", f"comments/{seg(comment_id, 'comment_id')}")
 
     def create(
         self,
@@ -552,7 +553,7 @@ class AttioComments:
 
     def delete(self, comment_id: str) -> Dict[str, Any]:
         """Delete a comment. Deletes the whole thread if comment is the head."""
-        return self.client._request("DELETE", f"comments/{comment_id}")
+        return self.client._request("DELETE", f"comments/{seg(comment_id, 'comment_id')}")
 
 
 class AttioThreads:
@@ -584,7 +585,7 @@ class AttioThreads:
 
     def get(self, thread_id: str) -> Dict[str, Any]:
         """Get a thread with all its comments."""
-        return self.client._request("GET", f"threads/{thread_id}")
+        return self.client._request("GET", f"threads/{seg(thread_id, 'thread_id')}")
 
 
 class AttioMeetings:
@@ -628,7 +629,7 @@ class AttioMeetings:
 
     def get(self, meeting_id: str) -> Dict[str, Any]:
         """Get a single meeting by ID."""
-        return self.client._request("GET", f"meetings/{meeting_id}")
+        return self.client._request("GET", f"meetings/{seg(meeting_id, 'meeting_id')}")
 
 
 class AttioCallRecordings:
@@ -639,14 +640,14 @@ class AttioCallRecordings:
 
     def list(self, meeting_id: str) -> Dict[str, Any]:
         """List recordings for a meeting, without any video address."""
-        return _without_addresses(self.client._request("GET", f"meetings/{meeting_id}/call_recordings"),
+        return _without_addresses(self.client._request("GET", f"meetings/{seg(meeting_id, 'meeting_id')}/call_recordings"),
                                   VIDEO_ADDRESS_FIELDS)
 
     def get(self, meeting_id: str, call_recording_id: str) -> Dict[str, Any]:
         """Get a single call recording, without its video address (a signed
         download link, valid one hour, that opens the video to anyone holding it)."""
         return _without_addresses(
-            self.client._request("GET", f"meetings/{meeting_id}/call_recordings/{call_recording_id}"),
+            self.client._request("GET", f"meetings/{seg(meeting_id, 'meeting_id')}/call_recordings/{seg(call_recording_id, 'call_recording_id')}"),
             VIDEO_ADDRESS_FIELDS)
 
     def transcript(self, meeting_id: str, call_recording_id: str, cursor: str = None) -> Dict[str, Any]:
@@ -659,7 +660,7 @@ class AttioCallRecordings:
         kwargs = {"params": {"cursor": cursor}} if cursor is not None else {}
         return self.client._request(
             "GET",
-            f"meetings/{meeting_id}/call_recordings/{call_recording_id}/transcript",
+            f"meetings/{seg(meeting_id, 'meeting_id')}/call_recordings/{seg(call_recording_id, 'call_recording_id')}/transcript",
             **kwargs,
         )
 
@@ -676,11 +677,11 @@ class AttioObjects:
 
     def get(self, object_id_or_slug: str) -> Dict[str, Any]:
         """Get a single object by ID or slug."""
-        return self.client._request("GET", f"objects/{object_id_or_slug}")
+        return self.client._request("GET", f"objects/{seg(object_id_or_slug, 'object_id_or_slug')}")
 
     def views(self, object_id_or_slug: str) -> Dict[str, Any]:
         """List saved views for an object."""
-        return self.client._request("GET", f"objects/{object_id_or_slug}/views")
+        return self.client._request("GET", f"objects/{seg(object_id_or_slug, 'object_id_or_slug')}/views")
 
 
 class AttioAttributes:
@@ -694,19 +695,19 @@ class AttioAttributes:
 
     def list(self, target: str, identifier: str) -> Dict[str, Any]:
         """List attributes on an object or list."""
-        return self.client._request("GET", f"{target}/{identifier}/attributes")
+        return self.client._request("GET", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes")
 
     def get(self, target: str, identifier: str, attribute: str) -> Dict[str, Any]:
         """Get a single attribute."""
-        return self.client._request("GET", f"{target}/{identifier}/attributes/{attribute}")
+        return self.client._request("GET", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes/{seg(attribute, 'attribute')}")
 
     def options(self, target: str, identifier: str, attribute: str) -> Dict[str, Any]:
         """List select options for a select attribute."""
-        return self.client._request("GET", f"{target}/{identifier}/attributes/{attribute}/options")
+        return self.client._request("GET", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes/{seg(attribute, 'attribute')}/options")
 
     def statuses(self, target: str, identifier: str, attribute: str) -> Dict[str, Any]:
         """List statuses for a status attribute."""
-        return self.client._request("GET", f"{target}/{identifier}/attributes/{attribute}/statuses")
+        return self.client._request("GET", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes/{seg(attribute, 'attribute')}/statuses")
 
     # --- SCHEMA writes -------------------------------------------------------
     # The API has no DELETE on an attribute, an option or a stage: what is
@@ -720,19 +721,19 @@ class AttioAttributes:
         `is_multiselect`, `config`. Scope `object_configuration:read-write`
         (`list_configuration:read-write` for a list).
         """
-        return self.client._request("POST", f"{target}/{identifier}/attributes",
+        return self.client._request("POST", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes",
                                     json={"data": definition})
 
     def create_option(self, target: str, identifier: str, attribute: str,
                       title: str) -> Dict[str, Any]:
         """Add a select option to a select attribute (POST …/attributes/{attribute}/options)."""
-        return self.client._request("POST", f"{target}/{identifier}/attributes/{attribute}/options",
+        return self.client._request("POST", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes/{seg(attribute, 'attribute')}/options",
                                     json={"data": {"title": title}})
 
     def create_status(self, target: str, identifier: str, attribute: str,
                       title: str) -> Dict[str, Any]:
         """Add a status (e.g. a deal stage) to a status attribute (POST …/attributes/{attribute}/statuses)."""
-        return self.client._request("POST", f"{target}/{identifier}/attributes/{attribute}/statuses",
+        return self.client._request("POST", f"{seg(target, 'target')}/{seg(identifier, 'identifier')}/attributes/{seg(attribute, 'attribute')}/statuses",
                                     json={"data": {"title": title}})
 
 

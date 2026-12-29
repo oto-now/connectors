@@ -12,10 +12,10 @@ answers drop them as `open_addresses` says, as the description
 from __future__ import annotations
 
 from typing import Any, Optional
-from urllib.parse import quote
 
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 
 class _PremiumMixin:
@@ -27,7 +27,7 @@ class _PremiumMixin:
     def select_contract(self, contract_id: str) -> dict:
         return self._request(
             "POST",
-            self._acct(f"/linkedin/contracts/{quote(contract_id, safe='')}/select"),
+            self._acct(f"/linkedin/contracts/{seg(contract_id, 'contract_id')}/select"),
         )
 
     def inmail_balance(self, service: Optional[str] = None) -> dict:
@@ -42,7 +42,7 @@ class _PremiumMixin:
         `{skill_id}`."""
         return self._request(
             "POST",
-            self._acct(f"/linkedin/member/{quote(profile_id, safe='')}/endorse-skill"),
+            self._acct(f"/linkedin/member/{seg(profile_id, 'profile_id', slashes='refused')}/endorse-skill"),
             json={"skill_id": str(skill_endorsement_id)},
         )
 
@@ -58,7 +58,7 @@ class _PremiumMixin:
             return self._request(
                 "POST",
                 self._acct(
-                    f"/linkedin/sales-navigator/lead-lists/{quote(list_id, safe='')}/save"
+                    f"/linkedin/sales-navigator/lead-lists/{seg(list_id, 'list_id')}/save"
                 ),
                 json={"user_id": user_id},
             )
@@ -93,7 +93,7 @@ class _PremiumMixin:
 
     def get_job_posting(self, job_id: str) -> dict:
         return without_open_addresses("get_job_posting", self._request(
-            "GET", self._acct(f"/linkedin/jobs/{quote(job_id, safe='')}")
+            "GET", self._acct(f"/linkedin/jobs/{seg(job_id, 'job_id')}")
         ))
 
     def list_job_applicants(self, job_id: str, cursor: Optional[str] = None,
@@ -105,7 +105,7 @@ class _PremiumMixin:
         if limit:
             body["limit"] = limit
         return without_open_addresses("list_job_applicants", self._norm(self._request(
-            "POST", self._acct(f"/linkedin/jobs/{quote(job_id, safe='')}/applicants"),
+            "POST", self._acct(f"/linkedin/jobs/{seg(job_id, 'job_id')}/applicants"),
             json=body,
         )), listed=True)
 
@@ -113,8 +113,8 @@ class _PremiumMixin:
         return without_open_addresses("get_job_applicant", self._request(
             "GET",
             self._acct(
-                f"/linkedin/jobs/{quote(job_id, safe='')}"
-                f"/applicants/{quote(applicant_id, safe='')}"
+                f"/linkedin/jobs/{seg(job_id, 'job_id')}"
+                f"/applicants/{seg(applicant_id, 'applicant_id')}"
             ),
         ))
 

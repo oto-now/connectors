@@ -34,7 +34,7 @@ def _companies(companies: Any) -> List[Dict[str, str]]:
     out = []
     for c in companies:
         if not isinstance(c, dict) or not isinstance(c.get("name"), str) or not c["name"].strip():
-            raise ValueError(f"Each company must be an object with a `name`; got {c!r}.")
+            raise ValueError("Each company must be an object with a `name`.")
         unknown = sorted(set(c) - set(COMPANY_KEYS))
         if unknown:
             raise ValueError(f"A company takes {', '.join(COMPANY_KEYS)}; got {unknown}.")
@@ -44,7 +44,7 @@ def _companies(companies: Any) -> List[Dict[str, str]]:
             if v is None:
                 continue
             if not isinstance(v, str) or not v.strip():
-                raise ValueError(f"A company's `{k}` must be a non-empty text; got {v!r}.")
+                raise ValueError(f"A company's `{k}` must be a non-empty text.")
             item[k] = v.strip()
         if "country_code" in item and not _COUNTRY.match(item["country_code"]):
             raise ValueError(f"A company's `country_code` is two capital letters (FR); got {item['country_code']!r}.")
@@ -55,7 +55,7 @@ def _companies(companies: Any) -> List[Dict[str, str]]:
 def _webhook(body: Dict[str, Any], webhook_url: Optional[str]) -> None:
     if webhook_url is not None:
         if not isinstance(webhook_url, str) or not _WEBHOOK.match(webhook_url.strip()):
-            raise ValueError(f"`webhook_url` must be an http(s) address; got {webhook_url!r}.")
+            raise ValueError("`webhook_url` must be an http(s) address.")
         body["webhook_url"] = webhook_url.strip()
 
 

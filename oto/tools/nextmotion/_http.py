@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
+from ..common.path_segment import PathSegmentRefused, path_segment
+
 _UUID = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _MAX_LIMIT = 100
@@ -28,11 +30,11 @@ def _query(params: Dict[str, Any]) -> Dict[str, Any]:
 
 def _id(value: Any, name: str) -> str:
     """A path identifier must be a UUID (the spec types every one of them so).
-    Anything else — empty, `../`, a slash — is refused before the URL exists."""
+    Anything else is refused before the URL exists."""
     text = str(value) if value is not None else ""
     if not _UUID.fullmatch(text):
-        raise ValueError(f"{name} must be a UUID — got {value!r}.")
-    return text
+        raise PathSegmentRefused(f"{name} must be a UUID: give the id a list or search function returns.")
+    return path_segment(text, name)
 
 
 def _opt_id(value: Any, name: str) -> Optional[str]:

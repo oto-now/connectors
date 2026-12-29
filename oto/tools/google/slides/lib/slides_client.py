@@ -25,6 +25,7 @@ from ._api import (
     _TextStyleMixin,
 )
 from .markup import _hex_to_rgb, parse_bold_markdown
+from ..._requests import GoogleRequest
 
 # Frozen surface: `parse_bold_markdown` / `_hex_to_rgb` stay importable
 # from this module, as before the split.
@@ -71,5 +72,7 @@ class SlidesClient(
                 credentials = service_account.Credentials.from_service_account_info(
                     credentials_info, scopes=self.SCOPES)
 
-        self.slides_service = build('slides', 'v1', credentials=credentials)
-        self.drive_service = build('drive', 'v3', credentials=credentials)
+        self.slides_service = build('slides', 'v1', credentials=credentials,
+                                    requestBuilder=GoogleRequest)
+        self.drive_service = build('drive', 'v3', credentials=credentials,
+                                   requestBuilder=GoogleRequest)

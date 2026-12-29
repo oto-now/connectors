@@ -12,9 +12,10 @@ from ..params import _segment, _without_secret
 EVENT_TYPES = frozenset({"form_response", "form_response_partial"})
 
 
-def _webhook_path(form_id: str, tag: Optional[str] = None) -> str:
-    path = f"/forms/{_segment('form_id', form_id)}/webhooks"
-    return path if tag is None else f"{path}/{_segment('tag', tag)}"
+def _webhook_path(form_id: str, tag: str, *, slashes: str = "refused") -> str:
+    """The path of one webhook. A tag is a name the account chooses, which may hold a `/`: Typeform does not say how it
+    reads one in a path, so only a read sends it."""
+    return f"/forms/{_segment('form_id', form_id)}/webhooks/{_segment('tag', tag, slashes=slashes)}"
 
 
 class _WebhooksMixin:
@@ -24,7 +25,7 @@ class _WebhooksMixin:
         """GET /forms/{form_id}/webhooks — `{items: [{id, tag, url, enabled,
         event_types, verify_ssl, form_id, created_at, updated_at}]}`, without
         the signing secret."""
-        payload = self._get(_webhook_path(form_id))
+        payload = self._get(f"/forms/{_segment('form_id', form_id)}/webhooks")
         if isinstance(payload, dict) and isinstance(payload.get("items"), list):
             return {**payload, "items": [_without_secret(w) for w in payload["items"]]}
         return payload
@@ -32,7 +33,7 @@ class _WebhooksMixin:
     def get_webhook(self, form_id: str, tag: str) -> Any:
         """GET /forms/{form_id}/webhooks/{tag} — one webhook, without its
         signing secret."""
-        return _without_secret(self._get(_webhook_path(form_id, tag)))
+        return _without_secret(self._get(_webhook_path(form_id, tag, slashes="encoded")))
 
     def upsert_webhook(self, form_id: str, tag: str, *, url: str, enabled: bool,
                        event_types: Optional[Dict[str, bool]] = None,

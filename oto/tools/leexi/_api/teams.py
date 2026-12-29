@@ -7,6 +7,7 @@ writes — it also commits billed licenses, and is granted on the admin side.
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _TeamsMixin:
@@ -19,7 +20,7 @@ class _TeamsMixin:
 
     def get_team(self, uuid: str) -> Any:
         """GET /v1/teams/{uuid} — one team. Scope `read_teams`."""
-        return self._request("GET", f"/teams/{uuid}")
+        return self._request("GET", f"/teams/{seg(uuid, 'uuid')}")
 
     def create_team(self, payload: Dict[str, Any]) -> Any:
         """POST /v1/teams — creates a team. Scope `write_teams`.
@@ -36,7 +37,7 @@ class _TeamsMixin:
         the vendor** to retire a team that still carries users or
         calls — `delete_team` would refuse it.
         """
-        return self._request("PATCH", f"/teams/{uuid}", json=dict(payload))
+        return self._request("PATCH", f"/teams/{seg(uuid, 'uuid')}", json=dict(payload))
 
     def delete_team(self, uuid: str) -> Any:
         """DELETE /v1/teams/{uuid} — deletes a team. Scope `write_teams`.
@@ -44,4 +45,4 @@ class _TeamsMixin:
         ⚠️ Only succeeds on a team with no users or calls; otherwise **422**.
         For all the others, `update_team(uuid, {"active": False})`.
         """
-        return self._request("DELETE", f"/teams/{uuid}")
+        return self._request("DELETE", f"/teams/{seg(uuid, 'uuid')}")

@@ -8,15 +8,17 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ...common.path_segment import path_segment
+
 _ID = re.compile(r"^[A-Za-z0-9]+$")
 MAX_LIST_MEMBERS = 1000
 
 
 def path_id(name: str, value: Any) -> str:
     """A Klaviyo id placed in a path: letters and digits only."""
-    if not isinstance(value, str) or not _ID.match(value):
+    if not isinstance(value, str):
         raise ValueError(f"`{name}` must be a Klaviyo id (letters and digits).")
-    return value
+    return path_segment(value, name, pattern="[A-Za-z0-9]+")
 
 
 def resource(data: Any, kind: str, where: str) -> dict:

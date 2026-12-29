@@ -15,7 +15,7 @@ def _segment(value: Any, name: str) -> str:
     """A path segment, percent-encoded whole (a conversation id is base64: `/`, `+`, `=`)."""
     value = c.text(value, name, required=True)
     if not value.strip("."):
-        raise ValueError(f"`{name}` cannot be made of dots only; got {value!r}.")
+        raise ValueError(f"`{name}` cannot be made of dots only.")
     return quote(value, safe="")
 
 

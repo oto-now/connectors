@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from .. import checks as c
+from ..checks import uuid
 
 EVENT_TYPES = (
     "all_events", "email_sent", "email_opened", "email_link_clicked", "reply_received",
@@ -57,4 +58,4 @@ class _WebhooksMixin:
     def delete_webhook(self, webhook_id: str) -> Any:
         """DELETE /webhooks/{id} — Instantly stops posting its events."""
         return c.without_webhook_headers(
-            self._send("DELETE", f"/webhooks/{c.uuid(webhook_id, 'webhook_id')}"))
+            self._send("DELETE", f"/webhooks/{uuid(webhook_id, 'webhook_id')}"))

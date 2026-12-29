@@ -1,6 +1,7 @@
 """The request of a page, composed from `call` and the arguments given, as oto-core's engine composes it.
 
-- The path: each `{param}` replaced by its argument as text, percent-encoded whole (`encodeURIComponent`).
+- The path: each `{param}` replaced by its argument as text, validated and percent-encoded by `path_segment`. `call.path_slashes` says what the
+  slashes of a value that has its own become (rule 33).
 - The headers, names in lower case: the connector's (each `{setting}` resolved on the settings of the account), then
   the function's constants, then the arguments given; the authentication is set last, nothing replaces it (`sign`).
 - The query, in order: the function's constants, then the arguments given in the order of `call.query` (a list as
@@ -22,7 +23,8 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Mapping, Optional
-from urllib.parse import quote
+
+from oto.tools.common.path_segment import PathSegmentRefused, path_segment
 
 from .address import header_value
 from .errors import EngineError, InvalidArguments
@@ -115,11 +117,19 @@ def _placed(call: dict, args: dict, argument: str) -> Any:
 
 
 def _path(fn: dict, args: dict) -> str:
+    slashes = fn["call"].get("path_slashes") or {}
+
     def substitute(match: re.Match) -> str:
         name = match.group(1)
         if args.get(name) is None:
             raise InvalidArguments(f"{fn['name']}: argument {name} is required.")
-        return quote(text(args[name]), safe="!*'()")
+        value = args[name]
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)  # JSON has one kind of number: 7.0 is 7
+        try:
+            return path_segment(value, name, slashes=slashes.get(name))
+        except PathSegmentRefused as refusal:
+            raise InvalidArguments(f"{fn['name']}: argument {refusal}") from None
 
     return PARAM.sub(substitute, fn["call"]["path"])
 

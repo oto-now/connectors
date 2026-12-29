@@ -2,9 +2,15 @@
 
 import re
 from typing import Optional, List
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
+from ...common.path_segment import path_segment
 from ._js import JS_PEOPLE_RESULTS
+
+
+def _slug(company_slug: str) -> str:
+    """A company slug in a path, given as read or as copied from an address (`soci%C3%A9t%C3%A9`)."""
+    return path_segment(unquote(company_slug), "company_slug")
 
 
 class SearchMixin:
@@ -18,7 +24,7 @@ class SearchMixin:
         """Get numeric company ID from slug."""
         await self.check_rate_limit("company_scrape")
 
-        url = f"https://www.linkedin.com/company/{company_slug}/"
+        url = f"https://www.linkedin.com/company/{_slug(company_slug)}/"
         await self.goto(url)
         await self._raise_if_auth_wall()
         await self.wait(2)
@@ -69,7 +75,7 @@ class SearchMixin:
         """
         await self.check_rate_limit("search_export")
 
-        people_url = f"https://www.linkedin.com/company/{company_slug}/people/"
+        people_url = f"https://www.linkedin.com/company/{_slug(company_slug)}/people/"
         await self.goto(people_url)
         await self._raise_if_auth_wall()
         await self.wait(3)

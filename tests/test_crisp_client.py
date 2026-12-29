@@ -155,9 +155,11 @@ def test_a_tree_path_keeps_its_slashes_and_encodes_each_segment(cli, sent):
 
 def test_an_id_is_one_encoded_segment_an_email_stays_readable(cli, sent):
     cli.get_person("jane.doe+x@example.test")
-    cli.get_conversation("session_a/b")
+    cli.get_person("jane%doe@example.test")
+    cli.get_conversation("session_a b")
     assert sent["calls"][0]["url"].endswith("/people/profile/jane.doe%2Bx@example.test")
-    assert sent["calls"][1]["url"].endswith("/conversation/session_a%2Fb")
+    assert sent["calls"][1]["url"].endswith("/people/profile/jane%25doe@example.test")
+    assert sent["calls"][2]["url"].endswith("/conversation/session_a%20b")
 
 
 @pytest.mark.parametrize("call, name", [

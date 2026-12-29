@@ -10,6 +10,7 @@ from typing import Optional, Dict, Any, List
 import requests
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from ..http.client import refuse_redirect
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
@@ -35,7 +36,7 @@ class HitHorizonsClient:
             country: Country code (default FR)
         """
         self.api_key = require(api_key, "HITHORIZONS_API_KEY")
-        self.country = country
+        self.country = seg(country, "country")
         self.session = requests.Session()
         self.session.headers.update({
             "Ocp-Apim-Subscription-Key": self.api_key,

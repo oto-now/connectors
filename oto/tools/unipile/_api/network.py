@@ -12,11 +12,11 @@ import hashlib
 import json
 import re
 from typing import Any, Optional
-from urllib.parse import quote
 
 from ..const import cursor_with_limit
 from ..errors import UnipileError
 from ..open_addresses import without_open_addresses
+from ...common.path_segment import path_segment as seg
 
 # Invitations to follow a company page go through LinkedIn's internal API, not
 # Unipile's: non-contractual, the address and the body can change upstream.
@@ -234,7 +234,7 @@ class _NetworkMixin:
         return self._request(
             "POST",
             self._acct(
-                f"/users/me/relation-requests/{quote(invitation_id, safe='')}/{verb}"
+                f"/users/me/relation-requests/{seg(invitation_id, 'invitation_id', slashes='refused')}/{verb}"
             ),
         )
 
@@ -243,6 +243,6 @@ class _NetworkMixin:
         return self._request(
             "POST",
             self._acct(
-                f"/users/me/relation-requests/{quote(invitation_id, safe='')}/cancel"
+                f"/users/me/relation-requests/{seg(invitation_id, 'invitation_id', slashes='refused')}/cancel"
             ),
         )

@@ -168,7 +168,7 @@ export const connector = defineConnector({
   name: "zohoanalytics",
   label: "Zoho Analytics",
   namespace: "zohoanalytics",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v2",
   description: "Zoho Analytics, a business intelligence tool: the workspaces of the account's organization, their views (tables, charts, pivots, summaries, query tables, dashboards), the columns of a view, and the export of a table's rows as JSON, filtered by a criteria.",
   logoDomain: "zoho.com",

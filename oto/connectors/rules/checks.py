@@ -34,7 +34,7 @@ def named_by_argument(function: dict) -> bool:
 def check_arguments(function: dict, where: str) -> None:
     """Règle 1 : un argument va à un seul endroit, et tout endroit nomme un argument. L'argument qui finit le gabarit
     du nom d'un fichier rendu a pour place ce nom (règle 17) ; celui d'un champ d'un message construit, ce message
-    (règle 31)."""
+    (règle 31). Une barre oblique ne se déclare que d'un argument du chemin (règle 33)."""
     call = function.get("call")
     if call is None:
         return
@@ -71,6 +71,9 @@ def check_arguments(function: dict, where: str) -> None:
         place(argument, "the path")
         if argument not in required:
             raise DescriptionError(f"{where}: function {name}: path argument {argument!r} must be required")
+    for argument in call.get("path_slashes") or {}:
+        if argument not in PATH_PARAM.findall(call["path"]):
+            raise DescriptionError(f"{where}: function {name}: call.path_slashes names {argument!r}, which is not in the path")
     for kind in PLACES:
         for api_name, argument in argument_table(call, kind).items():
             place(argument, f"{kind} {api_name!r}")
@@ -346,7 +349,8 @@ def check_signals(data: dict, where: str) -> None:
 
 
 def check_checks(function: dict, where: str) -> None:
-    """Règle 4 : un contrôle nomme un refus de sa fonction, et `equal_sums` une liste qui a ses deux champs."""
+    """Règle 4 : un contrôle nomme un refus de sa fonction, `equal_sums` une liste qui a ses deux champs,
+    et `same_id` un argument texte requis."""
     name = function["name"]
     refusals = {refusal["code"] for refusal in function.get("refusals", [])}
     for check in function.get("checks", []) + function.get("expect", []):
@@ -363,6 +367,11 @@ def check_checks(function: dict, where: str) -> None:
                     f"{where}: function {name}: equal_sums needs {check['items']!r} to be a list argument whose items "
                     f"declare {', '.join(check['fields'])}"
                 )
+        if check["kind"] == "same_id":
+            argument, schema = check["argument"], function["input"]
+            if argument not in schema.get("required", []) or schema["properties"].get(argument, {}).get("type") != "string":
+                raise DescriptionError(
+                    f"{where}: function {name}: same_id compares {argument!r}, which must be a required text argument")
 
 
 def _plain_read(data: dict, role: str, name: str, where: str) -> None:

@@ -108,7 +108,7 @@ export const listConversations = defineFunction({
     "additionalProperties": false,
     "required": ["allo_number"],
     "properties": {
-      "allo_number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164."},
+      "allo_number": {"type": "string", "personal": true, "minLength": 1, "description": "An Allo line, E.164."},
       "last_activity_since": {"type": "string", "format": "date-time"},
       "unread": {"type": "boolean"},
       "page": {
@@ -145,16 +145,16 @@ export const searchConversationItems = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "allo_number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164."},
+      "allo_number": {"type": "string", "personal": true, "minLength": 1, "description": "An Allo line, E.164."},
       "contact_number": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's number, E.164."},
       "user_id": {"type": "string", "minLength": 1},
       "direction": {"type": "string", "enum": ["INBOUND", "OUTBOUND"]},
       "type": {"type": "string", "enum": ["CALL", "SMS", "ALL"]},
       "result": {"type": "string", "enum": ["ANSWERED", "VOICEMAIL", "TRANSFERRED"]},
-      "tags": {"type": "array", "items": {"type": "string"}},
+      "tags": {"type": "array", "personal": true, "items": {"type": "string"}},
       "unread": {"type": "boolean"},
       "unresponded": {"type": "boolean"},
-      "search": {"type": "string", "minLength": 1},
+      "search": {"type": "string", "personal": true, "minLength": 1},
       "date": {
         "type": "object",
         "additionalProperties": false,
@@ -288,7 +288,7 @@ export const updateCallSummary = defineFunction({
     "required": ["item_id", "content"],
     "properties": {
       "item_id": {"type": "string", "minLength": 1, "description": "cll-* for a call, msg-* for a text."},
-      "content": {"type": "string", "minLength": 1},
+      "content": {"type": "string", "personal": true, "minLength": 1},
       "template_key": {"type": "string", "enum": ["MARKDOWN_CLASSIC", "MARKDOWN_SHORT_CALL"]}
     }
   },
@@ -319,7 +319,7 @@ export const updateConversation = defineFunction({
     "properties": {
       "contact_number": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's number, E.164."},
       "action": {"type": "string", "enum": ["READ", "UNREAD", "ARCHIVE", "UNARCHIVE"]},
-      "allo_number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164."}
+      "allo_number": {"type": "string", "personal": true, "minLength": 1, "description": "An Allo line, E.164."}
     }
   },
   examples: [
@@ -367,7 +367,10 @@ export const createTag = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["name"],
-    "properties": {"name": {"type": "string", "minLength": 1}, "color": {"type": "string", "minLength": 1}}
+    "properties": {
+      "name": {"type": "string", "personal": true, "minLength": 1},
+      "color": {"type": "string", "minLength": 1}
+    }
   },
   examples: [
     { title: "A tag for booked meetings", input: {"name": "Meeting booked"} },
@@ -393,7 +396,9 @@ export const deleteTag = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["tag_id"],
-    "properties": {"tag_id": {"type": "string", "minLength": 1, "description": "The tag key, from list_tags."}}
+    "properties": {
+      "tag_id": {"type": "string", "personal": true, "minLength": 1, "description": "The tag key, from list_tags."}
+    }
   },
   examples: [
     { title: "Delete a tag", input: {"tag_id": "meeting_booked"} },
@@ -403,6 +408,7 @@ export const deleteTag = defineFunction({
     method: "DELETE",
     path: "/v2/api/tags/{tag_id}",
     pathParams: ["tag_id"],
+    pathSlashes: {"tag_id": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -422,7 +428,7 @@ export const addItemTags = defineFunction({
     "required": ["item_id", "tags"],
     "properties": {
       "item_id": {"type": "string", "minLength": 1, "description": "cll-* for a call, msg-* for a text."},
-      "tags": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      "tags": {"type": "array", "personal": true, "minItems": 1, "items": {"type": "string", "minLength": 1}}
     }
   },
   examples: [
@@ -451,7 +457,7 @@ export const removeItemTag = defineFunction({
     "required": ["item_id", "tag"],
     "properties": {
       "item_id": {"type": "string", "minLength": 1, "description": "cll-* for a call, msg-* for a text."},
-      "tag": {"type": "string", "minLength": 1, "description": "The tag key."}
+      "tag": {"type": "string", "personal": true, "minLength": 1, "description": "The tag key."}
     }
   },
   examples: [
@@ -462,6 +468,7 @@ export const removeItemTag = defineFunction({
     method: "DELETE",
     path: "/v2/api/conversations/items/{item_id}/tags/{tag}",
     pathParams: ["item_id", "tag"],
+    pathSlashes: {"tag": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -480,7 +487,7 @@ export const listConversationNotes = defineFunction({
     "required": ["contact_number", "allo_number"],
     "properties": {
       "contact_number": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's number, E.164."},
-      "allo_number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164."},
+      "allo_number": {"type": "string", "personal": true, "minLength": 1, "description": "An Allo line, E.164."},
       "page": {
         "type": "integer",
         "minimum": 1,
@@ -515,8 +522,8 @@ export const createConversationNote = defineFunction({
     "required": ["contact_number", "content"],
     "properties": {
       "contact_number": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's number, E.164."},
-      "content": {"type": "string", "minLength": 1},
-      "allo_number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164."},
+      "content": {"type": "string", "personal": true, "minLength": 1},
+      "allo_number": {"type": "string", "personal": true, "minLength": 1, "description": "An Allo line, E.164."},
       "sender_id": {"type": "string", "minLength": 1, "description": "The member the note is written as."}
     }
   },
@@ -572,7 +579,7 @@ export const updateConversationNote = defineFunction({
     "required": ["note_id", "content"],
     "properties": {
       "note_id": {"type": "string", "minLength": 1, "description": "not-* id."},
-      "content": {"type": "string", "minLength": 1, "maxLength": 4000}
+      "content": {"type": "string", "personal": true, "minLength": 1, "maxLength": 4000}
     }
   },
   examples: [
@@ -627,7 +634,7 @@ export const listPersonNotes = defineFunction({
     "additionalProperties": false,
     "required": ["person_id"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "per-* id."},
+      "person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."},
       "page": {
         "type": "integer",
         "minimum": 1,
@@ -661,8 +668,8 @@ export const createPersonNote = defineFunction({
     "additionalProperties": false,
     "required": ["person_id", "content"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "per-* id."},
-      "content": {"type": "string", "minLength": 1}
+      "person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."},
+      "content": {"type": "string", "personal": true, "minLength": 1}
     }
   },
   examples: [
@@ -690,9 +697,9 @@ export const updatePersonNote = defineFunction({
     "additionalProperties": false,
     "required": ["person_id", "note_id", "content"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "per-* id."},
+      "person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."},
       "note_id": {"type": "string", "minLength": 1, "description": "not-* id."},
-      "content": {"type": "string", "minLength": 1, "maxLength": 4000}
+      "content": {"type": "string", "personal": true, "minLength": 1, "maxLength": 4000}
     }
   },
   examples: [
@@ -720,7 +727,7 @@ export const deletePersonNote = defineFunction({
     "additionalProperties": false,
     "required": ["person_id", "note_id"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "per-* id."},
+      "person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."},
       "note_id": {"type": "string", "minLength": 1, "description": "not-* id."}
     }
   },
@@ -815,7 +822,7 @@ export const createThread = defineFunction({
         "minLength": 1,
         "description": "cll-* for a call, msg-* for a text, not-* for a note."
       },
-      "content": {"type": "string", "minLength": 1, "maxLength": 4000}
+      "content": {"type": "string", "personal": true, "minLength": 1, "maxLength": 4000}
     }
   },
   examples: [
@@ -844,7 +851,7 @@ export const addThreadComment = defineFunction({
     "required": ["thread_id", "content"],
     "properties": {
       "thread_id": {"type": "string", "minLength": 1, "description": "cth-* id."},
-      "content": {"type": "string", "minLength": 1, "maxLength": 4000}
+      "content": {"type": "string", "personal": true, "minLength": 1, "maxLength": 4000}
     }
   },
   examples: [
@@ -873,7 +880,7 @@ export const updateThreadComment = defineFunction({
     "required": ["comment_id", "content"],
     "properties": {
       "comment_id": {"type": "string", "minLength": 1, "description": "thc-* id."},
-      "content": {"type": "string", "minLength": 1, "maxLength": 4000}
+      "content": {"type": "string", "personal": true, "minLength": 1, "maxLength": 4000}
     }
   },
   examples: [
@@ -958,15 +965,15 @@ export const searchPeople = defineFunction({
         "properties": {
           "name": {"type": "string", "personal": true},
           "last_name": {"type": "string", "personal": true},
-          "job_title": {"type": "string"},
-          "website": {"type": "string"},
-          "company": {"type": "string"},
+          "job_title": {"type": "string", "personal": true},
+          "website": {"type": "string", "personal": true},
+          "company": {"type": "string", "personal": true},
           "phone_number": {"type": "string", "personal": true},
           "email": {"type": "string", "personal": true},
-          "deal_status": {"type": "string"}
+          "deal_status": {"type": "string", "personal": true}
         }
       },
-      "search": {"type": "string", "minLength": 1},
+      "search": {"type": "string", "personal": true, "minLength": 1},
       "sort": {
         "type": "string",
         "enum": ["DATE_DESC", "DATE_ASC", "NAME_ASC", "NAME_DESC", "CREATED_DESC", "CREATED_ASC"]
@@ -1003,7 +1010,7 @@ export const getPerson = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["person_id"],
-    "properties": {"person_id": {"type": "string", "minLength": 1, "description": "per-* id."}}
+    "properties": {"person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."}}
   },
   examples: [
     { title: "A person", input: {"person_id": "per-abc123"} },
@@ -1033,13 +1040,13 @@ export const createPerson = defineFunction({
       "numbers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}},
       "name": {"type": "string", "personal": true},
       "last_name": {"type": "string", "personal": true},
-      "job_title": {"type": "string"},
-      "website": {"type": "string"},
+      "job_title": {"type": "string", "personal": true},
+      "website": {"type": "string", "personal": true},
       "address": {"type": "string", "personal": true},
       "emails": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_id": {"type": "string", "minLength": 1},
       "allow_duplicate_number": {"type": "boolean"},
-      "custom_attributes": {"type": "object"}
+      "custom_attributes": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -1067,16 +1074,16 @@ export const updatePerson = defineFunction({
     "additionalProperties": false,
     "required": ["person_id"],
     "properties": {
-      "person_id": {"type": "string", "minLength": 1, "description": "per-* id."},
+      "person_id": {"type": "string", "personal": true, "minLength": 1, "description": "per-* id."},
       "numbers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}},
       "name": {"type": "string", "personal": true},
       "last_name": {"type": "string", "personal": true},
-      "job_title": {"type": "string"},
-      "website": {"type": "string"},
+      "job_title": {"type": "string", "personal": true},
+      "website": {"type": "string", "personal": true},
       "address": {"type": "string", "personal": true},
       "emails": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_id": {"type": "string", "minLength": 1},
-      "custom_attributes": {"type": "object"}
+      "custom_attributes": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -1106,7 +1113,11 @@ export const searchCompanies = defineFunction({
       "filters": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {"name": {"type": "string"}, "website": {"type": "string"}, "industry": {"type": "string"}}
+        "properties": {
+          "name": {"type": "string", "personal": true},
+          "website": {"type": "string", "personal": true},
+          "industry": {"type": "string", "personal": true}
+        }
       },
       "sort": {
         "type": "string",
@@ -1171,10 +1182,10 @@ export const createCompany = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
-      "website": {"type": "string"},
-      "industry": {"type": "string"},
-      "custom_attributes": {"type": "object"}
+      "name": {"type": "string", "personal": true, "minLength": 1},
+      "website": {"type": "string", "personal": true},
+      "industry": {"type": "string", "personal": true},
+      "custom_attributes": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -1203,10 +1214,10 @@ export const updateCompany = defineFunction({
     "required": ["company_id"],
     "properties": {
       "company_id": {"type": "string", "minLength": 1, "description": "com-* id."},
-      "name": {"type": "string", "minLength": 1},
-      "website": {"type": "string"},
-      "industry": {"type": "string"},
-      "custom_attributes": {"type": "object"}
+      "name": {"type": "string", "personal": true, "minLength": 1},
+      "website": {"type": "string", "personal": true},
+      "industry": {"type": "string", "personal": true},
+      "custom_attributes": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -1233,8 +1244,12 @@ export const searchDeals = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "filters": {"type": "object", "additionalProperties": false, "properties": {"stage": {"type": "string"}}},
-      "search": {"type": "string", "minLength": 1},
+      "filters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"stage": {"type": "string", "personal": true}}
+      },
+      "search": {"type": "string", "personal": true, "minLength": 1},
       "sort": {
         "type": "string",
         "enum": ["DATE_DESC", "DATE_ASC", "NAME_ASC", "NAME_DESC", "CREATED_DESC", "CREATED_ASC"]
@@ -1362,7 +1377,7 @@ export const createPersonAttribute = defineFunction({
     "additionalProperties": false,
     "required": ["label", "type"],
     "properties": {
-      "label": {"type": "string", "minLength": 1, "maxLength": 255},
+      "label": {"type": "string", "personal": true, "minLength": 1, "maxLength": 255},
       "type": {"type": "string", "enum": ["TEXT", "NUMBER", "DATE", "BOOLEAN", "DROPDOWN"]},
       "options": {
         "type": "array",
@@ -1372,7 +1387,10 @@ export const createPersonAttribute = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["label"],
-          "properties": {"label": {"type": "string", "minLength": 1}, "key": {"type": "string", "minLength": 1}}
+          "properties": {
+            "label": {"type": "string", "personal": true, "minLength": 1},
+            "key": {"type": "string", "minLength": 1}
+          }
         }
       }
     },
@@ -1408,8 +1426,8 @@ export const updatePersonAttribute = defineFunction({
     "minProperties": 2,
     "properties": {
       "key": {"type": "string", "minLength": 1, "description": "The field key, from the list of fields."},
-      "label": {"type": "string", "minLength": 1},
-      "description": {"type": "string", "description": "A blank value clears it."},
+      "label": {"type": "string", "personal": true, "minLength": 1},
+      "description": {"type": "string", "personal": true, "description": "A blank value clears it."},
       "options": {
         "type": "array",
         "minItems": 1,
@@ -1418,7 +1436,10 @@ export const updatePersonAttribute = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["label"],
-          "properties": {"label": {"type": "string", "minLength": 1}, "key": {"type": "string", "minLength": 1}}
+          "properties": {
+            "label": {"type": "string", "personal": true, "minLength": 1},
+            "key": {"type": "string", "minLength": 1}
+          }
         }
       }
     }
@@ -1431,6 +1452,7 @@ export const updatePersonAttribute = defineFunction({
     method: "PATCH",
     path: "/v2/api/crm/attributes/{key}",
     pathParams: ["key"],
+    pathSlashes: {"key": "refused"},
     query: {},
     body: {"label": "label", "description": "description", "options": "options"},
     headers: {},
@@ -1457,6 +1479,7 @@ export const deletePersonAttribute = defineFunction({
     method: "DELETE",
     path: "/v2/api/crm/attributes/{key}",
     pathParams: ["key"],
+    pathSlashes: {"key": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -1475,7 +1498,7 @@ export const createCompanyAttribute = defineFunction({
     "additionalProperties": false,
     "required": ["label", "type"],
     "properties": {
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "personal": true, "minLength": 1},
       "type": {"type": "string", "enum": ["TEXT", "NUMBER", "DATE", "BOOLEAN", "DROPDOWN"]},
       "options": {
         "type": "array",
@@ -1485,10 +1508,13 @@ export const createCompanyAttribute = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["label"],
-          "properties": {"label": {"type": "string", "minLength": 1}, "key": {"type": "string", "minLength": 1}}
+          "properties": {
+            "label": {"type": "string", "personal": true, "minLength": 1},
+            "key": {"type": "string", "minLength": 1}
+          }
         }
       },
-      "prompt": {"type": "string", "description": "A blank value clears it."},
+      "prompt": {"type": "string", "personal": true, "description": "A blank value clears it."},
       "should_prompt_override": {"type": "boolean"}
     },
     "if": {"properties": {"type": {"const": "DROPDOWN"}}},
@@ -1522,7 +1548,7 @@ export const updateCompanyAttribute = defineFunction({
     "minProperties": 2,
     "properties": {
       "key": {"type": "string", "minLength": 1, "description": "The field key, from the list of fields."},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "personal": true, "minLength": 1},
       "options": {
         "type": "array",
         "minItems": 1,
@@ -1531,10 +1557,13 @@ export const updateCompanyAttribute = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["label"],
-          "properties": {"label": {"type": "string", "minLength": 1}, "key": {"type": "string", "minLength": 1}}
+          "properties": {
+            "label": {"type": "string", "personal": true, "minLength": 1},
+            "key": {"type": "string", "minLength": 1}
+          }
         }
       },
-      "prompt": {"type": "string", "description": "A blank value clears it."},
+      "prompt": {"type": "string", "personal": true, "description": "A blank value clears it."},
       "should_prompt_override": {"type": "boolean"},
       "is_visible": {"type": "boolean", "description": "Show or hide it in the Allo apps."}
     }
@@ -1547,6 +1576,7 @@ export const updateCompanyAttribute = defineFunction({
     method: "PATCH",
     path: "/v2/api/crm/companies/attributes/{key}",
     pathParams: ["key"],
+    pathSlashes: {"key": "refused"},
     query: {},
     body: {"label": "label", "options": "options", "prompt": "prompt", "should_prompt_override": "should_prompt_override", "is_visible": "is_visible"},
     headers: {},
@@ -1573,6 +1603,7 @@ export const deleteCompanyAttribute = defineFunction({
     method: "DELETE",
     path: "/v2/api/crm/companies/attributes/{key}",
     pathParams: ["key"],
+    pathSlashes: {"key": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -1629,7 +1660,7 @@ export const resetDialingQueue = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "personal": true, "minLength": 1},
       "user_id": {"type": "string", "minLength": 1, "description": "A teammate whose queue to use."},
       "email": {
         "type": "string",
@@ -1663,7 +1694,7 @@ export const updateDialingQueue = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "personal": true, "minLength": 1},
       "voicemail_handling": {"type": "string", "enum": ["SKIP", "NO_SKIP"]},
       "do_not_disturb": {"type": "string", "enum": ["ENABLED", "DISABLED"]},
       "user_id": {"type": "string", "minLength": 1, "description": "A teammate whose queue to use."},
@@ -1711,9 +1742,9 @@ export const addQueueNumbers = defineFunction({
             "number": {"type": "string", "minLength": 1, "personal": true},
             "name": {"type": "string", "personal": true},
             "last_name": {"type": "string", "personal": true},
-            "company": {"type": "string"},
-            "website": {"type": "string"},
-            "job_title": {"type": "string"},
+            "company": {"type": "string", "personal": true},
+            "website": {"type": "string", "personal": true},
+            "job_title": {"type": "string", "personal": true},
             "emails": {"type": "array", "items": {"type": "string", "personal": true}},
             "addresses": {"type": "array", "items": {"type": "string", "personal": true}}
           }
@@ -1854,7 +1885,7 @@ export const createDialingQueue = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "minLength": 1, "maxLength": 255},
+      "name": {"type": "string", "personal": true, "minLength": 1, "maxLength": 255},
       "user_id": {"type": "string", "minLength": 1, "description": "A teammate whose queue to use."},
       "email": {
         "type": "string",
@@ -1924,7 +1955,7 @@ export const updateDialingQueueById = defineFunction({
     "required": ["queue_id"],
     "properties": {
       "queue_id": {"type": "string", "minLength": 1, "description": "pdl-* id, from list_dialing_queues."},
-      "name": {"type": "string", "minLength": 1, "maxLength": 255},
+      "name": {"type": "string", "personal": true, "minLength": 1, "maxLength": 255},
       "voicemail_handling": {"type": "string", "enum": ["SKIP", "NO_SKIP"]},
       "do_not_disturb": {"type": "string", "enum": ["ENABLED", "DISABLED"]}
     }
@@ -1993,9 +2024,9 @@ export const addNumbersToQueue = defineFunction({
             "number": {"type": "string", "minLength": 1, "personal": true},
             "name": {"type": "string", "personal": true},
             "last_name": {"type": "string", "personal": true},
-            "company": {"type": "string"},
-            "website": {"type": "string"},
-            "job_title": {"type": "string"},
+            "company": {"type": "string", "personal": true},
+            "website": {"type": "string", "personal": true},
+            "job_title": {"type": "string", "personal": true},
             "emails": {"type": "array", "items": {"type": "string", "personal": true}},
             "addresses": {"type": "array", "items": {"type": "string", "personal": true}}
           }
@@ -2134,7 +2165,7 @@ export const getTeamMetrics = defineFunction({
         "properties": {"from": {"type": "string", "format": "date"}, "to": {"type": "string", "format": "date"}}
       },
       "user_ids": {"type": "array", "items": {"type": "string"}},
-      "allo_numbers": {"type": "array", "items": {"type": "string"}}
+      "allo_numbers": {"type": "array", "items": {"type": "string", "personal": true}}
     }
   },
   examples: [
@@ -2175,8 +2206,8 @@ export const getOutboundMetrics = defineFunction({
         "properties": {"from": {"type": "string", "format": "date"}, "to": {"type": "string", "format": "date"}}
       },
       "user_ids": {"type": "array", "items": {"type": "string"}},
-      "allo_numbers": {"type": "array", "items": {"type": "string"}},
-      "tags": {"type": "array", "items": {"type": "string"}},
+      "allo_numbers": {"type": "array", "items": {"type": "string", "personal": true}},
+      "tags": {"type": "array", "personal": true, "items": {"type": "string"}},
       "granularity": {"type": "string", "enum": ["DAY", "WEEK", "MONTH"]},
       "extend": {"type": "string", "enum": ["items"]},
       "stage": {"type": "string", "enum": ["DIAL", "CONNECTED", "CONVERSATION", "CONVERSION"]},
@@ -2214,8 +2245,8 @@ export const sendSms = defineFunction({
     "required": ["to", "message"],
     "properties": {
       "to": {"type": "string", "minLength": 1, "personal": true, "description": "Recipient, E.164."},
-      "message": {"type": "string", "minLength": 1, "maxLength": 1000},
-      "from_number": {"type": "string", "minLength": 1, "description": "One of the team's numbers, E.164."},
+      "message": {"type": "string", "personal": true, "minLength": 1, "maxLength": 1000},
+      "from_number": {"type": "string", "personal": true, "minLength": 1, "description": "One of the team's numbers, E.164."},
       "sender_id": {"type": "string", "minLength": 1, "description": "A Sender ID verified by Allo."}
     },
     "oneOf": [{"required": ["from_number"]}, {"required": ["sender_id"]}]
@@ -2295,9 +2326,9 @@ export const createSummaryTemplate = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
-      "call_context": {"type": "string", "maxLength": 4000},
-      "icon": {"type": "string", "minLength": 1, "description": "An emoji, for instance."},
+      "name": {"type": "string", "personal": true, "minLength": 1},
+      "call_context": {"type": "string", "personal": true, "maxLength": 4000},
+      "icon": {"type": "string", "personal": true, "minLength": 1, "description": "An emoji, for instance."},
       "sections": {
         "type": "array",
         "maxItems": 10,
@@ -2305,8 +2336,8 @@ export const createSummaryTemplate = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "title": {"type": "string", "minLength": 1},
-            "instructions": {"type": "string", "minLength": 1},
+            "title": {"type": "string", "personal": true, "minLength": 1},
+            "instructions": {"type": "string", "personal": true, "minLength": 1},
             "order": {"type": "integer", "minimum": 0, "description": "0-based position of the section."}
           }
         }
@@ -2339,9 +2370,9 @@ export const updateSummaryTemplate = defineFunction({
     "required": ["template_id", "name"],
     "properties": {
       "template_id": {"type": "string", "minLength": 1, "description": "tst-* id."},
-      "name": {"type": "string", "minLength": 1},
-      "call_context": {"type": "string", "maxLength": 4000},
-      "icon": {"type": "string", "minLength": 1, "description": "An emoji, for instance."},
+      "name": {"type": "string", "personal": true, "minLength": 1},
+      "call_context": {"type": "string", "personal": true, "maxLength": 4000},
+      "icon": {"type": "string", "personal": true, "minLength": 1, "description": "An emoji, for instance."},
       "sections": {
         "type": "array",
         "maxItems": 10,
@@ -2349,8 +2380,8 @@ export const updateSummaryTemplate = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "title": {"type": "string", "minLength": 1},
-            "instructions": {"type": "string", "minLength": 1},
+            "title": {"type": "string", "personal": true, "minLength": 1},
+            "instructions": {"type": "string", "personal": true, "minLength": 1},
             "order": {"type": "integer", "minimum": 0, "description": "0-based position of the section."}
           }
         }
@@ -2409,7 +2440,12 @@ export const setDefaultSummaryTemplate = defineFunction({
     "additionalProperties": false,
     "required": ["number"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "summary_template_id": {"type": "string", "minLength": 1, "description": "tst-* id."}
     }
   },
@@ -2487,7 +2523,12 @@ export const createWebhook = defineFunction({
     "additionalProperties": false,
     "required": ["url", "topics"],
     "properties": {
-      "url": {"type": "string", "pattern": "^https://", "description": "The https address that receives the events."},
+      "url": {
+        "type": "string",
+        "personal": true,
+        "pattern": "^https://",
+        "description": "The https address that receives the events."
+      },
       "topics": {
         "type": "array",
         "minItems": 1,
@@ -2509,7 +2550,7 @@ export const createWebhook = defineFunction({
           ]
         }
       },
-      "description": {"type": "string", "description": "A label."}
+      "description": {"type": "string", "personal": true, "description": "A label."}
     }
   },
   examples: [
@@ -2540,7 +2581,12 @@ export const updateWebhook = defineFunction({
     "minProperties": 2,
     "properties": {
       "webhook_id": {"type": "string", "minLength": 1},
-      "url": {"type": "string", "pattern": "^https://", "description": "The https address that receives the events."},
+      "url": {
+        "type": "string",
+        "personal": true,
+        "pattern": "^https://",
+        "description": "The https address that receives the events."
+      },
       "topics": {
         "type": "array",
         "minItems": 1,
@@ -2562,7 +2608,7 @@ export const updateWebhook = defineFunction({
           ]
         }
       },
-      "description": {"type": "string", "description": "A label."},
+      "description": {"type": "string", "personal": true, "description": "A label."},
       "enabled": {"type": "boolean"}
     }
   },
@@ -2640,7 +2686,12 @@ export const getCallFlow = defineFunction({
     "additionalProperties": false,
     "required": ["number"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "status": {"type": "string", "enum": ["draft", "published"]}
     }
   },
@@ -2668,7 +2719,14 @@ export const getCallFlowDraft = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["number"],
-    "properties": {"number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."}}
+    "properties": {
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      }
+    }
   },
   examples: [
     { title: "The draft of a line", input: {"number": "+33199000000"} },
@@ -2697,8 +2755,13 @@ export const saveCallFlowDraft = defineFunction({
     "additionalProperties": false,
     "required": ["number", "definition", "schema_version"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
-      "definition": {"type": "object"},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
+      "definition": {"type": "object", "personal": true},
       "schema_version": {"type": "integer"},
       "lock_version": {"type": "integer"},
       "base_published_version": {"type": "integer"},
@@ -2732,7 +2795,12 @@ export const publishCallFlow = defineFunction({
     "additionalProperties": false,
     "required": ["number", "lock_version"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "lock_version": {"type": "integer", "description": "The lock_version of the draft, from its last read."}
     }
   },
@@ -2763,7 +2831,14 @@ export const getReceptionist = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["number"],
-    "properties": {"number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."}}
+    "properties": {
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      }
+    }
   },
   examples: [
     { title: "The receptionist of a line", input: {"number": "+33199000000"} },
@@ -2791,22 +2866,27 @@ export const updateReceptionist = defineFunction({
     "required": ["number"],
     "minProperties": 2,
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
-      "name": {"type": "string", "maxLength": 64},
-      "business_name": {"type": "string", "maxLength": 64},
-      "business_address": {"type": "string", "maxLength": 255},
-      "business_phone": {"type": "string", "maxLength": 64, "description": "E.164."},
-      "business_email": {"type": "string", "maxLength": 64},
-      "business_website": {"type": "string", "maxLength": 64},
-      "business_industry": {"type": "string", "maxLength": 64},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
+      "name": {"type": "string", "personal": true, "maxLength": 64},
+      "business_name": {"type": "string", "personal": true, "maxLength": 64},
+      "business_address": {"type": "string", "personal": true, "maxLength": 255},
+      "business_phone": {"type": "string", "personal": true, "maxLength": 64, "description": "E.164."},
+      "business_email": {"type": "string", "personal": true, "maxLength": 64},
+      "business_website": {"type": "string", "personal": true, "maxLength": 64},
+      "business_industry": {"type": "string", "personal": true, "maxLength": 64},
       "language": {"type": "string", "enum": ["fr", "fr-CA", "en-US", "en-GB", "es", "de", "hr"]},
       "voice_id": {
         "type": "string",
         "minLength": 1,
         "description": "An id from list_voices, under the receptionist's language."
       },
-      "greeting_message": {"type": "string", "maxLength": 1000},
-      "closing_message": {"type": "string", "maxLength": 1000},
+      "greeting_message": {"type": "string", "personal": true, "maxLength": 1000},
+      "closing_message": {"type": "string", "personal": true, "maxLength": 1000},
       "tone_of_voice": {"type": "string", "enum": ["FRIENDLY", "PROFESSIONAL", "NEUTRAL", "ENTHUSIASTIC"]},
       "answer_type": {"type": "string", "enum": ["CONCISE", "STANDARD", "DETAILED"]},
       "capabilities": {
@@ -2853,12 +2933,16 @@ export const updateReceptionist = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "description": {"type": "string", "description": "The caller's reason, as a caller would say it."},
+            "description": {
+              "type": "string",
+              "personal": true,
+              "description": "The caller's reason, as a caller would say it."
+            },
             "type": {"type": "string", "enum": ["EXTERNAL_NUMBER", "MEMBER", "INBOX"]},
-            "transfer_message": {"type": "string"},
-            "target_number": {"type": "string", "description": "For EXTERNAL_NUMBER, E.164."},
+            "transfer_message": {"type": "string", "personal": true},
+            "target_number": {"type": "string", "personal": true, "description": "For EXTERNAL_NUMBER, E.164."},
             "target_member_id": {"type": "string", "description": "For MEMBER, a usr-* id."},
-            "target_line_number": {"type": "string", "description": "For INBOX, another Allo line, E.164."}
+            "target_line_number": {"type": "string", "personal": true, "description": "For INBOX, another Allo line, E.164."}
           }
         }
       },
@@ -2877,10 +2961,14 @@ export const updateReceptionist = defineFunction({
                 "required": ["id", "slug", "title"],
                 "properties": {
                   "id": {"type": "string"},
-                  "slug": {"type": "string"},
-                  "title": {"type": "string"},
+                  "slug": {"type": "string", "personal": true},
+                  "title": {"type": "string", "personal": true},
                   "length_in_minutes": {"type": "integer"},
-                  "description": {"type": "string", "description": "When to book this one, as the caller's reason."}
+                  "description": {
+                    "type": "string",
+                    "personal": true,
+                    "description": "When to book this one, as the caller's reason."
+                  }
                 }
               }
             }
@@ -2891,7 +2979,12 @@ export const updateReceptionist = defineFunction({
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "text": {"type": "string", "maxLength": 25000, "description": "Deprecated by Allo: add websites instead."}
+          "text": {
+            "type": "string",
+            "personal": true,
+            "maxLength": 25000,
+            "description": "Deprecated by Allo: add websites instead."
+          }
         }
       }
     }
@@ -2921,7 +3014,12 @@ export const setReceptionistStatus = defineFunction({
     "additionalProperties": false,
     "required": ["number", "status"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "status": {"type": "string", "enum": ["ACTIVE", "FORWARDING"]}
     }
   },
@@ -2951,7 +3049,12 @@ export const setReceptionistPrompt = defineFunction({
     "additionalProperties": false,
     "required": ["number", "sections"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "sections": {
         "type": "array",
         "minItems": 3,
@@ -2971,7 +3074,7 @@ export const setReceptionistPrompt = defineFunction({
                 "objective_completion"
               ]
             },
-            "content": {"type": "string", "maxLength": 3000},
+            "content": {"type": "string", "personal": true, "maxLength": 3000},
             "fields": {
               "type": "array",
               "items": {
@@ -2979,9 +3082,9 @@ export const setReceptionistPrompt = defineFunction({
                 "additionalProperties": false,
                 "required": ["label", "question", "complete_when"],
                 "properties": {
-                  "label": {"type": "string"},
-                  "question": {"type": "string"},
-                  "complete_when": {"type": "string"}
+                  "label": {"type": "string", "personal": true},
+                  "question": {"type": "string", "personal": true},
+                  "complete_when": {"type": "string", "personal": true}
                 }
               }
             }
@@ -3015,8 +3118,18 @@ export const addReceptionistWebsite = defineFunction({
     "additionalProperties": false,
     "required": ["number", "url"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
-      "url": {"type": "string", "minLength": 1, "description": "Without a scheme, https:// is assumed."}
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
+      "url": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Without a scheme, https:// is assumed."
+      }
     }
   },
   examples: [
@@ -3044,7 +3157,12 @@ export const updateReceptionistWebsite = defineFunction({
     "additionalProperties": false,
     "required": ["number", "website_id", "status"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "website_id": {"type": "string", "minLength": 1, "description": "From get_receptionist, under knowledge."},
       "status": {"type": "string", "enum": ["ACTIVE", "DISABLED"]}
     }
@@ -3074,7 +3192,12 @@ export const deleteReceptionistWebsite = defineFunction({
     "additionalProperties": false,
     "required": ["number", "website_id"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "website_id": {"type": "string", "minLength": 1, "description": "From get_receptionist, under knowledge."}
     }
   },
@@ -3104,7 +3227,12 @@ export const deleteReceptionistFile = defineFunction({
     "additionalProperties": false,
     "required": ["number", "file_id"],
     "properties": {
-      "number": {"type": "string", "minLength": 1, "description": "An Allo line, E.164, from list_numbers."},
+      "number": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "An Allo line, E.164, from list_numbers."
+      },
       "file_id": {"type": "string", "minLength": 1, "description": "From get_receptionist, under knowledge."}
     }
   },
@@ -3196,7 +3324,7 @@ export const connector = defineConnector({
   name: "allo",
   label: "Allo",
   namespace: "allo",
-  version: "1.2.1",
+  version: "1.2.4",
   apiVersion: "v2 (SMS on v1)",
   logoDomain: "withallo.com",
   logo: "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",

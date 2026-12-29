@@ -257,8 +257,7 @@ def test_an_empty_2xx_body_is_an_empty_dict(net):
 
 
 @pytest.mark.parametrize("hostile, escaped", [
-    ("a/b", "a%2Fb"), ("r?admin=1", "r%3Fadmin%3D1"), ("r#frag", "r%23frag"),
-    ("../../wallet/balance", "..%2F..%2Fwallet%2Fbalance"),
+    ("r?admin=1", "r%3Fadmin%3D1"), ("r#frag", "r%23frag"),
 ])
 def test_run_ids_are_escaped_in_the_path(net, hostile, escaped):
     net.default = lambda: _Resp(200, _run())
@@ -272,6 +271,15 @@ def test_run_ids_are_escaped_in_the_path(net, hostile, escaped):
     # Le faux réseau voit l'URL AVANT sa préparation : la préparer ne doit rien résoudre.
     for x in net.calls:
         assert requests.Request(x.method, x.url).prepare().url == x.url
+
+
+@pytest.mark.parametrize("hostile", ["a/b", "../../wallet/balance", "..%2Fwallet", ".", "..", "", " "])
+@pytest.mark.parametrize("call", [lambda c, i: c.get_run(i), lambda c, i: c.stop_run(i),
+                                  lambda c, i: c.wait_for_run(i, max_wait_s=0)])
+def test_a_run_id_that_leaves_its_place_is_refused(net, call, hostile):
+    with pytest.raises(ValueError, match="`run_id`"):
+        call(_client(), hostile)
+    assert net.calls == []
 
 
 @pytest.mark.parametrize("dot", [".", ".."])

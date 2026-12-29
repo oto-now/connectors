@@ -4,6 +4,7 @@ import random
 import re
 from typing import List, Optional
 
+from ...common.path_segment import path_segment
 from ._js import JS_PROFILE, JS_COMPANY_ABOUT, JS_POSTS, JS_CONVERSATIONS, JS_THREAD_MESSAGES
 
 
@@ -146,7 +147,7 @@ class MessagesMixin:
         Returns:
             {threadId, messages: [{sender, time, body}]}
         """
-        await self.goto(f"https://www.linkedin.com/messaging/thread/{thread_id}/")
+        await self.goto(f"https://www.linkedin.com/messaging/thread/{path_segment(thread_id, 'thread_id')}/")
         await self._raise_if_auth_wall()
         await self.wait(4)
 

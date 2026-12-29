@@ -16,6 +16,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 from ..zoho.auth import ZohoAuthError, cred_key, get_access_token, invalidate
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
@@ -150,7 +151,7 @@ class ZohoAnalyticsClient:
         if view_types:
             params["CONFIG"] = json.dumps({"viewTypes": view_types})
         return self._request(
-            "GET", self._v2(f"workspaces/{workspace_id}/views"), params=params)
+            "GET", self._v2(f"workspaces/{seg(workspace_id, 'workspace_id')}/views"), params=params)
 
     def get_view_details(self, view_id: str, *, with_meta: bool = True) -> dict:
         """Get metadata of one view (columns, type, folder…).
@@ -164,7 +165,7 @@ class ZohoAnalyticsClient:
         params = {}
         if with_meta:
             params["CONFIG"] = json.dumps({"withInvolvedMetaInfo": True})
-        return self._request("GET", self._v2(f"views/{view_id}"), params=params)
+        return self._request("GET", self._v2(f"views/{seg(view_id, 'view_id')}"), params=params)
 
     # --- Data export ---
 
@@ -188,7 +189,7 @@ class ZohoAnalyticsClient:
             config["selectedColumns"] = selected_columns
         return self._request(
             "GET",
-            self._v2(f"workspaces/{workspace_id}/views/{view_id}/data"),
+            self._v2(f"workspaces/{seg(workspace_id, 'workspace_id')}/views/{seg(view_id, 'view_id')}/data"),
             params={"CONFIG": json.dumps(config)},
             parse_json=(response_format == "json"),
         )
@@ -208,7 +209,7 @@ class ZohoAnalyticsClient:
         fails or does not complete within `max_polls` iterations."""
         created = self._request(
             "GET",
-            self._v2(f"bulk/workspaces/{workspace_id}/data"),
+            self._v2(f"bulk/workspaces/{seg(workspace_id, 'workspace_id')}/data"),
             params={"CONFIG": json.dumps(
                 {"responseFormat": response_format, "sqlQuery": sql_query})},
         )
@@ -216,7 +217,7 @@ class ZohoAnalyticsClient:
         if not job_id:
             raise ValueError(f"Zoho Analytics: no jobId in create-export response: {created}")
 
-        job_url = self._v2(f"bulk/workspaces/{workspace_id}/exportjobs/{job_id}")
+        job_url = self._v2(f"bulk/workspaces/{seg(workspace_id, 'workspace_id')}/exportjobs/{job_id}")
         for _ in range(max_polls):
             info = self._request("GET", job_url).get("data", {})
             status = info.get("jobStatus", "")

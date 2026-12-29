@@ -80,6 +80,7 @@ function request(call: Json): Json {
     method: call.method,
     path: call.path,
     pathParams: pathParams(call.path),
+    ...("path_slashes" in call ? { pathSlashes: copy(call.path_slashes) } : {}),
     query: copy(call.query || {}),
     body: copy(call.body || {}),
     headers: copy(call.headers || {}),
@@ -106,6 +107,7 @@ function outputFile(file: Json): Json {
   const out: Json = { from: file.from }
   if ("path" in file) out.path = file.path
   if (file.from === "url" || "auth" in file) out.auth = file.auth ?? "none"
+  if ("origin" in file) out.origin = file.origin
   if ("types" in file) out.types = copy(file.types)
   out.name = pick(file.name, ["header", "path", "template"])
   out.maxBytes = file.max_bytes ?? (file.from === "json" || file.from === "text" ? JSON_MAX_BYTES : DEFAULT_MAX_BYTES)
@@ -173,13 +175,13 @@ export function functionDefinition(connector: string, fn: Json): ConnectorFuncti
 }
 
 /** Les clés de `auth` en camelCase, les valeurs telles quelles, sauf l'identité lue par une fonction, qualifiée, et les
- * clés de `exchange`. */
+ * clés de `exchange` et de `revoke`. */
 function auth(connector: string, declared: Json): Json {
   const out: Json = {}
   for (const [key, value] of Object.entries<Json>(declared)) {
     let projected = copy(value)
-    if (key === "identity" && "function" in value) projected = { function: `${connector}.${value.function}`, path: value.path }
-    else if (key === "exchange") projected = Object.fromEntries(Object.entries(value).map(([k, v]) => [camel(k), copy(v)]))
+    if (key === "identity" && "function" in value) projected = { ...copy(value), function: `${connector}.${value.function}` }
+    else if (key === "exchange" || key === "revoke") projected = Object.fromEntries(Object.entries(value).map(([k, v]) => [camel(k), copy(v)]))
     out[camel(key)] = projected
   }
   return out

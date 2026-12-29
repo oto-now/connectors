@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, Iterable, Optional
-from urllib.parse import quote
+
+from ..common.path_segment import path_segment
 
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _JOB_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -25,8 +26,8 @@ MAX_LEADS_PER_ADD = 1000
 def uuid(value: Any, name: str) -> str:
     """An Instantly id (a UUID), as every path and filter takes it."""
     if not isinstance(value, str) or not _UUID.match(value):
-        raise ValueError(f"`{name}` must be an Instantly id (a UUID); got {value!r}.")
-    return value
+        raise ValueError(f"`{name}` must be an Instantly id (a UUID).")
+    return path_segment(value, name)
 
 
 def optional_uuid(value: Any, name: str) -> Optional[str]:
@@ -46,26 +47,26 @@ def tag_ids(value: Any) -> Optional[str]:
     if value is None:
         return None
     if not isinstance(value, str) or not _TAG_IDS.match(value):
-        raise ValueError(f"`tag_ids` must be comma-separated tag ids (UUIDs, no spaces); got {value!r}.")
+        raise ValueError("`tag_ids` must be comma-separated tag ids (UUIDs, no spaces).")
     return value
 
 
 def job_id(value: Any) -> str:
     if not isinstance(value, str) or not _JOB_ID.match(value):
-        raise ValueError(f"`job_id` must be a background job id; got {value!r}.")
-    return value
+        raise ValueError("`job_id` must be a background job id.")
+    return path_segment(value, "job_id")
 
 
 def path_email(value: Any, name: str) -> str:
     """An email as one path segment, percent-encoded (`@` kept)."""
     if not isinstance(value, str) or not _PATH_EMAIL.match(value):
-        raise ValueError(f"`{name}` must be an email address; got {value!r}.")
-    return quote(value, safe="@")
+        raise ValueError(f"`{name}` must be an email address.")
+    return path_segment(value, name, slashes="refused", safe="@")
 
 
 def email(value: Any, name: str) -> str:
     if not isinstance(value, str) or not _EMAIL.match(value):
-        raise ValueError(f"`{name}` must be an email address; got {value!r}.")
+        raise ValueError(f"`{name}` must be an email address.")
     return value
 
 
@@ -81,7 +82,7 @@ def limit(value: Any) -> Optional[int]:
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int) or not MIN_LIMIT <= value <= MAX_LIMIT:
-        raise ValueError(f"`limit` must be an integer from {MIN_LIMIT} to {MAX_LIMIT}; got {value!r}.")
+        raise ValueError(f"`limit` must be an integer from {MIN_LIMIT} to {MAX_LIMIT}.")
     return value
 
 
@@ -89,7 +90,7 @@ def text(value: Any, name: str) -> Optional[str]:
     if value is None:
         return None
     if not isinstance(value, str) or not value:
-        raise ValueError(f"`{name}` must be a non-empty string; got {value!r}.")
+        raise ValueError(f"`{name}` must be a non-empty string.")
     return value
 
 
@@ -104,7 +105,7 @@ def choice(value: Any, name: str, allowed: Iterable) -> Any:
         return None
     allowed = tuple(allowed)
     if value not in allowed or isinstance(value, bool):
-        raise ValueError(f"`{name}` invalid: {value!r}. Accepted values: "
+        raise ValueError(f"`{name}` invalid. Accepted values: "
                          + ", ".join(repr(a) for a in allowed))
     return value
 
@@ -122,7 +123,7 @@ def not_both(name_a: str, a: Any, name_b: str, b: Any) -> None:
 
 def https_url(value: Any, name: str) -> str:
     if not isinstance(value, str) or not _HTTPS_URL.match(value):
-        raise ValueError(f"`{name}` must be an https:// address; got {value!r}.")
+        raise ValueError(f"`{name}` must be an https:// address.")
     return value
 
 

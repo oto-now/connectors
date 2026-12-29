@@ -12,7 +12,14 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.integer_id import integer_id
+from ..common.path_segment import path_segment
 from ..http.client import refuse_redirect
+
+
+def _number(value: Any, name: str) -> str:
+    """Validated number of a list, a campaign or a template: an integer, or its digits as text."""
+    return path_segment(integer_id(value, name), name)
 
 
 class _BrevoBase:

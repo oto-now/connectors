@@ -28,6 +28,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from ...common.path_segment import path_segment as seg
+
 #: Pipecorn's `seniority_levels` and `functions` codes, as its API accepts them.
 SENIORITY_LEVELS = ("100", "110", "120", "130", "200", "210", "220", "300", "310", "320")
 FUNCTIONS = tuple(str(n) for n in range(1, 27))
@@ -51,7 +53,7 @@ def _texts(name: str, values: Any) -> List[str]:
     """A non-empty list of non-empty texts, trimmed, each once."""
     if isinstance(values, str) or not isinstance(values, (list, tuple)) or not values \
             or not all(isinstance(v, str) and v.strip() for v in values):
-        raise ValueError(f"`{name}` must be a non-empty list of texts; got {values!r}.")
+        raise ValueError(f"`{name}` must be a non-empty list of texts.")
     return list(dict.fromkeys(v.strip() for v in values))
 
 
@@ -81,7 +83,7 @@ def _people_filters(job_titles, excluded_job_titles, seniority_levels, functions
 def _linkedin_ids(name: str, values: Any) -> List[str]:
     ids = _texts(name, [str(c) for c in values] if isinstance(values, (list, tuple)) else values)
     if not all(_LINKEDIN_ID.match(i) for i in ids):
-        raise ValueError(f"`{name}` must list numeric LinkedIn company ids; got {values!r}.")
+        raise ValueError(f"`{name}` must list numeric LinkedIn company ids.")
     return ids
 
 
@@ -113,13 +115,12 @@ class SearchMixin:
             url = company_linkedin_url.strip()
             if not _COMPANY_PAGE.match(url):
                 raise ValueError("`company_linkedin_url` must be a LinkedIn company page "
-                                 f"(https://www.linkedin.com/company/…); got {company_linkedin_url!r}.")
+                                 "(https://www.linkedin.com/company/…).")
             body["company_linkedin_url"] = url
         elif company_linkedin_id:
             ident = str(company_linkedin_id).strip()
             if not _LINKEDIN_ID.match(ident):
-                raise ValueError("`company_linkedin_id` must be the company's numeric LinkedIn id; "
-                                 f"got {company_linkedin_id!r}.")
+                raise ValueError("`company_linkedin_id` must be the company's numeric LinkedIn id.")
             body["company_linkedin_id"] = ident
         else:
             raise ValueError("A search needs the company: `company_linkedin_url` or `company_linkedin_id`.")
@@ -145,7 +146,7 @@ class SearchMixin:
         contact fields: serve it through `without_contacts`."""
         ident = search_id.strip() if isinstance(search_id, str) else ""
         if not _SEARCH_ID.match(ident):
-            raise ValueError(f"`search_id` must be the id a search returned (a UUID); got {search_id!r}.")
+            raise ValueError("`search_id` must be the id a search returned (a UUID).")
         params: Dict[str, Any] = {}
         if page is not None:
             if isinstance(page, bool) or not isinstance(page, int) or page < 1:
@@ -158,7 +159,7 @@ class SearchMixin:
                                  f"got {per_page!r}.")
             params["per_page"] = per_page
         query = "&".join(f"{k}={v}" for k, v in params.items())
-        return self._call("GET", f"{self.BASE_URL}/searches/{ident}" + (f"?{query}" if query else ""))
+        return self._call("GET", f"{self.BASE_URL}/searches/{seg(ident, 'search_id')}" + (f"?{query}" if query else ""))
 
     def preview_people(self, *, included_companies: Optional[List[str]] = None,
                        job_titles: Optional[List[str]] = None,
@@ -179,8 +180,7 @@ class SearchMixin:
             ids = _texts("included_companies", [str(c) for c in included_companies]
                          if isinstance(included_companies, (list, tuple)) else included_companies)
             if not all(_LINKEDIN_ID.match(i) for i in ids):
-                raise ValueError("`included_companies` must list numeric LinkedIn company ids; "
-                                 f"got {included_companies!r}.")
+                raise ValueError("`included_companies` must list numeric LinkedIn company ids.")
             body["included_companies"] = ids
         if keyword is not None:
             if not isinstance(keyword, str) or not keyword.strip():
@@ -220,7 +220,7 @@ class SearchMixin:
         1 to 8), `company_size` (bands). `limit`: at most this many people (1 to 2500; Pipecorn's default
         is the estimated size, up to 2500). No credit: the plan's extraction limits."""
         if not isinstance(webhook_url, str) or not _WEBHOOK.match(webhook_url.strip()):
-            raise ValueError(f"`webhook_url` must be an http(s) address; got {webhook_url!r}.")
+            raise ValueError("`webhook_url` must be an http(s) address.")
         body: Dict[str, Any] = {"webhook_url": webhook_url.strip()}
         if name is not None:
             if not isinstance(name, str) or not name.strip():
@@ -239,7 +239,7 @@ class SearchMixin:
                                  "and `excluded_job_titles`.")
             ident = persona_id.strip() if isinstance(persona_id, str) else ""
             if not _SEARCH_ID.match(ident):
-                raise ValueError(f"`persona_id` must be a persona's uuid; got {persona_id!r}.")
+                raise ValueError("`persona_id` must be a persona's uuid.")
             filters["persona_id"] = ident
         for key, value in (("included_industries", included_industries),
                            ("excluded_industries", excluded_industries)):

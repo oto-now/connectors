@@ -13,16 +13,22 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ..common.integer_id import integer_id
 from ._calls import pages
 
 #: The side of an invoice → its path on the API.
 SIDES = {"customer": "customer_invoices", "supplier": "supplier_invoices"}
 
 
-def _invoice(side: str, invoice_id: int) -> str:
+def invoices_path(side: str) -> str:
+    """The path of a side's invoices, or `ValueError` for another side."""
     if side not in SIDES:
         raise ValueError(f"side: {side!r} (expected: {', '.join(SIDES)})")
-    return f"{SIDES[side]}/{int(invoice_id)}"
+    return SIDES[side]
+
+
+def _invoice(side: str, invoice_id: int) -> str:
+    return f"{invoices_path(side)}/{integer_id(invoice_id, 'invoice_id')}"
 
 
 class InvoicingMixin:
@@ -65,7 +71,7 @@ class InvoicingMixin:
                                                installment_id: int) -> dict:
         """`PUT /customer_invoices/{id}/installments/{id}/mark_as_paid`."""
         return self.put(f"{_invoice('customer', invoice_id)}/installments/"
-                        f"{int(installment_id)}/mark_as_paid", {})
+                        f"{integer_id(installment_id, 'installment_id')}/mark_as_paid", {})
 
     def mark_customer_invoice_paid(self, invoice_id: int) -> dict:
         """`PUT /customer_invoices/{id}/mark_as_paid`."""
@@ -93,13 +99,13 @@ class InvoicingMixin:
                                              transaction_id: int) -> dict:
         """`DELETE /customer_invoices/{id}/matched_transactions/{transaction_id}`."""
         return self.delete(f"{_invoice('customer', invoice_id)}/matched_transactions/"
-                           f"{int(transaction_id)}")
+                           f"{integer_id(transaction_id, 'transaction_id')}")
 
     def unmatch_supplier_invoice_transaction(self, invoice_id: int,
                                              transaction_id: int) -> dict:
         """`DELETE /supplier_invoices/{id}/matched_transactions/{transaction_id}`."""
         return self.delete(f"{_invoice('supplier', invoice_id)}/matched_transactions/"
-                           f"{int(transaction_id)}")
+                           f"{integer_id(transaction_id, 'transaction_id')}")
 
     def update_supplier_invoice_payment_status(self, invoice_id: int,
                                                payment_status: str) -> dict:

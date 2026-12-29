@@ -76,6 +76,7 @@ from ..common.errors import UpstreamHTTPError
 from ._exports import MailboxExportMixin
 from ._mailboxes import MailboxCreateMixin
 from ._update import MailboxUpdateMixin
+from ..common.path_segment import path_segment as seg
 
 # (connect, read) per attempt — never an unbounded wait.
 HTTP_TIMEOUT = (10, 30)
@@ -326,7 +327,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
 
     def get_domain(self, domain_id: int) -> Any:
         """`GET /domains/{id}`."""
-        return self._request("GET", f"/domains/{self._id('domain_id', domain_id)}")
+        return self._request("GET", f"/domains/{seg(self._id('domain_id', domain_id), 'domain_id')}")
 
     def get_domain_dns(self, domain_id: int) -> List[Dict[str, Any]]:
         """`GET /domains/{id}/dns` — list of `{type, key, value, priority?,
@@ -334,7 +335,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
         Anything but a list of records is raised, never read as an empty set
         (an empty set sent back would delete every record)."""
         records = self._request(
-            "GET", f"/domains/{self._id('domain_id', domain_id)}/dns")
+            "GET", f"/domains/{seg(self._id('domain_id', domain_id), 'domain_id')}/dns")
         if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
             raise UpstreamHTTPError(
                 502, "Mailpool did not return a list of DNS records.", service="mailpool")
@@ -374,7 +375,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
                         f"the {kind} of {host}" for kind, host in lost)
                     + ". A domain needs them to send; pass "
                     "allow_removing_protected=True only if that is the intent.")
-        path = f"/domains/{domain_id}/dns"
+        path = f"/domains/{seg(domain_id, 'domain_id')}/dns"
         self._request("PUT", path, json=records)
         after = self.get_domain_dns(domain_id)
         missing = _missing(records, after)
@@ -395,7 +396,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
             raise ValueError(
                 "`email` must be a single email address such as dmarc@example.com.")
         return self._request(
-            "POST", f"/domains/{self._id('domain_id', domain_id)}/dmarc-email",
+            "POST", f"/domains/{seg(self._id('domain_id', domain_id), 'domain_id')}/dmarc-email",
             json={"email": email})
 
     def set_dmarc_policy(self, domain_id: int, policy: str) -> Any:
@@ -404,7 +405,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
             raise ValueError(
                 f"`policy` must be one of {', '.join(DMARC_POLICIES)}.")
         return self._request(
-            "POST", f"/domains/{self._id('domain_id', domain_id)}/dmarc-policy",
+            "POST", f"/domains/{seg(self._id('domain_id', domain_id), 'domain_id')}/dmarc-policy",
             json={"policy": policy})
 
     def set_redirect_url(self, domain_id: int, url: str) -> Any:
@@ -412,7 +413,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
         if not isinstance(url, str) or not url.strip():
             raise ValueError("`url` must be a non-empty string.")
         return self._request(
-            "POST", f"/domains/{self._id('domain_id', domain_id)}/redirect-url",
+            "POST", f"/domains/{seg(self._id('domain_id', domain_id), 'domain_id')}/redirect-url",
             json={"url": url.strip()})
 
     def get_domain_info(self, domain: str) -> Any:
@@ -460,7 +461,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
     def get_mailbox(self, mailbox_id: int) -> Any:
         """`GET /mailboxes/{id}` — as `MAILBOX_FIELDS`."""
         return project_mailbox(self._request(
-            "GET", f"/mailboxes/{self._id('mailbox_id', mailbox_id)}"))
+            "GET", f"/mailboxes/{seg(self._id('mailbox_id', mailbox_id), 'mailbox_id')}"))
 
     # --- spam checks --------------------------------------------------------
 
@@ -482,12 +483,12 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
     def get_spam_check(self, spam_check_id: int) -> Any:
         """`GET /spam-checks/{id}` — the embedded mailbox as `MAILBOX_FIELDS`."""
         return _with_mailbox(self._request(
-            "GET", f"/spam-checks/{self._id('spam_check_id', spam_check_id)}"))
+            "GET", f"/spam-checks/{seg(self._id('spam_check_id', spam_check_id), 'spam_check_id')}"))
 
     def delete_spam_check(self, spam_check_id: int) -> Any:
         """`DELETE /spam-checks/{id}`."""
         return self._request(
-            "DELETE", f"/spam-checks/{self._id('spam_check_id', spam_check_id)}")
+            "DELETE", f"/spam-checks/{seg(self._id('spam_check_id', spam_check_id), 'spam_check_id')}")
 
     # --- warmup -------------------------------------------------------------
 
@@ -498,7 +499,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
 
     def get_warmup_inbox(self, warmup_id: int) -> Any:
         """`GET /warmup/{id}` — settings and daily counters."""
-        return self._request("GET", f"/warmup/{self._id('warmup_id', warmup_id)}")
+        return self._request("GET", f"/warmup/{seg(self._id('warmup_id', warmup_id), 'warmup_id')}")
 
     def list_available_warmup_inboxes(self, limit: Optional[int] = None,
                                       offset: Optional[int] = None) -> Any:

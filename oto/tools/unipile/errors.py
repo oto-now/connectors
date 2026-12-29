@@ -17,13 +17,12 @@ class UnipileError(RuntimeError):
     consumers route a 4xx as a handled error, not a bug), None otherwise
     (network error, config, identity mismatch).
 
-    `body` = the error answer as Unipile sent it (parsed JSON, else its text), None
-    when the error is not an answer: the caller reads its fields (`type`, `detail`…)
-    rather than a summary.
+    `body` = `type`, `title` and `status` of the error answer, those it carries, None when
+    there is none: the caller reads the cause there rather than in the message.
     """
 
     def __init__(self, message: str, status_code: Optional[int] = None,
-                 body: Any = None):
+                 body: Optional[dict] = None):
         super().__init__(message)
         self.status_code = status_code
         self.body = body

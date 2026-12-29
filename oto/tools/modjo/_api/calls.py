@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
+from ...common.path_segment import path_segment as seg
+
 CALL_EXPANDS = ("contacts", "deal", "account", "users", "libraries", "transcript",
                 "tags", "topics", "summaries", "notes", "next-steps",
                 "crm-filling-answers", "ai-scoring")
@@ -29,7 +31,7 @@ class CallsMixin:
         value = str(call_id) if isinstance(call_id, int) and not isinstance(call_id, bool) else call_id
         if not isinstance(value, str) or not _CALL_ID.match(value):
             raise ValueError(f"`call_id` must be a numeric call id or a call UUID; got {call_id!r}.")
-        return value
+        return seg(value, "call_id")
 
     @classmethod
     def _expand(cls, expand: Optional[Sequence[str]]) -> Optional[str]:
@@ -124,7 +126,7 @@ class CallsMixin:
 
     def remove_call_tag(self, call_id: Any, tag_id: int) -> Any:
         """Remove a tag from the call (the tag itself is kept)."""
-        tag = self._positive_int("tag_id", tag_id)
+        tag = seg(self._positive_int("tag_id", tag_id), "tag_id")
         return self._request("DELETE", f"/calls/{self._call_segment(call_id)}/tags/{tag}",
                              retry=True)
 

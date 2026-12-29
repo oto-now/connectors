@@ -29,10 +29,40 @@ const cases = read(Object.values(casesText)[0] as string) as {
   valid: { name: string; document: unknown }[]
   refused: Refused[]
   openapi: OpenApiCase[]
+  header_names: { reserved: string[]; free: string[] }
 }
 const valid = new Map(cases.valid.map((c) => [c.name, c.document]))
 
+/** La définition `acme_tickets`, `name` posé là où une définition nomme un en-tête, par chemin du problème. */
+function headerPlaces(name: string): [string, unknown][] {
+  const places: [string, Change[]][] = [
+    ["connector.auth.name", [{ path: "connector.auth", value: { kind: "api_key", in: "header", name, key: "token" } }]],
+    [`connector.headers.${name}`, [{ path: "connector.headers", value: { [name]: "v" } }]],
+    [
+      `functions.0.call.headers.${name}`,
+      [
+        { path: "functions.0.call.headers", value: { [name]: "trace" } },
+        { path: "functions.0.input.properties.trace", value: { type: "string" } },
+      ],
+    ],
+    [`functions.0.call.constants.headers.${name}`, [{ path: "functions.0.call.constants", value: { headers: { [name]: "v" } } }]],
+  ]
+  return places.map(([path, changes]) => [path, changed(valid.get("acme_tickets"), changes)])
+}
+
 describe("custom api cases", () => {
+  it.each(cases.header_names.reserved)("%s: a header no definition names", (name) => {
+    for (const [path, document] of headerPlaces(name))
+      expect(validate(document, compile).flatMap((p) => (p.code === "custom_api_header_authenticates" ? [p.path] : []))).toEqual([path])
+    const get = { operationId: "list_things", parameters: [{ name, in: "header", required: true, schema: { type: "string" } }], responses: {} }
+    const document = { openapi: "3.0.3", info: { title: "Acme", version: "1" }, paths: { "/things": { get } } }
+    expect(fromOpenApi(document, { compile, yaml: read }).candidates.map((c: any) => c.function.call.headers)).toEqual([undefined])
+  })
+
+  it.each(cases.header_names.free)("%s: a header that may carry the key", (name) => {
+    expect(validate(headerPlaces(name)[0]![1], compile)).toEqual([])
+  })
+
   it.each(cases.valid.map((c) => [c.name, c.document] as const))("%s: valid", (_name, document) => {
     expect(validate(document, compile)).toEqual([])
   })

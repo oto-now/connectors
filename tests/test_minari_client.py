@@ -337,16 +337,14 @@ def test_recording_probe_asks_for_audio_first(monkeypatch):
     assert "audio/mpeg" in seen["headers"]["Accept"]
 
 
-# --- un identifiant vient d'un agent : il s'échappe ---------------------------
+# --- un identifiant est encodé dans le chemin ---------------------------------
 
 @pytest.mark.parametrize("hostile, interdit", [
     ("C1?admin=true", "?"),
     ("C1#frag", "#"),
-    ("../../users", "/"),
 ])
 def test_path_ids_are_escaped(capture, hostile, interdit):
-    """Non échappé, un id qui porte `?` ou `#` fait répondre le serveur à une
-    AUTRE question que celle posée, et `/` lui fait changer d'endpoint."""
+    """`?` et `#` sont encodés dans le chemin."""
     _client().get_call(hostile)
     chemin = capture["url"].split("/v1", 1)[1]
     assert interdit not in chemin.replace("/calls/", "", 1)

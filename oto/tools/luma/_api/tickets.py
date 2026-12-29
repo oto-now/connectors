@@ -104,6 +104,10 @@ class _TicketsMixin:
         /v1/calendars/coupons/create (calendar-wide). `code` ≤ 20 characters,
         case-insensitive; `remaining_count` 1000000 = unlimited.
         `ticket_type_id` (event coupons only) restricts it to a type."""
+        if event_id is not None:
+            self._need(event_id, "event_id")
+        if ticket_type_id is not None:
+            self._need(ticket_type_id, "ticket_type_id")
         if ticket_type_id and not event_id:
             raise ValueError("`ticket_type_id` restricts an EVENT coupon: "
                              "`event_id` is required with it.")
@@ -128,8 +132,8 @@ class _TicketsMixin:
         optional = {"remaining_count": remaining_count,
                     "valid_start_at": valid_start_at, "valid_end_at": valid_end_at}
         required: Dict[str, Any] = {"code": self._need(code, "code")}
-        if event_id:
-            required["event_id"] = event_id
+        if event_id is not None:
+            required["event_id"] = self._need(event_id, "event_id")
             return self._post("/v1/events/coupons/update",
                               self._body(required, optional=optional))
         return self._post("/v1/calendars/coupons/update",

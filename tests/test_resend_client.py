@@ -122,9 +122,9 @@ def test_pagination_invalide_refusee_avant_tout_appel(cli, capture, kwargs):
 
 def test_un_email_dans_le_chemin_garde_son_arobase(cli, capture):
     cli.get_contact("  first+tag@example.com ")
-    cli.get_contact("weird/name@example.com")
+    cli.get_contact("weird%name@example.com")
     assert _verbs(capture) == [("GET", "/contacts/first%2Btag@example.com"),
-                               ("GET", "/contacts/weird%2Fname@example.com")]
+                               ("GET", "/contacts/weird%25name@example.com")]
 
 
 def test_segments_et_sujets_d_un_contact(cli, capture):

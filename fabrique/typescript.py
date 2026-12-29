@@ -117,6 +117,7 @@ def _request(call: dict) -> str:
         ("method", js(call["method"])),
         ("path", js(call["path"])),
         ("pathParams", js(PATH_PARAM.findall(call["path"]))),
+        *([("pathSlashes", js(call["path_slashes"]))] if "path_slashes" in call else []),
         ("query", js(call.get("query") or {})),
         ("body", js(call.get("body") or {})),
         ("headers", js(call.get("headers") or {})),
@@ -230,7 +231,7 @@ def function_definition(connector: str, function: dict) -> str:
 
 def _file(file: dict) -> str:
     """Le fichier rendu, défauts résolus (`output_file`), dans les noms de la sortie : `max_bytes` en `maxBytes`."""
-    parts = [f"{key}: {js(file[key])}" for key in ("from", "path", "auth", "types") if key in file]
+    parts = [f"{key}: {js(file[key])}" for key in ("from", "path", "auth", "origin", "types") if key in file]
     parts.append("name: { " + ", ".join(f"{key}: {js(value)}" for key, value in file["name"].items()) + " }")
     parts.append(f"maxBytes: {js(file['max_bytes'])}")
     return "{ " + ", ".join(parts) + " }"
@@ -296,12 +297,12 @@ def _check(check: dict) -> str:
 
 def _auth(connector: str, auth: dict, indent: int = 1) -> str:
     """Les clés du format en camelCase ; les valeurs telles quelles (noms côté API, adresses, noms des niveaux
-    d'accès et droits), sauf l'identité lue par une fonction, qualifiée comme la sonde, et les clés de `exchange`."""
+    d'accès et droits), sauf l'identité lue par une fonction, qualifiée comme la sonde, et les clés de `exchange` et de `revoke`."""
     entries = {}
     for key, value in auth.items():
         if key == "identity" and "function" in value:
-            value = {"function": f"{connector}.{value['function']}", "path": value["path"]}
-        elif key == "exchange":
+            value = {**value, "function": f"{connector}.{value['function']}"}
+        elif key in ("exchange", "revoke"):
             value = {camel(k): v for k, v in value.items()}
         entries[camel(key)] = value
     return js_block(entries, indent)

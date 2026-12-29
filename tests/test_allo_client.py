@@ -171,15 +171,15 @@ def test_local_refusals(cli, call):
         call(cli)
 
 
-@pytest.mark.parametrize("bad", ["..", ".", "", None])
+@pytest.mark.parametrize("bad", ["..", ".", "", None, "a/b"])
 def test_ids_cannot_leave_the_path(cli, bad):
     with pytest.raises(ValueError):
         cli.get_person(bad)
 
 
-def test_slash_in_an_id_stays_in_its_segment(cli, capture):
-    cli.get_person("../tags")
-    assert capture["url"] == al.BASE_URL + "/v2/api/crm/people/..%2Ftags"
+def test_an_id_is_encoded_in_its_segment(cli, capture):
+    cli.get_person("per 1?x")
+    assert capture["url"] == al.BASE_URL + "/v2/api/crm/people/per%201%3Fx"
 
 
 def test_upstream_error_is_typed(cli, capture):
@@ -484,7 +484,7 @@ def test_a_redirect_of_the_link_is_not_followed(cli, wire):
     assert len(transport.sent) == 2
 
 
-@pytest.mark.parametrize("bad", ["..", ".", "", None])
+@pytest.mark.parametrize("bad", ["..", ".", "", None, "a/b"])
 def test_an_id_that_leaves_the_path_is_refused_before_sending(cli, wire, bad):
     transport = wire()
     with pytest.raises(ValueError):

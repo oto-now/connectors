@@ -32,6 +32,7 @@ credentials works on these v2010 resources too).
 from __future__ import annotations
 
 import base64
+import io
 import re
 from typing import Any, Optional
 from urllib.parse import unquote, urlsplit
@@ -40,6 +41,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.path_segment import path_segment as seg
 from ._api._common import Form, form, page_size  # noqa: F401 — re-exported
 from ._api.calls import CallsMixin
 from ._api.messages import MessagesMixin
@@ -91,13 +93,13 @@ def _read_capped(resp: Any, max_bytes: int) -> bytes:
     if declared.isdigit() and int(declared) > max_bytes:
         resp.close()
         raise ValueError(f"The recording is {declared} bytes, over the {max_bytes} bytes read at most.")
-    body = bytearray()
+    body = io.BytesIO()
     for chunk in resp.iter_content(_CHUNK):
-        body += chunk
-        if len(body) > max_bytes:
+        body.write(chunk)
+        if body.tell() > max_bytes:
             resp.close()
             raise ValueError(f"The recording is over the {max_bytes} bytes read at most.")
-    return bytes(body)
+    return body.getvalue()  # shares the buffer: the file is not held twice
 
 
 def basic_signature(account_sid: str, auth_token: str) -> str:
@@ -138,7 +140,7 @@ class TwilioClient(NumbersMixin, CallsMixin, MessagesMixin):
 
     @property
     def account_path(self) -> str:
-        return f"{API_ROOT}/Accounts/{self.account_sid}"
+        return f"{API_ROOT}/Accounts/{seg(self.account_sid, 'account_sid')}"
 
     def _send(self, method: str, path: str, *, params: Optional[dict] = None,
               data: Optional[Form] = None, max_bytes: Optional[int] = None) -> Any:

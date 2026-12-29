@@ -63,12 +63,12 @@ import math
 import re
 import time
 from typing import Any, Dict, Optional
-from urllib.parse import quote
 
 import requests
 
 from ..common.credentials import require
 from ..common import UpstreamHTTPError
+from ..common.path_segment import path_segment
 
 SERVICE = "monid"
 DEFAULT_BASE_URL = "https://api.monid.ai"
@@ -186,16 +186,12 @@ def _excerpt(value: Any) -> str:
 def _non_empty_str(value: Any, name: str) -> str:
     """Returned AS IS: an endpoint or a provider is never rewritten."""
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"`{name}` must be a non-empty string (got {value!r}).")
+        raise ValueError(f"`{name}` must be a non-empty string.")
     return value
 
 
 def _run_path(run_id: Any) -> str:
-    """A run identifier goes into the PATH: escaped, `/` included. `quote` leaves
-    the dot alone, and `.`/`..` would become segments resolved to another route."""
-    if _non_empty_str(run_id, "run_id") in (".", ".."):
-        raise ValueError(f"`run_id` cannot be the path segment {run_id!r}.")
-    return f"/v1/runs/{quote(run_id, safe='')}"
+    return f"/v1/runs/{path_segment(_non_empty_str(run_id, 'run_id'), '`run_id`', slashes='refused')}"
 
 
 def _retry_after(resp: Any) -> Optional[float]:

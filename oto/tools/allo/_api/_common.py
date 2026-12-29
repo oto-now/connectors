@@ -4,19 +4,15 @@ recording, a voice's sample) or a secret (a webhook's signing secret)."""
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Tuple
-from urllib.parse import quote
 
+from ...common.path_segment import path_segment
 from ..const import MAX_SIZE, RECORDING_ADDRESS_FIELDS
 
 
 def _segment(value: Any, name: str) -> str:
-    """A path segment, percent-encoded whole (a `+`, a `/` never reshape the path)."""
-    text = str(value or "").strip()
-    if not text:
-        raise ValueError(f"`{name}` is required.")
-    if text in (".", ".."):
-        raise ValueError(f"`{name}` is not a valid value.")
-    return quote(text, safe="")
+    """Validated identifier, percent-encoded for its place in a path. The key of a tag or of a field comes from a name."""
+    slashes = "refused" if name in ("key", "tag", "tag_id") else None
+    return path_segment(value.strip() if isinstance(value, str) else value, name, slashes=slashes)
 
 
 def _choice(name: str, value: Optional[str], allowed: tuple) -> Optional[str]:

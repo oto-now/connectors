@@ -53,14 +53,22 @@ Requires: requests
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote
 
 import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import PathSegmentRefused, path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
+
+
+def _written(value: Any, name: str, id_form: str) -> str:
+    """The table or the field of a write, as one path segment. Airtable does not say how it reads a `/` in a name."""
+    try:
+        return seg(value, name, slashes="refused")
+    except PathSegmentRefused as e:
+        raise PathSegmentRefused(f"{e} Its id (`{id_form}`) works in place of its name.") from None
 
 
 class AirtableClient:
@@ -125,11 +133,6 @@ class AirtableClient:
         which Airtable does not recognize (the reference clients coerce to `true`/`1`).
         Only concerns GET params; in a JSON body the boolean goes out as-is."""
         return None if value is None else ("true" if value else "false")
-
-    @staticmethod
-    def _seg(value: str) -> str:
-        """A URL segment. A table or field NAME may contain spaces and `/`."""
-        return quote(str(value), safe="")
 
     def _check_batch(self, records: List[Any], verb: str) -> None:
         if len(records) > self.MAX_RECORDS_PER_REQUEST:
@@ -205,7 +208,7 @@ class AirtableClient:
             **self._cell_format_params(cell_format, time_zone, user_locale),
         })
         params.update(self._sort_params(sort))
-        return self._request("GET", f"/{base_id}/{self._seg(table)}", params=params)
+        return self._request("GET", f"/{seg(base_id, 'base_id')}/{seg(table, 'table', slashes='encoded')}", params=params)
 
     def list_records_post(self, base_id: str, table: str, body: Dict[str, Any]) -> Dict[str, Any]:
         """`POST /{baseId}/{table}/listRecords` — same thing, criteria in the BODY.
@@ -213,7 +216,7 @@ class AirtableClient:
         Airtable's escape hatch when the query string gets too long (a big
         `filterByFormula`). `body` takes the same keys as in GET, in camelCase.
         """
-        return self._request("POST", f"/{base_id}/{self._seg(table)}/listRecords", json=body)
+        return self._request("POST", f"/{seg(base_id, 'base_id')}/{seg(table, 'table', slashes='encoded')}/listRecords", json=body)
 
     def get_record(
         self,
@@ -232,7 +235,7 @@ class AirtableClient:
             **self._cell_format_params(cell_format, time_zone, user_locale),
         })
         return self._request(
-            "GET", f"/{base_id}/{self._seg(table)}/{record_id}", params=params
+            "GET", f"/{seg(base_id, 'base_id')}/{seg(table, 'table', slashes='encoded')}/{seg(record_id, 'record_id')}", params=params
         )
 
     def create_records(
@@ -255,7 +258,7 @@ class AirtableClient:
             "typecast": typecast,
             "returnFieldsByFieldId": return_fields_by_field_id,
         })
-        return self._request("POST", f"/{base_id}/{self._seg(table)}", json=body)
+        return self._request("POST", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}", json=body)
 
     def update_record(
         self,
@@ -280,7 +283,7 @@ class AirtableClient:
         })
         return self._request(
             "PUT" if replace else "PATCH",
-            f"/{base_id}/{self._seg(table)}/{record_id}",
+            f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/{seg(record_id, 'record_id')}",
             json=body,
         )
 
@@ -314,18 +317,18 @@ class AirtableClient:
             "returnFieldsByFieldId": return_fields_by_field_id,
         })
         return self._request(
-            "PUT" if replace else "PATCH", f"/{base_id}/{self._seg(table)}", json=body
+            "PUT" if replace else "PATCH", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}", json=body
         )
 
     def delete_record(self, base_id: str, table: str, record_id: str) -> Dict[str, Any]:
         """`DELETE /{baseId}/{table}/{recordId}` — PERMANENT deletion of a row."""
-        return self._request("DELETE", f"/{base_id}/{self._seg(table)}/{record_id}")
+        return self._request("DELETE", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/{seg(record_id, 'record_id')}")
 
     def delete_records(self, base_id: str, table: str, record_ids: List[str]) -> Dict[str, Any]:
         """`DELETE /{baseId}/{table}?records[]=…` — 1 to 10 rows, PERMANENTLY."""
         self._check_batch(record_ids, "delete_records")
         return self._request(
-            "DELETE", f"/{base_id}/{self._seg(table)}", params={"records[]": record_ids}
+            "DELETE", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}", params={"records[]": record_ids}
         )
 
     # ==================================================================
@@ -348,7 +351,7 @@ class AirtableClient:
         """
         return self._request(
             "GET",
-            f"/{base_id}/{self._seg(table)}/{record_id}/comments",
+            f"/{seg(base_id, 'base_id')}/{seg(table, 'table', slashes='encoded')}/{seg(record_id, 'record_id')}/comments",
             params=self._clean({"pageSize": page_size, "offset": offset}),
         )
 
@@ -368,7 +371,7 @@ class AirtableClient:
         """
         body = self._clean({"text": text, "parentCommentId": parent_comment_id})
         return self._request(
-            "POST", f"/{base_id}/{self._seg(table)}/{record_id}/comments", json=body
+            "POST", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/{seg(record_id, 'record_id')}/comments", json=body
         )
 
     def update_comment(
@@ -380,7 +383,7 @@ class AirtableClient:
         """
         return self._request(
             "PATCH",
-            f"/{base_id}/{self._seg(table)}/{record_id}/comments/{comment_id}",
+            f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/{seg(record_id, 'record_id')}/comments/{seg(comment_id, 'comment_id')}",
             json={"text": text},
         )
 
@@ -392,7 +395,7 @@ class AirtableClient:
         Deleting the top comment of a thread deletes the whole thread.
         """
         return self._request(
-            "DELETE", f"/{base_id}/{self._seg(table)}/{record_id}/comments/{comment_id}"
+            "DELETE", f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/{seg(record_id, 'record_id')}/comments/{seg(comment_id, 'comment_id')}"
         )
 
     # ==================================================================
@@ -419,7 +422,7 @@ class AirtableClient:
         """
         return self._request(
             "POST",
-            f"/{base_id}/{record_id}/{self._seg(field)}/uploadAttachment",
+            f"/{seg(base_id, 'base_id')}/{seg(record_id, 'record_id')}/{_written(field, 'field', 'fld…')}/uploadAttachment",
             json={"contentType": content_type, "file": file_b64, "filename": filename},
             base_url=self.CONTENT_URL,
         )
@@ -440,7 +443,7 @@ class AirtableClient:
         """
         return self._request(
             "POST",
-            f"/{base_id}/{self._seg(table)}/sync/{sync_id}",
+            f"/{seg(base_id, 'base_id')}/{_written(table, 'table', 'tbl…')}/sync/{seg(sync_id, 'sync_id')}",
             data=csv_data,
             content_type="text/csv",
         )
@@ -463,7 +466,7 @@ class AirtableClient:
         """
         return self._request(
             "GET",
-            f"/meta/bases/{base_id}/tables",
+            f"/meta/bases/{seg(base_id, 'base_id')}/tables",
             params=self._clean({"include[]": include}),
         )
 
@@ -483,7 +486,7 @@ class AirtableClient:
         Scope `schema.bases:write`.
         """
         body = self._clean({"name": name, "fields": fields, "description": description})
-        return self._request("POST", f"/meta/bases/{base_id}/tables", json=body)
+        return self._request("POST", f"/meta/bases/{seg(base_id, 'base_id')}/tables", json=body)
 
     def update_table(
         self,
@@ -499,7 +502,7 @@ class AirtableClient:
         fields. Scope `schema.bases:write`.
         """
         body = self._clean({"name": name, "description": description})
-        return self._request("PATCH", f"/meta/bases/{base_id}/tables/{table_id}", json=body)
+        return self._request("PATCH", f"/meta/bases/{seg(base_id, 'base_id')}/tables/{seg(table_id, 'table_id')}", json=body)
 
     def create_field(
         self,
@@ -523,7 +526,7 @@ class AirtableClient:
             "name": name, "type": type, "description": description, "options": options
         })
         return self._request(
-            "POST", f"/meta/bases/{base_id}/tables/{table_id}/fields", json=body
+            "POST", f"/meta/bases/{seg(base_id, 'base_id')}/tables/{seg(table_id, 'table_id')}/fields", json=body
         )
 
     def update_field(
@@ -547,7 +550,7 @@ class AirtableClient:
         """
         body = self._clean({"name": name, "description": description})
         return self._request(
-            "PATCH", f"/meta/bases/{base_id}/tables/{table_id}/fields/{field_id}", json=body
+            "PATCH", f"/meta/bases/{seg(base_id, 'base_id')}/tables/{seg(table_id, 'table_id')}/fields/{seg(field_id, 'field_id')}", json=body
         )
 
     # ==================================================================

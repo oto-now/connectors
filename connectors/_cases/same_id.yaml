@@ -1,0 +1,66 @@
+# Common cases of the expectation `same_id`: an answer about another record than the one asked for never reaches the
+# agent, with the semantics of docs/conception/format-de-description.md ("Le même identifiant").
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique checks `connector` and `function` as a
+# description, then converts them with the cases: ts/src/same-id-cases.ts for the host package
+# (`@otomata_tech/connectors/same-id-cases`), whose engine plays them. tests/test_same_id_cases.py plays them against the
+# engine of the Python lib (oto.connectors.engine).
+#
+# A case: `asked`, the argument; `answer`, the JSON answer of the call; `same`, whether the answer is given to the agent
+# (true) or replaced by the refusal the function names (false).
+connector:
+  name: same_id_cases
+  label: Same id cases
+  namespace: same_id_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+function:
+  name: get_member
+  class: read
+  description: Get one member by its slug or its id.
+  input:
+    type: object
+    additionalProperties: false
+    required: [member]
+    properties:
+      member: { type: string, minLength: 1, description: Slug or id of the member. }
+  examples:
+    - { title: One member by slug, input: { member: jane-doe } }
+  refusals:
+    - { code: other_member, when: "no id of the answer is the one asked for", message: "The answer is about another member: nothing of it is shown. Retry." }
+  expect:
+    - { kind: same_id, refusal: other_member, argument: member, paths: [slug, id, details.member_id], type: { path: object, equals: Member } }
+  call: { method: GET, path: "/members/{member}", path_slashes: { member: refused } }
+
+cases:
+  - { name: same_slug, asked: jane-doe, answer: { slug: jane-doe, id: M1 }, same: true }
+  - { name: same_id_of_two, asked: M1, answer: { slug: jane-doe, id: M1 }, same: true }
+  - { name: same_id_deeper, asked: M1, answer: { slug: jane-doe, id: X9, details: { member_id: M1 } }, same: true }
+  - { name: numeric_id, asked: "1441", answer: { id: 1441 }, same: true }
+  - { name: another_case, asked: Jane-DOE, answer: { slug: jane-doe }, same: true }
+  - { name: spaces_around, asked: " jane-doe ", answer: { slug: jane-doe }, same: true }
+  - { name: accents_encoded, asked: "ren%C3%A9e-doe", answer: { slug: "renée-doe" }, same: true }
+  - { name: accents_left_out, asked: renee-doe, answer: { slug: "renée-doe" }, same: true }
+  - { name: percent_not_an_escape, asked: "100%-doe", answer: { slug: "100%-doe" }, same: true }
+  - { name: expected_type, asked: "1441", answer: { object: Member, id: 1441 }, same: true }
+  - { name: type_not_said, asked: "1441", answer: { object: null, id: 1441 }, same: true }
+  - { name: another_type_same_id, asked: "1441", answer: { object: Company, id: 1441 }, same: false }
+  - { name: another_type_same_slug, asked: jane-doe, answer: { object: Company, slug: jane-doe }, same: false }
+  - { name: type_that_is_an_object, asked: jane-doe, answer: { object: { kind: Member }, slug: jane-doe }, same: false }
+  - { name: another_member, asked: jane-doe, answer: { slug: john-roe, id: M2 }, same: false }
+  - { name: another_id, asked: M1, answer: { slug: jane-doe, id: M2 }, same: false }
+  - { name: beginning_only, asked: jane-doe, answer: { slug: jane-doe-2 }, same: false }
+  - { name: no_id_in_the_answer, asked: jane-doe, answer: { name: Jane Doe }, same: false }
+  - { name: empty_ids, asked: jane-doe, answer: { slug: "", id: null, details: [] }, same: false }
+  - { name: id_only_elsewhere, asked: jane-doe, answer: { slug: john-roe, seen_with: jane-doe }, same: false }
+  - { name: id_that_is_an_object, asked: jane-doe, answer: { slug: { value: jane-doe } }, same: false }
+  - { name: id_that_is_true, asked: "true", answer: { id: true }, same: false }
+  - { name: answer_that_is_a_list, asked: jane-doe, answer: [{ slug: jane-doe }], same: false }

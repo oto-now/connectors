@@ -13,7 +13,7 @@ renews it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from urllib.parse import quote, urlencode
+from urllib.parse import unquote, urlencode
 
 from ..common.browser_session import (
     AUTH_REJECTED,
@@ -27,6 +27,7 @@ from ..common.browser_session import (
 )
 from ..common.errors import UpstreamHTTPError
 from ..common.host_session import SessionRejected
+from ..common.path_segment import path_segment as seg
 
 APP_URL = "https://www.crunchbase.com/"
 LOGIN_URL = "https://www.crunchbase.com/login"
@@ -113,16 +114,16 @@ class CrunchbaseClient:
     def get_company(self, slug: str) -> dict:
         """An organization by permalink (or URL): `properties` and the `founders` and
         `raised_funding_rounds` cards, raw."""
-        return self._get(f"/entities/organizations/{quote(permalink(slug, 'organization'))}",
+        return self._get(f"/entities/organizations/{seg(unquote(permalink(slug, 'organization')), 'slug')}",
                          {"card_ids": "founders,raised_funding_rounds"})
 
     def get_person(self, slug: str) -> dict:
         """A person by permalink (or URL): their `properties`, raw."""
-        return self._get(f"/entities/people/{quote(permalink(slug, 'person'))}")
+        return self._get(f"/entities/people/{seg(unquote(permalink(slug, 'person')), 'slug')}")
 
     def get_funding_rounds(self, slug: str) -> dict:
         """The `raised_funding_rounds` card of an organization (permalink or URL), raw."""
-        return self._get(f"/entities/organizations/{quote(permalink(slug, 'organization'))}",
+        return self._get(f"/entities/organizations/{seg(unquote(permalink(slug, 'organization')), 'slug')}",
                          {"card_ids": "raised_funding_rounds"})
 
     def search_companies(self, query: str, limit: int = 10) -> dict:

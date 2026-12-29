@@ -23,9 +23,11 @@ chats.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+from urllib.parse import unquote
 
 from ..common.credentials import require
+from ..common.path_segment import DOT_SEGMENT
 from ._transport import GraphBase, segment
 
 #: Graph's `$top` ceiling on channel messages, replies, chats and chat messages.
@@ -132,15 +134,17 @@ class TeamsClient(GraphBase):
     # Pasted images
     # ================================================================
 
-    def get_hosted_content(self, ref: str) -> bytes:
+    def get_hosted_content(self, ref: str, *, max_bytes: Optional[int] = None) -> bytes:
         """GET …/messages/{id}/hostedContents/{id}/$value — the bytes of an image
         pasted in a chat or channel message. `ref` is one of `image_refs` (the full
         Graph URL is accepted too); anything else is refused before any call, so the
-        token never reaches another path."""
+        token never reaches another path. Above `max_bytes`, `FileTooLarge`."""
         ref = require(ref, "ref").strip()
         if ref.startswith(_GRAPH_PREFIX):
             ref = ref[len(_GRAPH_PREFIX):]
-        if not _HOSTED.fullmatch(ref) or "/../" in ref or "/./" in ref:
+        if not _HOSTED.fullmatch(ref) or any(
+                DOT_SEGMENT.match(part) for read in (unquote(ref), unquote(unquote(ref)))
+                for part in read.split("/")):
             raise ValueError("ref is the reference of a pasted image, as read from a "
                              "message (…/messages/{id}/hostedContents/{id}/$value)")
-        return self._request("GET", ref).content
+        return self._file(ref, "pasted image", max_bytes)

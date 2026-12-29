@@ -434,7 +434,7 @@ export const connector = defineConnector({
   name: "gocardless",
   label: "GoCardless",
   namespace: "gocardless",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "2015-07-06",
   description: "GoCardless, direct debit collection (SEPA, Bacs and others): the merchant accounts, the payments and their status, mandates, customers, the event timeline (the reason a payment failed), and the bank payouts with their lines, one per payment, failure, chargeback, refund or fee. Read only.",
   logoDomain: "gocardless.com",

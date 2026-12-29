@@ -28,6 +28,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment
 
 
 class InstagramBusinessClient:
@@ -49,7 +50,7 @@ class InstagramBusinessClient:
             api_version: Graph API version (default `v21.0`).
         """
         self.access_token = require(access_token, "IG_BUSINESS_ACCESS_TOKEN")
-        self.ig_user_id = str(require(ig_user_id, "IG_BUSINESS_USER_ID"))
+        self.ig_user_id = path_segment(require(ig_user_id, "IG_BUSINESS_USER_ID"), "ig_user_id", slashes="refused")
         self.api_version = api_version or self.DEFAULT_API_VERSION
         self.base_url = f"https://graph.facebook.com/{self.api_version}"
         self.session = requests.Session()
@@ -115,7 +116,7 @@ class InstagramBusinessClient:
         """Status of a media container. `status_code` ∈ EXPIRED | ERROR |
         FINISHED | IN_PROGRESS | PUBLISHED. Publish only on FINISHED."""
         return self._request(
-            "GET", str(creation_id),
+            "GET", path_segment(creation_id, "creation_id"),
             params={"fields": "status_code,status"})
 
     # --- publishing (step 2) ------------------------------------------------
@@ -146,7 +147,7 @@ class InstagramBusinessClient:
     def get_media(self, media_id: str, fields: Optional[str] = None) -> Dict[str, Any]:
         """Detail of a published media."""
         return self._request(
-            "GET", str(media_id),
+            "GET", path_segment(media_id, "media_id"),
             params={
                 "fields": fields or
                 "id,caption,media_type,media_url,permalink,timestamp,"
@@ -187,5 +188,5 @@ class InstagramBusinessClient:
         Default metrics: reach, likes, comments, saved, shares."""
         ms = metrics or ["reach", "likes", "comments", "saved", "shares"]
         return self._request(
-            "GET", f"{media_id}/insights",
+            "GET", f"{path_segment(media_id, 'media_id')}/insights",
             params={"metric": ",".join(ms)})

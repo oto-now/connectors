@@ -9,6 +9,8 @@ from typing import Optional, Dict, Any, List, Union
 
 import requests
 
+from ..common.path_segment import path_segment as seg
+
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -151,7 +153,7 @@ class UnsplashClient:
         Returns:
             Photo details
         """
-        return self._request(f"/photos/{photo_id}", {})
+        return self._request(f"/photos/{seg(photo_id, 'photo_id')}", {})
 
     def get_random_photo(
         self,
@@ -177,22 +179,3 @@ class UnsplashClient:
             params["orientation"] = orientation
 
         return self._request("/photos/random", params)
-
-    def download_photo(self, photo_id: str, download_location: str) -> Dict:
-        """
-        Trigger download event (required by Unsplash guidelines).
-
-        Args:
-            photo_id: Photo ID
-            download_location: Download URL from photo object
-
-        Returns:
-            Download response
-        """
-        self._rate_limit()
-        try:
-            response = self.session.get(download_location, timeout=_HTTP_TIMEOUT)
-            response.raise_for_status()
-            return response.json()
-        except:
-            return {}

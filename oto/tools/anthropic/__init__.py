@@ -1,5 +1,5 @@
 """Anthropic Admin API client for usage and cost tracking."""
 
-from .client import AnthropicAdminClient
+from .client import AnthropicAdminClient, UnpricedModel
 
-__all__ = ["AnthropicAdminClient"]
+__all__ = ["AnthropicAdminClient", "UnpricedModel"]

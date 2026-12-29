@@ -69,17 +69,17 @@ def test_crawl_maps_every_option(capture):
 
 
 def test_crawl_status_by_id(capture):
-    _client().crawl_status("job-1")
+    _client().crawl_status("0f8fad5b-d9cb-469f-a165-70867728950e")
 
     assert capture["method"] == "GET"
-    assert capture["url"] == "https://api.firecrawl.dev/v2/crawl/job-1"
+    assert capture["url"] == "https://api.firecrawl.dev/v2/crawl/0f8fad5b-d9cb-469f-a165-70867728950e"
 
 
 def test_crawl_status_follows_absolute_next_url(capture):
     """`next` est une URL ABSOLUE : la préfixer de BASE_URL la casserait."""
-    _client().crawl_status(next_url="https://api.firecrawl.dev/v2/crawl/job-1?skip=10")
+    _client().crawl_status(next_url="https://api.firecrawl.dev/v2/crawl/0f8fad5b-d9cb-469f-a165-70867728950e?skip=10")
 
-    assert capture["url"] == "https://api.firecrawl.dev/v2/crawl/job-1?skip=10"
+    assert capture["url"] == "https://api.firecrawl.dev/v2/crawl/0f8fad5b-d9cb-469f-a165-70867728950e?skip=10"
 
 
 def test_crawl_status_requires_an_identifier():
@@ -106,9 +106,9 @@ def test_extract_start_and_status(capture):
     assert capture["kwargs"]["json"]["urls"] == ["https://acme.com/*"]
     assert capture["kwargs"]["json"]["schema"] == {"type": "object"}
 
-    _client().extract_status("x-1")
+    _client().extract_status("0f8fad5b-d9cb-469f-a165-70867728950e")
     assert capture["method"] == "GET"
-    assert capture["url"].endswith("/extract/x-1")
+    assert capture["url"].endswith("/extract/0f8fad5b-d9cb-469f-a165-70867728950e")
 
 
 def test_http_error_is_typed(monkeypatch):

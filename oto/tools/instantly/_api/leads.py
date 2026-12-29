@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Union
 
 from .. import checks as c
+from ..checks import job_id as path_job_id, uuid
 
 #: `list_leads` and `move_leads` `filter`: a lead state, as Instantly names it.
 LEAD_FILTERS = (
@@ -75,7 +76,7 @@ class _LeadsMixin:
 
     def get_lead(self, lead_id: str) -> Any:
         """GET /leads/{id} — one lead."""
-        return self._get(f"/leads/{c.uuid(lead_id, 'lead_id')}")
+        return self._get(f"/leads/{uuid(lead_id, 'lead_id')}")
 
     def add_leads(self, leads: List[dict], *, campaign_id: Optional[str] = None,
                   list_id: Optional[str] = None, blocklist_id: Optional[str] = None,
@@ -134,7 +135,7 @@ class _LeadsMixin:
         })
         if not body:
             raise ValueError("Give at least one field to change.")
-        return self._send("PATCH", f"/leads/{c.uuid(lead_id, 'lead_id')}", body)
+        return self._send("PATCH", f"/leads/{uuid(lead_id, 'lead_id')}", body)
 
     def update_lead_interest_status(self, lead_email: str, interest_value: Optional[int], *,
                                     campaign_id: Optional[str] = None,
@@ -183,7 +184,7 @@ class _LeadsMixin:
 
     def get_background_job(self, job_id: str, *, data_fields: Optional[str] = None) -> Any:
         """GET /background-jobs/{id} — the job a move answers, until success or failed."""
-        return self._get(f"/background-jobs/{c.job_id(job_id)}",
+        return self._get(f"/background-jobs/{path_job_id(job_id)}",
                          {"data_fields": c.text(data_fields, "data_fields")})
 
     # --- lead lists and labels ----------------------------------------------------------------
@@ -199,7 +200,7 @@ class _LeadsMixin:
 
     def get_lead_list(self, list_id: str) -> Any:
         """GET /lead-lists/{id} — one lead list."""
-        return self._get(f"/lead-lists/{c.uuid(list_id, 'list_id')}")
+        return self._get(f"/lead-lists/{uuid(list_id, 'list_id')}")
 
     def create_lead_list(self, name: str) -> Any:
         """POST /lead-lists — an empty list, without enrichment (it spends credits)."""

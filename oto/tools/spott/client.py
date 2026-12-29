@@ -30,6 +30,7 @@ import requests
 from ..common.credentials import require
 from ..common import FieldFilter, raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 # Entities that have a stage pipeline (`GET /pipeline/<entity>/stages`).
 # `applications`/`vacancies` = the two everyday recruiting pipelines;
@@ -123,7 +124,7 @@ class SpottClient:
 
     def get_candidate(self, candidate_id: str) -> Dict[str, Any]:
         """Fetch a candidate (identity, contacts, linked client contacts)."""
-        return self._request("GET", f"/candidates/{candidate_id}")
+        return self._request("GET", f"/candidates/{seg(candidate_id, 'candidate_id')}")
 
     def search_candidates(
         self,
@@ -160,7 +161,7 @@ class SpottClient:
     def update_candidate(self, candidate_id: str,
                          patch: Dict[str, Any]) -> Dict[str, Any]:
         """Update a candidate (partial PATCH: only the provided fields)."""
-        return self._request("PATCH", f"/candidates/{candidate_id}", json=patch)
+        return self._request("PATCH", f"/candidates/{seg(candidate_id, 'candidate_id')}", json=patch)
 
     # --- Jobs (vacancies) ---------------------------------------------------
 
@@ -190,7 +191,7 @@ class SpottClient:
 
     def get_job(self, job_id: str) -> Dict[str, Any]:
         """Fetch a job (detail, custom attributes, metadata)."""
-        return self._request("GET", f"/vacancies/{job_id}")
+        return self._request("GET", f"/vacancies/{seg(job_id, 'job_id')}")
 
     def search_jobs(
         self,
@@ -244,17 +245,17 @@ class SpottClient:
     def get_application(self, application_id: str,
                         include: Optional[List[str]] = None) -> Dict[str, Any]:
         """Fetch an application."""
-        return self._request("GET", f"/applications/{application_id}",
+        return self._request("GET", f"/applications/{seg(application_id, 'application_id')}",
                              params=self._clean({"include": include}))
 
     def applications_by_candidate(self, candidate_id: str) -> Dict[str, Any]:
         """A candidate's applications (jobs + spontaneous ones to a client),
         from most recent activity to oldest."""
-        return self._request("GET", f"/applications/candidate/{candidate_id}")
+        return self._request("GET", f"/applications/candidate/{seg(candidate_id, 'candidate_id')}")
 
     def applications_by_job(self, job_id: str) -> Dict[str, Any]:
         """A job's applications (candidate, status, progress in the pipeline)."""
-        return self._request("GET", f"/applications/vacancy/{job_id}")
+        return self._request("GET", f"/applications/vacancy/{seg(job_id, 'job_id')}")
 
     def create_application(
         self,
@@ -289,12 +290,12 @@ class SpottClient:
         body: Dict[str, Any] = {"stageId": stage_id}
         if status_id is not None:
             body["statusId"] = status_id
-        return self._request("PUT", f"/applications/{application_id}/move",
+        return self._request("PUT", f"/applications/{seg(application_id, 'application_id')}/move",
                              json=body)
 
     def application_activities(self, application_id: str) -> Dict[str, Any]:
         """An application's activity log (stage changes, actions)."""
-        return self._request("GET", f"/applications/{application_id}/activities")
+        return self._request("GET", f"/applications/{seg(application_id, 'application_id')}/activities")
 
     def pipeline_stages(self, entity: str = "applications",
                         template_id: Optional[str] = None) -> Dict[str, Any]:
@@ -308,7 +309,7 @@ class SpottClient:
             raise ValueError(
                 f"unknown Spott pipeline: {entity!r} — expected "
                 f"{', '.join(PIPELINE_ENTITIES)}")
-        return self._request("GET", f"/pipeline/{entity}/stages",
+        return self._request("GET", f"/pipeline/{seg(entity, 'entity')}/stages",
                              params=self._clean({"templateId": template_id}))
 
     # --- Notes --------------------------------------------------------------
@@ -386,7 +387,7 @@ class SpottClient:
 
     def get_client(self, client_id: str) -> Dict[str, Any]:
         """Fetch a client (company, contacts, industry, size, hierarchies)."""
-        return self._request("GET", f"/clients/{client_id}")
+        return self._request("GET", f"/clients/{seg(client_id, 'client_id')}")
 
     def search_clients(
         self,

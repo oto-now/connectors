@@ -65,6 +65,6 @@ def test_the_lookup_examples_are_one_code_of_each_list():
 
 def test_a_code_of_neither_list_is_a_named_refusal_not_an_empty_answer():
     with pytest.raises(Exception) as raised:
-        checks.run_expectations(LOOKUP, None)
+        checks.run_expectations(LOOKUP, {}, None)
     assert "activity_code_not_found" in repr(vars(raised.value))
-    checks.run_expectations(LOOKUP, {"naf_demande": "62.20G", "nomenclature": "NAF25", "successeurs": []})
+    checks.run_expectations(LOOKUP, {}, {"naf_demande": "62.20G", "nomenclature": "NAF25", "successeurs": []})

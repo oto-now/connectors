@@ -57,8 +57,10 @@ from typing import Any, Dict, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never an unbounded wait
 _BASE_URL = "https://api.grain.com"
@@ -88,10 +90,12 @@ class GrainClient:
         self.session.headers["Public-Api-Version"] = _API_VERSION
 
     def _request(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None,
-                 json_body: Any = None) -> requests.Response:
+                 json_body: Any = None, max_bytes: Optional[int] = None) -> requests.Response:
+        check_max_bytes(max_bytes)
         resp = self.session.request(
             method, f"{self.BASE_URL}{path}", params=_clean(params or {}), json=json_body,
-            timeout=_HTTP_TIMEOUT)
+            timeout=_HTTP_TIMEOUT, stream=max_bytes is not None)
+        load_bounded(resp, "recording", max_bytes)
         raise_for_upstream(resp, service="grain")
         return resp
 
@@ -102,8 +106,8 @@ class GrainClient:
     def _text(self, path: str) -> str:
         return self._request("GET", path).text
 
-    def _bytes(self, path: str) -> bytes:
-        return self._request("GET", path).content
+    def _bytes(self, path: str, max_bytes: Optional[int]) -> bytes:
+        return self._request("GET", path, max_bytes=max_bytes).content
 
     # ================================================================
     # Recordings
@@ -143,51 +147,53 @@ class GrainClient:
             recording_id: the recording id (UUID).
             **body: `include` — same shape as `list_recordings`.
         """
-        return self._json("POST", f"/_/public-api/v2/recordings/{recording_id}", json_body=_clean(body))
+        return self._json("POST", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}", json_body=_clean(body))
 
     def get_transcript(self, recording_id: str) -> Any:
         """GET /v2/recordings/{recording_id}/transcript — transcript as JSON."""
-        return self._json("GET", f"/_/public-api/v2/recordings/{recording_id}/transcript")
+        return self._json("GET", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/transcript")
 
     def get_transcript_text(self, recording_id: str) -> str:
         """GET /v2/recordings/{recording_id}/transcript.txt — transcript as plain text."""
-        return self._text(f"/_/public-api/v2/recordings/{recording_id}/transcript.txt")
+        return self._text(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/transcript.txt")
 
     def get_transcript_vtt(self, recording_id: str) -> str:
         """GET /v2/recordings/{recording_id}/transcript.vtt — transcript as WebVTT."""
-        return self._text(f"/_/public-api/v2/recordings/{recording_id}/transcript.vtt")
+        return self._text(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/transcript.vtt")
 
     def get_transcript_srt(self, recording_id: str) -> str:
         """GET /v2/recordings/{recording_id}/transcript.srt — transcript as SRT."""
-        return self._text(f"/_/public-api/v2/recordings/{recording_id}/transcript.srt")
+        return self._text(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/transcript.srt")
 
-    def download_recording(self, recording_id: str) -> bytes:
+    def download_recording(self, recording_id: str, *,
+                           max_bytes: Optional[int] = None) -> bytes:
         """GET /v2/recordings/{recording_id}/download — the raw recording file
-        (audio/video bytes, not JSON). Caller writes `content` to disk."""
-        return self._bytes(f"/_/public-api/v2/recordings/{recording_id}/download")
+        (audio/video bytes, not JSON). Caller writes `content` to disk. Above
+        `max_bytes`, `FileTooLarge`."""
+        return self._bytes(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/download", max_bytes)
 
     def update_recording(self, recording_id: str, title: str) -> Any:
         """PATCH /v2/recordings/{recording_id} — rename a recording."""
-        return self._json("PATCH", f"/_/public-api/v2/recordings/{recording_id}",
+        return self._json("PATCH", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}",
                            json_body={"title": title})
 
     def add_tag(self, recording_id: str, tag: str) -> Any:
         """PUT /v2/recordings/{recording_id}/tags — add a tag to a recording."""
-        return self._json("PUT", f"/_/public-api/v2/recordings/{recording_id}/tags",
+        return self._json("PUT", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/tags",
                            json_body={"tag": tag})
 
     def remove_tag(self, recording_id: str, tag: str) -> Any:
         """DELETE /v2/recordings/{recording_id}/tags/{tag} — remove a tag."""
-        return self._json("DELETE", f"/_/public-api/v2/recordings/{recording_id}/tags/{tag}")
+        return self._json("DELETE", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/tags/{seg(tag, 'tag', slashes='refused')}")
 
     def share_with_user(self, recording_id: str, user_id: str) -> Any:
         """PUT /v2/recordings/{recording_id}/users — share a recording with a user."""
-        return self._json("PUT", f"/_/public-api/v2/recordings/{recording_id}/users",
+        return self._json("PUT", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/users",
                            json_body={"user_id": user_id})
 
     def unshare_from_user(self, recording_id: str, user_id: str) -> Any:
         """DELETE /v2/recordings/{recording_id}/users/{user_id} — revoke a user's access."""
-        return self._json("DELETE", f"/_/public-api/v2/recordings/{recording_id}/users/{user_id}")
+        return self._json("DELETE", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/users/{seg(user_id, 'user_id')}")
 
     def share_with_team(self, recording_id: str, team_id: str) -> Any:
         """PUT /v2/recordings/{recording_id}/teams — share a recording with a team.
@@ -200,12 +206,12 @@ class GrainClient:
         `team_id` in the JSON body. Confirmed live: share → `get_recording`
         shows the team in `teams[]` → unshare (path-based DELETE, which DID
         match as documented) removes it again."""
-        return self._json("PUT", f"/_/public-api/v2/recordings/{recording_id}/teams",
+        return self._json("PUT", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/teams",
                            json_body={"team_id": team_id})
 
     def unshare_from_team(self, recording_id: str, team_id: str) -> Any:
         """DELETE /v2/recordings/{recording_id}/teams/{team_id} — revoke a team's access."""
-        return self._json("DELETE", f"/_/public-api/v2/recordings/{recording_id}/teams/{team_id}")
+        return self._json("DELETE", f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/teams/{seg(team_id, 'team_id')}")
 
     # ================================================================
     # Files — upload/download (raw bytes, not JSON)
@@ -283,7 +289,7 @@ class GrainClient:
 
     def delete_hook(self, hook_id: str) -> Any:
         """DELETE /v2/hooks/{hook_id} — remove a webhook."""
-        return self._json("DELETE", f"/_/public-api/v2/hooks/{hook_id}")
+        return self._json("DELETE", f"/_/public-api/v2/hooks/{seg(hook_id, 'hook_id')}")
 
     # ================================================================
     # Org — users, teams, meeting types (all list-only, no filters documented)

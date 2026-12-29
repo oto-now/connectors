@@ -9,6 +9,7 @@
 # - refused: a valid definition (`base`) changed by `changes`, each a dotted path (a list index as a number) and either
 #   `value` (set) or `remove: true`; `codes` is the set of the codes found, `rules` the set of the rules of the format
 #   named by `custom_api_rule_broken`, when it has a code;
+# - header_names: header names the profile refuses (`reserved`) or lets carry a key (`free`), one by one;
 # - openapi: a document (a text, JSON or YAML), the names of the candidates with their problem codes, the operations
 #   skipped by method, path and code, the problem codes of the connector proposed, and, whole, the connector proposed
 #   and the function of each candidate; or `refused`, the code of a document that is none;
@@ -235,6 +236,16 @@ refused:
       - { path: connector.auth.scopes, remove: true }
       - { path: connector.auth.access_levels, value: { full: { label: Full, scopes: [shifts.read] } } }
     codes: [custom_api_key_not_allowed]
+  - name: revocation
+    base: acme_planning
+    changes:
+      - { path: connector.auth.identity.subject, value: sub }
+      - { path: connector.auth.revoke, value: { url: "https://auth.acme-planning.test/revoke", token: refresh_token, client_auth: none } }
+    codes: [custom_api_key_not_allowed]
+  - name: identity_subject
+    base: acme_planning
+    changes: [{ path: connector.auth.identity.subject, value: sub }]
+    codes: [custom_api_key_not_allowed]
   - name: name_without_prefix
     base: acme_tickets
     changes: [{ path: connector.name, value: acme_tickets }, { path: connector.namespace, value: acme_tickets }]
@@ -327,6 +338,18 @@ refused:
       - { path: connector.headers, value: { Cookie: "a=b" } }
       - { path: functions.1.examples, remove: true }
     codes: [custom_api_base_url_not_https, custom_api_example_missing, custom_api_header_authenticates]
+
+# The header names that route or frame the request (`reserved`), and names close to them that do not (`free`). Each is
+# tried where a definition names a header: the key's header, a constant of the connector, an argument and a constant of a
+# function (the schema also refuses a `_` in the name of a connector's constant).
+header_names:
+  reserved: [
+    Host, X-Host, Forwarded, X-Forwarded, X-Forwarded-Host, X-Original-URL, X-Rewrite-URL, X-Real-IP,
+    X-HTTP-Method, X-HTTP-Method-Override, X-Method-Override, Via, Proxy-Authorization, Transfer-Encoding,
+    Content-Length, Connection, Keep-Alive, TE, Trailer, Upgrade, host, " Host ", ":authority", x_forwarded_proto,
+    CONTENT_LENGTH]
+  free: [
+    Cookie, X-Acme-Key, X-Host-Key, X-Forward-Key, X-Via]
 
 openapi:
   - name: openapi_3_yaml

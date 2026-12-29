@@ -111,9 +111,10 @@ def test_a_definition_taken_from_oto1_runs_on_the_engine():
     assert sent["headers"]["x-acme-key"] == "k-1" and sent["headers"]["acme-version"] == "2"
 
 
-def test_a_variable_that_is_not_one_path_segment_blocks():
+@pytest.mark.parametrize("value", ["../admin", "a/b", "50%", ".", "a\nb"])
+def test_a_variable_that_is_not_one_path_segment_blocks(value):
     application = copy.deepcopy(OTO1["converted_whole"])
-    application["definition"]["variables"]["organizationId"]["value"] = "../admin"
+    application["definition"]["variables"]["organizationId"]["value"] = value
     document, report = from_oto1(application)
     assert document is None
     assert "custom_api_variable_invalid" in {problem["code"] for problem in report["blocking"]}

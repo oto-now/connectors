@@ -41,8 +41,10 @@ from typing import Any, Optional
 
 import requests
 
-from ..common import FieldFilter, UpstreamHTTPError, raise_for_upstream
+from ..common import FieldFilter, FileTooLarge, UpstreamHTTPError, raise_for_upstream
+from ..common.bounded_read import base64_json_limit, check_max_bytes, load_bounded
 from ..common.credentials import require
+from ..common.plain_path import plain_path
 from ..http.client import refuse_redirect
 from . import auth
 from ._api import (
@@ -105,6 +107,7 @@ class SilaeClient(
         params: Optional[dict] = None,
         retries: int = 3,
         timeout: float = _TIMEOUT,
+        max_bytes: Optional[int] = None,
     ) -> Any:
         """Call a Silae API function and return its parsed JSON (None on an empty body).
 
@@ -116,12 +119,16 @@ class SilaeClient(
             params: query string — only the task id of a status call, never a secret.
             retries: attempts on a 401 (token refreshed once) and on a 429 (backoff).
             timeout: seconds before the request is abandoned.
+            max_bytes: the largest document accepted in the answer, which carries it in
+                base64; above it, `FileTooLarge`. No limit when None.
 
         Raises:
             UpstreamHTTPError: Silae answered >= 400 (its error body attached), or
                 answered 200 with something that is not JSON.
         """
-        url = f"{self.BASE_URL}/{path.lstrip('/')}"
+        url = f"{self.BASE_URL}/{plain_path(path.removeprefix('/'), 'path')}"
+        check_max_bytes(max_bytes)
+        limit = None if max_bytes is None else base64_json_limit(max_bytes)
         for attempt in range(retries):
             token = auth.get_access_token(self.session, self.client_id, self.client_secret)
             headers = {
@@ -132,8 +139,10 @@ class SilaeClient(
             }
             resp = self.session.request(method, url, json=body, params=params,
                                         headers=headers, timeout=timeout,
-                                        allow_redirects=False)
+                                        allow_redirects=False,
+                                        stream=max_bytes is not None)
             refuse_redirect(resp)
+            load_bounded(resp, path, max_bytes, limit=limit)
             last = attempt == retries - 1
             if resp.status_code == 401 and attempt == 0 and not last:
                 auth.invalidate(self.client_id, self.client_secret)
@@ -153,13 +162,17 @@ class SilaeClient(
         raise UpstreamHTTPError(429, {"error": "retries exhausted"}, service="silae")
 
     @staticmethod
-    def _document(rendu: Any, champ: str, filename: str, mimetype: str) -> dict:
+    def _document(rendu: Any, champ: str, filename: str, mimetype: str,
+                  max_bytes: Optional[int] = None) -> dict:
         """Decode the base64 document `champ` of a response into
-        `{"data": bytes, "filename", "mimetype"}`."""
+        `{"data": bytes, "filename", "mimetype"}`; above `max_bytes`, `FileTooLarge`."""
         b64 = rendu.get(champ) if isinstance(rendu, dict) else None
         if not b64:
             raise UpstreamHTTPError(502, {"error": f"no `{champ}` in the response"},
                                     service="silae")
+        size = len(b64) // 4 * 3 - b64[-2:].count("=") if isinstance(b64, str) else 0
+        if max_bytes is not None and size > max_bytes:
+            raise FileTooLarge(filename, max_bytes, size=size)
         try:
             data = base64.b64decode(b64, validate=True)
         except (binascii.Error, ValueError):

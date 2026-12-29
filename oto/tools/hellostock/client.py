@@ -59,6 +59,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 SERVICE = "hellostock"
 DEFAULT_BASE_URL = "https://hellostock.fr"
@@ -181,12 +182,12 @@ class HelloStockAdminClient:
     def get_demande(self, demande_id: int) -> Dict[str, Any]:
         """GET /demandes/{id} — the listing shape, plus its positionings and
         its sends (from newest to oldest)."""
-        return self._get(f"/demandes/{_positive_id(demande_id, 'demande_id')}")
+        return self._get(f"/demandes/{seg(_positive_id(demande_id, 'demande_id'), 'demande_id')}")
 
     def update_demande_status(self, demande_id: int, status: str) -> Dict[str, Any]:
         """PATCH /demandes/{id} `{status}` — returns `{success}`."""
         return self._request(
-            "PATCH", f"/demandes/{_positive_id(demande_id, 'demande_id')}",
+            "PATCH", f"/demandes/{seg(_positive_id(demande_id, 'demande_id'), 'demande_id')}",
             body={"status": status})
 
     def send_demande(self, demande_id: int, user_ids: Sequence[int],
@@ -206,7 +207,7 @@ class HelloStockAdminClient:
         if message is not None:
             body["message"] = message
         return self._request(
-            "POST", f"/demandes/{_positive_id(demande_id, 'demande_id')}/envoyer",
+            "POST", f"/demandes/{seg(_positive_id(demande_id, 'demande_id'), 'demande_id')}/envoyer",
             body=body)
 
     # --- offers (offres) ----------------------------------------------------
@@ -229,7 +230,7 @@ class HelloStockAdminClient:
     def get_offre(self, offre_id: int) -> Dict[str, Any]:
         """GET /offres/{id} — the listing shape, plus the detail of the certificate
         verdict (which carries the heat number: admin surface only)."""
-        return self._get(f"/offres/{_positive_id(offre_id, 'offre_id')}")
+        return self._get(f"/offres/{seg(_positive_id(offre_id, 'offre_id'), 'offre_id')}")
 
     def update_offre(self, offre_id: int, *, status: Optional[str] = None,
                      keywords: Optional[List[str]] = None) -> Dict[str, Any]:
@@ -247,7 +248,7 @@ class HelloStockAdminClient:
         if not body:
             raise ValueError("`status` or `keywords`: at least one of the two.")
         return self._request(
-            "PATCH", f"/offres/{_positive_id(offre_id, 'offre_id')}", body=body)
+            "PATCH", f"/offres/{seg(_positive_id(offre_id, 'offre_id'), 'offre_id')}", body=body)
 
     # --- members ------------------------------------------------------------
 
@@ -266,7 +267,7 @@ class HelloStockAdminClient:
     def get_user(self, user_id: int) -> Dict[str, Any]:
         """GET /users/{id} — the member, their detailed company and their activity
         (requests, offers, messaging threads where they are the buyer)."""
-        return self._get(f"/users/{_positive_id(user_id, 'user_id')}")
+        return self._get(f"/users/{seg(_positive_id(user_id, 'user_id'), 'user_id')}")
 
     # --- positionings -------------------------------------------------------
 

@@ -64,7 +64,7 @@ connector:
     record, and COQL, Zoho's SQL-like query language over the records.
   logo_domain: zoho.com
   namespace: zohocrm
-  version: 1.0.0
+  version: 1.0.1
   api_version: v8
   base_urls:
     setting: data_center
@@ -159,6 +159,7 @@ functions:
         module: &module
           type: string
           pattern: "^[A-Za-z][A-Za-z0-9_]{0,99}$"
+          not: { pattern: "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Uu][Ss][Ee][Rr][Ss]|[Oo][Rr][Gg]|[Ff][Ii][Ll][Ee][Ss])$" }
           description: "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
     examples:
       - title: The fields of the contacts
@@ -184,7 +185,11 @@ functions:
       additionalProperties: false
       required: [module, fields]
       properties:
-        module: *module
+        module: &read_module
+          type: string
+          pattern: "^[A-Za-z][A-Za-z0-9_]{0,99}$"
+          not: { pattern: "^([Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]|[Cc][Oo][Qq][Ll]|[Ff][Ii][Ll][Ee][Ss])$" }
+          description: "The module's API name: api_name from list_modules (Leads, Contacts, Accounts, Deals...)."
         fields: &fields
           type: string
           pattern: "^[A-Za-z0-9_$]+(,[A-Za-z0-9_$]+){0,49}$"
@@ -213,7 +218,7 @@ functions:
       additionalProperties: false
       required: [module, record_id]
       properties:
-        module: *module
+        module: *read_module
         record_id: &record_id
           type: string
           pattern: "^[0-9]{1,25}$"

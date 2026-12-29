@@ -28,7 +28,6 @@ EXPECTED_MEMBERS = {
     '_post': "(self, path: 'str', body: 'Optional[Dict[str, Any]]') -> 'Any'",
     '_request': "(self, method: 'str', path: 'str', *, params: 'Optional[Dict[str, Any]]' = None, json: 'Any' = None) -> 'Any'",
     '_retry_wait': "(resp: 'Any', attempt: 'int') -> 'Optional[float]'",
-    '_seg': "(value: 'Any', name: 'str') -> 'str'",
     '_segment_ids_of': "(self, contact: 'str') -> 'List[str]'",
     'add_contact_to_segment': "(self, contact: 'str', segment_id: 'str') -> 'Any'",
     'create_contact': "(self, email: 'str', *, first_name: 'Optional[str]' = None, last_name: 'Optional[str]' = None, unsubscribed: 'Optional[bool]' = None, properties: 'Optional[Dict[str, Any]]' = None, segment_ids: 'Optional[Sequence[str]]' = None) -> 'Any'",

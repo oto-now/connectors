@@ -1275,9 +1275,9 @@ export const bodyCases: readonly BodyCase[] = [
   {
     name: "path_argument_encoded",
     function: createLead,
-    input: {"campaign_id": "cam 1/b", "lead": {"email": "ada@example.test"}},
+    input: {"campaign_id": "cam 1?b", "lead": {"email": "ada@example.test"}},
     request: {
-      path: "/campaigns/cam%201%2Fb/leads",
+      path: "/campaigns/cam%201%3Fb/leads",
       query: [],
       headers: {},
       body: {"email": "ada@example.test"},

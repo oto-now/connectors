@@ -32,7 +32,7 @@ DRIVE_BASE = "https://www.googleapis.com"
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489")
 PDF = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
 DOC_TEXT = "﻿Meeting notes\r\n\r\nNext steps: send the contract.\r\n".encode("utf-8")
-FILE_NAME = {"type": "string", "minLength": 1, "maxLength": 255}
+FILE_NAME = {"type": "string", "minLength": 1, "maxLength": 255, "personal": True}
 
 
 def _description(path) -> dict:

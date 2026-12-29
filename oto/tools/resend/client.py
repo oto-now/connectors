@@ -37,7 +37,6 @@ from __future__ import annotations
 
 import time
 from typing import Optional, Dict, Any, List
-from urllib.parse import quote
 
 import requests
 
@@ -209,14 +208,6 @@ class ResendClient(_ContactsMixin, _SegmentsMixin, _TopicsMixin):
         if value is None or (isinstance(value, str) and not value.strip()):
             raise ValueError(f"`{name}` is required.")
         return value
-
-    @classmethod
-    def _seg(cls, value: Any, name: str) -> str:
-        """One path segment — an id, or a contact's email — percent-encoded.
-        `@` stays as is, the form the API documents for an email in the path."""
-        if not isinstance(value, str):
-            raise ValueError(f"`{name}` must be a string; got {value!r}.")
-        return quote(cls._need(value, name).strip(), safe="@")
 
     @staticmethod
     def _page(limit: Optional[int], after: Optional[str],

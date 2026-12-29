@@ -52,6 +52,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from ..common.integer_id import integer_id
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect
@@ -64,7 +65,7 @@ class ForagerClient:
 
     def __init__(self, api_key: str = None, account_id: Optional[int] = None):
         self.api_key = require(api_key, "FORAGER_API_KEY")
-        self._account_id = int(account_id) if account_id else None
+        self._account_id = integer_id(account_id, "account_id") if account_id is not None else None
 
     def _headers(self) -> Dict[str, str]:
         return {"X-API-KEY": self.api_key}
@@ -109,7 +110,7 @@ class ForagerClient:
         return self._account_id
 
     def _account_path(self, suffix: str) -> str:
-        return f"/api/{self.resolve_account_id()}{suffix}"
+        return f"/api/{integer_id(self.resolve_account_id(), 'account_id')}{suffix}"
 
     # ------------------------------------------------------------------
     # Feedback — reports a lookup's contact as correct/incorrect. Every call

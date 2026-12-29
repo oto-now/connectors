@@ -12,6 +12,7 @@ import requests
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..http.client import refuse_redirect, safe_location
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 
@@ -95,6 +96,10 @@ def _cred_key(login_url: str, client_id: str, refresh_token: str) -> str:
     entry tied to the old token is never served again."""
     return hashlib.sha256(
         f"{login_url}|{client_id}|{refresh_token}".encode()).hexdigest()
+
+
+#: The path Salesforce gives to read the next records of a query.
+_NEXT_RECORDS = re.compile(r"/services/data/v\d+\.\d+/(?:tooling/)?query(?:All)?/[A-Za-z0-9-]+")
 
 
 class SalesforceClient:
@@ -298,12 +303,12 @@ class SalesforceClient:
 
     def describe(self, sobject: str) -> dict:
         """Field metadata for an sObject type (Account, Contact, custom…)."""
-        return self._request("GET", f"sobjects/{sobject}/describe/")
+        return self._request("GET", f"sobjects/{seg(sobject, 'sobject')}/describe/")
 
     def get_record(self, sobject: str, record_id: str, fields: Optional[str] = None) -> dict:
         """Get a single record by id."""
         params = {"fields": fields} if fields else None
-        return self._request("GET", f"sobjects/{sobject}/{record_id}", params=params)
+        return self._request("GET", f"sobjects/{seg(sobject, 'sobject')}/{seg(record_id, 'record_id')}", params=params)
 
     def list_records(
         self,
@@ -328,23 +333,26 @@ class SalesforceClient:
 
     def create_record(self, sobject: str, data: dict) -> dict:
         """Create a record. Returns {id, success, errors}."""
-        return self._request("POST", f"sobjects/{sobject}/", json=data)
+        return self._request("POST", f"sobjects/{seg(sobject, 'sobject')}/", json=data)
 
     def update_record(self, sobject: str, record_id: str, data: dict) -> dict:
         """Update a record's fields. Salesforce returns 204 — synthesized
         {id, success} (the caller never sees the raw empty body)."""
-        self._request("PATCH", f"sobjects/{sobject}/{record_id}", json=data)
+        self._request("PATCH", f"sobjects/{seg(sobject, 'sobject')}/{seg(record_id, 'record_id')}", json=data)
         return {"id": record_id, "success": True}
 
     def delete_record(self, sobject: str, record_id: str) -> dict:
         """Delete a record. Salesforce returns 204 — synthesized {id, success}."""
-        self._request("DELETE", f"sobjects/{sobject}/{record_id}")
+        self._request("DELETE", f"sobjects/{seg(sobject, 'sobject')}/{seg(record_id, 'record_id')}")
         return {"id": record_id, "success": True}
 
     def upsert_record(self, sobject: str, external_id_field: str, external_id: str, data: dict) -> dict:
-        """Upsert on an external id field — idempotent create-or-update."""
-        return self._request(
-            "PATCH", f"sobjects/{sobject}/{external_id_field}/{external_id}", json=data)
+        """Upsert on an external id field — idempotent create-or-update.
+
+        `external_id` comes from another system, in its own form: its `/` are encoded."""
+        path = (f"sobjects/{seg(sobject, 'sobject')}/{seg(external_id_field, 'external_id_field')}"
+                f"/{seg(external_id, 'external_id', slashes='refused')}")
+        return self._request("PATCH", path, json=data)
 
     # --- sObject Collections (bulk create/update, ONE sObject type per call) ---
     #
@@ -403,6 +411,8 @@ class SalesforceClient:
         (an absolute path, e.g. "/services/data/v60.0/query/01g...-2000"). Routed
         through `_request` for the same refresh-and-retry-once behavior as any
         other call."""
+        if not isinstance(next_records_url, str) or not _NEXT_RECORDS.fullmatch(next_records_url):
+            raise ValueError("next_records_url must be the `nextRecordsUrl` of a previous query, as Salesforce returned it.")
         return self._request("GET", next_records_url)
 
     def search(self, sosl: str) -> dict:

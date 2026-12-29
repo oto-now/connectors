@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ..const import ISSUE_SORTS, ISSUE_STATE_WRITES, ISSUE_STATES, SORT_DIRECTIONS
+from ...common.path_segment import PathSegmentRefused, path_segment as seg
 
 
 class _IssuesMixin:
@@ -53,7 +54,7 @@ class _IssuesMixin:
         self._check_choice("state", state, ISSUE_STATES)
         self._check_choice("sort", sort, ISSUE_SORTS)
         self._check_choice("direction", direction, SORT_DIRECTIONS)
-        payload = self._get(f"/repos/{owner}/{repo}/issues", {
+        payload = self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues", {
             "state": state, "labels": labels, "assignee": assignee,
             "creator": creator, "mentioned": mentioned, "milestone": milestone,
             "since": since, "sort": sort, "direction": direction},
@@ -69,7 +70,7 @@ class _IssuesMixin:
         Also returns a **pull request** if the number designates one: both
         share the same numbering within a repository.
         """
-        return self._request("GET", f"/repos/{owner}/{repo}/issues/{number}")
+        return self._request("GET", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}")
 
     def create_issue(self, owner: str, repo: str,
                      payload: Dict[str, Any]) -> Any:
@@ -84,7 +85,7 @@ class _IssuesMixin:
         """
         if not payload.get("title"):
             raise ValueError("`title` required to create an issue.")
-        return self._request("POST", f"/repos/{owner}/{repo}/issues",
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues",
                              json=dict(payload))
 
     def update_issue(self, owner: str, repo: str, number: Any,
@@ -101,7 +102,7 @@ class _IssuesMixin:
         """
         self._check_choice("state", payload.get("state"), ISSUE_STATE_WRITES)
         return self._request("PATCH",
-                             f"/repos/{owner}/{repo}/issues/{number}",
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}",
                              json=dict(payload))
 
     def lock_issue(self, owner: str, repo: str, number: Any,
@@ -112,13 +113,13 @@ class _IssuesMixin:
         """
         body = {"lock_reason": lock_reason} if lock_reason else None
         return self._request("PUT",
-                             f"/repos/{owner}/{repo}/issues/{number}/lock",
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/lock",
                              json=body)
 
     def unlock_issue(self, owner: str, repo: str, number: Any) -> Any:
         """DELETE /repos/{owner}/{repo}/issues/{number}/lock — unlock."""
         return self._request("DELETE",
-                             f"/repos/{owner}/{repo}/issues/{number}/lock")
+                             f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/lock")
 
     # --- comments ------------------------------------------------------------
 
@@ -132,7 +133,7 @@ class _IssuesMixin:
         THREAD comments, distinct from line-by-line review comments
         (`list_review_comments`).
         """
-        return self._get(f"/repos/{owner}/{repo}/issues/{number}/comments",
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/comments",
                          {"since": since}, per_page, page)
 
     def create_issue_comment(self, owner: str, repo: str, number: Any,
@@ -144,7 +145,7 @@ class _IssuesMixin:
         if not body:
             raise ValueError("`body` required: an empty comment is refused.")
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/issues/{number}/comments",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/comments",
             json={"body": body})
 
     def update_issue_comment(self, owner: str, repo: str, comment_id: Any,
@@ -154,7 +155,7 @@ class _IssuesMixin:
         ⚠️ The path carries the COMMENT id, not the issue number.
         """
         return self._request(
-            "PATCH", f"/repos/{owner}/{repo}/issues/comments/{comment_id}",
+            "PATCH", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/comments/{seg(comment_id, 'comment_id')}",
             json={"body": body})
 
     def delete_issue_comment(self, owner: str, repo: str,
@@ -164,7 +165,7 @@ class _IssuesMixin:
         ⚠️ Permanent, no trash.
         """
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/issues/comments/{comment_id}")
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/comments/{seg(comment_id, 'comment_id')}")
 
     # --- labels ---------------------------------------------------------------
 
@@ -172,7 +173,7 @@ class _IssuesMixin:
                     per_page: Optional[int] = None,
                     page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/labels — labels defined in the repository."""
-        return self._get(f"/repos/{owner}/{repo}/labels", None, per_page, page)
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/labels", None, per_page, page)
 
     def create_label(self, owner: str, repo: str, name: str, color: str,
                      description: Optional[str] = None) -> Any:
@@ -188,7 +189,7 @@ class _IssuesMixin:
         body: Dict[str, Any] = {"name": name, "color": color}
         if description is not None:
             body["description"] = description
-        return self._request("POST", f"/repos/{owner}/{repo}/labels", json=body)
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/labels", json=body)
 
     def add_labels(self, owner: str, repo: str, number: Any,
                    labels: List[str]) -> Any:
@@ -199,7 +200,7 @@ class _IssuesMixin:
         if not labels:
             raise ValueError("`labels` required: at least one label.")
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/issues/{number}/labels",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/labels",
             json={"labels": list(labels)})
 
     def set_labels(self, owner: str, repo: str, number: Any,
@@ -209,14 +210,19 @@ class _IssuesMixin:
         An empty list removes them all.
         """
         return self._request(
-            "PUT", f"/repos/{owner}/{repo}/issues/{number}/labels",
+            "PUT", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/labels",
             json={"labels": list(labels)})
 
     def remove_label(self, owner: str, repo: str, number: Any,
                      label: str) -> Any:
-        """DELETE /repos/{owner}/{repo}/issues/{number}/labels/{label} — remove one."""
+        """DELETE /repos/{owner}/{repo}/issues/{number}/labels/{label} — remove one.
+
+        GitHub does not say how it reads a `/` in this path: such a label is taken off by `set_labels`, with the
+        labels to keep."""
+        if "/" in str(label):
+            raise PathSegmentRefused("label must not hold a slash here: use set_labels, with the labels to keep.")
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/issues/{number}/labels/{label}")
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/labels/{seg(label, 'label', slashes='refused')}")
 
     # --- assignment -------------------------------------------------------------
 
@@ -229,14 +235,14 @@ class _IssuesMixin:
         returned list with the requested one to see it.
         """
         return self._request(
-            "POST", f"/repos/{owner}/{repo}/issues/{number}/assignees",
+            "POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/assignees",
             json={"assignees": list(assignees)})
 
     def remove_assignees(self, owner: str, repo: str, number: Any,
                          assignees: List[str]) -> Any:
         """DELETE /repos/{owner}/{repo}/issues/{number}/assignees — unassign."""
         return self._request(
-            "DELETE", f"/repos/{owner}/{repo}/issues/{number}/assignees",
+            "DELETE", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/issues/{seg(number, 'number')}/assignees",
             json={"assignees": list(assignees)})
 
     # --- milestones --------------------------------------------------------------
@@ -247,7 +253,7 @@ class _IssuesMixin:
                         page: Optional[int] = None) -> Any:
         """GET /repos/{owner}/{repo}/milestones — the repository's milestones."""
         self._check_choice("state", state, ISSUE_STATES)
-        return self._get(f"/repos/{owner}/{repo}/milestones", {"state": state},
+        return self._get(f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/milestones", {"state": state},
                          per_page, page)
 
     def create_milestone(self, owner: str, repo: str, title: str,
@@ -258,5 +264,5 @@ class _IssuesMixin:
         """
         body: Dict[str, Any] = {"title": title}
         body.update(payload or {})
-        return self._request("POST", f"/repos/{owner}/{repo}/milestones",
+        return self._request("POST", f"/repos/{seg(owner, 'owner')}/{seg(repo, 'repo')}/milestones",
                              json=body)

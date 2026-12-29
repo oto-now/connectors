@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from .firebase_ws import FirebaseRTDB, limit_last, range_on
+from .firebase_ws import FirebaseRTDB, limit_last, node_key, range_on
 
 NOEUD_MOUVEMENTS = "business_stock_movements"
 NOEUD_SORTIES_DE_MASSE = "business_mass_removed_stocks"
@@ -125,7 +125,7 @@ async def lire_mouvements(db: FirebaseRTDB, business_id: str,
     knows what it is paying."""
     sortie: list[dict] = []
     for pid in product_ids:
-        brut = await db.get(f"{NOEUD_MOUVEMENTS}/{business_id}/{pid}",
+        brut = await db.get(f"{NOEUD_MOUVEMENTS}/{node_key(business_id, 'business_id')}/{node_key(pid, 'product_id')}",
                             range_on(INDEX_MOUVEMENT, gte_ms, lte_ms))
         if not isinstance(brut, dict):
             continue
@@ -138,7 +138,7 @@ async def lire_mouvements(db: FirebaseRTDB, business_id: str,
 async def lire_sorties_de_masse(db: FirebaseRTDB, business_id: str,
                                 limite: int = 50) -> list[dict]:
     """Grouped stock removals (inventory, breakage, expiry)."""
-    brut = await db.get(f"{NOEUD_SORTIES_DE_MASSE}/{business_id}", limit_last(limite))
+    brut = await db.get(f"{NOEUD_SORTIES_DE_MASSE}/{node_key(business_id, 'business_id')}", limit_last(limite))
     if not isinstance(brut, dict):
         return []
     sorties = []

@@ -32,6 +32,7 @@ only those assigned to them. See `auth.py`.
 """
 from __future__ import annotations
 
+import io
 import re
 import time
 from contextlib import nullcontext
@@ -40,6 +41,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 import requests
 
+from ..common.integer_id import integer_id
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
 from ..common.url_guard import assert_public_https_url, pinned_session, require_guarded
@@ -149,17 +151,17 @@ class InqomClient:
         """GET /provisioning/companies/{companyId}/accounting-folders — the
         dossiers of a firm/SME that the account is assigned to (all of them
         for a firm's system account)."""
-        return self._get(f"/provisioning/companies/{int(company_id)}/accounting-folders") or []
+        return self._get(f"/provisioning/companies/{integer_id(company_id, 'company_id')}/accounting-folders") or []
 
     def get_dossier(self, dossier_id: int) -> dict:
         """GET /v1/dossiers/{dossierId}/dossier-permanent/general — the general
         section of a dossier's permanent file (identity, SIREN, legal form,
         addresses, accounting settings)."""
-        return self._get(f"/v1/dossiers/{int(dossier_id)}/dossier-permanent/general") or {}
+        return self._get(f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/dossier-permanent/general") or {}
 
     def list_accounting_periods(self, dossier_id: int) -> List[dict]:
         """GET /v1/dossiers/{dossierId}/accounting-periods — fiscal years."""
-        return self._get(f"/v1/dossiers/{int(dossier_id)}/accounting-periods") or []
+        return self._get(f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/accounting-periods") or []
 
     # ------------------------------------------------------------------
     # chart of accounts, journals, balances
@@ -175,13 +177,13 @@ class InqomClient:
             account_type: "Impactable" (postable accounts only) or "All".
         """
         return self._get(
-            f"/v1/dossiers/{int(dossier_id)}/accounts",
+            f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/accounts",
             accountNumberPrefix=number_prefix,
             accountType=_choice(account_type, "account_type", ACCOUNT_TYPES)) or []
 
     def list_journals(self, dossier_id: int) -> List[dict]:
         """GET /v1/dossiers/{dossierId}/journals."""
-        return self._get(f"/v1/dossiers/{int(dossier_id)}/journals") or []
+        return self._get(f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/journals") or []
 
     def list_balances(self, dossier_id: int, start_date: str, end_date: str, *,
                       account_numbers: Optional[List[str]] = None,
@@ -194,7 +196,7 @@ class InqomClient:
                 Inqom's default) or "All".
         """
         return self._get(
-            f"/v1/dossiers/{int(dossier_id)}/balances",
+            f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/balances",
             startDate=_date(start_date, "start_date"), endDate=_date(end_date, "end_date"),
             accountNumbers=list(account_numbers) if account_numbers else None,
             balanceScope=_choice(balance_scope, "balance_scope", BALANCE_SCOPES)) or []
@@ -208,7 +210,7 @@ class InqomClient:
         """GET /v1/dossiers/{dossierId}/entry-lines/count —
         `{TotalLinesCount, TotalPagesCount}` for the same filters."""
         return self._get(
-            f"/v1/dossiers/{int(dossier_id)}/entry-lines/count",
+            f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/entry-lines/count",
             startDate=_date(start_date, "start_date"), endDate=_date(end_date, "end_date"),
             accountNumber=account_number) or {}
 
@@ -220,7 +222,7 @@ class InqomClient:
         if int(page_number) < 1:
             raise ValueError(f"page_number starts at 1 — got {page_number}.")
         return self._get(
-            f"/v1/dossiers/{int(dossier_id)}/entry-lines",
+            f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/entry-lines",
             startDate=_date(start_date, "start_date"), endDate=_date(end_date, "end_date"),
             pageNumber=int(page_number), accountNumber=account_number,
             journalId=journal_id) or {}
@@ -235,7 +237,7 @@ class InqomClient:
         """
         if not entries:
             raise ValueError("entries cannot be empty.")
-        return self._request("POST", f"/v1/dossiers/{int(dossier_id)}/entries",
+        return self._request("POST", f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/entries",
                              json_body=list(entries)) or []
 
     # ------------------------------------------------------------------
@@ -246,7 +248,7 @@ class InqomClient:
         """GET /v1/dossiers/{dossierId}/accounting-documents/{documentId} —
         `{Id, Url}`, the document's download URL."""
         return self._get(
-            f"/v1/dossiers/{int(dossier_id)}/accounting-documents/{int(document_id)}") or {}
+            f"/v1/dossiers/{integer_id(dossier_id, 'dossier_id')}/accounting-documents/{integer_id(document_id, 'document_id')}") or {}
 
     def download_document(self, dossier_id: int, document_id: int, *,
                           session: Optional[requests.Session] = None) -> dict:
@@ -306,16 +308,15 @@ def _fetch_document(http, url: str, document_id: int, *, supplied: bool) -> dict
 
 def _read_capped(resp, document_id: int) -> bytes:
     """The body, refused beyond `DOCUMENT_MAX_BYTES` without reading the rest."""
-    chunks, size = [], 0
+    read = io.BytesIO()
     for chunk in resp.iter_content(chunk_size=256 * 1024):
-        size += len(chunk)
-        if size > DOCUMENT_MAX_BYTES:
+        read.write(chunk)
+        if read.tell() > DOCUMENT_MAX_BYTES:
             resp.close()
             raise UpstreamHTTPError(
                 413, {"error": f"accounting document {document_id} is larger than "
                                f"{DOCUMENT_MAX_BYTES // (1024 * 1024)} MB"}, service="inqom")
-        chunks.append(chunk)
-    return b"".join(chunks)
+    return read.getvalue()  # shares the buffer: the file is not held twice
 
 
 def _filename(disposition: Optional[str], url: str, document_id: int) -> str:
@@ -327,4 +328,4 @@ def _filename(disposition: Optional[str], url: str, document_id: int) -> str:
         if name:
             return name.rsplit("/", 1)[-1]
     last = unquote(urlsplit(url).path.rsplit("/", 1)[-1]).strip()
-    return last or f"document-{int(document_id)}"
+    return last or f"document-{document_id}"

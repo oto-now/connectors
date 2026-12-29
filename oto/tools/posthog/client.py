@@ -54,12 +54,13 @@ Requires: requests
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
 
 import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.next_url import get_next
+from ..common.path_segment import path_segment as seg
 
 _HTTP_TIMEOUT = (10, 120)  # (connect, read) — a HogQL query can be long
 _DEFAULT_HOST = "https://us.posthog.com"
@@ -103,7 +104,7 @@ class PostHogClient:
                 "analytics reads. A PERSONAL `phx_…` key is required — "
                 "PostHog → Settings → Personal API keys.")
         self.host = (host or _DEFAULT_HOST).rstrip("/")
-        self.project_id = str(project_id) if project_id is not None else None
+        self.project_id = seg(project_id, "project_id") if project_id is not None else None
         self.session = requests.Session()
         self.session.headers["Authorization"] = f"Bearer {self.api_key}"
         self._resolved_project_id: Optional[str] = None
@@ -124,20 +125,9 @@ class PostHogClient:
         return self._request("GET", path, params=params)
 
     def next_page(self, next_url: str) -> Any:
-        """Follow the `next` of a paginated response — it is an ABSOLUTE URL.
-
-        The URL is checked against the configured host before being followed: following
-        a URL returned by upstream without validating it would turn a response
-        controlled by a third party into an arbitrary outbound request (SSRF), with our
-        `Authorization` header on it.
-        """
-        parsed = urlparse(next_url)
-        expected = urlparse(self.host)
-        if (parsed.scheme, parsed.netloc) != (expected.scheme, expected.netloc):
-            raise ValueError(
-                f"`next` points outside the configured host ({parsed.scheme}://{parsed.netloc} "
-                f"≠ {self.host}) — not followed.")
-        resp = self.session.get(next_url, timeout=_HTTP_TIMEOUT)
+        """Follow the `next` of a paginated response — it is an ABSOLUTE URL, followed on the
+        configured host only, redirects aside (`common.next_url`)."""
+        resp = get_next(self.session, next_url, base_url=self.host, timeout=_HTTP_TIMEOUT, name="next")
         raise_for_upstream(resp, service="posthog")
         return resp.json() if resp.content else {}
 
@@ -159,7 +149,7 @@ class PostHogClient:
         Raises if the key sees no project — the case of a key restricted to
         another organization, which would otherwise fail further on with an opaque 404.
         """
-        if self.project_id:
+        if self.project_id is not None:
             return self.project_id
         if self._resolved_project_id:
             return self._resolved_project_id
@@ -174,7 +164,8 @@ class PostHogClient:
 
     def _p(self, project_id: Optional[Any] = None) -> str:
         """The `/api/projects/{id}` prefix of every project endpoint."""
-        return f"/api/projects/{project_id if project_id is not None else self.resolve_project_id()}"
+        project = project_id if project_id is not None else self.resolve_project_id()
+        return f"/api/projects/{seg(project, 'project_id')}"
 
     # ================================================================
     # HogQL — the endpoint that answers almost everything
@@ -294,7 +285,7 @@ class PostHogClient:
                              **params: Any) -> Any:
         """GET {p}/persons/properties/{key}/values/ — the observed values
         of a property (to suggest a plausible filter rather than an invented one)."""
-        return self._get(f"{self._p(project_id)}/persons/properties/{key}/values/",
+        return self._get(f"{self._p(project_id)}/persons/properties/{seg(key, 'key', slashes='refused')}/values/",
                          **params)
 
     # ================================================================
@@ -316,7 +307,7 @@ class PostHogClient:
 
     def get_event(self, event_id: str, project_id: Optional[Any] = None) -> Any:
         """GET {p}/events/{id}/."""
-        return self._get(f"{self._p(project_id)}/events/{event_id}/")
+        return self._get(f"{self._p(project_id)}/events/{seg(event_id, 'event_id')}/")
 
     def list_persons(self, project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/persons/ — filters `search` (email/name/distinct_id),
@@ -326,12 +317,12 @@ class PostHogClient:
 
     def get_person(self, person_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/persons/{id}/ — a person's record and their properties."""
-        return self._get(f"{self._p(project_id)}/persons/{person_id}/")
+        return self._get(f"{self._p(project_id)}/persons/{seg(person_id, 'person_id')}/")
 
     def list_person_activity(self, person_id: Any, project_id: Optional[Any] = None,
                              **params: Any) -> Any:
         """GET {p}/persons/{id}/activity/ — a person's activity."""
-        return self._get(f"{self._p(project_id)}/persons/{person_id}/activity/", **params)
+        return self._get(f"{self._p(project_id)}/persons/{seg(person_id, 'person_id')}/activity/", **params)
 
     # ================================================================
     # Insights, dashboards, cohorts — the work already saved
@@ -344,7 +335,7 @@ class PostHogClient:
 
     def get_insight(self, insight_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/insights/{id}/ — an insight's definition."""
-        return self._get(f"{self._p(project_id)}/insights/{insight_id}/")
+        return self._get(f"{self._p(project_id)}/insights/{seg(insight_id, 'insight_id')}/")
 
     def list_dashboards(self, project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/dashboards/ — the dashboards and their tiles."""
@@ -352,7 +343,7 @@ class PostHogClient:
 
     def get_dashboard(self, dashboard_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/dashboards/{id}/."""
-        return self._get(f"{self._p(project_id)}/dashboards/{dashboard_id}/")
+        return self._get(f"{self._p(project_id)}/dashboards/{seg(dashboard_id, 'dashboard_id')}/")
 
     def list_cohorts(self, project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/cohorts/ — the defined cohorts."""
@@ -360,12 +351,12 @@ class PostHogClient:
 
     def get_cohort(self, cohort_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/cohorts/{id}/."""
-        return self._get(f"{self._p(project_id)}/cohorts/{cohort_id}/")
+        return self._get(f"{self._p(project_id)}/cohorts/{seg(cohort_id, 'cohort_id')}/")
 
     def list_cohort_persons(self, cohort_id: Any, project_id: Optional[Any] = None,
                             **params: Any) -> Any:
         """GET {p}/cohorts/{id}/persons/ — who is IN a cohort."""
-        return self._get(f"{self._p(project_id)}/cohorts/{cohort_id}/persons/", **params)
+        return self._get(f"{self._p(project_id)}/cohorts/{seg(cohort_id, 'cohort_id')}/persons/", **params)
 
     def list_actions(self, project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/actions/ — the actions (events named by the team)."""
@@ -417,7 +408,7 @@ class PostHogClient:
 
     def get_feature_flag(self, flag_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/feature_flags/{id}/."""
-        return self._get(f"{self._p(project_id)}/feature_flags/{flag_id}/")
+        return self._get(f"{self._p(project_id)}/feature_flags/{seg(flag_id, 'flag_id')}/")
 
     def list_experiments(self, project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/experiments/ — the A/B tests and their metrics."""
@@ -425,7 +416,7 @@ class PostHogClient:
 
     def get_experiment(self, experiment_id: Any, project_id: Optional[Any] = None) -> Any:
         """GET {p}/experiments/{id}/."""
-        return self._get(f"{self._p(project_id)}/experiments/{experiment_id}/")
+        return self._get(f"{self._p(project_id)}/experiments/{seg(experiment_id, 'experiment_id')}/")
 
     # ================================================================
     # Session recordings, surveys
@@ -440,7 +431,7 @@ class PostHogClient:
                               project_id: Optional[Any] = None, **params: Any) -> Any:
         """GET {p}/session_recordings/{id}/ — a recording's metadata
         (duration, person, visited URLs). NOT the video."""
-        return self._get(f"{self._p(project_id)}/session_recordings/{recording_id}/",
+        return self._get(f"{self._p(project_id)}/session_recordings/{seg(recording_id, 'recording_id')}/",
                          **params)
 
     def list_surveys(self, project_id: Optional[Any] = None, **params: Any) -> Any:

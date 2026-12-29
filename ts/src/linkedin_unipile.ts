@@ -36,6 +36,7 @@ export const getProfile = defineFunction({
     "properties": {
       "identifier": {
         "type": "string",
+        "personal": true,
         "minLength": 1,
         "description": "Public identifier (slug of the profile URL) or provider id (ACoAA…)."
       },
@@ -83,11 +84,16 @@ export const getProfile = defineFunction({
   ],
   refusals: [
     { code: "profile_not_found", when: 404, message: "No LinkedIn profile with this identifier: check the slug of the profile URL, or the provider id." },
+    { code: "identity_mismatch", when: "no id of the answer is the one requested", message: "The profile received is not proven to be the one requested: nothing of it is shown. Retry once, or ask with another id of the same member if you have one (the slug of linkedin.com/in/<slug>, the provider id)." },
+  ],
+  expect: [
+    { kind: "same_id", refusal: "identity_mismatch", argument: "identifier", paths: ["public_identifier", "id", "provider_id", "member_urn", "specifics.member_id"], type: {"path": "object", "equals": "UserProfile"} },
   ],
   request: {
     method: "GET",
     path: "/users/{identifier}",
     pathParams: ["identifier"],
+    pathSlashes: {"identifier": "refused"},
     query: {"with_sections": "with_sections", "variant": "variant"},
     body: {},
     headers: {},
@@ -115,11 +121,16 @@ export const getCompany = defineFunction({
   ],
   refusals: [
     { code: "company_not_found", when: 404, message: "No LinkedIn company with this identifier: check the slug in the company page URL." },
+    { code: "identity_mismatch", when: "no id of the answer is the one requested", message: "The page received is not proven to be the company requested: nothing of it is shown. Retry once, or ask with the slug of the company page URL, or its numeric id." },
+  ],
+  expect: [
+    { kind: "same_id", refusal: "identity_mismatch", argument: "identifier", paths: ["public_identifier", "id", "provider_id"], type: {"path": "object", "equals": "CompanyProfile"} },
   ],
   request: {
     method: "GET",
     path: "/linkedin/company/{identifier}",
     pathParams: ["identifier"],
+    pathSlashes: {"identifier": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -139,7 +150,7 @@ export const listRelations = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "description": "Relations per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -221,6 +232,7 @@ export const getPost = defineFunction({
     method: "GET",
     path: "/posts/{post_id}",
     pathParams: ["post_id"],
+    pathSlashes: {"post_id": "refused"},
     query: {},
     body: {},
     headers: {},
@@ -246,7 +258,7 @@ export const listMemberPosts = defineFunction({
         "description": "Provider id of a member (ACoAA…, from get_profile), or numeric id of a company (from get_company)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Posts per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -269,6 +281,7 @@ export const listMemberPosts = defineFunction({
     method: "GET",
     path: "/users/{identifier}/posts",
     pathParams: ["identifier"],
+    pathSlashes: {"identifier": "refused"},
     query: {"limit": "limit", "cursor": "cursor"},
     body: {},
     headers: {},
@@ -300,7 +313,7 @@ export const listChats = defineFunction({
         "description": "LinkedIn inbox; CLASSIC_PRIMARY is the main one."
       },
       "limit": {"type": "integer", "minimum": 1, "description": "Conversations per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -353,6 +366,7 @@ export const listChatMessages = defineFunction({
     method: "GET",
     path: "/chats/{chat_id}/messages",
     pathParams: ["chat_id"],
+    pathSlashes: {"chat_id": "encoded"},
     query: {"limit": "limit"},
     body: {},
     headers: {},
@@ -371,8 +385,13 @@ export const sendInvitation = defineFunction({
     "additionalProperties": false,
     "required": ["provider_id"],
     "properties": {
-      "provider_id": {"type": "string", "minLength": 1, "description": "Provider id of the member (ACoAA…)."},
-      "message": {"type": "string", "minLength": 1, "description": "Note sent with the invitation."}
+      "provider_id": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Provider id of the member (ACoAA…)."
+      },
+      "message": {"type": "string", "personal": true, "minLength": 1, "description": "Note sent with the invitation."}
     }
   },
   examples: [
@@ -406,7 +425,7 @@ export const sendMessage = defineFunction({
     "required": ["chat_id", "text"],
     "properties": {
       "chat_id": {"type": "string", "minLength": 1, "description": "Id of the conversation, from list_chats."},
-      "text": {"type": "string", "minLength": 1, "description": "Text of the message."}
+      "text": {"type": "string", "personal": true, "minLength": 1, "description": "Text of the message."}
     }
   },
   examples: [
@@ -419,6 +438,7 @@ export const sendMessage = defineFunction({
     method: "POST",
     path: "/chats/{chat_id}/messages/send",
     pathParams: ["chat_id"],
+    pathSlashes: {"chat_id": "encoded"},
     query: {},
     body: {"text": "text"},
     headers: {},
@@ -528,7 +548,12 @@ export const searchPeople = defineFunction({
         "items": {"enum": [1, 2, 3]},
         "description": "Connection degrees: 1 first, 2 second, 3 third and beyond."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -561,7 +586,12 @@ export const searchCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "keywords": {"type": "string", "minLength": 1, "description": "Keywords (a company name, an activity…)."},
+      "keywords": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Keywords (a company name, an activity…)."
+      },
       "location": {
         "type": "array",
         "minItems": 1,
@@ -574,7 +604,12 @@ export const searchCompanies = defineFunction({
         "items": {"type": "string", "pattern": "^[0-9]+$"},
         "description": "INDUSTRY facet ids, from resolve_facet."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -637,7 +672,12 @@ export const searchSalesNavigatorPeople = defineFunction({
         "items": {"enum": [1, 2, 3]},
         "description": "Connection degrees: 1 first, 2 second, 3 third and beyond."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -669,7 +709,12 @@ export const searchSalesNavigatorCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "keywords": {"type": "string", "minLength": 1, "description": "Keywords (a company name, an activity…)."},
+      "keywords": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "Keywords (a company name, an activity…)."
+      },
       "location": {
         "type": "object",
         "additionalProperties": false,
@@ -687,7 +732,12 @@ export const searchSalesNavigatorCompanies = defineFunction({
           "exclude": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[0-9]+$"}}
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone."
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -789,8 +839,8 @@ export const searchRecruiterPeople = defineFunction({
       "job_title": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
-            "name": {"type": "string"},
+            "id": {"type": "string", "personal": true},
+            "name": {"type": "string", "personal": true},
             "preferences": {
               "default": "CURRENT_OR_PAST",
               "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"],
@@ -806,8 +856,8 @@ export const searchRecruiterPeople = defineFunction({
       "occupation": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
-            "name": {"type": "string"},
+            "id": {"type": "string", "personal": true},
+            "name": {"type": "string", "personal": true},
             "preferences": {
               "default": "CURRENT_OR_PAST",
               "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"],
@@ -850,8 +900,8 @@ export const searchRecruiterPeople = defineFunction({
       "company": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
-            "name": {"type": "string"},
+            "id": {"type": "string", "personal": true},
+            "name": {"type": "string", "personal": true},
             "preferences": {
               "default": "CURRENT_OR_PAST",
               "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT"],
@@ -867,7 +917,7 @@ export const searchRecruiterPeople = defineFunction({
       "past_company": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
+            "id": {"type": "string", "personal": true},
             "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
           },
           "required": ["id"],
@@ -912,7 +962,7 @@ export const searchRecruiterPeople = defineFunction({
       "school": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
+            "id": {"type": "string", "personal": true},
             "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
           },
           "required": ["id"],
@@ -923,7 +973,7 @@ export const searchRecruiterPeople = defineFunction({
       "field_of_study": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
+            "id": {"type": "string", "personal": true},
             "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
           },
           "required": ["id"],
@@ -933,8 +983,8 @@ export const searchRecruiterPeople = defineFunction({
       },
       "degree": {
         "properties": {
-          "exclude": {"items": {"type": "string"}, "type": "array"},
-          "include": {"items": {"type": "string"}, "type": "array"}
+          "exclude": {"items": {"type": "string"}, "type": "array", "personal": true},
+          "include": {"items": {"type": "string"}, "type": "array", "personal": true}
         },
         "type": "object"
       },
@@ -949,7 +999,7 @@ export const searchRecruiterPeople = defineFunction({
       "spoken_language": {
         "items": {
           "properties": {
-            "id": {"type": "string"},
+            "id": {"type": "string", "personal": true},
             "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"},
             "proficiency": {
               "enum": [
@@ -967,13 +1017,13 @@ export const searchRecruiterPeople = defineFunction({
         },
         "type": "array"
       },
-      "profile_language": {"items": {"type": "string"}, "type": "array"},
-      "job_function": {"items": {"type": "string"}, "type": "array"},
+      "profile_language": {"items": {"type": "string"}, "type": "array", "personal": true},
+      "job_function": {"items": {"type": "string"}, "type": "array", "personal": true},
       "first_name": {"items": {"type": "string"}, "type": "array", "personal": true},
       "last_name": {"items": {"type": "string"}, "type": "array", "personal": true},
       "postal_code": {
         "items": {
-          "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+          "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
           "required": ["name", "id"],
           "type": "object"
         },
@@ -1057,13 +1107,13 @@ export const searchRecruiterPeople = defineFunction({
         "required": ["timespan"],
         "type": "object"
       },
-      "group": {"items": {"type": "string"}, "type": "array"},
+      "group": {"items": {"type": "string"}, "type": "array", "personal": true},
       "is_past_applicant": {"type": "boolean"},
       "notes": {"items": {"type": "string"}, "type": "array", "personal": true},
       "tags": {
         "properties": {
-          "exclude": {"items": {"type": "string"}, "type": "array"},
-          "include": {"items": {"type": "string"}, "type": "array"}
+          "exclude": {"items": {"type": "string"}, "type": "array", "personal": true},
+          "include": {"items": {"type": "string"}, "type": "array", "personal": true}
         },
         "type": "object"
       },
@@ -1071,7 +1121,7 @@ export const searchRecruiterPeople = defineFunction({
         "properties": {
           "exclude": {
             "items": {
-              "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+              "properties": {"id": {"type": "string", "personal": true}, "title": {"type": "string", "personal": true}},
               "required": ["id", "title"],
               "type": "object"
             },
@@ -1079,7 +1129,7 @@ export const searchRecruiterPeople = defineFunction({
           },
           "include": {
             "items": {
-              "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+              "properties": {"id": {"type": "string", "personal": true}, "title": {"type": "string", "personal": true}},
               "required": ["id", "title"],
               "type": "object"
             },
@@ -1089,12 +1139,17 @@ export const searchRecruiterPeople = defineFunction({
         "type": "object"
       },
       "load_saved_search": {
-        "properties": {"id": {"type": "string"}, "new_results_only": {"type": "boolean"}},
+        "properties": {"id": {"type": "string", "personal": true}, "new_results_only": {"type": "boolean"}},
         "required": ["id"],
         "type": "object"
       },
-      "load_custom_filter": {"properties": {"id": {"type": "string"}}, "required": ["id"], "type": "object"},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, passed alone."}
+      "load_custom_filter": {"properties": {"id": {"type": "string", "personal": true}}, "required": ["id"], "type": "object"},
+      "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed alone.",
+        "personal": true
+      }
     },
     "dependentSchemas": {"cursor": {"maxProperties": 1}}
   },
@@ -1338,6 +1393,7 @@ export const endorseProfile = defineFunction({
     method: "POST",
     path: "/linkedin/member/{profile_id}/endorse-skill",
     pathParams: ["profile_id"],
+    pathSlashes: {"profile_id": "refused"},
     query: {},
     body: {"skill_id": "skill_endorsement_id"},
     headers: {},
@@ -1355,7 +1411,7 @@ export const listJobPostings = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Job postings per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -1426,7 +1482,7 @@ export const listJobApplicants = defineFunction({
     "required": ["job_id"],
     "properties": {
       "job_id": {"type": "string", "minLength": 1, "description": "Id of the job posting, from list_job_postings."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Applicants per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -1503,7 +1559,7 @@ export const listHiringProjects = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "personal": true, "minLength": 1, "description": "next_cursor of the previous page."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Hiring projects per page."},
       "status": {
         "type": "array",
@@ -1523,7 +1579,12 @@ export const listHiringProjects = defineFunction({
         ],
         "description": "Order of the projects."
       },
-      "keywords": {"type": "string", "minLength": 1, "description": "Text to match in the project name."},
+      "keywords": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Text to match in the project name.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -1592,7 +1653,12 @@ export const recruiterSearchParameters = defineFunction({
         "enum": ["APPLICANTS", "PIPELINE", "SEARCH", "JOB_POSTING", "JOBS"],
         "description": "Where the ids are used."
       },
-      "keywords": {"type": "string", "minLength": 1, "description": "Text to match (a job title, a city…)."},
+      "keywords": {
+        "type": "string",
+        "minLength": 1,
+        "personal": true,
+        "description": "Text to match (a job title, a city…)."
+      },
       "project_id": {
         "type": "string",
         "minLength": 1,
@@ -1600,7 +1666,7 @@ export const recruiterSearchParameters = defineFunction({
       },
       "stage_id": {"type": "string", "minLength": 1, "description": "Pipeline stage, for source PIPELINE."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Ids per page."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -1678,21 +1744,24 @@ export const createHiringProject = defineFunction({
         "type": "object",
         "description": "The project, as Unipile names its fields; ids from recruiter_search_parameters.",
         "properties": {
-          "company": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "type": "object"},
-          "description": {"type": "string"},
+          "company": {
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
+            "type": "object"
+          },
+          "description": {"type": "string", "personal": true},
           "employment_status": {
             "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
             "type": "string"
           },
-          "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
-          "job_function": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "job_function": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_title": {
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "required": ["id", "name"],
             "type": "object"
           },
-          "location": {"type": "string"},
-          "name": {"type": "string"},
+          "location": {"type": "string", "personal": true},
+          "name": {"type": "string", "personal": true},
           "seniority_level": {
             "enum": [
               "INTERNSHIP",
@@ -1746,21 +1815,24 @@ export const editHiringProject = defineFunction({
         "type": "object",
         "description": "The fields to change.",
         "properties": {
-          "company": {"properties": {"id": {"type": "string"}, "name": {"type": "string"}}, "type": "object"},
-          "description": {"type": "string"},
+          "company": {
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
+            "type": "object"
+          },
+          "description": {"type": "string", "personal": true},
           "employment_status": {
             "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
             "type": "string"
           },
-          "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
-          "job_function": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "job_function": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_title": {
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "required": ["id", "name"],
             "type": "object"
           },
-          "location": {"type": "string"},
-          "name": {"type": "string"},
+          "location": {"type": "string", "personal": true},
+          "name": {"type": "string", "personal": true},
           "seniority_level": {
             "enum": [
               "INTERNSHIP",
@@ -1817,10 +1889,10 @@ export const listPipelineCandidates = defineFunction({
         "description": "Pipeline filters, as Unipile names them; {} for none.",
         "additionalProperties": false,
         "properties": {
-          "added_by": {"items": {"type": "string"}, "type": "array"},
-          "current_company": {"items": {"type": "string"}, "type": "array"},
-          "current_location": {"items": {"type": "string"}, "type": "array"},
-          "job_title": {"items": {"type": "string"}, "type": "array"},
+          "added_by": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "current_company": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "current_location": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "job_title": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "keywords": {"type": "string", "personal": true},
           "recruiting_activity": {
             "anyOf": [
@@ -1896,7 +1968,7 @@ export const listPipelineCandidates = defineFunction({
               }
             ]
           },
-          "skills": {"items": {"type": "string"}, "type": "array"},
+          "skills": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "sort_by": {"enum": ["LAST_MODIFIED", "ALPHABETICAL"], "type": "string"},
           "spotlights": {
             "items": {"enum": ["OPEN_TO_WORK", "ACTIVE_TALENT", "MISSED_CANDIDATES"], "type": "string"},
@@ -1933,7 +2005,7 @@ export const listPipelineCandidates = defineFunction({
           }
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Candidates per page."}
     }
   },
@@ -2018,8 +2090,8 @@ export const listTalentPoolApplicants = defineFunction({
         "properties": {
           "company": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2059,30 +2131,30 @@ export const listTalentPoolApplicants = defineFunction({
           },
           "current_company": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
           "degree": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
           "field_of_study": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
-          "industry": {"items": {"type": "string"}, "type": "array"},
-          "job_function": {"items": {"type": "string"}, "type": "array"},
-          "job_title": {"items": {"type": "string"}, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "job_function": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "job_title": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "keywords": {"type": "string", "personal": true},
-          "location": {"items": {"type": "string"}, "type": "array"},
+          "location": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "network_distance": {
             "items": {
               "anyOf": [
@@ -2102,8 +2174,8 @@ export const listTalentPoolApplicants = defineFunction({
           },
           "school": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2125,12 +2197,12 @@ export const listTalentPoolApplicants = defineFunction({
             },
             "type": "array"
           },
-          "skills": {"items": {"type": "string"}, "type": "array"},
+          "skills": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "sort_by": {"enum": ["SCREENING_REQUIREMENTS", "RELEVANCE", "NEWEST_FIRST", "ALPHABETICAL"], "type": "string"},
           "spoken_language": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2157,8 +2229,8 @@ export const listTalentPoolApplicants = defineFunction({
           },
           "tags": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2179,7 +2251,7 @@ export const listTalentPoolApplicants = defineFunction({
           }
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "People per page."}
     }
   },
@@ -2223,8 +2295,8 @@ export const listTalentPoolApplyStarters = defineFunction({
         "properties": {
           "company": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2264,30 +2336,30 @@ export const listTalentPoolApplyStarters = defineFunction({
           },
           "current_company": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
           "degree": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
           "field_of_study": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
-          "industry": {"items": {"type": "string"}, "type": "array"},
-          "job_function": {"items": {"type": "string"}, "type": "array"},
-          "job_title": {"items": {"type": "string"}, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "job_function": {"personal": true, "items": {"type": "string"}, "type": "array"},
+          "job_title": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "keywords": {"type": "string", "personal": true},
-          "location": {"items": {"type": "string"}, "type": "array"},
+          "location": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "network_distance": {
             "items": {
               "anyOf": [
@@ -2307,8 +2379,8 @@ export const listTalentPoolApplyStarters = defineFunction({
           },
           "school": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2330,12 +2402,12 @@ export const listTalentPoolApplyStarters = defineFunction({
             },
             "type": "array"
           },
-          "skills": {"items": {"type": "string"}, "type": "array"},
+          "skills": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "sort_by": {"default": "NEWEST_FIRST", "enum": ["NEWEST_FIRST", "ALPHABETICAL"], "type": "string"},
           "spoken_language": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2362,8 +2434,8 @@ export const listTalentPoolApplyStarters = defineFunction({
           },
           "tags": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2384,7 +2456,7 @@ export const listTalentPoolApplyStarters = defineFunction({
           }
         }
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "People per page."}
     }
   },
@@ -2471,8 +2543,8 @@ export const searchTalentPool = defineFunction({
           "company": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
-                "name": {"type": "string"},
+                "id": {"type": "string", "personal": true},
+                "name": {"type": "string", "personal": true},
                 "preferences": {
                   "default": "CURRENT_OR_PAST",
                   "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT"],
@@ -2522,7 +2594,7 @@ export const searchTalentPool = defineFunction({
           "current_company": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2532,8 +2604,8 @@ export const searchTalentPool = defineFunction({
           },
           "degree": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2544,7 +2616,7 @@ export const searchTalentPool = defineFunction({
           "field_of_study": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2561,7 +2633,7 @@ export const searchTalentPool = defineFunction({
             "required": ["min", "max"],
             "type": "object"
           },
-          "group": {"items": {"type": "string"}, "type": "array"},
+          "group": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "hide_previously_viewed": {
             "properties": {
               "timespan": {
@@ -2574,19 +2646,19 @@ export const searchTalentPool = defineFunction({
           },
           "industry": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
           "is_military_veteran": {"type": "boolean"},
           "is_past_applicant": {"type": "boolean"},
-          "job_function": {"items": {"type": "string"}, "type": "array"},
+          "job_function": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "job_title": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
-                "name": {"type": "string"},
+                "id": {"type": "string", "personal": true},
+                "name": {"type": "string", "personal": true},
                 "preferences": {
                   "default": "CURRENT_OR_PAST",
                   "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"],
@@ -2601,16 +2673,16 @@ export const searchTalentPool = defineFunction({
           },
           "keywords": {"type": "string", "personal": true},
           "last_name": {"items": {"type": "string"}, "type": "array", "personal": true},
-          "load_custom_filter": {"properties": {"id": {"type": "string"}}, "required": ["id"], "type": "object"},
+          "load_custom_filter": {"properties": {"id": {"type": "string", "personal": true}}, "required": ["id"], "type": "object"},
           "load_saved_search": {
-            "properties": {"id": {"type": "string"}, "new_results_only": {"type": "boolean"}},
+            "properties": {"id": {"type": "string", "personal": true}, "new_results_only": {"type": "boolean"}},
             "required": ["id"],
             "type": "object"
           },
           "location": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "preferences": {
                   "default": "CURRENT",
                   "enum": ["CURRENT", "OPEN_TO_RELOCATE_ONLY", "CURRENT_OR_OPEN_TO_RELOCATE"],
@@ -2644,8 +2716,8 @@ export const searchTalentPool = defineFunction({
           "occupation": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
-                "name": {"type": "string"},
+                "id": {"type": "string", "personal": true},
+                "name": {"type": "string", "personal": true},
                 "preferences": {
                   "default": "CURRENT_OR_PAST",
                   "enum": ["CURRENT", "CURRENT_OR_PAST", "PAST", "PAST_NOT_CURRENT", "OPEN_TO_WORK"],
@@ -2661,7 +2733,7 @@ export const searchTalentPool = defineFunction({
           "past_company": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2671,7 +2743,7 @@ export const searchTalentPool = defineFunction({
           },
           "postal_code": {
             "items": {
-              "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+              "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
               "required": ["name", "id"],
               "type": "object"
             },
@@ -2690,12 +2762,12 @@ export const searchTalentPool = defineFunction({
             "enum": [1, 5, 10, 25, 50, 100, 200],
             "type": "number"
           },
-          "profile_language": {"items": {"type": "string"}, "type": "array"},
+          "profile_language": {"personal": true, "items": {"type": "string"}, "type": "array"},
           "project": {
             "properties": {
               "exclude": {
                 "items": {
-                  "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+                  "properties": {"id": {"type": "string", "personal": true}, "title": {"type": "string", "personal": true}},
                   "required": ["id", "title"],
                   "type": "object"
                 },
@@ -2703,7 +2775,7 @@ export const searchTalentPool = defineFunction({
               },
               "include": {
                 "items": {
-                  "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+                  "properties": {"id": {"type": "string", "personal": true}, "title": {"type": "string", "personal": true}},
                   "required": ["id", "title"],
                   "type": "object"
                 },
@@ -2769,7 +2841,7 @@ export const searchTalentPool = defineFunction({
           "school": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["id"],
@@ -2798,8 +2870,8 @@ export const searchTalentPool = defineFunction({
           "skills": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
-                "name": {"type": "string"},
+                "id": {"type": "string", "personal": true},
+                "name": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"}
               },
               "required": ["name"],
@@ -2810,7 +2882,7 @@ export const searchTalentPool = defineFunction({
           "spoken_language": {
             "items": {
               "properties": {
-                "id": {"type": "string"},
+                "id": {"type": "string", "personal": true},
                 "priority": {"default": "CAN_HAVE", "enum": ["CAN_HAVE", "MUST_HAVE", "DOESNT_HAVE"], "type": "string"},
                 "proficiency": {
                   "enum": [
@@ -2844,8 +2916,8 @@ export const searchTalentPool = defineFunction({
           },
           "tags": {
             "properties": {
-              "exclude": {"items": {"type": "string"}, "type": "array"},
-              "include": {"items": {"type": "string"}, "type": "array"}
+              "exclude": {"personal": true, "items": {"type": "string"}, "type": "array"},
+              "include": {"personal": true, "items": {"type": "string"}, "type": "array"}
             },
             "type": "object"
           },
@@ -2868,7 +2940,7 @@ export const searchTalentPool = defineFunction({
         },
         "required": ["channel_id"]
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "People per page."}
     }
   },
@@ -2906,11 +2978,18 @@ export const sendRecruiterInmail = defineFunction({
         "description": "The id of a Recruiter search result, passed unchanged.",
         "personal": true
       },
-      "text": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Text of the message."},
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "personal": true,
+        "description": "Text of the message."
+      },
       "inbox": {
         "type": "string",
         "minLength": 1,
-        "description": "Recruiter inbox id of the account, from list_inboxes."
+        "description": "Recruiter inbox id of the account, from list_inboxes.",
+        "personal": true
       },
       "channel_type": {
         "enum": [
@@ -2935,9 +3014,16 @@ export const sendRecruiterInmail = defineFunction({
         "type": "string",
         "minLength": 1,
         "pattern": "\\S",
+        "personal": true,
         "description": "Subject of a SECOND message, sent later by LinkedIn (Recruiter Pro contracts only)."
       },
-      "follow_up_text": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Text of the second message."},
+      "follow_up_text": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "personal": true,
+        "description": "Text of the second message."
+      },
       "follow_up_scheduled_for": {
         "description": "When the second message goes out, from now.",
         "anyOf": [
@@ -2957,8 +3043,20 @@ export const sendRecruiterInmail = defineFunction({
       },
       "intent": {"default": "HIRE_FOR_CLIENT", "enum": ["HIRE_FOR_CLIENT", "HIRE_FOR_OWN_COMPANY"], "type": "string"},
       "send_as": {"default": "INMAIL", "enum": ["INMAIL", "EMAIL"], "type": "string"},
-      "signature": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Signature of the sender."},
-      "subject": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "Subject of the message."},
+      "signature": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "personal": true,
+        "description": "Signature of the sender."
+      },
+      "subject": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "personal": true,
+        "description": "Subject of the message."
+      },
       "visibility": {"default": "PRIVATE", "enum": ["PUBLIC", "PRIVATE", "PROJECT"], "type": "string"}
     },
     "dependentRequired": {
@@ -3051,11 +3149,11 @@ export const listRecruiterJobPostings = defineFunction({
         "enum": ["LAST_ACCESS_TIME", "CHRONOLOGICAL", "REVERSE_CHRONOLOGICAL"],
         "type": "string"
       },
-      "location": {"items": {"type": "string"}, "type": "array", "minItems": 1},
-      "job_poster": {"items": {"type": "string"}, "type": "array", "minItems": 1},
+      "location": {"personal": true, "items": {"type": "string"}, "type": "array", "minItems": 1},
+      "job_poster": {"personal": true, "items": {"type": "string"}, "type": "array", "minItems": 1},
       "contract": {"items": {"type": "string"}, "type": "array", "minItems": 1},
       "workplace_type": {"items": {"enum": ["ON_SITE", "REMOTE", "HYBRID"], "type": "string"}, "type": "array", "minItems": 1},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Job postings per page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3189,14 +3287,17 @@ export const createRecruiterJobPosting = defineFunction({
               {
                 "properties": {
                   "method": {"enum": ["linkedin"], "type": "string"},
-                  "notification_email": {"type": "string"},
+                  "notification_email": {"type": "string", "personal": true},
                   "resume_required": {"type": "boolean"}
                 },
                 "required": ["method", "notification_email", "resume_required"],
                 "type": "object"
               },
               {
-                "properties": {"method": {"enum": ["external"], "type": "string"}, "website_url": {"type": "string"}},
+                "properties": {
+                  "method": {"enum": ["external"], "type": "string"},
+                  "website_url": {"type": "string", "personal": true}
+                },
                 "required": ["method", "website_url"],
                 "type": "object"
               }
@@ -3204,29 +3305,29 @@ export const createRecruiterJobPosting = defineFunction({
           },
           "company": {
             "minProperties": 1,
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "type": "object"
           },
-          "company_job_id": {"type": "string"},
-          "description": {"minLength": 200, "type": "string"},
+          "company_job_id": {"type": "string", "personal": true},
+          "description": {"minLength": 200, "type": "string", "personal": true},
           "employment_status": {
             "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
             "type": "string"
           },
           "include_poster_info": {"default": true, "type": "boolean"},
-          "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_function": {"items": {"pattern": "^[A-Z]+$", "type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_title": {
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "required": ["id", "name"],
             "type": "object"
           },
-          "location": {"type": "string"},
+          "location": {"type": "string", "personal": true},
           "rejection_settings": {
             "properties": {
               "reject_out_of_country_applicants": {"default": true, "type": "boolean"},
               "reject_unqualified_applicants": {"default": true, "type": "boolean"},
-              "rejection_template": {"type": "string"},
+              "rejection_template": {"type": "string", "personal": true},
               "send_rejection_notification": {"default": true, "type": "boolean"}
             },
             "type": "object"
@@ -3250,8 +3351,8 @@ export const createRecruiterJobPosting = defineFunction({
                     "max_expectation": {"type": "number"},
                     "min_expectation": {"type": "number"},
                     "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "number"}
+                    "question": {"type": "string", "personal": true},
+                    "suggested_value": {"type": "number", "personal": true}
                   },
                   "required": ["question", "answer_type", "suggested_value"],
                   "type": "object"
@@ -3259,11 +3360,11 @@ export const createRecruiterJobPosting = defineFunction({
                 {
                   "properties": {
                     "answer_type": {"enum": ["multiple_choices"], "type": "string"},
-                    "choices": {"items": {"type": "string"}, "type": "array"},
-                    "expected_choices": {"items": {"type": "string"}, "type": "array"},
+                    "choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
+                    "expected_choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
                     "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "string"}
+                    "question": {"type": "string", "personal": true},
+                    "suggested_value": {"type": "string", "personal": true}
                   },
                   "required": ["question", "answer_type", "choices", "expected_choices", "suggested_value"],
                   "type": "object"
@@ -3284,8 +3385,8 @@ export const createRecruiterJobPosting = defineFunction({
             ],
             "type": "string"
           },
-          "skills": {"items": {"type": "string"}, "maxItems": 10, "type": "array"},
-          "tracking_pixel_url": {"type": "string"},
+          "skills": {"personal": true, "items": {"type": "string"}, "maxItems": 10, "type": "array"},
+          "tracking_pixel_url": {"type": "string", "personal": true},
           "workplace_type": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}
         },
         "required": [
@@ -3349,14 +3450,17 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
               {
                 "properties": {
                   "method": {"enum": ["linkedin"], "type": "string"},
-                  "notification_email": {"type": "string"},
+                  "notification_email": {"type": "string", "personal": true},
                   "resume_required": {"type": "boolean"}
                 },
                 "required": ["method", "notification_email", "resume_required"],
                 "type": "object"
               },
               {
-                "properties": {"method": {"enum": ["external"], "type": "string"}, "website_url": {"type": "string"}},
+                "properties": {
+                  "method": {"enum": ["external"], "type": "string"},
+                  "website_url": {"type": "string", "personal": true}
+                },
                 "required": ["method", "website_url"],
                 "type": "object"
               }
@@ -3364,30 +3468,30 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
           },
           "company": {
             "minProperties": 1,
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "type": "object"
           },
-          "company_job_id": {"type": "string"},
-          "description": {"minLength": 200, "type": "string"},
+          "company_job_id": {"type": "string", "personal": true},
+          "description": {"minLength": 200, "type": "string", "personal": true},
           "employment_status": {
             "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
             "type": "string"
           },
           "include_poster_info": {"default": true, "type": "boolean"},
-          "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+          "industry": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_function": {"items": {"pattern": "^[A-Z]+$", "type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
           "job_title": {
-            "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+            "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
             "required": ["id", "name"],
             "type": "object"
           },
-          "location": {"type": "string"},
-          "project_name": {"type": "string"},
+          "location": {"type": "string", "personal": true},
+          "project_name": {"type": "string", "personal": true},
           "rejection_settings": {
             "properties": {
               "reject_out_of_country_applicants": {"default": true, "type": "boolean"},
               "reject_unqualified_applicants": {"default": true, "type": "boolean"},
-              "rejection_template": {"type": "string"},
+              "rejection_template": {"type": "string", "personal": true},
               "send_rejection_notification": {"default": true, "type": "boolean"}
             },
             "type": "object"
@@ -3411,8 +3515,8 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
                     "max_expectation": {"type": "number"},
                     "min_expectation": {"type": "number"},
                     "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "number"}
+                    "question": {"type": "string", "personal": true},
+                    "suggested_value": {"type": "number", "personal": true}
                   },
                   "required": ["question", "answer_type", "suggested_value"],
                   "type": "object"
@@ -3420,11 +3524,11 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
                 {
                   "properties": {
                     "answer_type": {"enum": ["multiple_choices"], "type": "string"},
-                    "choices": {"items": {"type": "string"}, "type": "array"},
-                    "expected_choices": {"items": {"type": "string"}, "type": "array"},
+                    "choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
+                    "expected_choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
                     "qualification_required": {"default": false, "type": "boolean"},
-                    "question": {"type": "string"},
-                    "suggested_value": {"type": "string"}
+                    "question": {"type": "string", "personal": true},
+                    "suggested_value": {"type": "string", "personal": true}
                   },
                   "required": ["question", "answer_type", "choices", "expected_choices", "suggested_value"],
                   "type": "object"
@@ -3445,8 +3549,8 @@ export const createRecruiterJobPostingInNewProject = defineFunction({
             ],
             "type": "string"
           },
-          "skills": {"items": {"type": "string"}, "maxItems": 10, "type": "array"},
-          "tracking_pixel_url": {"type": "string"},
+          "skills": {"personal": true, "items": {"type": "string"}, "maxItems": 10, "type": "array"},
+          "tracking_pixel_url": {"type": "string", "personal": true},
           "workplace_type": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}
         },
         "required": [
@@ -3512,14 +3616,17 @@ export const editRecruiterJobPosting = defineFunction({
           {
             "properties": {
               "method": {"enum": ["linkedin"], "type": "string"},
-              "notification_email": {"type": "string"},
+              "notification_email": {"type": "string", "personal": true},
               "resume_required": {"type": "boolean"}
             },
             "required": ["method", "notification_email", "resume_required"],
             "type": "object"
           },
           {
-            "properties": {"method": {"enum": ["external"], "type": "string"}, "website_url": {"type": "string"}},
+            "properties": {
+              "method": {"enum": ["external"], "type": "string"},
+              "website_url": {"type": "string", "personal": true}
+            },
             "required": ["method", "website_url"],
             "type": "object"
           }
@@ -3527,27 +3634,27 @@ export const editRecruiterJobPosting = defineFunction({
       },
       "company": {
         "minProperties": 1,
-        "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+        "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
         "type": "object"
       },
-      "company_job_id": {"type": "string"},
-      "description": {"minLength": 200, "type": "string"},
+      "company_job_id": {"type": "string", "personal": true},
+      "description": {"minLength": 200, "type": "string", "personal": true},
       "employment_status": {
         "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "TEMPORARY", "OTHER", "VOLUNTEER", "INTERNSHIP"],
         "type": "string"
       },
       "include_poster_info": {"type": "boolean"},
-      "industry": {"items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
+      "industry": {"personal": true, "items": {"type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
       "job_function": {"items": {"pattern": "^[A-Z]+$", "type": "string"}, "maxItems": 3, "minItems": 1, "type": "array"},
       "job_title": {
-        "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+        "properties": {"id": {"type": "string", "personal": true}, "name": {"type": "string", "personal": true}},
         "required": ["id", "name"],
         "type": "object"
       },
-      "location": {"type": "string"},
+      "location": {"type": "string", "personal": true},
       "reject_out_of_country_applicants": {"type": "boolean", "description": "Reject applicants from another country."},
       "reject_unqualified_applicants": {"type": "boolean", "description": "Reject applicants who fail a required screening question."},
-      "rejection_template": {"type": "string", "description": "Text of the rejection sent to applicants."},
+      "rejection_template": {"type": "string", "personal": true, "description": "Text of the rejection sent to applicants."},
       "send_rejection_notification": {"type": "boolean", "description": "Send rejected applicants a rejection."},
       "salary": {
         "properties": {
@@ -3568,8 +3675,8 @@ export const editRecruiterJobPosting = defineFunction({
                 "max_expectation": {"type": "number"},
                 "min_expectation": {"type": "number"},
                 "qualification_required": {"default": false, "type": "boolean"},
-                "question": {"type": "string"},
-                "suggested_value": {"type": "number"}
+                "question": {"type": "string", "personal": true},
+                "suggested_value": {"type": "number", "personal": true}
               },
               "required": ["question", "answer_type", "suggested_value"],
               "type": "object"
@@ -3577,11 +3684,11 @@ export const editRecruiterJobPosting = defineFunction({
             {
               "properties": {
                 "answer_type": {"enum": ["multiple_choices"], "type": "string"},
-                "choices": {"items": {"type": "string"}, "type": "array"},
-                "expected_choices": {"items": {"type": "string"}, "type": "array"},
+                "choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
+                "expected_choices": {"personal": true, "items": {"type": "string"}, "type": "array"},
                 "qualification_required": {"default": false, "type": "boolean"},
-                "question": {"type": "string"},
-                "suggested_value": {"type": "string"}
+                "question": {"type": "string", "personal": true},
+                "suggested_value": {"type": "string", "personal": true}
               },
               "required": ["question", "answer_type", "choices", "expected_choices", "suggested_value"],
               "type": "object"
@@ -3602,8 +3709,8 @@ export const editRecruiterJobPosting = defineFunction({
         ],
         "type": "string"
       },
-      "skills": {"items": {"type": "string"}, "maxItems": 10, "type": "array"},
-      "tracking_pixel_url": {"type": "string"},
+      "skills": {"personal": true, "items": {"type": "string"}, "maxItems": 10, "type": "array"},
+      "tracking_pixel_url": {"type": "string", "personal": true},
       "workplace_type": {"enum": ["ON_SITE", "HYBRID", "REMOTE"], "type": "string"}
     },
     "minProperties": 3
@@ -3654,8 +3761,7 @@ export const publishRecruiterJobPosting = defineFunction({
         "type": "object",
         "additionalProperties": false,
         "description": "With PROMOTED only: what to spend."
-      },
-      "bypass_email_verification": {"type": "boolean", "description": "Skip the check that the account may post on behalf of the company."}
+      }
     },
     "if": {"required": ["budget"]},
     "then": {"properties": {"mode": {"const": "PROMOTED"}}}
@@ -3672,10 +3778,10 @@ export const publishRecruiterJobPosting = defineFunction({
     path: "/linkedin/recruiter/projects/{project_id}/jobs/{job_id}/publish",
     pathParams: ["project_id", "job_id"],
     query: {},
-    body: {"mode": "mode", "budget": "budget", "bypass_email_verification": "bypass_email_verification"},
+    body: {"mode": "mode", "budget": "budget"},
     headers: {},
   },
-  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}, budget {budget}. PROMOTED spends money, or a prepaid job slot, even when no budget is given. Skip the check that the account may post on behalf of the company: {bypass_email_verification}. It goes live at once." },
+  confirm: { summary: "Publish Recruiter job posting {job_id} of project {project_id} in mode {mode}, budget {budget}. PROMOTED spends money, or a prepaid job slot, even when no budget is given. It goes live at once." },
 })
 
 export const closeRecruiterJobPosting = defineFunction({
@@ -3810,7 +3916,7 @@ export const verifyRecruiterCompanyEmail = defineFunction({
 export const submitRecruiterCompanyOtp = defineFunction({
   name: "linkedin_unipile.submit_recruiter_company_otp",
   connector: "linkedin_unipile",
-  class: "write",
+  class: "sensitive",
   act: true,
   description: "Finish the company membership check with the code LinkedIn emailed, the same email and the challenge_id from verify_recruiter_company_email. In French: code de vérification recruiter.",
   schema: {
@@ -3820,7 +3926,7 @@ export const submitRecruiterCompanyOtp = defineFunction({
     "properties": {
       "company_id": {"type": "string", "minLength": 1, "description": "Numeric id of the company."},
       "email": {"type": "string", "minLength": 1, "description": "The email the code was sent to.", "personal": true},
-      "code": {"type": "string", "minLength": 1, "description": "The code received by email."},
+      "code": {"type": "string", "minLength": 1, "personal": true, "description": "The code received by email."},
       "challenge_id": {"type": "string", "minLength": 1, "description": "challenge_id from verify_recruiter_company_email."}
     }
   },
@@ -3838,6 +3944,7 @@ export const submitRecruiterCompanyOtp = defineFunction({
     body: {"email": "email", "code": "code", "challenge_id": "challenge_id"},
     headers: {},
   },
+  confirm: { summary: "Submit code {code}, sent to {email} (check {challenge_id}), to certify to LinkedIn that the connected member belongs to company {company_id} and may post jobs on its behalf." },
 })
 
 export const connector = defineConnector({

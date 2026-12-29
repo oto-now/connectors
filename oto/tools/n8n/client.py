@@ -29,6 +29,7 @@ import requests
 from ..common.credentials import require
 from ..common.errors import raise_for_upstream
 from ..http.client import refuse_redirect
+from ..common.path_segment import path_segment as seg
 
 #: The keys of a workflow body the public API accepts, on update and on create.
 #: `shared` is left out: a read workflow carries it with read-only fields, and who a
@@ -122,15 +123,15 @@ class N8nClient:
 
     def get_workflow(self, workflow_id: str) -> Dict[str, Any]:
         """Fetch a workflow (nodes, connections, settings)."""
-        return self._request("GET", f"/workflows/{workflow_id}")
+        return self._request("GET", f"/workflows/{seg(workflow_id, 'workflow_id')}")
 
     def activate_workflow(self, workflow_id: str) -> Dict[str, Any]:
         """Activate a workflow (triggers/cron started)."""
-        return self._request("POST", f"/workflows/{workflow_id}/activate")
+        return self._request("POST", f"/workflows/{seg(workflow_id, 'workflow_id')}/activate")
 
     def deactivate_workflow(self, workflow_id: str) -> Dict[str, Any]:
         """Deactivate a workflow."""
-        return self._request("POST", f"/workflows/{workflow_id}/deactivate")
+        return self._request("POST", f"/workflows/{seg(workflow_id, 'workflow_id')}/deactivate")
 
     def create_workflow(self, workflow: Dict[str, Any]) -> Dict[str, Any]:
         """Create a workflow, inactive. `workflow` needs `name`, `nodes` and
@@ -162,18 +163,18 @@ class N8nClient:
         params = None
         if publish_if_active is not None:
             params = {"publishIfActive": str(publish_if_active).lower()}
-        return self._request("PUT", f"/workflows/{workflow_id}", json=body,
+        return self._request("PUT", f"/workflows/{seg(workflow_id, 'workflow_id')}", json=body,
                              params=params)
 
     def delete_workflow(self, workflow_id: str) -> Dict[str, Any]:
         """Delete a workflow, for good."""
-        return self._request("DELETE", f"/workflows/{workflow_id}")
+        return self._request("DELETE", f"/workflows/{seg(workflow_id, 'workflow_id')}")
 
     def set_workflow_tags(self, workflow_id: str,
                           tag_ids: List[str]) -> Any:
         """Replace a workflow's tags with `tag_ids` (existing tags, see
         `list_tags`); `[]` removes them all."""
-        return self._request("PUT", f"/workflows/{workflow_id}/tags",
+        return self._request("PUT", f"/workflows/{seg(workflow_id, 'workflow_id')}/tags",
                              json=[{"id": t} for t in tag_ids])
 
     # --- Executions ---------------------------------------------------------
@@ -206,7 +207,7 @@ class N8nClient:
         """Fetch an execution. `include_data` includes the detailed data
         of the nodes (voluminous)."""
         params = {"includeData": "true"} if include_data else None
-        return self._request("GET", f"/executions/{execution_id}", params=params)
+        return self._request("GET", f"/executions/{seg(execution_id, 'execution_id')}", params=params)
 
     # --- Tags ---------------------------------------------------------------
 

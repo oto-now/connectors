@@ -99,10 +99,12 @@ class _DataMixin:
         Formulas are left alone. Returns what changed (occurrences, rows, tabs)."""
         if not isinstance(find, str) or not find:
             raise SheetsClientError("find: a non-empty text")
+        if range is not None and (not isinstance(range, str) or not range.strip()):
+            raise SheetsClientError("range: a non-empty range; leave it out to replace in every tab")
         request: dict = {'find': find, 'replacement': str(replacement),
                          'matchCase': bool(match_case), 'matchEntireCell': bool(whole_cell),
                          'includeFormulas': False}
-        if range:
+        if range is not None:
             request['range'] = self._grid_range(spreadsheet_id, range)
         else:
             request['allSheets'] = True

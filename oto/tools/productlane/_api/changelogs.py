@@ -22,6 +22,7 @@ the base row. Non-translatable fields always apply to the base.
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from ...common.path_segment import path_segment as seg
 
 
 class _ChangelogsMixin:
@@ -56,7 +57,7 @@ class _ChangelogsMixin:
 
         `language` serves the matching translation row rather than the base.
         """
-        return self._request("GET", f"/changelogs/{changelog_id}",
+        return self._request("GET", f"/changelogs/{seg(changelog_id, 'changelog_id')}",
                              params={"language": language})
 
     def create_changelog(self, payload: Dict[str, Any]) -> Any:
@@ -82,12 +83,12 @@ class _ChangelogsMixin:
         `language` upserts a translation row; non-translatable fields
         always apply to the base row.
         """
-        return self._request("PATCH", f"/changelogs/{changelog_id}",
+        return self._request("PATCH", f"/changelogs/{seg(changelog_id, 'changelog_id')}",
                              json=dict(payload))
 
     def delete_changelog(self, changelog_id: str) -> Any:
         """DELETE /changelogs/{id} — **soft-delete**. Scope `changelogs:write`."""
-        return self._request("DELETE", f"/changelogs/{changelog_id}")
+        return self._request("DELETE", f"/changelogs/{seg(changelog_id, 'changelog_id')}")
 
     # --- broadcast ----------------------------------------------------------
 
@@ -137,7 +138,7 @@ class _ChangelogsMixin:
                            ("from_email", from_email)):
             if value is not None:
                 body[key] = value
-        return self._request("POST", f"/changelogs/{changelog_id}/broadcast",
+        return self._request("POST", f"/changelogs/{seg(changelog_id, 'changelog_id')}/broadcast",
                              json=body)
 
     # --- changelog tags ----------------------------------------------------
@@ -180,7 +181,7 @@ class _ChangelogsMixin:
         a meaningful value, not an absence, so it must be present
         in the dict to be taken into account.
         """
-        return self._request("PATCH", f"/changelog-tags/{tag_id}",
+        return self._request("PATCH", f"/changelog-tags/{seg(tag_id, 'tag_id')}",
                              json=dict(payload))
 
     def delete_changelog_tag(self, tag_id: str) -> Any:
@@ -190,4 +191,4 @@ class _ChangelogsMixin:
         client (soft-delete), this one is permanent, and the tag is
         **detached from all changelogs** it was applied to.
         """
-        return self._request("DELETE", f"/changelog-tags/{tag_id}")
+        return self._request("DELETE", f"/changelog-tags/{seg(tag_id, 'tag_id')}")

@@ -40,6 +40,7 @@ from fabrique import python
 from fabrique.descriptions import CONNECTORS, body_argument, check
 from fabrique.typescript import connector_module
 from oto.connectors.declared import DECLARED
+from oto.tools.common.path_segment import path_segment
 from oto.tools.lemlist import client as lemlist_client
 from oto.tools.lemlist.client import LemlistClient
 
@@ -358,7 +359,8 @@ def _client_endpoints() -> dict[str, tuple[str, str]]:
         source = inspect.getsource(getattr(LemlistClient, name))
         found = re.findall(r'self\._request\(\s*"([A-Z]+)",\s*f?"([^"]+)"', source)
         if len(found) == 1:
-            endpoints[name] = (found[0][0], "/" + found[0][1])
+            path = re.sub(r"\{seg\((\w+), [^{}]*\)\}", r"{\1}", found[0][1])
+            endpoints[name] = (found[0][0], "/" + path)
     return endpoints
 
 
@@ -404,7 +406,7 @@ def _described(name: str, function: dict, arguments: dict) -> tuple:
     encodé en JSON est comparé par sa valeur, l'espacement de la sérialisation étant libre."""
     call = function["call"]
     given = {**CLIENT_FILLS.get(name, {}), **arguments}
-    path = call["path"].format(**{a: given[a] for a in re.findall(r"{(\w+)}", call["path"])})
+    path = call["path"].format(**{a: path_segment(given[a], a, slashes="encoded") for a in re.findall(r"{(\w+)}", call["path"])})
     encoded = set(call.get("encode", {}))
     query = {k: str(v) for k, v in call.get("constants", {}).get("query", {}).items()}
     for api, argument in call.get("query", {}).items():
@@ -432,9 +434,9 @@ def _values(name: str, function: dict) -> dict:
     return {argument: values[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.0.0"
+    assert description["connector"]["version"] == "2.0.1"
     check(description, LEMLIST)
 
 

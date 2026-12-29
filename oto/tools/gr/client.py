@@ -10,11 +10,11 @@ official GEMI API and its key.
 from __future__ import annotations
 
 import time
-from urllib.parse import quote
 
 import requests
 
 from ..common.errors import raise_for_upstream
+from ..common.path_segment import path_segment as seg
 
 _TIMEOUT = 20
 _RETRIES = 3
@@ -56,7 +56,7 @@ class GrClient:
         self.session.headers.update(_HEADERS)
 
     def _autocomplete(self, term: str) -> list[dict]:
-        url = self.AUTOCOMPLETE_URL.format(term=quote(term, safe=""))
+        url = self.AUTOCOMPLETE_URL.format(term=seg(term, "query", slashes="encoded", safe=""))
         for attempt in range(_RETRIES):
             if attempt:
                 time.sleep(2 * attempt)   # the register throttles: short backoff
@@ -68,7 +68,7 @@ class GrClient:
 
     def vat(self, afm: str) -> dict:
         """VIES check of a Greek VAT number (9 digits, without `EL`): validity and address."""
-        r = self.session.get(self.VIES_URL.format(vat=quote(afm, safe="")), timeout=_TIMEOUT)
+        r = self.session.get(self.VIES_URL.format(vat=seg(afm, "afm", safe="")), timeout=_TIMEOUT)
         raise_for_upstream(r, service="vies")
         d = r.json()
         # VIES answers 200 when the member state's register is down: `isValid` is then

@@ -138,13 +138,14 @@ def test_sessions_kind_is_closed():
 # --- paths -------------------------------------------------------------------
 
 def test_chart_id_is_escaped(capture):
-    _client().chart_query("ab/../c")
-    assert capture["url"] == "https://amplitude.com/api/3/chart/ab%2F..%2Fc/query"
+    _client().chart_query("ab/c")
+    assert capture["url"] == "https://amplitude.com/api/3/chart/ab%2Fc/query"
 
 
-def test_dot_segment_is_refused():
+@pytest.mark.parametrize("chart_id", ["..", "ab/../c"])
+def test_dot_segment_is_refused(chart_id):
     with pytest.raises(ValueError):
-        _client().chart_query("..")
+        _client().chart_query(chart_id)
 
 
 def test_chart_csv_returns_text(capture):

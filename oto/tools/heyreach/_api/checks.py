@@ -33,7 +33,7 @@ def ident(value: Any, name: str, *, required: bool = True) -> Optional[int]:
     if value is None and not required:
         return None
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ValueError(f"`{name}` must be an integer id >= 1; got {value!r}.")
+        raise ValueError(f"`{name}` must be an integer id >= 1.")
     return value
 
 
@@ -42,7 +42,7 @@ def idents(values: Any, name: str, *, allow_empty: bool = False) -> Optional[Lis
     if values is None:
         return None
     if not isinstance(values, (list, tuple)) or (not values and not allow_empty):
-        raise ValueError(f"`{name}` must be a non-empty list of ids; got {values!r}.")
+        raise ValueError(f"`{name}` must be a non-empty list of ids.")
     return [ident(v, name) for v in values]
 
 
@@ -50,7 +50,7 @@ def text(value: Any, name: str, *, required: bool = False) -> Optional[str]:
     if value is None and not required:
         return None
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"`{name}` must be a non-empty string; got {value!r}.")
+        raise ValueError(f"`{name}` must be a non-empty string.")
     return value
 
 

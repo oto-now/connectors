@@ -50,9 +50,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 import requests
-from urllib.parse import quote
 
 from ..common.credentials import require
+from ..common.path_segment import path_segment as seg
 from .enums import validate_enum_filters
 
 
@@ -390,7 +390,7 @@ class CognismClient:
         """`{"opted_out": bool, "record"?}` for one email address."""
         if not email or not email.strip():
             raise ValueError("opt_out_by_email requires an email.")
-        return self._opt_out_lookup(f"contact/optOut/email/{quote(email.strip(), safe='@')}")
+        return self._opt_out_lookup(f"contact/optOut/email/{seg(email.strip(), 'email', slashes='encoded', safe='@')}")
 
     def opt_out_by_id(self, redeem_id: str) -> Dict[str, Any]:
         """`{"opted_out": bool, "record"?}` for one contact, by its `redeemId`
@@ -401,7 +401,7 @@ class CognismClient:
         reliable check when an email is known."""
         if not redeem_id or not redeem_id.strip():
             raise ValueError("opt_out_by_id requires a redeemId.")
-        return self._opt_out_lookup(f"contact/optOut/id/{quote(redeem_id.strip(), safe='')}")
+        return self._opt_out_lookup(f"contact/optOut/id/{seg(redeem_id.strip(), 'redeem_id', slashes='encoded', safe='')}")
 
 
 def _no_opt_out_answer(response: Any) -> bool:

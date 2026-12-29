@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List
 
+from ..common.path_segment import path_segment as seg
+
 #: Platforms Mailpool exports to (request side of its reference).
 EXPORT_PLATFORMS = ("instantly", "smartlead", "reachinbox", "reply", "saleshandy",
                     "warmbox", "emelia", "lemlist", "plusvibe")
@@ -68,7 +70,7 @@ class MailboxExportMixin:
 
         p = self._platform(platform)
         try:
-            out = self._request("GET", f"/exports/credentials/{p}")
+            out = self._request("GET", f"/exports/credentials/{seg(p, 'platform')}")
         except UpstreamHTTPError as e:
             if e.status_code == 404:
                 return {"platform": p, "saved": False, "saved_at": None}
@@ -127,4 +129,4 @@ class MailboxExportMixin:
     def get_export_batch(self, batch_id: int) -> Any:
         """`GET /exports/batches/{id}` — per-mailbox status."""
         return _batch(self._request(
-            "GET", f"/exports/batches/{self._id('batch_id', batch_id)}"))
+            "GET", f"/exports/batches/{seg(self._id('batch_id', batch_id), 'batch_id')}"))

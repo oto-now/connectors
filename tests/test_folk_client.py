@@ -53,26 +53,26 @@ def c():
 # --- Deals ---------------------------------------------------------------
 
 def test_get_deal(c, calls):
-    c.get_deal("grp_1", "obj_9")
+    c.get_deal("grp_00000000-0000-4000-8000-000000000001", "obj_00000000-0000-4000-8000-000000000009")
     assert calls[-1]["method"] == "GET"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/deals/obj_9"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/deals/obj_00000000-0000-4000-8000-000000000009"
 
 
 def test_get_deal_custom_object(c, calls):
-    c.get_deal("grp_1", "obj_9", object_type="projects")
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/projects/obj_9"
+    c.get_deal("grp_00000000-0000-4000-8000-000000000001", "obj_00000000-0000-4000-8000-000000000009", object_type="projects")
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/projects/obj_00000000-0000-4000-8000-000000000009"
 
 
 def test_delete_deal(c, calls):
-    c.delete_deal("grp_1", "obj_9")
+    c.delete_deal("grp_00000000-0000-4000-8000-000000000001", "obj_00000000-0000-4000-8000-000000000009")
     assert calls[-1]["method"] == "DELETE"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/deals/obj_9"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/deals/obj_00000000-0000-4000-8000-000000000009"
 
 
 def test_search_deals_via_list_filters(c, calls):
-    c.list_deals("grp_1", name="Acme")
+    c.list_deals("grp_00000000-0000-4000-8000-000000000001", name="Acme")
     assert calls[-1]["method"] == "GET"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/deals"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/deals"
     assert calls[-1]["params"]["filter[name][like]"] == "Acme"
 
 
@@ -154,8 +154,8 @@ def test_list_reminders_filters_by_entity_client_side(c, monkeypatch):
 def test_relation_field_uses_in_id_not_like():
     """`groups` est une RELATION : Folk y refuse `like` (422 unrecognized_keys) et
     attend un objet portant l'id — vérifié live le 2026-08-03."""
-    assert folk_client.filter_params({"groups": "grp_42"}) == {
-        "filter[groups][in][id]": "grp_42"}
+    assert folk_client.filter_params({"groups": "grp_00000000-0000-4000-8000-000000000042"}) == {
+        "filter[groups][in][id]": "grp_00000000-0000-4000-8000-000000000042"}
     assert folk_client.filter_params({"companies": "cpy_7"}) == {
         "filter[companies][in][id]": "cpy_7"}
 
@@ -187,8 +187,8 @@ def test_empty_and_not_empty_go_out_without_a_value():
 
 
 def test_explicit_relation_operator_still_nests_the_id():
-    assert folk_client.filter_params({"groups": {"not_in": "grp_42"}}) == {
-        "filter[groups][not_in][id]": "grp_42"}
+    assert folk_client.filter_params({"groups": {"not_in": "grp_00000000-0000-4000-8000-000000000042"}}) == {
+        "filter[groups][not_in][id]": "grp_00000000-0000-4000-8000-000000000042"}
 
 
 def _wire_query(filters):
@@ -202,11 +202,11 @@ def _wire_query(filters):
 
 
 def test_relation_filter_wire_forms_146():
-    assert _wire_query({"groups": "grp_A"}) == "filter[groups][in][id]=grp_A"
-    assert _wire_query({"groups": {"in": ["grp_A", "grp_B"]}}) == (
-        "filter[groups][in][id]=grp_A&filter[groups][in][id]=grp_B")
+    assert _wire_query({"groups": "grp_00000000-0000-4000-8000-00000000000a"}) == "filter[groups][in][id]=grp_00000000-0000-4000-8000-00000000000a"
+    assert _wire_query({"groups": {"in": ["grp_00000000-0000-4000-8000-00000000000a", "grp_00000000-0000-4000-8000-00000000000b"]}}) == (
+        "filter[groups][in][id]=grp_00000000-0000-4000-8000-00000000000a&filter[groups][in][id]=grp_00000000-0000-4000-8000-00000000000b")
     with pytest.raises(ValueError, match=r'\{"groups": \{"in": \["<id>"'):
-        folk_client.filter_params({"groups": {"in": {"id": ["grp_A"]}}})
+        folk_client.filter_params({"groups": {"in": {"id": ["grp_00000000-0000-4000-8000-00000000000a"]}}})
     with pytest.raises(ValueError, match="not an object"):
         folk_client.filter_params({"companies": {"not_in": {"id": "cpy_7"}}})
 
@@ -226,12 +226,12 @@ def test_list_deals_by_person_hits_the_right_query(monkeypatch):
 
     def fake_request(method, url, headers=None, **kwargs):
         seen["url"], seen["params"] = url, kwargs.get("params")
-        return _Resp({"data": {"items": [{"id": "obj_1"}], "pagination": {}}})
+        return _Resp({"data": {"items": [{"id": "obj_00000000-0000-4000-8000-000000000001"}], "pagination": {}}})
 
     monkeypatch.setattr(folk_client.requests, "request", fake_request)
     c = FolkClient(api_key="k", field_filter=_Stub(), min_interval_s=0)
-    assert c.list_deals("grp_1", people="per_42") == [{"id": "obj_1"}]
-    assert seen["url"] == f"{BASE}/groups/grp_1/deals"
+    assert c.list_deals("grp_00000000-0000-4000-8000-000000000001", people="per_42") == [{"id": "obj_00000000-0000-4000-8000-000000000001"}]
+    assert seen["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/deals"
     assert seen["params"]["filter[people][in][id]"] == "per_42"
     assert "filter[people][like]" not in seen["params"]
 
@@ -249,8 +249,8 @@ def test_list_people_by_group_hits_the_right_query(monkeypatch):
 
     monkeypatch.setattr(folk_client.requests, "request", fake_request)
     c = FolkClient(api_key="k", field_filter=_Stub(), min_interval_s=0)
-    assert c.list_people(groups="grp_42") == [{"id": "p1"}]
-    assert seen["params"]["filter[groups][in][id]"] == "grp_42"
+    assert c.list_people(groups="grp_00000000-0000-4000-8000-000000000042") == [{"id": "p1"}]
+    assert seen["params"]["filter[groups][in][id]"] == "grp_00000000-0000-4000-8000-000000000042"
 
 
 # --- Webhooks --------------------------------------------------------------
@@ -268,7 +268,7 @@ def test_get_webhook(c, calls):
 
 
 def test_create_webhook(c, calls):
-    events = [{"eventType": "person.created", "filter": {"groupId": "grp_1"}}]
+    events = [{"eventType": "person.created", "filter": {"groupId": "grp_00000000-0000-4000-8000-000000000001"}}]
     c.create_webhook("My app", "https://example.com/hook", events)
     assert calls[-1]["method"] == "POST"
     assert calls[-1]["url"] == f"{BASE}/webhooks"
@@ -314,9 +314,9 @@ def test_create_group(c, calls):
 
 
 def test_update_group(c, calls):
-    c.update_group("grp_1", visibility="public")
+    c.update_group("grp_00000000-0000-4000-8000-000000000001", visibility="public")
     assert calls[-1]["method"] == "PATCH"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001"
     assert calls[-1]["json"] == {"visibility": "public"}
 
 
@@ -325,7 +325,7 @@ def test_get_group_custom_fields_paginates(c, monkeypatch):
     simple tronquait silencieusement au-delà de la première page."""
     pages = [
         {"data": {"items": [{"name": "Status"}],
-                  "pagination": {"nextLink": f"{BASE}/groups/grp_1/custom-fields/person?cursor=abc"}}},
+                  "pagination": {"nextLink": f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/person?cursor=abc"}}},
         {"data": {"items": [{"name": "Source"}], "pagination": {}}},
     ]
 
@@ -333,35 +333,35 @@ def test_get_group_custom_fields_paginates(c, monkeypatch):
         return _Resp(pages.pop(0))
 
     monkeypatch.setattr(folk_client.requests, "request", fake_request)
-    result = c.get_group_custom_fields("grp_1")
+    result = c.get_group_custom_fields("grp_00000000-0000-4000-8000-000000000001")
     assert result == [{"name": "Status"}, {"name": "Source"}]
 
 
 def test_get_group_custom_fields_quotes_entity_type(c, calls):
-    c.get_group_custom_fields("grp_1", entity_type="deal type")
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/custom-fields/deal%20type"
+    c.get_group_custom_fields("grp_00000000-0000-4000-8000-000000000001", entity_type="deal type")
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/deal%20type"
 
 
 def test_get_group_custom_field(c, calls):
-    c.get_group_custom_field("grp_1", "person", "Deal Status")
+    c.get_group_custom_field("grp_00000000-0000-4000-8000-000000000001", "person", "Deal Status")
     assert calls[-1]["method"] == "GET"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/custom-fields/person/Deal%20Status"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/person/Deal%20Status"
 
 
 def test_create_group_custom_field(c, calls):
-    c.create_group_custom_field("grp_1", "person", type="textField", name="Status")
+    c.create_group_custom_field("grp_00000000-0000-4000-8000-000000000001", "person", type="textField", name="Status")
     assert calls[-1]["method"] == "POST"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/custom-fields/person"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/person"
     assert calls[-1]["json"] == {"type": "textField", "name": "Status"}
 
 
 def test_update_group_custom_field(c, calls):
     c.update_group_custom_field(
-        "grp_1", "person", "Status",
+        "grp_00000000-0000-4000-8000-000000000001", "person", "Status",
         addOptions=[{"label": "New", "color": "#5738ff"}],
     )
     assert calls[-1]["method"] == "PATCH"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/custom-fields/person/Status"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/person/Status"
     assert calls[-1]["json"] == {"addOptions": [{"label": "New", "color": "#5738ff"}]}
 
 
@@ -372,14 +372,14 @@ def test_update_group_custom_field_unwraps_data_item(c, monkeypatch):
     payload = {"data": {
         "item": {"name": "Status", "type": "singleSelect",
                   "options": [{"id": "gcfo_1", "label": "Active", "color": "#ffffff"}]},
-        "nextLink": f"{BASE}/groups/grp_1/custom-fields/person/Status",
+        "nextLink": f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/custom-fields/person/Status",
     }}
 
     def fake_request(method, url, headers=None, **kwargs):
         return _Resp(payload)
 
     monkeypatch.setattr(folk_client.requests, "request", fake_request)
-    result = c.update_group_custom_field("grp_1", "person", "Status", name="Status")
+    result = c.update_group_custom_field("grp_00000000-0000-4000-8000-000000000001", "person", "Status", name="Status")
     assert result == {"name": "Status", "type": "singleSelect",
                        "options": [{"id": "gcfo_1", "label": "Active", "color": "#ffffff"}]}
 
@@ -387,15 +387,15 @@ def test_update_group_custom_field_unwraps_data_item(c, monkeypatch):
 # --- Group members -------------------------------------------------------
 
 def test_list_group_members(c, calls):
-    c.list_group_members("grp_1")
+    c.list_group_members("grp_00000000-0000-4000-8000-000000000001")
     assert calls[-1]["method"] == "GET"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/members"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/members"
 
 
 def test_list_group_members_paginates(c, monkeypatch):
     pages = [
         {"data": {"items": [{"id": "usr_1"}],
-                  "pagination": {"nextLink": f"{BASE}/groups/grp_1/members?cursor=abc"}}},
+                  "pagination": {"nextLink": f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/members?cursor=abc"}}},
         {"data": {"items": [{"id": "usr_2"}], "pagination": {}}},
     ]
 
@@ -403,26 +403,26 @@ def test_list_group_members_paginates(c, monkeypatch):
         return _Resp(pages.pop(0))
 
     monkeypatch.setattr(folk_client.requests, "request", fake_request)
-    assert c.list_group_members("grp_1") == [{"id": "usr_1"}, {"id": "usr_2"}]
+    assert c.list_group_members("grp_00000000-0000-4000-8000-000000000001") == [{"id": "usr_1"}, {"id": "usr_2"}]
 
 
 def test_add_group_member(c, calls):
-    c.add_group_member("grp_1", "usr_1", "admin")
+    c.add_group_member("grp_00000000-0000-4000-8000-000000000001", "usr_1", "admin")
     assert calls[-1]["method"] == "POST"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/members"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/members"
     assert calls[-1]["json"] == {"id": "usr_1", "role": "admin"}
 
 
 def test_remove_group_member(c, calls):
-    c.remove_group_member("grp_1", "usr_1")
+    c.remove_group_member("grp_00000000-0000-4000-8000-000000000001", "usr_1")
     assert calls[-1]["method"] == "DELETE"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/members/usr_1"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/members/usr_1"
 
 
 def test_update_group_member(c, calls):
-    c.update_group_member("grp_1", "usr_1", "reader")
+    c.update_group_member("grp_00000000-0000-4000-8000-000000000001", "usr_1", "reader")
     assert calls[-1]["method"] == "PATCH"
-    assert calls[-1]["url"] == f"{BASE}/groups/grp_1/members/usr_1"
+    assert calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/members/usr_1"
     assert calls[-1]["json"] == {"role": "reader"}
     assert "deal.created" not in folk_client.WEBHOOK_EVENT_TYPES  # deals = object.*
 
@@ -614,8 +614,8 @@ def test_task_entity_filter_is_flat_not_nested_id():
     produit `filter[entity][in][id]`."""
     assert folk_client.task_filter_params({"entity": "per_A"}) == {
         "filter[entity][in]": "per_A"}
-    assert folk_client.filter_params({"groups": "grp_42"}) == {
-        "filter[groups][in][id]": "grp_42"}
+    assert folk_client.filter_params({"groups": "grp_00000000-0000-4000-8000-000000000042"}) == {
+        "filter[groups][in][id]": "grp_00000000-0000-4000-8000-000000000042"}
 
 
 def test_task_valueless_operators_send_empty_string():
@@ -732,8 +732,8 @@ def batch_calls(monkeypatch):
     ("update_people_batch", (), "people/batch/update"),
     ("create_companies_batch", (), "companies/batch/create"),
     ("update_companies_batch", (), "companies/batch/update"),
-    ("create_deals_batch", ("grp_1",), "groups/grp_1/deals/batch/create"),
-    ("update_deals_batch", ("grp_1",), "groups/grp_1/deals/batch/update"),
+    ("create_deals_batch", ("grp_00000000-0000-4000-8000-000000000001",), "groups/grp_00000000-0000-4000-8000-000000000001/deals/batch/create"),
+    ("update_deals_batch", ("grp_00000000-0000-4000-8000-000000000001",), "groups/grp_00000000-0000-4000-8000-000000000001/deals/batch/update"),
 ])
 def test_batch_endpoints(c, batch_calls, method, args, path):
     records = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]
@@ -747,8 +747,8 @@ def test_batch_endpoints(c, batch_calls, method, args, path):
 
 
 def test_batch_custom_object_type(c, batch_calls):
-    c.create_deals_batch("grp_1", [{"name": "X"}], object_type="projects")
-    assert batch_calls[-1]["url"] == f"{BASE}/groups/grp_1/projects/batch/create"
+    c.create_deals_batch("grp_00000000-0000-4000-8000-000000000001", [{"name": "X"}], object_type="projects")
+    assert batch_calls[-1]["url"] == f"{BASE}/groups/grp_00000000-0000-4000-8000-000000000001/projects/batch/create"
 
 
 def test_batch_sends_one_idempotency_key_reused_on_429(c, monkeypatch):
@@ -783,14 +783,14 @@ def test_batch_refuses_more_than_100_records_before_the_network(c, batch_calls):
 
 def test_solo_and_batch_share_the_record_builders(c, calls):
     c.create_person("Ada", last_name="L", job_title="CTO", company_name="Acme",
-                    group_ids=["grp_1"])
+                    group_ids=["grp_00000000-0000-4000-8000-000000000001"])
     assert calls[-1]["json"] == FolkClient.person_body(
         "Ada", last_name="L", job_title="CTO", company_name="Acme",
-        group_ids=["grp_1"]) == {
+        group_ids=["grp_00000000-0000-4000-8000-000000000001"]) == {
         "firstName": "Ada", "lastName": "L", "jobTitle": "CTO",
-        "companies": [{"name": "Acme"}], "groups": [{"id": "grp_1"}]}
+        "companies": [{"name": "Acme"}], "groups": [{"id": "grp_00000000-0000-4000-8000-000000000001"}]}
     c.create_company("Acme", industry="SaaS")
     assert calls[-1]["json"] == FolkClient.company_body("Acme", industry="SaaS")
-    c.create_deal("grp_1", "Deal", people_ids=["p1"])
+    c.create_deal("grp_00000000-0000-4000-8000-000000000001", "Deal", people_ids=["p1"])
     assert calls[-1]["json"] == {"name": "Deal", "people": [{"id": "p1"}]}
     assert FolkClient.deal_body("Deal", people_ids=["p1"]) == calls[-1]["json"]

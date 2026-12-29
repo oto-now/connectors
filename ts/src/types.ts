@@ -1,6 +1,7 @@
 // Le contrat des définitions que la fabrique génère depuis `connectors/*/connector.yaml` (écrit à la main, pas généré).
 // Des données structurelles seulement : l'hôte adapte chaque définition à son propre contrat de fonction et exécute la
 // requête avec son client HTTP, son coffre et son journal. Rien ici n'envoie de requête ni ne lit de secret.
+import type { PathSlashes } from "./path-segment"
 
 /** read : lecture ; write : écriture ; sensitive : envoie, supprime ou paie, confirmé avant exécution. */
 export type FunctionClass = "read" | "write" | "sensitive"
@@ -141,11 +142,24 @@ export type OAuthUser = {
    * la réponse (l'adresse de la personne). Soit `function` (nom qualifié, une lecture sans argument requis), appelée avec
    * `{}` ; soit `url`, une adresse complète hors de `baseUrl` (le service d'identité commun d'un fournisseur), lue en
    * `GET` avec le jeton d'accès et sans argument, et `scopes`, les droits qu'elle exige, que le consentement demande à
-   * chaque niveau.
+   * chaque niveau. `subject` : le chemin pointé de l'identifiant que le fournisseur ne change jamais pour cette personne
+   * (`sub`), exigé avec `revoke`.
    */
   readonly identity:
-    | { readonly function: string; readonly path: string; readonly url?: never; readonly scopes?: never }
-    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly function?: never }
+    | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly scopes?: never }
+    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly subject?: string; readonly function?: never }
+  /**
+   * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton, en formulaire (paramètre `token`), à une
+   * adresse fixe (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
+   * même application : l'hôte DOIT savoir, par `identity.subject`, quels comptes la partagent. `manageUrl` : la page du
+   * fournisseur où la personne retire elle-même cet accès.
+   */
+  readonly revoke?: {
+    readonly url: string
+    readonly token: "refresh_token" | "access_token"
+    readonly clientAuth: ClientAuth | "none"
+    readonly manageUrl?: string
+  }
   /**
    * Champs de la réponse de jeton gardés avec le compte, non secrets, renouvelés à chaque réponse de jeton, cités par
    * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API).
@@ -294,6 +308,11 @@ export type RequestSpec = {
   /** Relatif à `baseUrl`, avec des `{param}` qui nomment des arguments, listés dans `pathParams`. */
   readonly path: string
   readonly pathParams: readonly string[]
+  /**
+   * Argument du chemin → ce que deviennent ses barres obliques (règle 33 de la fabrique) ; sans déclaration, une valeur qui
+   * en porte une est refusée. L'hôte écrit chaque argument par `pathSegment` (`./path-segment`), qui prend cette valeur.
+   */
+  readonly pathSlashes?: { readonly [argument: string]: PathSlashes }
   /** Les listes s'y encodent selon `Connector.queryArrays`. */
   readonly query: ArgumentMap
   /**
@@ -449,6 +468,9 @@ export type Pagination = {
  * - `auth` (`from: "url"` seulement, toujours dit) : `none`, l'adresse reçoit une requête sans authentification ;
  *   `account`, celle du compte, seulement si l'adresse est à l'origine (schéma, hôte, port) de l'adresse de base
  *   résolue, sinon `file_foreign_origin` sans rien télécharger.
+ * - `origin` (`auth: "account"` seulement) : l'unique origine qui reçoit cette authentification au téléchargement, à la
+ *   place de celle de l'adresse de base : `https://` et un nom d'hôte exact. L'adresse commence par elle, suivie de `/`,
+ *   sans barre oblique inverse ni caractère de contrôle, et s'analyse à cette même origine, sinon `file_foreign_origin`.
  * - `types` (absent avec `from: "json"`, toujours dit sinon) : extension → types MIME que le tiers peut annoncer, le premier étant celui du fichier rangé. Un type
  *   annoncé (`content-type` sans paramètres) qui n'est ni l'un de ceux de l'extension retenue, ni
  *   `application/octet-stream` ou `binary/octet-stream`, ni absent, refuse (`file_type_refused`).
@@ -465,7 +487,8 @@ export type Pagination = {
  *
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
- * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`, `file_json_types`,
+ * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`,
+ * `file_origin_not_account`, `file_origin_malformed`, `file_json_types`,
  * `file_json_name`, `file_json_max_bytes`, `file_text_types`, `file_text_max_bytes`, `file_name_prefix_not_constant`,
  * `file_name_optional`, `file_name_not_text`, `file_name_unbounded`, `file_name_too_long`.
  */
@@ -473,6 +496,7 @@ export type OutputFile = {
   readonly from: "body" | "url" | "base64" | "base64url" | "json" | "text"
   readonly path?: string
   readonly auth?: "none" | "account"
+  readonly origin?: string
   readonly types?: { readonly [extension: string]: readonly string[] }
   readonly name: { readonly header?: string; readonly path?: string; readonly template: string }
   readonly maxBytes: number
@@ -520,9 +544,14 @@ export type Check = {
 
 /**
  * Contrôle de la réponse ; s'il échoue, l'hôte rend le refus nommé au lieu de la réponse. `non_empty` : la valeur au
- * chemin pointé `path` existe et n'est ni nulle, ni une chaîne, une liste ou un objet vides.
+ * chemin pointé `path` existe et n'est ni nulle, ni une chaîne, une liste ou un objet vides. `same_id` : un des
+ * identifiants lus aux chemins `paths` est celui de l'argument `argument`, à la casse, à l'encodage (`%C3%A9`) et aux
+ * accents près ; une réponse sans identifiant à ces chemins échoue. Avec `type`, le texte au chemin `type.path`, quand la
+ * réponse en donne un, est `type.equals`.
  */
-export type Expectation = { readonly kind: "non_empty"; readonly refusal: string; readonly path: string }
+export type Expectation =
+  | { readonly kind: "non_empty"; readonly refusal: string; readonly path: string }
+  | { readonly kind: "same_id"; readonly refusal: string; readonly argument: string; readonly paths: readonly string[]; readonly type?: { readonly path: string; readonly equals: string } }
 
 /**
  * Où lire, dans la réponse d'un appel, la quantité réelle qu'il a coûté : un nombre JSON fini, positif ou nul, au chemin
