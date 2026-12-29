@@ -74,9 +74,13 @@ def test_the_connector_differs_by_its_access_alone():
     access = {"access_levels", "scope_implies", "scopes", "identity", "revoke"}
     whole, chosen = WHOLE["connector"]["auth"], CHOSEN["connector"]["auth"]
     assert {k: v for k, v in chosen.items() if k not in access} == {k: v for k, v in whole.items() if k not in access}
-    said = [{k: v for k, v in error.items() if k != "message"} for error in CHOSEN["connector"]["errors"]]
+    # Un refus de plus : celui d'un fichier que la personne n'a pas ouvert à l'application.
+    not_opened = [error for error in CHOSEN["connector"]["errors"] if error.get("body", {}).get("equals") == ["appNotAuthorizedToFile"]]
+    assert [error["code"] for error in not_opened] == ["not_found"]
+    shared = [error for error in CHOSEN["connector"]["errors"] if error not in not_opened]
+    said = [{k: v for k, v in error.items() if k != "message"} for error in shared]
     assert said == [{k: v for k, v in error.items() if k != "message"} for error in WHOLE["connector"]["errors"]]
-    for mine, theirs in zip(CHOSEN["connector"]["errors"], WHOLE["connector"]["errors"]):
+    for mine, theirs in zip(shared, WHOLE["connector"]["errors"]):
         assert (mine["message"] != theirs["message"]) == (mine["code"] in ("scope_missing", "not_found")), mine["code"]
 
 
@@ -111,3 +115,12 @@ def test_a_file_that_was_not_selected_is_refused_with_the_way_out():
                     session=session(vendor))
     assert (raised.value.code, raised.value.retryable) == ("file_not_found", False)
     assert "Ask them to select it" in str(raised.value)
+
+
+def test_a_file_the_application_may_not_open_answers_as_a_file_that_was_not_selected():
+    vendor = Vendor(answer(403, {"error": {"code": 403, "errors": [{"domain": "global", "reason": "appNotAuthorizedToFile"}]}}))
+    with pytest.raises(engine.Refused) as raised:
+        engine.call(descriptions.load("google_drive_files"), "get_file", {"file_id": FILE}, credential={}, token="ya29.test-token-not-real",
+                    session=session(vendor))
+    assert (raised.value.code, raised.value.retryable) == ("not_found", False)
+    assert "Ask the person to select the file" in str(raised.value)

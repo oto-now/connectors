@@ -46,7 +46,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
 | `google_drive` | Google Drive | 1.4.4 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
-| `google_drive_files` | Google Drive (selected files) | 1.0.0 | connexion d'une personne (OAuth) | non | 20 | 9 | 4 | 7 | non | 20 | non | 0 |
+| `google_drive_files` | Google Drive (selected files) | 1.0.1 | connexion d'une personne (OAuth) | non | 20 | 9 | 4 | 7 | non | 20 | non | 0 |
 | `google_search_console` | Google Search Console | 2.0.2 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
 | `google_sheets` | Google Sheets | 1.1.0 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
 | `google_slides` | Google Slides | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 1 | 4 | 2 | non | 7 | oui | 0 |
