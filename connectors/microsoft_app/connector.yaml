@@ -31,6 +31,7 @@ connector:
   name: microsoft_app
   label: Microsoft 365 mail (application access)
   logo_domain: www.microsoft.com
+  terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: microsoft_app
   version: 1.0.3
   api_version: v1.0

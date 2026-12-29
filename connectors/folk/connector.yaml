@@ -71,6 +71,7 @@ connector:
   name: folk
   label: folk
   logo_domain: folk.app
+  terms: { url: "https://www.folk.app/terms-of-use", checked_on: "2026-12-29" }
   namespace: folk
   version: 1.0.3
   api_version: v1 (OpenAPI 2025-06-09)

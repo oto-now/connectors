@@ -5,6 +5,7 @@ connector:
   name: sivan
   label: Sivan
   logo_domain: sivan.io
+  terms: { url: "https://www.sivan.io/pages/cgv", checked_on: "2026-12-29" }
   namespace: sivan
   version: 1.1.1
   api_version: external-1.0

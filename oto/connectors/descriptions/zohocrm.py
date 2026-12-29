@@ -7,6 +7,7 @@ DESCRIPTION = {'connector': {'name': 'zohocrm',
                               'module (list, read, search, create, update), the notes of a record, and COQL, '
                               "Zoho's SQL-like query language over the records.",
                'logo_domain': 'zoho.com',
+               'terms': {'url': 'https://www.zoho.com/terms.html', 'checked_on': '2026-12-29'},
                'namespace': 'zohocrm',
                'version': '1.0.1',
                'api_version': 'v8',

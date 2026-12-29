@@ -716,6 +716,7 @@ export const connector = defineConnector({
   version: "1.0.0",
   apiVersion: "public API v1 (reference read 2026-12)",
   logoDomain: "onoffbusiness.com",
+  terms: {"url": "https://business.onoff.app/fr/conditions-generales-d-utilisation/", "checkedOn": "2026-12-29"},
   baseUrl: "https://public-apigateway.onoffapp.net",
   auth: {"kind": "api_key", "in": "header", "name": "x-api-key", "key": "api_key"},
   credential: [{"name": "api_key", "label": "Onoff Business API key", "secret": true, "holder": "account"}],

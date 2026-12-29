@@ -31,6 +31,7 @@ connector:
   name: pappers
   label: Pappers
   logo_domain: pappers.fr
+  terms: { url: "https://www.pappers.fr/mentions-legales", checked_on: "2026-12-29" }
   namespace: pappers
   version: 1.0.2
   api_version: v2

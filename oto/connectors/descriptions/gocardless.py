@@ -7,6 +7,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                               'timeline (the reason a payment failed), and the bank payouts with their '
                               'lines, one per payment, failure, chargeback, refund or fee. Read only.',
                'logo_domain': 'gocardless.com',
+               'terms': {'url': 'https://gocardless.com/legal/general-terms-self-serve-europe',
+                         'checked_on': '2026-12-29'},
                'namespace': 'gocardless',
                'version': '1.0.1',
                'api_version': '2015-07-06',

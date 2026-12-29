@@ -44,6 +44,7 @@ connector:
   name: dropcontact
   label: Dropcontact
   logo_domain: dropcontact.com
+  terms: { url: "https://www.dropcontact.com/terms", checked_on: "2026-12-29" }
   namespace: dropcontact
   version: 1.0.1
   api_version: v1

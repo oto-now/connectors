@@ -244,6 +244,7 @@ export const connector = defineConnector({
   apiVersion: "v1",
   description: "mento.cc keeps the meeting recordings of the signed-in person: metadata, participants, transcript, minutes written by an agent, and a headline (title and summary) once the meeting is finalised. Read only. The person sees their personal meetings and those of the teams they belong to.",
   logoDomain: "mento.cc",
+  terms: {"url": "https://mento.cc/cgu", "checkedOn": "2026-12-29"},
   baseUrl: "https://mento.cc/api/v1",
   auth: {
     "kind": "oauth2_user",

@@ -69,6 +69,7 @@ connector:
     Instagram and LinkedIn posts with their figures). Every function but
     get_account takes the account's user_id, which get_account gives.
   logo_domain: metricool.com
+  terms: { url: "https://metricool.com/legal-terms/", checked_on: "2026-12-29" }
   namespace: metricool
   version: 1.0.0
   api_version: v2

@@ -7,6 +7,7 @@ DESCRIPTION = {'connector': {'name': 'companies_house',
                               'company profile, officers and their other appointments, persons with '
                               'significant control, filing history, charges and insolvency.',
                'logo_domain': 'gov.uk',
+               'terms': {'none': 'not_found'},
                'namespace': 'companies_house',
                'version': '1.0.0',
                'api_version': '1.0.0',

@@ -1,7 +1,7 @@
 # Format de description d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026
-- **Dernière révision** : 2026-12-28
+- **Dernière révision** : 2026-12-29
 
 ## Résumé
 
@@ -60,6 +60,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `label` | oui | Nom affiché. |
 | `description` | non | Ce que l'agent lit de l'outil entier, en anglais : 1 à 2 000 caractères, pas seulement des blancs. |
 | `logo_domain` | non | Domaine de l'outil, d'où un écran tire son logo : en minuscules, deux étiquettes au moins, la dernière en lettres, sans schéma, port, chemin ni point final (`example.com`). |
+| `terms` | oui, pour un connecteur partagé | Les conditions d'utilisation du service : `{ url, checked_on }` ou `{ none: open_data }`, `{ none: no_terms }`, `{ none: not_found }` (« Les conditions du service », ci-dessous). |
 | `namespace` | oui | Préfixe des outils exposés, souvent égal à `name`. |
 | `version` | oui | Version du connecteur, semver : elle monte avec tout commit qui change sa description ou son client (« Contrôles », ci-dessous). |
 | `api_version` | oui | Version de l'API tierce, telle que l'éditeur la nomme. |
@@ -81,6 +82,15 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `errors` | oui | Table commune à toutes les fonctions : `status` (un ou plusieurs codes HTTP), `code` (refus nommé), `message` (anglais), `retryable`, et facultatifs `body` (condition sur le corps) et `marks_account` ([erreurs et signal de refus](signal-de-refus.md)) ; la première entrée qui s'applique l'emporte. |
 
 Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_identity`, `base_urls`) sont dits dans [compte](compte.md).
+
+**Les conditions du service.** Un hôte les montre à la personne avant qu'elle branche son compte : `terms` dit où elles sont.
+
+- `terms: { url: "https://www.example.com/legal/terms", checked_on: "2026-12-29" }` : la page des conditions qui lient un client professionnel du service que le connecteur appelle, et le jour où elle a été ouverte et lue. La page précise plutôt qu'un index, celle de l'Europe quand le service distingue, à une adresse qui mène toujours à la version en vigueur. Lue chez l'éditeur, jamais devinée.
+- `url` : `https`, un nom de domaine en minuscules et en lettres latines simples (ni adresse IP, ni `xn--`), sans identifiants, port, fragment ni paramètre de suivi (`utm_…`, `gclid`, `fbclid`, `msclkid`), 300 caractères au plus. `checked_on` : une date entre guillemets, qui existe et n'est pas à venir.
+- `terms: { none: open_data }` : des données publiques librement réutilisables, sans conditions de service. `terms: { none: no_terms }` : l'éditeur n'en publie pas, et c'est établi.
+- `terms: { none: not_found }` : une adresse introuvable, refusée à la lecture ou ambiguë. Cela ne dit pas que l'éditeur n'a pas de conditions : l'hôte montre son texte sans lien. `connectors/terms_pending.yaml` nomme le connecteur avec la raison. La liste ne fait que décroître (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
+- Une définition [Custom API](custom-api.md) n'en porte pas : l'organisation est elle-même cliente du service.
+- Écrire ou corriger une adresse ne change aucune fonction : la version du connecteur ne monte pas, le commit porte une dispense par connecteur (`Version-dispense: <connecteur> — terms seul, aucune fonction ne change`), comme pour `logo_domain`.
 
 ### Le bloc `functions`
 
@@ -274,6 +284,7 @@ Deux gardes de CI :
 - Le format se déclare YAML 1.2, mais le test et la fabrique lisent avec PyYAML, qui suit YAML 1.1.
 - `handwritten` exige un fichier TypeScript, qui n'existe pour aucun connecteur, et la fabrique, qui n'en génère aucun, fait échouer tout fichier qui en porte : une fonction écrite à la main reste donc hors du fichier.
 - Toute forme neuve s'exécute dans oto-core à partir du commit qui l'écrit ; un paquet antérieur la refuse à la déclaration ou l'ignore. L'épingle de ce dépôt et celle d'oto-core montent donc ensemble ; chaque document de bloc dit le commit qui compte. Pour ce document : `act` (`<connecteur>_act.<fonction>`, `actName` ; un appel sous le nom simple est refusé en nommant le nom servi) et le délai par fonction sont exécutés, relus au commit d26f513 ; un paquet antérieur au délai par fonction applique celui du connecteur.
+- `terms` (2026-12-29) : oto-core ne le lit pas encore ; il ignore la clé d'un connecteur sans la refuser.
 - `free_read` (2026-11-25) n'est porté par aucune description ; oto-core ne le lit pas encore (oto-now/oto-core#167). Un paquet antérieur ignore la clé et demande l'accord comme pour toute fonction.
 - Aucune garde du dépôt ne lit le contenu des fichiers à la recherche d'un secret (`tests/test_no_secret_read_guard.py` ne regarde que les lectures d'environnement de la lib).
 - `confirm.reads` (2026-12-28) : un paquet oto-core antérieur à son exécution ignore la clé sans le dire et demande l'accord sur le seul résumé. Une description qui en porte n'est épinglée qu'avec un paquet qui l'exécute.
@@ -324,3 +335,4 @@ Deux gardes de CI :
 - 2026-12-29 : `same_number_as` nomme un argument dont le `pattern` impose la forme internationale ; `sends: false` ne va pas avec `effect: send` — proposé, à valider par le mainteneur.
 - 2026-12-29 : `send` et `send_limits` vont avec tout compte hébergé, sans exiger `accounts_never_shared` — décidé par Alexis : un compte hébergé reste partageable, sauf `accounts_never_shared`.
 - 2026-12-28 : dixième mode d'authentification, `session_login`, un identifiant et un mot de passe échangés contre un cookie de session ([compte](compte.md), « La connexion par session ») ; règle 37 — conception acceptée après relecture de sécurité.
+- 2026-12-29 : `terms`, l'adresse des conditions du service, exigée d'un connecteur partagé ; règle 38 ; liste d'attente `connectors/terms_pending.yaml` — proposé, à valider par le mainteneur (source : un même accord demandé avant de brancher tout connecteur).

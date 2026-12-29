@@ -2044,6 +2044,7 @@ export const connector = defineConnector({
   version: "1.0.0",
   apiVersion: "public API v1 (OpenAPI read 2026-12)",
   logoDomain: "skipcall.io",
+  terms: {"url": "https://skipcall.io/conditions-generales", "checkedOn": "2026-12-29"},
   baseUrl: "https://api-public.skipcall.app",
   auth: {"kind": "bearer", "token": "api_key"},
   credential: [{"name": "api_key", "label": "Skipcall API key (sc_…)", "secret": true, "holder": "account"}],

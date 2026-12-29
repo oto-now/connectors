@@ -24,6 +24,7 @@ connector:
   name: typeform
   label: Typeform
   logo_domain: typeform.com
+  terms: { url: "https://www.typeform.com/legal/service-terms-and-conditions", checked_on: "2026-12-29" }
   namespace: typeform
   version: 1.2.2
   api_version: Create API, Responses API and Webhooks API (unversioned)

@@ -39,6 +39,7 @@ connector:
   name: fullenrich
   label: FullEnrich
   logo_domain: fullenrich.com
+  terms: { url: "https://fullenrich.com/tos", checked_on: "2026-12-29" }
   namespace: fullenrich
   version: 2.0.1
   api_version: v2

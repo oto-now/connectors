@@ -71,6 +71,7 @@ connector:
   name: dataforseo
   label: DataForSEO
   logo_domain: dataforseo.com
+  terms: { url: "https://dataforseo.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: dataforseo
   version: 1.0.6
   api_version: v3

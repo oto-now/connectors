@@ -58,6 +58,7 @@ connector:
     elements, replies, status, assignment and labels. A website comment is
     pinned on an element by a CSS selector and an offset in percent.
   logo_domain: usepastel.com
+  terms: { url: "https://usepastel.com/terms", checked_on: "2026-12-29" }
   namespace: pastel
   version: 1.0.0
   api_version: v1

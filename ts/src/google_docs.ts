@@ -397,6 +397,7 @@ export const connector = defineConnector({
   apiVersion: "v1",
   description: "Read and edit Google Docs in place: read the structure of a document with the indices of each paragraph, insert text or an image, replace a text everywhere, delete a range. The comments of a document are read and answered with list_comments and reply_comment of google_drive, the document id being its Drive file id. A Word file stored in Drive is not a Google Doc: convert it to one (a new file, a new id), or edit the Word file and replace the content of the Drive file with update_file_content of google_drive (same id).",
   logoDomain: "docs.google.com",
+  terms: {"url": "https://policies.google.com/terms", "checkedOn": "2026-12-29"},
   baseUrl: "https://docs.googleapis.com/v1",
   auth: {
     "kind": "oauth2_user",

@@ -438,6 +438,7 @@ export const connector = defineConnector({
   apiVersion: "2015-07-06",
   description: "GoCardless, direct debit collection (SEPA, Bacs and others): the merchant accounts, the payments and their status, mandates, customers, the event timeline (the reason a payment failed), and the bank payouts with their lines, one per payment, failure, chargeback, refund or fee. Read only.",
   logoDomain: "gocardless.com",
+  terms: {"url": "https://gocardless.com/legal/general-terms-self-serve-europe", "checkedOn": "2026-12-29"},
   baseUrls: {"setting": "environment", "values": {"live": "https://api.gocardless.com", "sandbox": "https://api-sandbox.gocardless.com"}},
   auth: {"kind": "bearer", "token": "access_token"},
   credential: [{"name": "access_token", "label": "Access token (GoCardless dashboard, Developers, Create, Access token; read-only is enough)", "secret": true, "holder": "account"}],

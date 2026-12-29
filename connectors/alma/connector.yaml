@@ -43,6 +43,7 @@ connector:
     account with their installment plans, fees and refunds, and the balance transactions that settle them into
     payouts. Read only; customer identity and addresses never reach the agent.
   logo_domain: almapay.com
+  terms: { url: "https://almapay.com/fr-FR/legal/conditions-generales", checked_on: "2026-12-29" }
   namespace: alma
   version: 1.0.3
   api_version: v1

@@ -28,6 +28,7 @@ connector:
   name: mailpool
   label: Mailpool
   logo_domain: mailpool.ai
+  terms: { url: "https://mailpool.ai/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: mailpool
   version: 2.0.2
   api_version: v1

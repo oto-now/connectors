@@ -84,6 +84,7 @@ connector:
   name: slack_user
   label: Slack (personal token)
   logo_domain: slack.com
+  terms: { url: "https://slack.com/terms-of-service/user", checked_on: "2026-12-29" }
   namespace: slack_user
   version: 2.1.0
   api_version: Web API

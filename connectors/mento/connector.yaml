@@ -61,6 +61,7 @@ connector:
     (title and summary) once the meeting is finalised. Read only. The person
     sees their personal meetings and those of the teams they belong to.
   logo_domain: mento.cc
+  terms: { url: "https://mento.cc/cgu", checked_on: "2026-12-29" }
   namespace: mento
   version: 1.0.0
   api_version: v1

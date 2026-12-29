@@ -6,6 +6,7 @@ DESCRIPTION = {'connector': {'name': 'zohodesk',
                               'update), their threads and comments, the contacts and accounts of the '
                               'customers, the departments and agents, and the Help Center articles.',
                'logo_domain': 'zoho.com',
+               'terms': {'url': 'https://www.zoho.com/terms.html', 'checked_on': '2026-12-29'},
                'namespace': 'zohodesk',
                'version': '1.0.1',
                'api_version': 'v1',

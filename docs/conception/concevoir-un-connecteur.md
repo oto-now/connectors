@@ -36,6 +36,7 @@ Avant toute ligne de YAML, lire la documentation de l'API et remplir la fiche. E
 | **Que rend-il qu'un agent ne doit pas voir ?** Secret de webhook, adresse signée, photo, enregistrement, jeton. | `output.strip`, et le même retrait dans le client Python. |
 | **Quelles limites ?** Rythme, quotas, délais longs, travaux en deux temps. | `rate_limit`, `timeout_s`, `async`, `background`. |
 | **Une adresse propre à chaque client ?** Sous-domaine, région, serveur. | `settings` et gabarit de `base_url`. |
+| **Quelles conditions lient un client professionnel du service ?** La page de l'éditeur, ouverte et lue ce jour-là. | `terms` ([format](format-de-description.md), « Les conditions du service »). |
 | **Qui est le propriétaire de l'accès ?** Un produit vendu à des entreprises, ou le back-office propre d'un client. | Le second n'entre jamais dans ce dépôt public (`docs/conventions.md`). |
 
 Sortie : la fiche, relue. Une réponse inconnue s'écrit « inconnu », jamais devinée.

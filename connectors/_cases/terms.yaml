@@ -1,0 +1,99 @@
+# Les cas communs des conditions d'un service (`connector.terms`, règle 38) : fabrique/terms.py les juge, et
+# ts/src/terms-cases.ts les porte à l'hôte. Tous les domaines sont réservés aux essais.
+accepted:
+  - name: page
+    terms: { url: "https://www.example.com/legal/terms", checked_on: "2026-12-29" }
+  - name: root_of_a_domain
+    terms: { url: "https://terms.example.com", checked_on: "2026-12-29" }
+  - name: query_that_names_the_page
+    terms: { url: "https://example.com/legal?doc=msa", checked_on: "2026-12-29" }
+  - name: encoded_character
+    terms: { url: "https://example.com/conditions-g%C3%A9n%C3%A9rales.pdf", checked_on: "2026-12-29" }
+  - name: three_hundred_characters
+    terms:
+      url: "https://www.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      checked_on: "2026-12-29"
+  - name: open_data
+    terms: { none: open_data }
+  - name: no_terms
+    terms: { none: no_terms }
+  - name: not_found
+    terms: { none: not_found }
+
+# `fabrique_only` : une exigence d'écriture que l'hôte n'a pas (fabrique/refused_cases.py).
+refused:
+  - name: not_a_table
+    refusal: terms_shape
+    terms: "https://www.example.com/terms"
+  - name: empty
+    refusal: terms_shape
+    terms: {}
+  - name: without_the_day
+    refusal: terms_shape
+    terms: { url: "https://www.example.com/terms" }
+  - name: without_the_address
+    refusal: terms_shape
+    terms: { checked_on: "2026-12-29" }
+  - name: address_and_none
+    refusal: terms_shape
+    terms: { url: "https://www.example.com/terms", checked_on: "2026-12-29", none: no_terms }
+  - name: unknown_key
+    refusal: terms_shape
+    terms: { url: "https://www.example.com/terms", checked_on: "2026-12-29", title: Terms }
+  - name: address_not_a_text
+    refusal: terms_shape
+    terms: { url: 3, checked_on: "2026-12-29" }
+  - name: none_unknown
+    refusal: terms_none_unknown
+    terms: { none: to_be_read }
+  - name: too_long
+    refusal: terms_url_too_long
+    terms:
+      url: "https://www.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      checked_on: "2026-12-29"
+  - name: space
+    refusal: terms_url_characters
+    terms: { url: "https://www.example.com/our terms", checked_on: "2026-12-29" }
+  - name: accent
+    refusal: terms_url_characters
+    terms: { url: "https://www.example.com/conditions-générales", checked_on: "2026-12-29" }
+  - name: cyrillic_domain
+    refusal: terms_url_characters
+    terms: { url: "https://www.exаmple.com/terms", checked_on: "2026-12-29" }
+  - name: http
+    refusal: terms_url_not_https
+    terms: { url: "http://www.example.com/terms", checked_on: "2026-12-29" }
+  - name: credentials
+    refusal: terms_url_credentials
+    terms: { url: "https://www.example.com@terms.example.net/", checked_on: "2026-12-29" }
+  - name: port
+    refusal: terms_url_port
+    terms: { url: "https://www.example.com:8443/terms", checked_on: "2026-12-29" }
+  - name: ip_address
+    refusal: terms_url_host
+    terms: { url: "https://192.0.2.1/terms", checked_on: "2026-12-29" }
+  - name: encoded_domain
+    refusal: terms_url_host
+    terms: { url: "https://xn--exmple-cua.com/terms", checked_on: "2026-12-29" }
+  - name: capitals_in_the_domain
+    refusal: terms_url_host
+    terms: { url: "https://www.Example.com/terms", checked_on: "2026-12-29" }
+  - name: single_label
+    refusal: terms_url_host
+    terms: { url: "https://localhost/terms", checked_on: "2026-12-29" }
+  - name: fragment
+    refusal: terms_url_fragment
+    terms: { url: "https://www.example.com/terms#section-2", checked_on: "2026-12-29" }
+  - name: tracking
+    refusal: terms_url_tracking
+    terms: { url: "https://www.example.com/terms?utm_source=footer", checked_on: "2026-12-29" }
+  - name: day_in_another_order
+    refusal: terms_date_malformed
+    terms: { url: "https://www.example.com/terms", checked_on: "29/12/2026" }
+  - name: day_that_does_not_exist
+    refusal: terms_date_malformed
+    terms: { url: "https://www.example.com/terms", checked_on: "2026-02-30" }
+  - name: day_in_the_future
+    refusal: terms_date_future
+    fabrique_only: true
+    terms: { url: "https://www.example.com/terms", checked_on: "2999-01-01" }

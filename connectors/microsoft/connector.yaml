@@ -16,6 +16,7 @@ connector:
   name: microsoft
   label: Microsoft 365 (SharePoint, OneDrive)
   logo_domain: www.microsoft.com
+  terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: microsoft
   version: 3.2.5
   api_version: v1.0

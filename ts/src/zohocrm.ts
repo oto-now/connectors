@@ -447,6 +447,7 @@ export const connector = defineConnector({
   apiVersion: "v8",
   description: "Zoho CRM, a customer relationship manager: the modules of the account (leads, contacts, accounts, deals, custom modules) and their fields, the records of a module (list, read, search, create, update), the notes of a record, and COQL, Zoho's SQL-like query language over the records.",
   logoDomain: "zoho.com",
+  terms: {"url": "https://www.zoho.com/terms.html", "checkedOn": "2026-12-29"},
   baseUrls: {"setting": "data_center", "values": {"com": "https://www.zohoapis.com/crm/v8", "eu": "https://www.zohoapis.eu/crm/v8", "in": "https://www.zohoapis.in/crm/v8", "au": "https://www.zohoapis.com.au/crm/v8", "jp": "https://www.zohoapis.jp/crm/v8", "ca": "https://www.zohoapis.ca/crm/v8"}},
   auth: {
     "kind": "oauth2_refresh_token",

@@ -7,6 +7,8 @@ DESCRIPTION = {'connector': {'name': 'discord',
                               "in and their channels. Your organization's own bot token; posting only, the "
                               'bot never reads messages.',
                'logo_domain': 'discord.com',
+               'terms': {'url': 'https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service',
+                         'checked_on': '2026-12-29'},
                'namespace': 'discord',
                'version': '1.0.1',
                'api_version': 'v10',

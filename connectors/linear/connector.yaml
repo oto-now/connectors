@@ -64,6 +64,7 @@ connector:
   name: linear
   label: Linear
   logo_domain: linear.app
+  terms: { url: "https://linear.app/terms", checked_on: "2026-12-29" }
   namespace: linear
   version: 1.0.1
   api_version: GraphQL (unversioned)

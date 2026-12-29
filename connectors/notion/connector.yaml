@@ -4,6 +4,7 @@ connector:
   name: notion
   label: Notion
   logo_domain: notion.com
+  terms: { url: "https://notion.notion.site/master-subscription-agreement", checked_on: "2026-12-29" }
   namespace: notion
   version: 1.1.2
   api_version: "2025-09-03"

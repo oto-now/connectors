@@ -64,6 +64,7 @@ connector:
     query tables, dashboards), the columns of a view, and the export of a
     table's rows as JSON, filtered by a criteria.
   logo_domain: zoho.com
+  terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
   namespace: zohoanalytics
   version: 1.0.2
   api_version: v2

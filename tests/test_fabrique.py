@@ -31,6 +31,12 @@ def _load(path: pathlib.Path) -> dict:
     return copy.deepcopy(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
+def _with_terms(description: dict) -> dict:
+    """La description d'un cas commun, jugée comme un connecteur partagé, qui dit ses conditions (règle 38)."""
+    description["connector"]["terms"] = {"none": "no_terms"}
+    return description
+
+
 # --- Sortie commitée -------------------------------------------------------------
 
 
@@ -83,7 +89,7 @@ def _create_lead() -> dict:
 
 
 def _whole_body() -> dict:
-    return body_cases.alone(body_cases.load(), _create_lead())
+    return _with_terms(body_cases.alone(body_cases.load(), _create_lead()))
 
 
 def test_whole_body_is_the_place_of_its_argument():
@@ -131,7 +137,7 @@ def _nested(name: str) -> dict:
     """Une fonction des cas communs du corps emboîté (`connectors/_cases/nested_body.yaml`), seule sous leur connecteur."""
     loaded = nested_body_cases.load()
     function = next(f for f in loaded.description.data["functions"] if f["name"] == name)
-    return nested_body_cases.alone(loaded, function)
+    return _with_terms(nested_body_cases.alone(loaded, function))
 
 
 def test_nested_body_places_its_arguments():
@@ -282,7 +288,7 @@ def _aircall_with_logo(tmp_path: pathlib.Path, logo: bytes) -> pathlib.Path:
     folder.mkdir()
     (folder / "logo.png").write_bytes(logo)
     path = folder / "connector.yaml"
-    path.write_bytes(AIRCALL.read_bytes())
+    path.write_text(yaml.safe_dump(_with_terms(_load(AIRCALL)), sort_keys=False), encoding="utf-8")
     return path
 
 

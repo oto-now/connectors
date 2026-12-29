@@ -47,6 +47,7 @@ connector:
   name: gmail
   label: Gmail
   logo_domain: mail.google.com
+  terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
   version: 2.3.0
   api_version: v1

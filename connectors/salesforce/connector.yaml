@@ -59,6 +59,7 @@ connector:
   name: salesforce
   label: Salesforce
   logo_domain: www.salesforce.com
+  terms: { url: "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/salesforce_MSA.pdf", checked_on: "2026-12-29" }
   namespace: salesforce
   version: 1.0.4
   api_version: v60.0

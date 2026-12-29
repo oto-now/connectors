@@ -3,6 +3,7 @@
 DESCRIPTION = {'connector': {'name': 'jefacture',
                'label': 'jefacture.com',
                'logo_domain': 'jefacture.com',
+               'terms': {'none': 'not_found'},
                'namespace': 'jefacture',
                'version': '1.0.1',
                'api_version': '2026-10',

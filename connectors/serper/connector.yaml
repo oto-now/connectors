@@ -28,6 +28,7 @@ connector:
   name: serper
   label: Serper
   logo_domain: serper.dev
+  terms: { url: "https://serper.dev/terms", checked_on: "2026-12-29" }
   namespace: serper
   version: 1.1.1
   api_version: v1

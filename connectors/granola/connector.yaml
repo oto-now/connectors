@@ -41,6 +41,7 @@ connector:
   name: granola
   label: Granola
   logo_domain: granola.ai
+  terms: { url: "https://go.granola.ai/platform-tos-pdf", checked_on: "2026-12-29" }
   namespace: granola
   version: 1.0.2
   api_version: v1

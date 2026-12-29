@@ -57,6 +57,7 @@ connector:
   name: demodesk
   label: Demodesk
   logo_domain: demodesk.ai
+  terms: { url: "https://demodesk.ai/legal/terms-of-use", checked_on: "2026-12-29" }
   namespace: demodesk
   version: 1.0.2
   api_version: v2

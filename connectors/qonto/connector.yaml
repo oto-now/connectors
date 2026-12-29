@@ -25,6 +25,7 @@ connector:
   name: qonto
   label: Qonto
   logo_domain: qonto.com
+  terms: { url: "https://legal.qonto.com/fr", checked_on: "2026-12-29" }
   namespace: qonto
   version: 1.0.1
   api_version: v2

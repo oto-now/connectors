@@ -21,7 +21,9 @@ version qui descend n'est jamais dispensée ; une dispense mal formée, hors du 
 sur le format fait échouer le commit.
 
 **Exceptions en attente.** Un commit n'ajoute aucune entrée aux catégories en attente de `without_description`
-(`fabrique/clients.py`) : un client nouveau entre au format, ou dans une catégorie de principe avec son motif.
+(`fabrique/clients.py`) : un client nouveau entre au format, ou dans une catégorie de principe avec son motif. Il
+n'ajoute pas non plus de connecteur à `connectors/terms_pending.yaml` (`fabrique/terms.py`) : un connecteur nouveau dit
+les conditions de son service.
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ from dataclasses import dataclass, field
 import yaml
 
 from .clients import CLIENTS_FILE, PRINCIPLE, Clients, parse
+from .terms import PENDING_FILE, parse_pending
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TRAILER = "Version-dispense"
@@ -127,6 +130,12 @@ def _clients_at(commit: str, root: pathlib.Path) -> Clients | None:
     return parse(git("show", f"{commit}:{CLIENTS_FILE}", root=root))
 
 
+def _terms_pending(commit: str, root: pathlib.Path) -> set[str] | None:
+    if not git("ls-tree", commit, "--", str(PENDING_FILE), root=root).strip():
+        return None
+    return set(parse_pending(git("show", f"{commit}:{PENDING_FILE}", root=root)))
+
+
 def _version(commit: str, name: str, root: pathlib.Path) -> str:
     text = git("show", f"{commit}:connectors/{name}/connector.yaml", root=root)
     version = (yaml.safe_load(text) or {}).get("connector", {}).get("version")
@@ -215,6 +224,15 @@ def judge_commit(ref: str, root: pathlib.Path = REPO, clients: Clients | None = 
             verdict.failures.append(
                 f"{CLIENTS_FILE}: {name!r} enters the pending category {entry.category}, which only shrinks: describe "
                 f"the client, or name it in a principle category ({', '.join(PRINCIPLE)}) with its reason"
+            )
+    waited, waiting = _terms_pending(parent, root), _terms_pending(sha, root)
+    if waited is None and waiting is not None:
+        verdict.notes.append(f"{PENDING_FILE} introduced by this commit: no pending list to compare")
+    elif waited is not None and waiting is not None:
+        for name in sorted(waiting - waited):
+            verdict.failures.append(
+                f"{PENDING_FILE}: {name!r} enters the list, which only shrinks: write the terms of its service "
+                f"(connector.terms)"
             )
     return verdict
 

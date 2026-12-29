@@ -7,6 +7,7 @@ connector:
   name: aircall
   label: Aircall
   logo_domain: aircall.io
+  terms: { url: "https://aircall.io/terms-of-use/sas/", checked_on: "2026-12-29" }
   namespace: aircall
   version: 1.1.1
   api_version: v1 (users on v2)

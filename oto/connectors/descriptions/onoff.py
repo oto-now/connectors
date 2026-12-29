@@ -3,6 +3,8 @@
 DESCRIPTION = {'connector': {'name': 'onoff',
                'label': 'Onoff Business',
                'logo_domain': 'onoffbusiness.com',
+               'terms': {'url': 'https://business.onoff.app/fr/conditions-generales-d-utilisation/',
+                         'checked_on': '2026-12-29'},
                'namespace': 'onoff',
                'version': '1.0.0',
                'api_version': 'public API v1 (reference read 2026-12)',

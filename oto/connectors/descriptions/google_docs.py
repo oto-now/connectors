@@ -10,6 +10,7 @@ DESCRIPTION = {'connector': {'name': 'google_docs',
                               'it to one (a new file, a new id), or edit the Word file and replace the '
                               'content of the Drive file with update_file_content of google_drive (same id).',
                'logo_domain': 'docs.google.com',
+               'terms': {'url': 'https://policies.google.com/terms', 'checked_on': '2026-12-29'},
                'namespace': 'google_docs',
                'version': '1.0.2',
                'api_version': 'v1',
