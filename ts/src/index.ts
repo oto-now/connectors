@@ -9,6 +9,7 @@ import * as apollo from "./apollo"
 import * as attio from "./attio"
 import * as brevo from "./brevo"
 import * as claap from "./claap"
+import * as companiesHouse from "./companies_house"
 import * as crisp from "./crisp"
 import * as dataforseo from "./dataforseo"
 import * as demodesk from "./demodesk"
@@ -89,6 +90,7 @@ export { apollo }
 export { attio }
 export { brevo }
 export { claap }
+export { companiesHouse }
 export { crisp }
 export { dataforseo }
 export { demodesk }
@@ -172,6 +174,7 @@ export const connectors: readonly Connector[] = [
   attio.connector,
   brevo.connector,
   claap.connector,
+  companiesHouse.connector,
   crisp.connector,
   dataforseo.connector,
   demodesk.connector,
