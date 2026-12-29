@@ -1,0 +1,223 @@
+# Common cases of a setting of the account sent in the query: `call.query_settings`, with the semantics of
+# docs/conception/compte.md (rule 39 of the fabrique, issue #325). An API that wants the account's own id on every call,
+# beside its token: the host sends the value kept with the account, the agent does not set it.
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique assembles `connector` and the functions the
+# cases carry into one description, checked with the schema and the rules of every description, then converts it:
+# ts/src/query-settings-cases.ts for the host package (`@otomata_tech/connectors/query-settings-cases`).
+# tests/test_query_settings_cases.py plays the cases against the engine of the Python lib (oto.connectors.engine).
+# A function shared by several cases is written once, with a YAML anchor; the same name is always the same function.
+#
+# A case (`cases`): the arguments of a call (`input`), the settings kept with the account (`settings`), the answers of the
+# vendor in order (`answers`) and the requests the host sends, one per answer: the path under the base address, and the
+# query pairs in order (the constants, the settings, the arguments). The authentication, here the last pair of the query
+# (`token`), is left out of `query`.
+#
+# An unsent call (`unsent`): settings the host refuses, naming `setting`, before anything is sent.
+#
+# A refused function (`refused`): valid against the description schema, refused by rule 39 with this code, and by no other
+# rule, among the functions of the cases; `settings` adds settings to the connector for it. The codes, the same on both
+# sides, in the order they are judged: query_setting_undeclared, query_setting_url, query_setting_twice.
+connector:
+  name: query_settings_cases
+  label: Query settings cases
+  namespace: query_settings_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: api_key, in: query, name: token, key: api_token }
+  credential:
+    - { name: api_token, label: API token, secret: true }
+  settings:
+    - { name: account_id, label: Account id, type: text, pattern: "^[0-9]+$" }
+    - { name: region, label: Region, type: choice, choices: [eu, us], default: eu }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+cases:
+  # --- Between the constants and the arguments, under the API's own names ---------------------------------------------
+  - name: settings_between_constants_and_arguments
+    function: &list_posts
+      name: list_posts
+      class: read
+      description: List the posts of the account.
+      input:
+        type: object
+        additionalProperties: false
+        properties:
+          status: { type: string, enum: [draft, sent] }
+          cursor: { type: string }
+      examples: [{ title: The drafts, input: { status: draft } }]
+      call:
+        method: GET
+        path: /posts
+        query: { status: status, after: cursor }
+        query_settings: { accountId: account_id, zone: region }
+        constants: { query: { format: json } }
+      pagination: { kind: cursor, request_param: cursor, next: next, max_pages: 5 }
+    input: { status: draft }
+    settings: { account_id: "4021", region: us }
+    answers: [{ data: [], next: null }]
+    requests:
+      - { path: /posts, query: [[format, json], [accountId, "4021"], [zone, us], [status, draft]] }
+
+  # --- The default of a choice, when the account sets none -------------------------------------------------------------
+  - name: default_of_a_choice
+    function: *list_posts
+    input: {}
+    settings: { account_id: "4021" }
+    answers: [{ data: [], next: null }]
+    requests:
+      - { path: /posts, query: [[format, json], [accountId, "4021"], [zone, eu]] }
+
+  # --- Sent again with every page --------------------------------------------------------------------------------------
+  - name: on_every_page
+    function: *list_posts
+    input: { all_pages: true }
+    settings: { account_id: "4021" }
+    answers: [{ data: [1], next: p2 }, { data: [2], next: null }]
+    requests:
+      - { path: /posts, query: [[format, json], [accountId, "4021"], [zone, eu]] }
+      - { path: /posts, query: [[format, json], [accountId, "4021"], [zone, eu], [after, p2]] }
+
+  # --- In the query whatever the method, never in the body --------------------------------------------------------------
+  - name: beside_a_body
+    function:
+      name: create_post
+      class: write
+      description: Create a draft post.
+      input:
+        type: object
+        additionalProperties: false
+        required: [text]
+        properties: { text: { type: string } }
+      examples: [{ title: A draft, input: { text: Hello } }]
+      call:
+        method: POST
+        path: /posts
+        body: { text: text }
+        query_settings: { accountId: account_id }
+    input: { text: Hello }
+    settings: { account_id: "4021" }
+    answers: [{ id: 1 }]
+    requests:
+      - { path: /posts, query: [[accountId, "4021"]] }
+
+  # --- A function that cites no setting sends none ----------------------------------------------------------------------
+  - name: a_function_without_settings
+    function:
+      name: get_account
+      class: read
+      description: Get the account of the token.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: The account, input: {} }]
+      call: { method: GET, path: /account }
+    input: {}
+    settings: { account_id: "4021" }
+    answers: [{ id: "4021" }]
+    requests:
+      - { path: /account, query: [] }
+
+unsent:
+  - name: setting_not_set
+    function: list_posts
+    input: {}
+    settings: {}
+    setting: account_id
+  - name: setting_outside_its_pattern
+    function: list_posts
+    input: {}
+    settings: { account_id: "40 21&zone=us" }
+    setting: account_id
+  - name: setting_outside_its_choices
+    function: list_posts
+    input: {}
+    settings: { account_id: "4021", region: asia }
+    setting: region
+
+refused:
+  - name: undeclared
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query_settings: { brandId: brand_id } }
+    refusal: query_setting_undeclared
+
+  - name: a_secret
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query_settings: { key: api_token } }
+    refusal: query_setting_undeclared
+
+  - name: a_url_setting
+    settings: [{ name: site, label: Site, type: url }]
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query_settings: { site: site } }
+    refusal: query_setting_url
+
+  - name: also_an_argument
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: { account: { type: string } } }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query: { accountId: account }, query_settings: { accountId: account_id } }
+    refusal: query_setting_twice
+
+  - name: also_a_constant
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call:
+        method: GET
+        path: /tags
+        query_settings: { accountId: account_id }
+        constants: { query: { accountId: 1 } }
+    refusal: query_setting_twice
+
+  - name: also_the_authentication
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query_settings: { token: account_id } }
+    refusal: query_setting_twice
+
+  - name: also_an_argument_in_another_case
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: { account: { type: string } } }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query: { "accountID[]": account }, query_settings: { accountId: account_id } }
+    refusal: query_setting_twice
+
+  - name: twice_among_the_settings
+    function:
+      name: list_tags
+      class: read
+      description: List the tags.
+      input: { type: object, additionalProperties: false, properties: {} }
+      examples: [{ title: All, input: {} }]
+      call: { method: GET, path: /tags, query_settings: { accountId: account_id, accountid: region } }
+    refusal: query_setting_twice

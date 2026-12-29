@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from . import (auth_cases, background_cases, body_cases, carte, cases, confirm_reads_cases, error_cases, file_cases,
                inline_file_cases, jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases,
-               nested_body_cases, python, refresh_token_cases, same_id_cases, sends_cases, served, session_login_cases,
-               strip_cases, terms_cases, text_encoding_cases)
+               nested_body_cases, python, query_settings_cases, refresh_token_cases, same_id_cases, sends_cases, served,
+               session_login_cases, strip_cases, terms_cases, text_encoding_cases)
 from .descriptions import CONNECTORS, REPO, SCHEMA_PATH, load_all
 from .typescript import GENERATED_MARK, SCHEMA_OUTPUT_NAME, Module, connector_module, index_source, schema_source
 
@@ -76,6 +76,8 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
         confirm_reads_cases.load(root / confirm_reads_cases.CASES.relative_to(CONNECTORS)))
     files[sends_cases.OUTPUT_NAME] = sends_cases.typescript_source(
         sends_cases.load(root / sends_cases.CASES.relative_to(CONNECTORS)))
+    files[query_settings_cases.OUTPUT_NAME] = query_settings_cases.typescript_source(
+        query_settings_cases.load(root / query_settings_cases.CASES.relative_to(CONNECTORS)))
     files[same_id_cases.OUTPUT_NAME] = same_id_cases.typescript_source(
         same_id_cases.load(root / same_id_cases.CASES.relative_to(CONNECTORS)))
     schema_text = SCHEMA_PATH.read_text(encoding="utf-8")

@@ -350,6 +350,12 @@ export type RequestSpec = {
   /** Les listes s'y encodent selon `Connector.queryArrays`. */
   readonly query: ArgumentMap
   /**
+   * Nom côté API → réglage du compte (`Connector.settings`), `choice` ou `text`, dont la valeur part en query à chaque
+   * requête de la fonction, chaque page comprise, après les constantes et avant les arguments. Ce n'est pas un argument :
+   * il n'est pas dans le schéma. Un réglage sans valeur refuse l'appel avant tout envoi (règle 39 de la fabrique).
+   */
+  readonly querySettings?: { readonly [apiName: string]: string }
+  /**
    * Corps JSON, quelle que soit la méthode : un `DELETE` peut en porter un ; une table (`BodyMap`), emboîtée ou non ;
    * avec `files`, les parties texte du corps multipart, une table plate. Ou le nom d'un argument, un objet strict du schéma (`type: object`, `additionalProperties: false`, des
    * propriétés déclarées), requis, qui forme le corps entier : l'hôte envoie l'objet validé tel quel, en JSON, sans

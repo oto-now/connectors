@@ -128,7 +128,7 @@ JSON = "bearer_by_default_basic_client_json_body"
     (lambda d: _case(d, FIRST)["auth"].update(scope="read"), "does not match the description schema"),
     (lambda d: _case(d, FIRST)["auth"].update(kind="oauth2_client_credentials"), "does not match the refresh token cases form"),
     (lambda d: _case(d, FIRST).update(headers={"X-Org-Id": "{org}"}), "headers.X-Org-Id cites {org}, which is not a declared setting"),
-    (lambda d: _case(d, FIRST).pop("headers"), "setting(s) org_id cited by no URL nor connector header"),
+    (lambda d: _case(d, FIRST).pop("headers"), "setting(s) org_id cited by no URL, connector header nor call.query_settings"),
     (lambda d: _case(d, FIRST)["token_request"].update(url="https://other.example.test/token"), "token_request.url is not the token address"),
     (lambda d: _case(d, FIRST)["setting_values"].pop("org_id"), "setting_values give exactly one value to each setting"),
     (lambda d: _case(d, JSON)["token_request"].pop("authorization"), "token_request.authorization is given with client_auth basic"),
