@@ -58,12 +58,18 @@ def test_the_mark_is_true_or_absent(mark):
         check(_marked(CONSENT, ["platform"], mark), DESCRIPTIONS[CONSENT].path)
 
 
+def _without(source, *lines):
+    for line in lines:
+        source = source.replace(line, "")
+    return source
+
+
 def test_typescript_carries_the_mark_and_python_is_unchanged():
     plain = DESCRIPTIONS[LINKED]
     marked = dataclasses.replace(plain, data=_marked(LINKED))
-    line = "  accountsNeverShared: true,\n"
+    line, required = "  accountsNeverShared: true,\n", '  requires: ["accountsNeverShared"],\n'
     source = connector_module(marked).source
-    assert line in source and source.replace(line, "") == connector_module(plain).source
+    assert line in source and _without(source, line, required) == connector_module(plain).source
     assert served.served(marked) == served.served(plain)
 
 

@@ -158,8 +158,14 @@ function confirmRead(connector: string, read: Json): Json {
   return { ...Object.fromEntries(fields), function: `${connector}.${read.function}` }
 }
 
-/** La définition d'une fonction, ou `NotGenerated`. */
-export function functionDefinition(connector: string, fn: Json): ConnectorFunction {
+/** Ce que l'hôte doit savoir tenir pour servir la fonction, comme la fabrique le pose (`required_of_host`). */
+function requiredOfHost(connector: Json, fn: Json): string[] {
+  const out = "reads" in (fn.confirm ?? {}) ? ["confirm.reads"] : []
+  return "accounts_never_shared" in connector ? [...out, "accountsNeverShared"] : out
+}
+
+/** La définition d'une fonction, ou `NotGenerated` ; `requires`, ce que l'hôte doit tenir. */
+export function functionDefinition(connector: string, fn: Json, requires: readonly string[] = []): ConnectorFunction {
   if ("handwritten" in fn) throw new NotGenerated(`${connector}.${fn.name}: handwritten: the fabrique does not generate it`)
   let schema: Json
   try {
@@ -184,6 +190,7 @@ export function functionDefinition(connector: string, fn: Json): ConnectorFuncti
   if ("output" in fn) out.output = output(fn.output)
   if ("cost" in fn) out.cost = cost(fn.cost)
   if ("confirm" in fn) out.confirm = confirm(connector, fn.confirm)
+  if (requires.length > 0) out.requires = [...requires]
   return out
 }
 
@@ -261,6 +268,6 @@ export function toDefinition(doc: Json): Connector {
       out.probe.balance = { path: probe.balance.path, min: probe.balance.min, unit: probe.balance.unit }
   }
   if ("exposure" in doc) out.exposure = copy(doc.exposure)
-  out.functions = doc.functions.map((fn: Json) => functionDefinition(name, fn))
+  out.functions = doc.functions.map((fn: Json) => functionDefinition(name, fn, requiredOfHost(connector, fn)))
   return out
 }

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -166,13 +167,21 @@ def _list(items: list[str], indent: int) -> str:
     return "[\n" + "\n".join(f"{pad}{item}," for item in items) + "\n" + "  " * indent + "]"
 
 
-def function_source(connector: str, function: dict) -> str:
+def required_of_host(connector: dict, function: dict) -> list[str]:
+    """Ce qu'un hôte doit savoir tenir pour servir cette fonction, au-delà des clés de la fonction elle-même : une clé
+    emboîtée dans `confirm`, ou posée sur le connecteur. Un hôte refuse une clé de fonction qu'il ne connaît pas, mais pas
+    celles-là : `requires`, clé de fonction, fait refuser la fonction par un hôte qui ne les tient pas."""
+    return (["confirm.reads"] if "reads" in function.get("confirm", {}) else []) + (
+        ["accountsNeverShared"] if "accounts_never_shared" in connector else [])
+
+
+def function_source(connector: str, function: dict, requires: Sequence[str] = ()) -> str:
     """La définition d'une fonction, exportée sous son nom en camelCase, ou `NotGenerated`."""
-    return f"export const {camel(function['name'])} = {function_definition(connector, function)}\n"
+    return f"export const {camel(function['name'])} = {function_definition(connector, function, requires)}\n"
 
 
-def function_definition(connector: str, function: dict) -> str:
-    """L'expression `defineFunction({...})` d'une fonction, ou `NotGenerated`."""
+def function_definition(connector: str, function: dict, requires: Sequence[str] = ()) -> str:
+    """L'expression `defineFunction({...})` d'une fonction, ou `NotGenerated` ; `requires`, ce que l'hôte doit tenir."""
     if "handwritten" in function:
         raise NotGenerated("handwritten: the fabrique does not generate it")
     qualified = f"{connector}.{function['name']}"
@@ -227,6 +236,8 @@ def function_definition(connector: str, function: dict) -> str:
         entries.append(("cost", _cost(function["cost"])))
     if "confirm" in function:
         entries.append(("confirm", _confirm(connector, function["confirm"])))
+    if requires:
+        entries.append(("requires", js(list(requires))))
     return f"defineFunction({_object(entries, 0)})"
 
 
@@ -368,7 +379,7 @@ def connector_module(description: Description, source: str | None = None) -> Mod
         if identifier in RESERVED:
             raise NotGenerated(f"{qualified}: {identifier!r} cannot be an exported name")
         try:
-            blocks.append(function_source(name, function))
+            blocks.append(function_source(name, function, required_of_host(connector, function)))
         except NotGenerated as refusal:
             module.skipped.append(Skipped(qualified, str(refusal)))
             continue

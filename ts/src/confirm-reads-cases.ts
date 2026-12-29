@@ -35,6 +35,7 @@ export const sendDraft = defineFunction({
       }
     ],
   },
+  requires: ["confirm.reads"],
 })
 
 export const sendMessage = defineFunction({
@@ -104,6 +105,7 @@ export const sendMessage = defineFunction({
       }
     ],
   },
+  requires: ["confirm.reads"],
 })
 
 export const closeChat = defineFunction({
@@ -141,6 +143,7 @@ export const closeChat = defineFunction({
       }
     ],
   },
+  requires: ["confirm.reads"],
 })
 
 export const getDraft = defineFunction({
@@ -521,6 +524,7 @@ export const cancelMeeting = defineFunction({
       }
     ],
   },
+  requires: ["confirm.reads"],
 })
 
 export const getMeeting = defineFunction({

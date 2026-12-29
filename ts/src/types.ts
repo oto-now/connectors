@@ -703,6 +703,11 @@ export type ConnectorFunction = {
   readonly confirm?:
     | { readonly summary: string; readonly reads?: readonly ConfirmRead[]; readonly by?: never }
     | { readonly by: "host"; readonly summary?: never; readonly reads?: never }
+  /**
+   * Ce que l'hôte doit savoir tenir pour servir la fonction : `confirm.reads` (règle 34), `accountsNeverShared` (règle 35).
+   * Un hôte refuse la fonction s'il ne connaît pas cette clé, ou l'une de ses valeurs. Absente : rien de tel.
+   */
+  readonly requires?: readonly ("confirm.reads" | "accountsNeverShared")[]
 }
 
 /** Où lire le solde d'un compte payant dans la réponse de la sonde, et le seuil sous lequel elle n'est pas saine. */
