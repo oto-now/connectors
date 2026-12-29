@@ -1680,7 +1680,8 @@ def test_only_the_declared_files_are_carried():
                        "google_drive.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",
                        "slack.download_file": "url", "slack_user.download_file": "url",
-                       "threecx.download_recording": "body"}
+                       "threecx.download_recording": "body", "zeendoc.download_document": "body",
+                       "zeendoc.get_document_text": "body"}
 
 
 # Un fichier texte : la chaîne de la réponse JSON au chemin `html`.

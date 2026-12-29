@@ -65,7 +65,6 @@ without_description:
   pdf: { category: not_a_service_client, reason: "pas un client : génération locale de PDF (pandoc, weasyprint)" }
   # De principe : le format ne sait pas le dire (voir `docs/carte-du-parc.md`).
   # wordpress : l'adresse du site se dit (réglage d'adresse), mais la racine REST se découvre à l'appel.
-  # zeendoc : un document absent se dit par une redirection vers une page de refus, non par un statut d'erreur.
   boondmanager: { category: not_describable, reason: "jeton signé à chaque requête" }
   collective: { category: not_describable, reason: "pas d'API publique : piloté par un navigateur" }
   crunchbase: { category: not_describable, reason: "exécuté dans le navigateur de l'hôte, sur une session ouverte par le login d'une personne" }
@@ -76,7 +75,6 @@ without_description:
   twilio: { category: not_describable, reason: "écritures en corps formulaire (application/x-www-form-urlencoded) où un même nom se répète (StatusCallbackEvent, MediaUrl)" }
   ubersuggest: { category: not_describable, reason: "transport MCP en JSON-RPC sur un seul point d'entrée ; client OAuth public obtenu par enregistrement dynamique" }
   wordpress: { category: not_describable, reason: "la racine REST se découvre à l'appel (/wp-json/ ou ?rest_route=) ; téléversement de média en corps binaire" }
-  zeendoc: { category: not_describable, reason: "session ouverte par le login d'un compte utilisateur, portée par un cookie ; texte et fichiers servis par des pages de l'application, document absent signalé par une redirection" }
   zohosign: { category: not_describable, reason: "consentement lié au data center : l'adresse d'autorisation change d'hôte par région (accounts.zoho.com.au, accounts.zohocloud.ca), ce qu'aucun gabarit ne dit et qu'aucune table par réglage ne donne pour authorize_url ; création depuis un modèle en corps formulaire, un document JSON dans un champ" }
   google/bigquery: { category: not_describable, reason: "SDK de Google, pas de requête HTTP décrite" }
   google/youtube: { category: not_describable, reason: "videos.update remplace une partie entière (une propriété omise est effacée) : lecture, fusion puis écriture ; miniature envoyée en corps binaire ; vidéo en envoi reprenable (session, morceaux, 308, reprise)" }
