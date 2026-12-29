@@ -311,6 +311,10 @@ refused:
     base: acme_tickets
     changes: [{ path: connector.send_limits, value: { kinds: { reply: { per_day: 3 } } } }]
     codes: [custom_api_key_not_allowed]
+  - name: terms
+    base: acme_tickets
+    changes: [{ path: connector.terms, value: { none: no_terms } }]
+    codes: [custom_api_key_not_allowed]
   - name: accounts_never_shared
     base: acme_tickets
     changes: [{ path: connector.accounts_never_shared, value: true }]

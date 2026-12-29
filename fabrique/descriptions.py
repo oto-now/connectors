@@ -256,7 +256,13 @@ pas dire :
    `{n,m}` ; `expires_in.default` va de 300 à 3600 ; `closed_page`, 3 à 80 caractères ASCII visibles ; l'hôte de l'adresse ne dépend d'aucun réglage ; à côté, ni
    `account_identity`, ni `marks_account` (dans `errors` ou un refus), ni `probe.balance` (seule une connexion refusée marque le compte), ni `output.file` en `auth: account`, ni
    chemin d'appel à segment `.`, `..` ou `%`, qui enverrait le cookie ailleurs. Réservée aux connecteurs partagés :
-   le profil Custom API refuse la sorte entière.
+   le profil Custom API refuse la sorte entière ;
+38. les conditions du service (`connector.terms`, docs/conception/format-de-description.md, « Les conditions du service ») :
+   `{ url, checked_on }`, une adresse `https` au domaine simple, sans identifiants, port, fragment ni paramètre de suivi,
+   300 caractères au plus, et le jour de sa lecture ; ou `{ none: open_data | no_terms }`. Exigées d'un connecteur
+   partagé, sauf s'il figure dans `connectors/terms_pending.yaml`, qui ne fait que décroître. Les codes sont ceux des cas
+   communs (`connectors/_cases/terms.yaml`, `fabrique/terms.py`). Jugée sur `connectors/<nom>/connector.yaml` seulement
+   (`check`), avant le schéma.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -295,6 +301,7 @@ from .sends import check_sends
 from .free_read import check_free_read
 from .message import check_message
 from .logo import LogoError, logo_of
+from .terms import check_pending, check_terms, load_pending
 from oto.connectors.engine.accesses import merged
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -1220,6 +1227,8 @@ def check(data: dict, path: pathlib.Path) -> Description:
     where = _relative(path)
     if not isinstance(data, dict):
         raise DescriptionError(f"{where}: not a mapping")
+    if isinstance(data.get("connector"), dict):
+        check_terms(data["connector"], load_pending(path.parent.parent), where)
     check_schema(data, where)
     if data["connector"]["name"] != path.parent.name:
         raise DescriptionError(f"{where}: connector.name {data['connector']['name']!r} is not the folder name")
@@ -1340,4 +1349,6 @@ def load(path: pathlib.Path) -> Description:
 
 
 def load_all(root: pathlib.Path = CONNECTORS) -> list[Description]:
-    return [load(path) for path in sorted(root.glob("*/connector.yaml"))]
+    descriptions = [load(path) for path in sorted(root.glob("*/connector.yaml"))]
+    check_pending(load_pending(root), {description.name for description in descriptions})
+    return descriptions

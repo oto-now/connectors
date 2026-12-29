@@ -204,7 +204,7 @@ def test_dry_run_refuses_an_export_of_another_form(tmp_path):
 
 def test_no_shared_connector_bears_the_reserved_prefix(tmp_path):
     data = yaml.safe_load((CONNECTORS / "serper" / "connector.yaml").read_text(encoding="utf-8"))
-    data["connector"]["name"] = "custom_serper"
+    data["connector"].update(name="custom_serper", terms={"none": "no_terms"})
     path = tmp_path / "custom_serper" / "connector.yaml"
     with pytest.raises(DescriptionError, match="reserved"):
         check(data, path)

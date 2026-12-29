@@ -373,6 +373,12 @@ def _errors(errors: list[dict]) -> str:
     return _list(rows, 1)
 
 
+def terms_fields(terms: Any) -> Any:
+    """Les conditions du service dans les clés de la sortie (`checkedOn`) ; une valeur qui n'est pas une table, telle quelle
+    (un cas refusé)."""
+    return {camel(key): value for key, value in terms.items()} if isinstance(terms, dict) else terms
+
+
 def connector_module(description: Description, source: str | None = None) -> Module:
     """Le module d'un connecteur ; `source`, le fichier que nomme son en-tête (sa description par défaut)."""
     data = description.data
@@ -406,6 +412,8 @@ def connector_module(description: Description, source: str | None = None) -> Mod
             entries.append((camel(key), js(connector[key])))
     if description.logo is not None:
         entries.append(("logo", js(description.logo)))
+    if "terms" in connector:
+        entries.append(("terms", js(terms_fields(connector["terms"]))))
     if "base_url" in connector:
         entries.append(("baseUrl", js(connector["base_url"])))
     if "base_urls" in connector:

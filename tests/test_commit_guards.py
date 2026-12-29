@@ -355,3 +355,24 @@ def test_root_commit_compares_nothing(tmp_path):
 ])
 def test_semver_order(lower, higher):
     assert semver_key(lower) < semver_key(higher)
+
+
+# --- Conditions du service : la liste d'attente ne fait que décroître -----------------
+
+
+PENDING = "connectors/terms_pending.yaml"
+
+
+def test_terms_pending_list_introduced_by_a_commit_passes_and_says_it(repo):
+    repo.commit("feat: terms" + TRAILERS, {PENDING: "pending:\n  sellsy: to be read\n"})
+    verdict = _judge(repo)
+    assert verdict.ok and verdict.notes == [f"{PENDING} introduced by this commit: no pending list to compare"]
+
+
+def test_terms_pending_list_only_shrinks(repo):
+    repo.commit("feat: terms" + TRAILERS, {PENDING: "pending:\n  sellsy: to be read\n  microsoft: to be read\n"})
+    repo.commit("feat: one address" + TRAILERS, {PENDING: "pending:\n  sellsy: refused to be read\n"})
+    assert _judge(repo).ok
+    repo.commit("feat: back" + TRAILERS, {PENDING: "pending:\n  sellsy: to be read\n  microsoft: to be read\n"})
+    assert _judge(repo).failures == [
+        f"{PENDING}: 'microsoft' enters the list, which only shrinks: write the terms of its service (connector.terms)"]

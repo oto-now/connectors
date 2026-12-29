@@ -247,6 +247,10 @@ export function toDefinition(doc: Json): Connector {
   }
   if ("description" in connector) out.description = connector.description
   if ("logo_domain" in connector) out.logoDomain = connector.logo_domain
+  if ("terms" in connector) {
+    const { checked_on, ...terms } = connector.terms
+    out.terms = checked_on === undefined ? terms : { ...terms, checkedOn: checked_on }
+  }
   if ("base_url" in connector) out.baseUrl = connector.base_url
   if ("base_urls" in connector) out.baseUrls = copy(connector.base_urls)
   if ("accesses" in connector)

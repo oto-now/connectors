@@ -824,6 +824,14 @@ export type ConnectorAccess =
       readonly modes?: undefined
     }
 
+/**
+ * Les conditions d'utilisation du service (règle 38) : `url`, la page qui lie un client professionnel, lue le `checkedOn`
+ * (AAAA-MM-JJ) ; ou `none`, des données ouvertes (`open_data`) ou un éditeur qui n'en publie pas (`no_terms`).
+ */
+export type ConnectorTerms =
+  | { readonly url: string; readonly checkedOn: string; readonly none?: never }
+  | { readonly none: "open_data" | "no_terms"; readonly url?: never; readonly checkedOn?: never }
+
 export type Connector = ConnectorAccess & {
   readonly name: string
   readonly label: string
@@ -838,6 +846,11 @@ export type Connector = ConnectorAccess & {
   readonly logoDomain?: string
   /** Logo de l'outil, `connectors/<nom>/logo.png` : PNG carré 64 × 64, 16 Ko au plus, en base64 sans préfixe `data:`. */
   readonly logo?: string
+  /**
+   * Les conditions d'utilisation du service. Absentes d'une définition Custom API, et d'un connecteur partagé dont
+   * l'adresse reste à trancher (`connectors/terms_pending.yaml`).
+   */
+  readonly terms?: ConnectorTerms
   /**
    * Racine des chemins, gabarit possible sur les réglages (`https://{domain}.example.net`, `{server}`) et sur l'identité
    * du compte, après l'hôte (`https://api.example.com/v2/{account_id}`). Absente quand `baseUrls` la remplace, ou quand
