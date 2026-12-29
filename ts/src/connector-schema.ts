@@ -2233,6 +2233,12 @@ export const connectorSchema: JsonSchema = {
           "minimum": 1,
           "maximum": 52428800,
           "default": 52428800
+        },
+        "fallback_encoding": {
+          "description": "from: body and the types txt, csv and md only. The encoding of a text that is not valid UTF-8: the host converts it to UTF-8 before it keeps the file, by the WHATWG table; valid UTF-8 is kept as is, and so is a body with a null byte or a UTF-16 byte order mark, which stays unreadable. max_bytes holds on what is received and on the converted text. A body text of a refusal is judged before the conversion.",
+          "enum": [
+            "windows-1252"
+          ]
         }
       }
     },

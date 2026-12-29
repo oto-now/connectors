@@ -255,10 +255,13 @@ def _confirm(connector: str, confirm: dict) -> str:
 
 
 def _file(file: dict) -> str:
-    """Le fichier rendu, défauts résolus (`output_file`), dans les noms de la sortie : `max_bytes` en `maxBytes`."""
+    """Le fichier rendu, défauts résolus (`output_file`), dans les noms de la sortie : `max_bytes` en `maxBytes`,
+    `fallback_encoding` en `fallbackEncoding`."""
     parts = [f"{key}: {js(file[key])}" for key in ("from", "path", "auth", "origin", "types") if key in file]
     parts.append("name: { " + ", ".join(f"{key}: {js(value)}" for key, value in file["name"].items()) + " }")
     parts.append(f"maxBytes: {js(file['max_bytes'])}")
+    if "fallback_encoding" in file:
+        parts.append(f"fallbackEncoding: {js(file['fallback_encoding'])}")
     return "{ " + ", ".join(parts) + " }"
 
 

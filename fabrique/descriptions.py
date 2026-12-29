@@ -115,7 +115,8 @@ pas dire :
    arguments requis de l'entrée et finit par une extension déclarée, ou par `{file_name}` ; aucun type
    déclaré n'est un type qu'un navigateur rend en page ou exécute (HTML, SVG, XML,
    JavaScript), sauf `text/html` pour `txt`, jamais en premier, avec `from: body` et sous une session à `closed_page`
-   (règle 37) : le fichier reste un `.txt` rangé en `text/plain` ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
+   (règle 37) : le fichier reste un `.txt` rangé en `text/plain` ; `fallback_encoding` ne vaut qu'avec `from: body` et des
+   types `txt`, `csv` ou `md` ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
    facultatif `path`, écrite en JSON) a son type, `application/json` : `types` est refusé (`file_json_types`) ; son
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
    octets, le défaut (`file_json_max_bytes`). `from: text` (décidé le 2026-12-15, la réponse JSON ou sa branche au
@@ -287,6 +288,7 @@ from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FIL
                                          keep_refusal, named_by_argument, strip_refusal)
 
 from oto.connectors.rules.session_login import check_session_login, names_closed_page
+from oto.connectors.rules.text_encoding import fallback_encoding_problem
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .confirm_reads import check_confirm_reads
 from .sends import check_sends
@@ -693,6 +695,8 @@ def output_file(function: dict) -> dict | None:
         resolved["types"] = file["types"]
     resolved["name"] = {key: file["name"][key] for key in ("header", "path", "template") if key in file["name"]}
     resolved["max_bytes"] = file.get("max_bytes", JSON_MAX_BYTES if file["from"] in JSON_SOURCES else DEFAULT_MAX_BYTES)
+    if "fallback_encoding" in file:
+        resolved["fallback_encoding"] = file["fallback_encoding"]
     return resolved
 
 
@@ -809,6 +813,9 @@ def check_output_file(data: dict, function: dict, where: str) -> None:
         declared = ", ".join(f".{extension}" for extension in file["types"])
         raise DescriptionError(f"{at}.name.template must end with a declared extension ({declared}) or with "
                                f"{FILE_NAME_AT_END}")
+    problem = fallback_encoding_problem(file)
+    if problem is not None:
+        raise DescriptionError(f"{at}: {problem}")
     html_text = source == "body" and names_closed_page(data["connector"].get("auth"))
     for extension, mimes in file["types"].items():
         for rank, mime in enumerate(mimes):

@@ -518,6 +518,10 @@ export type Pagination = {
  * - `maxBytes` : la borne, de 1 octet à 52 428 800 (50 Mo), ou à 4 194 304 (4 Mo) avec `from: "json"` ou `"text"`, toujours dite. Un `content-length` au-delà refuse avant toute
  *   lecture, sinon la lecture s'arrête au premier octet de trop (`file_too_large`) ; un fichier vide refuse
  *   (`file_missing`). Le délai de la fonction vaut de bout en bout, lecture du corps et téléchargement compris.
+ * - `fallbackEncoding` (`from: "body"`, types `txt`, `csv` et `md` seulement) : l'encodage d'un corps qui n'est pas de l'UTF-8
+ *   valide, converti en UTF-8 selon la table WHATWG avant d'être rangé, après les refus de la fonction ; le texte converti tient
+ *   aussi sous `maxBytes`. De l'UTF-8 valide ne change pas ; un corps à octet nul ou à marque d'ordre UTF-16 non plus. Cas
+ *   communs : `./text-encoding-cases`.
  *
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
@@ -534,6 +538,7 @@ export type OutputFile = {
   readonly types?: { readonly [extension: string]: readonly string[] }
   readonly name: { readonly header?: string; readonly path?: string; readonly template: string }
   readonly maxBytes: number
+  readonly fallbackEncoding?: "windows-1252"
 }
 
 export type Output = {

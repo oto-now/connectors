@@ -1,0 +1,30 @@
+{
+  "about": "Cas communs du texte rendu en fichier dont la description nomme un encodage de repli (`fallback_encoding: windows-1252`) : a jouer a l'identique par chaque moteur. `given` : les octets recus, en hexadecimal, sous la borne `maxBytes`. `kept` : les octets ranges, `null` quand le texte converti passe la borne. De l'UTF-8 valide ne change pas ; un octet nul ou une marque d'ordre UTF-16 laisse le corps tel quel ; sinon chaque octet suit la table WHATWG de windows-1252.",
+  "encoding": "windows-1252",
+  "cases": [
+    { "name": "ASCII", "given": "496e766f696365", "maxBytes": 4096, "kept": "496e766f696365" },
+    { "name": "accent en Windows-1252", "given": "5369e86765", "maxBytes": 4096, "kept": "5369c3a86765" },
+    { "name": "accent en UTF-8, laisse tel quel", "given": "5369c3a86765", "maxBytes": 4096, "kept": "5369c3a86765" },
+    { "name": "marque d'ordre UTF-8, laissee", "given": "efbbbf5369c3a86765", "maxBytes": 4096, "kept": "efbbbf5369c3a86765" },
+    { "name": "euro et guillemets", "given": "80313220936194", "maxBytes": 4096, "kept": "e282ac313220e2809c61e2809d" },
+    { "name": "cinq octets sans signe", "given": "818d8f909d", "maxBytes": 4096, "kept": "c281c28dc28fc290c29d" },
+    { "name": "tous les octets de 01 a FF", "given": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff", "maxBytes": 4096, "kept": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7fe282acc281e2809ac692e2809ee280a6e280a0e280a1cb86e280b0c5a0e280b9c592c28dc5bdc28fc290e28098e28099e2809ce2809de280a2e28093e28094cb9ce284a2c5a1e280bac593c29dc5bec5b8c2a0c2a1c2a2c2a3c2a4c2a5c2a6c2a7c2a8c2a9c2aac2abc2acc2adc2aec2afc2b0c2b1c2b2c2b3c2b4c2b5c2b6c2b7c2b8c2b9c2bac2bbc2bcc2bdc2bec2bfc380c381c382c383c384c385c386c387c388c389c38ac38bc38cc38dc38ec38fc390c391c392c393c394c395c396c397c398c399c39ac39bc39cc39dc39ec39fc3a0c3a1c3a2c3a3c3a4c3a5c3a6c3a7c3a8c3a9c3aac3abc3acc3adc3aec3afc3b0c3b1c3b2c3b3c3b4c3b5c3b6c3b7c3b8c3b9c3bac3bbc3bcc3bdc3bec3bf" },
+    { "name": "UTF-8 coupe au dernier octet", "given": "5369c3", "maxBytes": 4096, "kept": "5369c383" },
+    { "name": "UTF-8 puis un octet de Windows-1252", "given": "c3a820e8", "maxBytes": 4096, "kept": "c383c2a820c3a8" },
+    { "name": "demi-codet en UTF-8", "given": "eda080", "maxBytes": 4096, "kept": "c3adc2a0e282ac" },
+    { "name": "forme trop longue en UTF-8", "given": "c0af", "maxBytes": 4096, "kept": "c380c2af" },
+    { "name": "retours a la ligne gardes", "given": "e80d0ae90a", "maxBytes": 4096, "kept": "c3a80d0ac3a90a" },
+    { "name": "octet nul", "given": "536900e86765", "maxBytes": 4096, "kept": "536900e86765" },
+    { "name": "octet nul en UTF-8", "given": "610062", "maxBytes": 4096, "kept": "610062" },
+    { "name": "marque UTF-16 petit-boutiste", "given": "fffe53e8", "maxBytes": 4096, "kept": "fffe53e8" },
+    { "name": "marque UTF-16 gros-boutiste", "given": "feff53e8", "maxBytes": 4096, "kept": "feff53e8" },
+    { "name": "les octets d'une marque UTF-16 plus loin", "given": "61fffe", "maxBytes": 4096, "kept": "61c3bfc3be" },
+    { "name": "FF seul en tete", "given": "ffe8", "maxBytes": 4096, "kept": "c3bfc3a8" },
+    { "name": "FE seul en tete", "given": "fee8", "maxBytes": 4096, "kept": "c3bec3a8" },
+    { "name": "converti juste a la borne", "given": "5369e86765", "maxBytes": 6, "kept": "5369c3a86765" },
+    { "name": "converti au-dela de la borne", "given": "5369e86765", "maxBytes": 5, "kept": null },
+    { "name": "trois octets pour un, au-dela", "given": "8080", "maxBytes": 5, "kept": null },
+    { "name": "deja en UTF-8 a la borne", "given": "5369c3a86765", "maxBytes": 6, "kept": "5369c3a86765" },
+    { "name": "vide", "given": "", "maxBytes": 4096, "kept": "" }
+  ]
+}
