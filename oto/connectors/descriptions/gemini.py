@@ -12,7 +12,7 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                               'detect abuse.',
                'terms': {'url': 'https://aistudio.google.com/docs/terms', 'checked_on': '2026-12-29'},
                'namespace': 'gemini',
-               'version': '1.0.0',
+               'version': '1.1.0',
                'api_version': 'v1beta',
                'base_url': 'https://generativelanguage.googleapis.com/v1beta',
                'auth': {'kind': 'api_key', 'in': 'header', 'name': 'x-goog-api-key', 'key': 'api_key'},
@@ -129,9 +129,9 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                                'without billing on the Google project of the key, every call is refused. '
                                "Every image carries Google's invisible SynthID watermark. No health data in "
                                'the prompt. Do not imitate a real person to deceive, and do not present the '
-                               'image as a real photo. From text only: an image of yours cannot be sent yet. '
-                               'Takes up to five minutes. In French: générer une image avec gemini, nano '
-                               'banana, créer une illustration.',
+                               'image as a real photo. From text only: to start from images of yours, use '
+                               'edit_image. Takes up to five minutes. In French: générer une image avec '
+                               'gemini, nano banana, créer une illustration.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['prompt', 'model'],
@@ -220,6 +220,136 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                                   'response_format': {'aspect_ratio': 'aspect_ratio',
                                                       'image_size': 'image_size',
                                                       'background': 'background'}},
+                         'constants': {'body': {'store': False,
+                                                'response_format': {'type': 'image',
+                                                                    'mime_type': 'image/png'}},
+                                       'headers': {'Api-Revision': '2026-05-20'}}},
+                'timeout_s': 300,
+                'background': True,
+                'output': {'file': {'from': 'base64',
+                                    'within': [{'list': 'steps', 'last': {'type': 'model_output'}},
+                                               {'list': 'content', 'last': {'type': 'image'}}],
+                                    'path': 'data',
+                                    'types': {'png': ['image/png']},
+                                    'name': {'template': 'image.png'}}}},
+               {'name': 'edit_image',
+                'class': 'write',
+                'description': 'Change an image of yours, or compose one from several, with a Google Gemini '
+                               'image model (Nano Banana). Up to 14 images, 14 MB in all: transit files of '
+                               'yours or files on pages you can read. They are sent to Google; the originals '
+                               'do not change. The answer is a new PNG file of yours, kept 24 hours: pass '
+                               'its id as is to a function that takes a file; if the model draws several, '
+                               'only the last is kept. Billed by Google, more for a larger size. No health '
+                               'data: no patient photo, even unnamed or cropped, no medical image, no '
+                               'before/after picture of a treatment. Photo of an identifiable person: only '
+                               'with their consent, both to send it to Google and to edit it. No photo of a '
+                               'minor. No intimate or sexual image. If the edited image is shared, say that '
+                               'it was modified with AI. Do not imitate a real person to deceive, and do not '
+                               'present the image as a real photo. Takes up to five minutes. In French: '
+                               'modifier une image avec gemini, retoucher une photo, nano banana.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['prompt', 'images', 'model'],
+                          'properties': {'prompt': {'type': 'string',
+                                                    'minLength': 1,
+                                                    'maxLength': 32000,
+                                                    'personal': True,
+                                                    'description': 'What to change, or how to use the '
+                                                                   'images: the first image, the second '
+                                                                   'image…'},
+                                         'images': {'type': 'array',
+                                                    'minItems': 1,
+                                                    'maxItems': 14,
+                                                    'items': {'type': 'string'},
+                                                    'description': 'Ids of the images, in order: transit '
+                                                                   'files of yours, or files on a page you '
+                                                                   'can read (from its link /f/<id>). PNG, '
+                                                                   'JPEG or WebP only.'},
+                                         'model': {'type': 'string',
+                                                   'enum': ['gemini-nano-banana-3',
+                                                            'gemini-nano-banana-2.1',
+                                                            'gemini-3-pro-image',
+                                                            'gemini-3.1-flash-image',
+                                                            'gemini-3.1-flash-lite-image'],
+                                                   'description': 'The image model: gemini-nano-banana-3, '
+                                                                  'the latest; gemini-3.1-flash-lite-image, '
+                                                                  'the cheapest, 1K only.'},
+                                         'aspect_ratio': {'type': 'string',
+                                                          'enum': ['1:1',
+                                                                   '2:3',
+                                                                   '3:2',
+                                                                   '3:4',
+                                                                   '4:3',
+                                                                   '4:5',
+                                                                   '5:4',
+                                                                   '9:16',
+                                                                   '16:9',
+                                                                   '21:9',
+                                                                   '1:4',
+                                                                   '4:1',
+                                                                   '1:8',
+                                                                   '8:1'],
+                                                          'description': 'Without it, the model picks, 1:1 '
+                                                                         'most often. 1:4, 4:1, 1:8 and 8:1 '
+                                                                         'on gemini-nano-banana-3, '
+                                                                         'gemini-nano-banana-2.1 and '
+                                                                         'gemini-3.1-flash-image only.'},
+                                         'image_size': {'type': 'string',
+                                                        'enum': ['512', '1K', '2K', '4K'],
+                                                        'description': 'Without it, 1K. 512 on '
+                                                                       'gemini-3.1-flash-image only.'},
+                                         'background': {'type': 'string',
+                                                        'enum': ['auto', 'transparent', 'opaque'],
+                                                        'description': 'gemini-nano-banana-3 only: '
+                                                                       'transparent gives a PNG with alpha. '
+                                                                       'Without it, auto.'}}},
+                'examples': [{'title': 'Change the background of one image',
+                              'input': {'prompt': 'Replace the background with a plain light grey, keep the '
+                                                  'object unchanged',
+                                        'images': ['8f14e45f-ceea-467f-a8d2-3c1b5a0d9e11'],
+                                        'model': 'gemini-nano-banana-3'}},
+                             {'title': 'Compose from two images',
+                              'input': {'prompt': 'Put the logo of the second image on the mug of the first',
+                                        'images': ['8f14e45f-ceea-467f-a8d2-3c1b5a0d9e11',
+                                                   'c9f0f895-fb98-4b91-99f5-1fd0297e236d'],
+                                        'model': 'gemini-3-pro-image',
+                                        'image_size': '2K'}}],
+                'refusals': [{'code': 'content_refused',
+                              'when': 200,
+                              'body': {'path': 'error.code',
+                                       'equals': ['safety',
+                                                  'recitation',
+                                                  'language',
+                                                  'prohibited_content',
+                                                  'spii',
+                                                  'blocklist',
+                                                  'image_safety',
+                                                  'image_prohibited_content',
+                                                  'image_recitation',
+                                                  'image_other',
+                                                  'content_blocked']},
+                              'message': 'Google refused to generate this image: its safety, copyright or '
+                                         'content rules blocked the prompt or the result. Change the '
+                                         'prompt.'},
+                             {'code': 'no_image',
+                              'when': 200,
+                              'body': {'path': 'error.code', 'equals': ['no_image']},
+                              'message': 'The model answered without an image: ask for an image more plainly '
+                                         'in the prompt.'}],
+                'call': {'method': 'POST',
+                         'path': '/interactions',
+                         'body': {'input': 'images',
+                                  'model': 'model',
+                                  'response_format': {'aspect_ratio': 'aspect_ratio',
+                                                      'image_size': 'image_size',
+                                                      'background': 'background'}},
+                         'inline_files': {'images': {'first': {'argument': 'prompt',
+                                                               'item': {'type': 'text', 'text': '{value}'}},
+                                                     'item': {'type': 'image',
+                                                              'mime_type': '{type}',
+                                                              'data': '{base64}'},
+                                                     'types': ['image/png', 'image/jpeg', 'image/webp'],
+                                                     'max_bytes': 14000000}},
                          'constants': {'body': {'store': False,
                                                 'response_format': {'type': 'image',
                                                                     'mime_type': 'image/png'}},

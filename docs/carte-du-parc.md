@@ -40,7 +40,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `fod` | France Open Data | 3.3.0 | clé ou connexion d'une personne (OAuth) | oui | 106 | 106 | 0 | 0 | oui | 106 | non | 0 |
 | `folk` | folk | 1.0.3 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 2.0.1 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
-| `gemini` | Google Gemini Images | 1.0.0 | clé | non | 2 | 1 | 1 | 0 | oui | 0 | non | 0 |
+| `gemini` | Google Gemini Images | 1.1.0 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `gmail` | Gmail | 2.3.0 | connexion d'une personne (OAuth) | non | 16 | 9 | 4 | 3 | non | 16 | oui | 0 |
 | `gocardless` | GoCardless | 1.0.1 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
@@ -101,7 +101,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 83** |  |  |  |  | 1891 | 1206 | 416 | 269 |  | 1185 |  | 0 |
+| **total : 83** |  |  |  |  | 1892 | 1206 | 417 | 269 |  | 1185 |  | 0 |
 
 ## Par type
 
@@ -113,4 +113,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 61 | 1652 |
+| clé | 61 | 1653 |
