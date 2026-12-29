@@ -49,6 +49,8 @@ def test_every_refusal_of_the_rule_has_a_case():
 @pytest.mark.parametrize("name, told", [
     ("hosted_says_nothing", "write send: { kind, target } with its limits in send_limits if it sends something to someone, "
                             "or sends: false if it sends nothing to anyone"),
+    ("hosted_shared_limited_says_nothing", "with send_limits, each sensitive function says whether it sends: write send: { kind, target }"),
+    ("hosted_shared_limited_sends_without_limits", "a hosted account with send_limits needs send: { kind, target } with its limits in send_limits"),
     ("personal_says_nothing", "write sends: true if it sends something to someone, or sends: false"),
     ("sends_beside_send", "drop sends"),
     ("nothing_sent_by_an_effect_send", "write sends: true if the function sends, or drop effect: send if it sends nothing to anyone"),

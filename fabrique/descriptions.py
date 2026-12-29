@@ -243,8 +243,8 @@ pas dire :
    accès s'ouvre par chaque personne pour elle-même (`byo_user`, ou `platform` avec un consentement `oauth2_user` ou un
    compte rattaché, `account_identity`), jamais en `byo_org` ;
 36. dire ce qui part (`send`, `sends`, `send_limits`, docs/conception/format-de-description.md, proposé le 2026-12-29) : une
-   fonction sensible dit si elle envoie quelque chose à quelqu'un, toujours sur un connecteur aux comptes jamais partagés ;
-   `send`, plafonné par `send_limits`, ne va qu'avec un compte hébergé jamais partagé, où `sends: true` ne va pas ; les codes
+   fonction sensible dit si elle envoie quelque chose à quelqu'un, toujours sur un connecteur aux comptes jamais partagés, ou hébergé avec `send_limits` ;
+   `send`, plafonné par `send_limits`, ne va qu'avec un compte hébergé, où `sends: true` ne va alors pas ; les codes
    sont ceux des cas communs (`connectors/_cases/sends.yaml`, `fabrique/sends.py`).
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom

@@ -72,7 +72,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `settings` | non | Réglages non secrets d'un compte, voir [compte](compte.md). |
 | `modes` | sauf `accesses` | Qui peut porter un compte : `platform`, `byo_user`, `byo_org`. |
 | `timeout_s` | non (30) | Délai d'un appel, en secondes, de 1 à 300 (le plafond qu'exécute le paquet d'oto 2) ; une fonction peut déclarer le sien. |
-| `send_limits` | si une fonction porte `send`, interdit sinon | Plafonds par défaut de ce qu'envoie un compte hébergé jamais partagé : `interval_s` et `kinds` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
+| `send_limits` | si une fonction porte `send`, interdit sinon | Plafonds par défaut de ce qu'envoie un compte hébergé, partageable ou non : `interval_s` et `kinds` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
 | `quota` | non | Quota par défaut sur une clé de la plateforme ; n'existe que si `modes` contient `platform` (un seul accès). |
 | `query_arrays` | non | Encodage des listes en query : `repeat`, `brackets`, `comma`. |
 | `headers` | non | En-têtes de toute requête : `{ Notion-Version: "2025-09-03" }`, constants ou gabarits sur un réglage `choice` ou `text` du compte (`{ ZANALYTICS-ORGID: "{org_id}" }`, voir [compte](compte.md)). Jamais un secret ni l'en-tête d'authentification. |
@@ -106,8 +106,8 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 | `async` | non | La fonction soumet un travail relevé plus tard : `collect` (la relève), `job_id` (`from`, `to`), `within_s` ou `no_deadline` ; voir [travaux longs](travaux-longs.md). |
 | `background` | non | `true` : le tiers répond en minutes, l'hôte exécute la fonction en tâche de fond et rend aussitôt un identifiant de travail ; exige un `timeout_s` propre ; voir [travaux longs](travaux-longs.md). |
 | `cost` | non | Ce que coûte un appel : `per` (`request`, `page` ou `item`), `quantity` (ce que coûte une requête, `request` et `page`), `items` et `times` (les listes comptées, `per: item`) ou `weights` (le poids des valeurs que liste chaque élément), `unit`, `settle` (la quantité réelle relue, et `scale`, son facteur vers `unit`) ; ou, sur `per: request` seulement, `units` : plusieurs unités, chacune avec son `unit`, son pire cas `worst` (une borne, ou un argument et son défaut) et son `settle` ; voir [coût et solde](cout-et-solde.md). |
-| `send` | non, `sensitive` seulement, exclusif de `sends` | La fonction envoie depuis un compte hébergé jamais partagé, sous plafond : `kind`, `target`, `message_id` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
-| `sends` | si `sensitive` et sans `send`, sur un connecteur `accounts_never_shared` ; facultatif ailleurs | `true` : la fonction sensible envoie quelque chose à quelqu'un, sans plafond ; `false` : elle n'envoie rien à personne (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
+| `send` | non, `sensitive` seulement, exclusif de `sends` | La fonction envoie depuis un compte hébergé, partageable ou non, sous plafond : `kind`, `target`, `message_id` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
+| `sends` | si `sensitive` et sans `send`, sur un connecteur `accounts_never_shared`, ou hébergé avec `send_limits` ; facultatif ailleurs | `true` : la fonction sensible envoie quelque chose à quelqu'un, sans plafond ; `false` : elle n'envoie rien à personne (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
 | `confirm` | si `sensitive` | `summary`, gabarit du résumé montré avant exécution (`Validate invoice {id}: irreversible.`) ; ou `by: host`, les deux temps de l'API elle-même, au [profil hôte](profil-hote.md) seulement (règle 26). Avec `summary`, facultatif, `reads` : ce que l'hôte lit chez le service avant de demander l'accord (« Lire avant de demander l'accord », ci-dessous ; proposé le 2026-12-28). |
 
 
@@ -212,9 +212,9 @@ functions:
     sends: false
 ```
 
-- `send` : la fonction envoie depuis un compte hébergé jamais partagé (`account_identity` et `accounts_never_shared` ensemble) ; un appel est un envoi, sans `pagination` ni `background`. `kind`, la sorte que plafonne `send_limits` ; `target`, l'argument requis, `type: string`, qui nomme le destinataire, exigé quand la sorte a `per_target_per_day` ; `message_id`, le chemin pointé de l'identifiant du message dans la réponse.
-- `sends: true` : elle envoie, sans plafond. Admis partout, sauf sur un compte hébergé jamais partagé, qui demande `send`. `sends: false` : elle n'envoie rien à personne, ce qui exclut `effect: send`. Jamais à côté de `send`.
-- Sur un connecteur `accounts_never_shared`, chaque fonction sensible porte `send` ou `sends`. Ailleurs, ne rien dire est admis. La fabrique ne déduit jamais l'un ni l'autre, pas même d'`effect: send`.
+- `send` : la fonction envoie depuis un compte hébergé (`account_identity`), partageable ou non : les envois se comptent au compte, quelle que soit la personne qui envoie ; un appel est un envoi, sans `pagination` ni `background`. `kind`, la sorte que plafonne `send_limits` ; `target`, l'argument requis, `type: string`, qui nomme le destinataire, exigé quand la sorte a `per_target_per_day` ; `message_id`, le chemin pointé de l'identifiant du message dans la réponse.
+- `sends: true` : elle envoie, sans plafond. Admis partout, sauf sur un compte hébergé avec `send_limits` ou jamais partagé, qui demande `send`. `sends: false` : elle n'envoie rien à personne, ce qui exclut `effect: send`. Jamais à côté de `send`.
+- Sur un connecteur `accounts_never_shared`, ou hébergé avec `send_limits`, chaque fonction sensible porte `send` ou `sends`. Ailleurs, ne rien dire est admis. La fabrique ne déduit jamais l'un ni l'autre, pas même d'`effect: send`.
 - `send_limits` : `interval_s`, l'écart entre deux envois du compte, toutes sortes réunies (0 à 3600) ; `kinds`, une entrée par sorte que nomment les fonctions, et aucune autre : `per_day`, exigé (0 à 10 000 ; 0 ferme la sorte), `per_target_per_day` (1 à 10 000), `after_link_h`, les heures d'attente après chaque branchement du compte (0 à 720). Sur vingt-quatre heures glissantes ; l'hôte peut changer chaque valeur.
 
 Règle 36 de la [fabrique](fabrique.md) ; la sortie TypeScript porte `send`, `sends` et `sendLimits` (durées en millisecondes). **L'hôte Python ne plafonne aucun envoi et n'en tient pas la liste** : la description servie en Python ne porte aucune de ces clés. Comme elle porte la même `description` de fonction, celle-ci ne dit jamais qu'un envoi est compté, plafonné ou comparé. Le profil [Custom API](custom-api.md) refuse ces clés.
@@ -322,3 +322,4 @@ Deux gardes de CI :
 - 2026-12-28 : `not_found: empty` sur une lecture faite avant l'accord, un 404 qui vaut une liste vide ; genres `rows` et `text` — proposé, à valider par le mainteneur.
 - 2026-12-29 : `send`, `sends` et `send_limits`, dire ce qui part ; `require` compare un numéro à un argument (`same_number_as`) ; règle 36 ; absents de la description servie en Python — proposé, à valider par le mainteneur (source : oto-core, « Plafonds d'envoi »).
 - 2026-12-29 : `same_number_as` nomme un argument dont le `pattern` impose la forme internationale ; `sends: false` ne va pas avec `effect: send` — proposé, à valider par le mainteneur.
+- 2026-12-29 : `send` et `send_limits` vont avec tout compte hébergé, sans exiger `accounts_never_shared` — décidé par Alexis : un compte hébergé reste partageable, sauf `accounts_never_shared`.
