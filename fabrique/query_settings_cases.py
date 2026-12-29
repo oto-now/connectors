@@ -103,7 +103,7 @@ def _check_refused(loaded: QuerySettingsCases, refused: dict, where: str) -> Non
         check_rules(description, where)
     except DescriptionError as error:
         if expected is None or f": {expected[0]}: " not in str(error):
-            raise DescriptionError(f"{at} is refused by another rule than 34: {error}") from None
+            raise DescriptionError(f"{at} is refused by another rule than 39: {error}") from None
     else:
         raise DescriptionError(f"{at} is accepted by the fabrique")
     if expected[0] != refused["refusal"]:

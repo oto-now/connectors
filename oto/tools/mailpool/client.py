@@ -385,8 +385,7 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
             raise PartialWriteError(
                 "Mailpool: the DNS records of domain {domain_id} are replaced by the {records} "
                 "you sent, but they could not be read back: one may be missing. Do not send "
-                "them again: read the records of the domain and compare. The set before the "
-                "change is the one you gave as `expected`.",
+                "them again: read the records of the domain and compare with the ones you sent.",
                 done={"domain_id": domain_id, "records": len(records)}, unconfirmed=False) from e
         missing = _missing(records, after)
         if not missing:

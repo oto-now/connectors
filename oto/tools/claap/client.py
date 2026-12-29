@@ -180,7 +180,8 @@ class ClaapClient:
                 502, {"recording_id": recording_id,
                       "error": f"Claap's `upload.metaUrl` {refus}: the "
                                "transcript was not sent; the recording already "
-                               "exists, empty — delete it or retry."},
+                               "exists, empty. Do not create it again: delete it "
+                               "first, or keep it without a transcript."},
                 service="claap")
 
     @staticmethod
@@ -457,7 +458,8 @@ class ClaapClient:
                 resp.status_code,
                 {"recording_id": recording_id,
                  "error": "transcript PUT refused; the recording already "
-                          "exists, empty — delete it or retry.",
+                          "exists, empty. Do not create it again: delete it "
+                          "first, or keep it without a transcript.",
                  "body": resp.text[:500]},
                 service="claap")
 

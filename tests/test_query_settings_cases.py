@@ -38,7 +38,7 @@ def test_a_refused_setting_sends_nothing(unsent):
 
 
 @pytest.mark.parametrize("refused", LOADED.refused, ids=[refused["name"] for refused in LOADED.refused])
-def test_refused_function_is_refused_by_rule_34(refused):
+def test_refused_function_is_refused_by_rule_39(refused):
     with pytest.raises(DescriptionError, match=re.escape(f"function {refused['function']['name']}: call.query_settings ")
                        + f".*: {refused['refusal']}: "):
         check_rules(query_settings_cases.with_refused(LOADED, refused), WHERE)

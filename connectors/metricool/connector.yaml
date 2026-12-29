@@ -28,7 +28,9 @@
 # - userId is a setting of the account (user_id), sent in the query of every
 #   function but get_account (call.query_settings, issue #325): fixed for a
 #   token, entered once with it, never an argument. get_account reads it from
-#   the token alone and is the probe: its userId is the one to enter.
+#   the token alone and is the probe: its userId is to compare with the one
+#   entered. To find it, read the address of a Metricool page: a call is
+#   refused as long as the setting is missing.
 # - The label of the setting says where to read the id: a host names the
 #   setting by its label when it is missing.
 # - Only the /v2 endpoints, plus /actions/normalize/image/url, which the

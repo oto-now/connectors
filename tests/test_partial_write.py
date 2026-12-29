@@ -32,7 +32,7 @@ def _renomme(cause):
 
 
 @pytest.mark.parametrize("error,unknown", [
-    (UpstreamHTTPError(400), False), (UpstreamHTTPError(429), False), (UpstreamHTTPError(502), True),
+    (UpstreamHTTPError(400), False), (UpstreamHTTPError(408), True), (UpstreamHTTPError(429), False), (UpstreamHTTPError(502), True),
     (NotionAPIError("x", 403), False), (NotionAPIError("x", 503), True),
     (requests.HTTPError(response=_Resp(404)), False), (requests.HTTPError(response=_Resp(500)), True),
     (_google(403), False), (_google("404"), False), (_google(503), True),

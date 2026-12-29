@@ -221,6 +221,6 @@ def test_a_conversation_without_messages_is_not_said_to_be_an_exchange():
     assert "Only has_history: true says that messages were already exchanged" in said and "may be the first one" in said
 
 
-def test_business_accounts_are_said_not_supported():
+def test_only_standard_accounts_are_said_to_be_accepted():
     assert " ".join(DESCRIPTION["connector"]["description"].split()).endswith(
-        "WhatsApp Business accounts are not supported.")
+        "Only standard WhatsApp accounts are accepted, not WhatsApp Business accounts.")
