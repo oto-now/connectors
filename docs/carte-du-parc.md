@@ -7,9 +7,10 @@ Une ligne par connecteur décrit, par ordre alphabétique. Le type se déduit de
 1. `auth.kind: oauth2_user` : connexion d'une personne (OAuth) ;
 2. `auth.kind: oauth2_client_credentials` ou `oauth2_refresh_token` : application du client (OAuth entre machines) ;
 3. `auth.kind: oauth2_jwt_bearer` : compte de service (assertion signée) ;
-4. un champ du `credential` en `holder: host` : clé de l'hôte ;
-5. `auth.kind: none` : sans clé ;
-6. sinon (`api_key`, `bearer`, `basic`) : clé.
+4. `auth.kind: session_login` : compte utilisateur (identifiant et mot de passe) ;
+5. un champ du `credential` en `holder: host` : clé de l'hôte ;
+6. `auth.kind: none` : sans clé ;
+7. sinon (`api_key`, `bearer`, `basic`) : clé.
 
 Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte dans « Par type » pour chacun.
 
@@ -105,6 +106,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | connexion d'une personne (OAuth) | 14 | 250 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
+| compte utilisateur (identifiant et mot de passe) | 0 | 0 |
 | clé de l'hôte | 2 | 60 |
 | sans clé | 0 | 0 |
 | clé | 60 | 1650 |

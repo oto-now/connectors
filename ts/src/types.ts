@@ -175,6 +175,31 @@ export type OAuthUser = {
 export type TokenPrefix = string
 
 /**
+ * Un identifiant et un mot de passe échangés contre un cookie de session, pour un service sans clé ; pour un connecteur
+ * partagé seulement, jamais une définition Custom API (règle 37). L'hôte envoie un seul `POST` JSON à `loginPath`, sous
+ * l'adresse résolue du connecteur, des deux champs du compte `login` et `password`, chacun sous son nom, sans suivre de
+ * redirection. `session` : où lire le cookie (`NOM=valeur`), et son motif, en correspondance entière ; `expiresIn` : où lire
+ * sa durée (`3600`, `"3600s"`) et celle à défaut (3600 sans elle), toujours tenue de 300 à 3600 secondes ; `closed` : la
+ * condition sur une réponse JSON 2xx qui dit la session fermée, en plus d'un 401 et d'une page HTML à la place d'un fichier ;
+ * `closedPage` : le texte (3 à 80 caractères ASCII visibles) sans lequel une telle page n'est pas celle d'une session fermée,
+ * cherché dans ses 300 premiers octets ; absent, toute page HTML l'est.
+ * Le nom d'hôte de l'adresse est fixe : un réglage ne se cite qu'après lui. L'hôte DOIT ne poser le cookie que sous l'adresse
+ * qui l'a donné ; n'ouvrir qu'une session et ne rejouer qu'une fois, jamais une écriture ; et, après un 401 de la connexion, ne plus rien envoyer tant que le mot de passe n'est pas ressaisi ;
+ * après un autre échec, attendre une minute, doublée à chaque échec qui suit, une heure au plus.
+ */
+export type SessionLogin = {
+  readonly kind: "session_login"
+  readonly loginPath: string
+  readonly login: string
+  readonly password: string
+  readonly session: { readonly path: string; readonly pattern: string }
+  readonly expiresIn?: { readonly path?: string; readonly default?: number }
+  readonly closed?: BodyCondition
+  readonly closedPage?: string
+  readonly in: "cookie"
+}
+
+/**
  * Chaque valeur qui désigne un secret nomme un champ de `credential`, jamais une valeur. Une clé passée en query
  * (`in: "query"`) est masquée par l'hôte dans tout journal, adresse comprise.
  */
@@ -229,6 +254,7 @@ export type Auth =
    * la prochaine assertion (le jeton gardé est indexé par ses droits).
    */
   | ({ readonly kind: "oauth2_jwt_bearer"; readonly tokenUrl: string; readonly key: string; readonly prefix?: TokenPrefix } & ServiceAccountScopes)
+  | SessionLogin
   /**
    * Le jeton vient de l'hôte qui exécute, jamais d'un compte (profil hôte seulement, règle 26 ; docs/conception/
    * profil-hote.md) : pour chaque appel, l'hôte obtient de `issuer` un jeton de la personne dont l'audience est `resource`,
@@ -275,14 +301,22 @@ export type ApiError = {
 }
 
 /**
+ * La condition d'un refus de fonction sur le corps entier d'un document (`output.file`, `from: "body"`), sous un statut 2xx : le
+ * corps, ses blancs ASCII de bord retirés, est ce texte, casse comprise (1 à 64 caractères ASCII). L'hôte refuse alors l'appel
+ * et ne garde aucun fichier. Cas communs : `./session-login-cases`.
+ */
+export type WholeBody = { readonly text: string }
+
+/**
  * Un refus propre à une fonction : surcharge ou complète la table d'erreurs ; `when` est un statut HTTP ou une condition.
- * `body` et `marksAccount` comme dans la table d'erreurs, sous un statut seulement.
+ * `body` et `marksAccount` comme dans la table d'erreurs, sous un statut seulement ; `body` peut aussi porter sur le corps entier
+ * d'un document.
  */
 export type Refusal = {
   readonly code: string
   readonly when: number | string
   readonly message: string
-  readonly body?: BodyCondition
+  readonly body?: BodyCondition | WholeBody
   readonly marksAccount?: AccountMark
 }
 

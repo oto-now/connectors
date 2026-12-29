@@ -14,7 +14,7 @@ from .errors import Unsupported
 
 #: The kinds of `auth` the engine signs.
 AUTH_KINDS = ("none", "api_key", "bearer", "basic", "oauth2_user", "oauth2_client_credentials", "oauth2_refresh_token",
-              "oauth2_jwt_bearer")
+              "oauth2_jwt_bearer", "session_login")
 
 
 def refuse_unsupported(description: dict, fn: dict) -> None:

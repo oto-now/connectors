@@ -68,7 +68,9 @@ pas dire :
    (un débit dépassé n'est pas un crédit épuisé) ; une entrée qui marque le compte
    n'est pas rejouable ; dans une même table, une entrée à condition ne vient pas
    après une entrée sans condition qui partage un de ses statuts (elle ne serait
-   jamais lue) ;
+   jamais lue) ; une condition sur le corps entier (`body: { text }`, 1 à 64 caractères
+   ASCII sans blanc au bord) ne vaut que d'un refus de fonction, sous un statut 2xx, avec
+   `output.file` en `from: body`, et ne marque pas le compte ;
 11. le délai propre à une fonction (`timeout_s`) remplace celui du connecteur pour
    chacun de ses appels, plus court ou plus long ; il n'est jamais égal au délai du
    connecteur (déclaré, ou 30 s par défaut) : il ne dirait rien ;
@@ -112,7 +114,8 @@ pas dire :
    `https://` suivi d'un nom d'hôte exact (`file_origin_malformed`) ; `name.header` qu'avec `body` ou `url` ; le gabarit du nom ne cite que des
    arguments requis de l'entrée et finit par une extension déclarée, ou par `{file_name}` ; aucun type
    déclaré n'est un type qu'un navigateur rend en page ou exécute (HTML, SVG, XML,
-   JavaScript) ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
+   JavaScript), sauf `text/html` pour `txt`, jamais en premier, avec `from: body` et sous une session à `closed_page`
+   (règle 37) : le fichier reste un `.txt` rangé en `text/plain` ; `expect` est refusé avec `from: body`. `from: json` (la réponse JSON, ou sa branche au chemin
    facultatif `path`, écrite en JSON) a son type, `application/json` : `types` est refusé (`file_json_types`) ; son
    nom est le gabarit seul, qui finit par `.json` (`file_json_name`) ; `max_bytes` va jusqu'à 4 Mo, 4 194 304
    octets, le défaut (`file_json_max_bytes`). `from: text` (décidé le 2026-12-15, la réponse JSON ou sa branche au
@@ -245,10 +248,18 @@ pas dire :
 36. dire ce qui part (`send`, `sends`, `send_limits`, docs/conception/format-de-description.md, proposé le 2026-12-29) : une
    fonction sensible dit si elle envoie quelque chose à quelqu'un, toujours sur un connecteur aux comptes jamais partagés, ou hébergé avec `send_limits` ;
    `send`, plafonné par `send_limits`, ne va qu'avec un compte hébergé, où `sends: true` ne va alors pas ; les codes
-   sont ceux des cas communs (`connectors/_cases/sends.yaml`, `fabrique/sends.py`).
+   sont ceux des cas communs (`connectors/_cases/sends.yaml`, `fabrique/sends.py`) ;
+37. la connexion par session (`auth.kind: session_login`, docs/conception/compte.md, « La connexion par session ») :
+   `login_path` est un chemin fixe, sans segment `.` ni `..` ; `login` et `password` nomment deux champs différents du
+   compte, jamais tenus par l'hôte, le second secret ; `in: cookie` ; `session.pattern` s'écrit `^NOM=[classe]+$` ou
+   `{n,m}` ; `expires_in.default` va de 300 à 3600 ; `closed_page`, 3 à 80 caractères ASCII visibles ; l'hôte de l'adresse ne dépend d'aucun réglage ; à côté, ni
+   `account_identity`, ni `marks_account` (dans `errors` ou un refus), ni `probe.balance` (seule une connexion refusée marque le compte), ni `output.file` en `auth: account`, ni
+   chemin d'appel à segment `.`, `..` ou `%`, qui enverrait le cookie ailleurs. Réservée aux connecteurs partagés :
+   le profil Custom API refuse la sorte entière.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
-API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
+API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
+moteur Python, sans servir au profil.
 
 Un fichier fautif lève `DescriptionError`, qui nomme le fichier, la fonction et la
 règle : la fabrique ne génère alors rien.
@@ -275,6 +286,7 @@ from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FIL
                                          check_constants, check_personal, check_probe, check_signals, check_timeout,
                                          keep_refusal, named_by_argument, strip_refusal)
 
+from oto.connectors.rules.session_login import check_session_login, names_closed_page
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .confirm_reads import check_confirm_reads
 from .sends import check_sends
@@ -797,8 +809,11 @@ def check_output_file(data: dict, function: dict, where: str) -> None:
         declared = ", ".join(f".{extension}" for extension in file["types"])
         raise DescriptionError(f"{at}.name.template must end with a declared extension ({declared}) or with "
                                f"{FILE_NAME_AT_END}")
-    for mimes in file["types"].values():
-        for mime in mimes:
+    html_text = source == "body" and names_closed_page(data["connector"].get("auth"))
+    for extension, mimes in file["types"].items():
+        for rank, mime in enumerate(mimes):
+            if html_text and extension == "txt" and mime == "text/html" and rank > 0:
+                continue
             if page_or_script(mime):
                 raise DescriptionError(f"{at}.types: {mime!r} is a type a browser renders as a page or runs")
     if source == "body" and "expect" in function:
@@ -1279,6 +1294,7 @@ def check_rules(data: dict, where: str) -> None:
     views = access_views(data, where)
     for view, at in views:
         check_auth(view["connector"], at)
+        check_session_login(view, at)
         check_account_identity(view, at)
         check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], at)

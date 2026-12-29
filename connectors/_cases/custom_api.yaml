@@ -222,6 +222,12 @@ refused:
                                          token_request: form, client_auth: body, client_id: token, client_secret: token,
                                          refresh_token: token } }
     codes: [custom_api_auth_not_supported]
+  - name: session_opened_with_a_password
+    base: acme_tickets
+    changes:
+      - { path: connector.auth, value: { kind: session_login, login_path: /api/login, login: token, password: token,
+                                         session: { path: cookie, pattern: "^SID=[a-z0-9]+$" }, in: cookie } }
+    codes: [custom_api_auth_not_supported]
   - name: token_prefix
     base: acme_planning
     changes: [{ path: connector.auth.prefix, value: "Acme-token " }]
@@ -334,6 +340,10 @@ refused:
     changes: [{ path: functions.1.call.constants.body, value: { start: "2026-01-01T00:00:00Z" } }]
     codes: [custom_api_rule_broken]
     rules: [body_key_twice]
+  - name: refusal_on_a_whole_body
+    base: acme_tickets
+    changes: [{ path: functions.0.refusals, value: [{ code: no_document, when: 200, body: { text: ERROR }, message: No document. }] }]
+    codes: [custom_api_rule_broken]
   - name: strip_overlaps
     base: acme_planning
     changes: [{ path: functions.0.output.strip, value: [internal_notes, internal_notes.author] }]

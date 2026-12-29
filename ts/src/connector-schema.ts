@@ -426,6 +426,21 @@ export const connectorSchema: JsonSchema = {
         "quota_exhausted"
       ]
     },
+    "whole_body": {
+      "description": "The condition of a refusal of one function on the whole body of a document: the body, edge blanks removed, is this text and nothing else, same case. For a service that answers one word instead of the document: the call is refused and no file is kept. Under a 2xx status, with output.file from: body only, never with marks_account (rule 10 of the fabrique).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "description": "1 to 64 ASCII characters, without a blank at either end.",
+          "type": "string",
+          "pattern": "^[!-~]([ -~]{0,62}[!-~])?$"
+        }
+      }
+    },
     "body_condition": {
       "description": "A condition on the JSON body of the response, on the value at path (dotted, a list index as a number), by one operator: equals, the value is one of the values (same type, exact); contains, the value is a text that contains one of the texts, both lowercased (Unicode default lowercase, no locale). A value that is absent or not a text never contains anything. The entry applies only when it holds; under the same status, the next entry is tried.",
       "type": "object",
@@ -1319,6 +1334,7 @@ export const connectorSchema: JsonSchema = {
             "oauth2_refresh_token",
             "oauth2_user",
             "oauth2_jwt_bearer",
+            "session_login",
             "host_delegated",
             "none"
           ]
@@ -1906,6 +1922,83 @@ export const connectorSchema: JsonSchema = {
           "additionalProperties": false
         },
         {
+          "description": "A login and a password exchanged for a session cookie, for a service that has no key. The host sends one POST to login_path, under the address of the connector, never followed elsewhere, with a JSON body of the two credential fields, each under its own name; it reads the cookie at session.path, refuses one that does not match session.pattern whole, and sends it as the Cookie header of each call, to that address only. The session lasts what expires_in.path says (seconds, a number or its text, 3600 or 3600s), else its default, always from 300 to 3600 seconds, and is opened again once after a 401, a text/html page where output.file expects a document (any page, or the one closed_page tells), or the closed condition. A 401 of the sign-in, and nothing else, marks the account credential_rejected: no sign-in is tried until the password is entered again; after another failure, sign-ins pause for a minute, doubled at each failure that follows, an hour at most. The host name of the address is fixed: a setting may only follow it. For a shared connector only, never a Custom API definition (rule 37).",
+          "properties": {
+            "kind": {
+              "const": "session_login"
+            },
+            "login_path": {
+              "description": "A fixed path under the address of the connector: plain segments, never . nor .. ; no template, no query.",
+              "type": "string",
+              "pattern": "^(/(?!\\.{1,2}(/|$))[A-Za-z0-9._-]+)+$"
+            },
+            "login": {
+              "description": "Credential field of the account: the login. Personal data, never in a message.",
+              "$ref": "#/$defs/identifier"
+            },
+            "password": {
+              "description": "Credential field of the account, secret: the password.",
+              "$ref": "#/$defs/identifier"
+            },
+            "session": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "pattern"
+              ],
+              "properties": {
+                "path": {
+                  "description": "Where the cookie (NAME=value) is in the answer.",
+                  "$ref": "#/$defs/dotted_path"
+                },
+                "pattern": {
+                  "description": "The whole cookie: ^NAME=[class]+$, ^NAME=[class]{n}$ or ^NAME=[class]{n,m}$, without group, dot nor backslash, so that both engines read it alike.",
+                  "type": "string",
+                  "pattern": "^\\^[A-Za-z0-9_-]{1,64}=\\[[A-Za-z0-9,._~%+/=-]+\\](\\+|\\{[0-9]{1,4}(,[0-9]{1,4})?\\})\\$$"
+                }
+              }
+            },
+            "expires_in": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "description": "Where the life of the session is in the answer.",
+                  "$ref": "#/$defs/dotted_path"
+                },
+                "default": {
+                  "description": "The life, in seconds, when the answer gives none that reads; 3600 when absent.",
+                  "type": "integer",
+                  "minimum": 300,
+                  "maximum": 3600
+                }
+              }
+            },
+            "closed": {
+              "description": "The condition on a 2xx JSON answer of a call that says the session is closed, beside a 401 and an HTML page.",
+              "$ref": "#/$defs/body_condition"
+            },
+            "closed_page": {
+              "description": "A fixed text, 3 to 80 visible ASCII characters, that tells the page of a closed session. With it, a 2xx text/html answer to a function that returns a document is a closed session only when the text is whole within its first 300 bytes; another page goes on as any document. Without it, every such page is a closed session. For a service that also announces its true texts as text/html.",
+              "type": "string",
+              "pattern": "^[!-~]{3,80}$"
+            },
+            "in": {
+              "const": "cookie"
+            }
+          },
+          "required": [
+            "kind",
+            "login_path",
+            "login",
+            "password",
+            "session",
+            "in"
+          ],
+          "additionalProperties": false
+        },
+        {
           "description": "The token comes from the host that runs the function, never from an account: for each call, the host obtains from issuer a token of the person whose audience is resource, the API described, and sends it as a bearer token. Two ways, and no silent fallback between them: a token exchange (RFC 8693) of the token the host received, for its first-party clients; the person's consent (authorization code and refresh token, kept by the host), for the third-party ones. The endpoints are those the issuer publishes; the host's own client is the host's, never in this file. A host profile definition only (rule 26).",
           "properties": {
             "kind": {
@@ -2096,7 +2189,7 @@ export const connectorSchema: JsonSchema = {
           "type": "string"
         },
         "types": {
-          "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. Required, except with from: json, which refuses it (its type is application/json); with from: text, every type is text/* or application/json, and no announced type is read (the answer is JSON).",
+          "description": "The extensions the function may return, each with the MIME types the third party may announce for it, the first being the type of the kept file. An announced type that is none of those of the retained extension, nor application/octet-stream or binary/octet-stream, nor absent, is refused. A type a browser renders or runs is never declared, except text/html for txt, never first, with from: body and under a session_login with closed_page: the file is still kept as text/plain. Required, except with from: json, which refuses it (its type is application/json); with from: text, every type is text/* or application/json, and no announced type is read (the answer is JSON).",
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
@@ -2300,7 +2393,17 @@ export const connectorSchema: JsonSchema = {
                 "$ref": "#/$defs/text"
               },
               "body": {
-                "$ref": "#/$defs/body_condition"
+                "if": {
+                  "required": [
+                    "text"
+                  ]
+                },
+                "then": {
+                  "$ref": "#/$defs/whole_body"
+                },
+                "else": {
+                  "$ref": "#/$defs/body_condition"
+                }
               },
               "marks_account": {
                 "$ref": "#/$defs/account_mark"

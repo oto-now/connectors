@@ -288,6 +288,7 @@ export function authHeader(auth: Json): string | null {
   if (auth.kind === "api_key") return auth.in === "header" ? auth.name : null
   if (["bearer", "basic", "oauth2_client_credentials", "oauth2_refresh_token", "oauth2_user", "oauth2_jwt_bearer", "host_delegated"].includes(auth.kind))
     return "Authorization"
+  if (auth.kind === "session_login") return "Cookie"
   return null
 }
 
@@ -437,6 +438,11 @@ function checkSignalTable(entries: Json[], at: string, where: string): void {
     const codes = statuses(entry)
     const body = "body" in entry
     const mark = entry.marks_account
+    // Une définition d'organisation ne rend jamais de fichier : la condition sur le corps entier n'y a pas de place.
+    if (body && "text" in entry.body)
+      throw new DescriptionError(
+        `${where}: ${label}: body text is for a refusal of a function whose output.file is the body of the answer`,
+      )
     if (!body && codes.some((status) => status >= 200 && status < 300))
       throw new DescriptionError(`${where}: ${label}: a 2xx status needs a body condition, or every success would be refused`)
     if (mark === "credential_rejected" && !body && codes.includes(403))

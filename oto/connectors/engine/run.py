@@ -15,7 +15,7 @@ import requests
 
 from ...tools.common.url_guard import pinned_session
 from .. import serve
-from . import accesses, answer, levels, request, transport
+from . import accesses, answer, levels, request, session_login, transport
 from .address import account_settings, base_address, resolve
 from .auth import fingerprint, signer
 from .checks import run_checks, run_expectations
@@ -63,8 +63,10 @@ def execute(description: dict, function: str, arguments: Mapping[str, Any], *, c
     own = session is None
     session = _session() if own else session
     try:
-        sign = signer(connector, credential, settings=settings, session=session,
-                      timeout_s=connector.get("timeout_s", transport.DEFAULT_TIMEOUT_S), level=level, token=token)
+        by_session = connector["auth"]["kind"] == session_login.KIND and token is None
+        sign = session_login.SessionSigner(connector, credential, target=target, session=session) if by_session else signer(
+            connector, credential, settings=settings, session=session,
+            timeout_s=connector.get("timeout_s", transport.DEFAULT_TIMEOUT_S), level=level, token=token)
         answers: list = []
         cursor = None
         for _ in range(serve.page_count(fn, args)):
@@ -73,8 +75,11 @@ def execute(description: dict, function: str, arguments: Mapping[str, Any], *, c
             def signed(fresh: bool, page: dict = page) -> request.Request:
                 return request.build(connector, fn, page, sign.sign(fresh), settings)
 
-            read = answer.read(session, target, signed(False), description=description, fn=fn, secrets=sign.secrets,
-                               resign=(lambda: signed(True)) if sign.renews else None)
+            if by_session:
+                read = session_login.read(sign, signed, description=description, fn=fn)
+            else:
+                read = answer.read(session, target, signed(False), description=description, fn=fn, secrets=sign.secrets,
+                                   resign=(lambda: signed(True)) if sign.renews else None)
             run_expectations(fn, args, read)
             answers.append(read)
             cursor = serve.next_cursor(fn, read)
