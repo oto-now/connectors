@@ -27,7 +27,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `apollo` | Apollo.io | 1.2.3 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
 | `attio` | Attio | 1.3.2 | clé | non | 47 | 28 | 11 | 8 | oui | 47 | non | 0 |
 | `brevo` | Brevo | 2.1.1 | clé | non | 63 | 37 | 16 | 10 | oui | 63 | non | 0 |
-| `claap` | Claap | 1.0.3 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
+| `claap` | Claap | 1.0.4 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
 | `companies_house` | Companies House (UK) | 1.0.0 | clé | oui | 16 | 16 | 0 | 0 | oui | 0 | non | 0 |
 | `crisp` | Crisp | 1.1.3 | clé | non | 28 | 20 | 5 | 3 | oui | 28 | non | 0 |
 | `dataforseo` | DataForSEO | 1.0.6 | clé | oui | 62 | 59 | 3 | 0 | oui, avec solde | 50 | non | 0 |
@@ -60,7 +60,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `lemlist` | lemlist | 2.0.1 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
 | `linear` | Linear | 1.0.1 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.10.0 | clé de l'hôte | oui | 59 | 38 | 6 | 15 | oui | 0 | non | 0 |
-| `mailpool` | Mailpool | 2.0.2 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
+| `mailpool` | Mailpool | 2.0.3 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
 | `malibou` | Malibou | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
 | `mento` | mento | 1.0.0 | connexion d'une personne (OAuth) | non | 5 | 5 | 0 | 0 | oui | 0 | non | 0 |
 | `meta_ads` | Meta Ads | 1.1.2 | clé | non | 8 | 8 | 0 | 0 | non | 0 | non | 0 |
@@ -93,7 +93,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `slack_user` | Slack (personal token) | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `threecx` | 3CX | 2.0.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.2 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
-| `whatsapp_unipile` | WhatsApp (Unipile) | 1.2.1 | clé de l'hôte | oui | 8 | 6 | 0 | 2 | oui | 0 | non | 0 |
+| `whatsapp_unipile` | WhatsApp (Unipile) | 1.2.2 | clé de l'hôte | oui | 8 | 6 | 0 | 2 | oui | 0 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.3 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.4 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zeendoc` | Zeendoc | 1.0.0 | compte utilisateur (identifiant et mot de passe) | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |

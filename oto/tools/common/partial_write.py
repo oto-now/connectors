@@ -18,8 +18,9 @@ import requests
 def outcome_unknown(error: BaseException) -> bool:
     """Could the write that raised `error` have been carried out all the same?
 
-    No for a refusal (4xx, whatever attribute carries it) and for a connection never made.
-    Yes for anything else: a lost connection, a read timeout, a 5xx, an unreadable answer."""
+    No for a refusal (4xx but 408, whatever attribute carries it) and for a connection never
+    made. Yes for anything else: a lost connection, a read timeout, a 408, a 5xx, an
+    unreadable answer."""
     if isinstance(error, requests.ConnectTimeout) or isinstance(
             error.__cause__, requests.ConnectTimeout):  # as is, or renamed by a client
         return False
@@ -30,7 +31,7 @@ def outcome_unknown(error: BaseException) -> bool:
             answer = getattr(error, "resp", None)
         status = getattr(answer, "status_code", None) or getattr(answer, "status", None)
     try:
-        return not 400 <= int(status) < 500
+        return int(status) == 408 or not 400 <= int(status) < 500
     except (TypeError, ValueError):
         return True
 

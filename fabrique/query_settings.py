@@ -1,4 +1,4 @@
-"""Règle 34 : un réglage du compte en query (`call.query_settings`, docs/conception/compte.md, « Champs, réglages et
+"""Règle 39 : un réglage du compte en query (`call.query_settings`, docs/conception/compte.md, « Champs, réglages et
 adresses »).
 
 `call.query_settings` associe un paramètre de query, sous son nom côté API, à un réglage du compte : l'identifiant de
