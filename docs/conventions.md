@@ -24,6 +24,12 @@ sur un endpoint token (son message porte l'URL).
 
 Fuite vécue (#284). Garde-fou AST dans **oto-backend** (test « no secrets in query string »).
 
+## Une méthode qui rend un fichier prend `max_bytes`
+
+Le consommateur seul sait ce que sa mémoire supporte. `max_bytes=None` ne borne rien ; au-delà, la méthode lève
+`FileTooLarge` (`name`, `size`, `max_bytes`), avant de lire si la taille est annoncée, sinon pendant une lecture en flux :
+`oto.tools.common.bounded_read` (`check_max_bytes` avant l'appel, `stream=True`, `load_bounded` sur la réponse).
+
 ## Une sortie réseau neuve passe par la session épinglée
 
 Un client neuf sort par `oto.tools.common.url_guard.pinned_session`, ou par la session du consommateur, admise par

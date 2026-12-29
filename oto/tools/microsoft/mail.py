@@ -60,6 +60,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional
 import requests
 
 from ..common import UpstreamHTTPError
+from ..common.bounded_read import FileTooLarge, check_max_bytes, read_bounded
 from ..common.credentials import require
 from ..common.path_segment import PathSegmentRefused, path_segment
 from ._transport import GraphBase, outlook_segment
@@ -73,7 +74,6 @@ _LIST_FIELDS = ("id,subject,from,toRecipients,ccRecipients,receivedDateTime,sent
                 "parentFolderId,webLink")
 _ATTACHMENT_FIELDS = "id,name,contentType,size,isInline,lastModifiedDateTime"
 _FILE_ATTACHMENT = "#microsoft.graph.fileAttachment"
-_CHUNK = 64 * 1024
 #: The most read of an error body, to take Graph's code and message from it.
 _ERROR_BODY_MAX = 16 * 1024
 _BODY_TAG = re.compile(r"<body[^>]*>", re.IGNORECASE)
@@ -103,16 +103,12 @@ class MailboxAccessError(UpstreamHTTPError):
                      "in Exchange and the delegated permission Mail.Read.Shared.",)
 
 
-class AttachmentTooLarge(ValueError):
+class AttachmentTooLarge(FileTooLarge):
     """An attachment above the `max_bytes` its reader accepts. `size` is the size
     Graph declared, or `None` when the content was cut off while read."""
 
-    def __init__(self, name: str, max_bytes: int, *, size: Optional[int] = None):
-        self.name = name
-        self.max_bytes = max_bytes
-        self.size = size
-        found = f"is {size} bytes" if size is not None else "goes beyond it"
-        super().__init__(f"attachment {name!r} {found}: the limit is {max_bytes} bytes")
+    def _text(self, noun: str = "attachment") -> str:
+        return super()._text(noun)
 
 
 class UnsupportedAttachment(ValueError):
@@ -134,19 +130,6 @@ class AttachmentContent:
     name: str
     content_type: str
     content: bytes
-
-
-def _read_bounded(resp: Any, name: str, max_bytes: int) -> bytes:
-    """A streamed body, refused as soon as it goes beyond `max_bytes`."""
-    declared = resp.headers.get("Content-Length")
-    if declared and declared.isdigit() and int(declared) > max_bytes:
-        raise AttachmentTooLarge(name, max_bytes, size=int(declared))
-    data = bytearray()
-    for chunk in resp.iter_content(_CHUNK):
-        data += chunk
-        if len(data) > max_bytes:
-            raise AttachmentTooLarge(name, max_bytes)
-    return bytes(data)
 
 
 def _upstream_error(resp: Any) -> UpstreamHTTPError:
@@ -380,8 +363,9 @@ class MailClient(GraphBase):
             UpstreamHTTPError: Graph refused (its error code and message only,
                 never the body as received).
         """
-        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+        if max_bytes is None:
             raise ValueError("max_bytes must be a positive integer")
+        check_max_bytes(max_bytes)
         path = (f"{self._message(message_id, mailbox)}/attachments/"
                 f"{outlook_segment(attachment_id, 'attachment_id', slashes='encoded')}")
         with self._reading(mailbox):
@@ -398,7 +382,7 @@ class MailClient(GraphBase):
             try:
                 if resp.status_code >= 400:
                     raise _upstream_error(resp)
-                content = _read_bounded(resp, name, max_bytes)
+                content = read_bounded(resp, name, max_bytes, error=AttachmentTooLarge)
                 content_type = (resp.headers.get("Content-Type") or meta.get("contentType")
                                 or "application/octet-stream")
             finally:

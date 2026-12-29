@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from ..common import raise_for_upstream
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common.errors import retry_after_seconds
 from ..common.path_segment import PathSegmentRefused, path_segment
@@ -99,6 +100,14 @@ class GraphBase:
         resp = self._send(method, path_or_url, **kwargs)
         raise_for_upstream(resp, service="microsoft")
         return resp
+
+    def _file(self, path: str, name: str, max_bytes: Optional[int], **kwargs: Any) -> bytes:
+        """The bytes of a file; above `max_bytes`, `FileTooLarge` (no limit when None)."""
+        check_max_bytes(max_bytes)
+        resp = self._send("GET", path, stream=max_bytes is not None, **kwargs)
+        load_bounded(resp, name, max_bytes)
+        raise_for_upstream(resp, service="microsoft")
+        return resp.content
 
     def _json(self, method: str, path: str, **kwargs: Any) -> Any:
         resp = self._request(method, path, **kwargs)

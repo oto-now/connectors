@@ -9,7 +9,9 @@ from datetime import datetime, timedelta
 
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseDownload
 
+from oto.tools.common.bounded_read import FileTooLarge, check_max_bytes
 from oto.tools.common.credentials import MissingCredential
 from oto.tools.common.local_dirs import get_cache_dir
 from oto.tools.common.path_segment import PathSegmentRefused, path_segment
@@ -41,6 +43,28 @@ _NATIVE_TARGET = {
     'application/vnd.ms-powerpoint': _SLIDES,
     'application/vnd.oasis.opendocument.presentation': _SLIDES,
 }
+
+
+_MEDIA_CHUNK = 8 * 1024 * 1024
+
+
+def _read_media(media: Any, metadata: Dict, max_bytes: int) -> bytes:
+    """The bytes of a Drive file, read by ranges and refused above `max_bytes`."""
+    def refused(size: Optional[int]) -> FileTooLarge:
+        return FileTooLarge(metadata['name'], max_bytes, size=size,
+                            link=metadata.get('webViewLink'))
+
+    announced = int(metadata.get('size') or 0)
+    if announced > max_bytes:
+        raise refused(announced)
+    read = io.BytesIO()
+    download = MediaIoBaseDownload(read, media, chunksize=min(_MEDIA_CHUNK, max_bytes + 1))
+    done = False
+    while not done:
+        status, done = download.next_chunk()
+        if max(read.tell(), status.total_size or 0) > max_bytes:
+            raise refused(status.total_size)
+    return read.getvalue()
 
 
 class DriveClient:
@@ -252,7 +276,7 @@ class DriveClient:
         except Exception as e:
             raise DriveClientError(f"Failed to download file {file_id}: {e}")
 
-    def get_file_bytes(self, file_id: str) -> Dict:
+    def get_file_bytes(self, file_id: str, *, max_bytes: Optional[int] = None) -> Dict:
         """Fetch the CONTENT of a Drive file in memory (raw bytes).
 
         Returns {filename, mimeType, size, data: bytes}. Same as
@@ -261,22 +285,28 @@ class DriveClient:
         reading, signed URL). Binary/uploaded files (PDF, image…) via
         `get_media`. For a native Google Doc/Sheet, use `export_file`
         (get_media fails on native Google types).
+
+        Above `max_bytes`, `FileTooLarge` with the `link` that opens the file in Drive:
+        before the download when Drive announces the size, otherwise while reading.
         """
+        check_max_bytes(max_bytes)
         try:
             metadata = self.service.files().get(
-                fileId=file_id, fields='id,name,mimeType,size',
+                fileId=file_id, fields='id,name,mimeType,size,webViewLink',
                 supportsAllDrives=True,
             ).execute()
-            data = self.service.files().get_media(
+            media = self.service.files().get_media(
                 fileId=file_id, supportsAllDrives=True,
-            ).execute()
+            )
+            data = media.execute() if max_bytes is None else _read_media(
+                media, metadata, max_bytes)
             return {
                 'filename': metadata['name'],
                 'mimeType': metadata['mimeType'],
                 'size': len(data),
                 'data': data,
             }
-        except PathSegmentRefused:
+        except (PathSegmentRefused, FileTooLarge):
             raise
         except Exception as e:
             raise DriveClientError(f"Failed to read file {file_id}: {e}")

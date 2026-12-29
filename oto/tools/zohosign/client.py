@@ -35,6 +35,7 @@ from typing import Any, Callable, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError, raise_for_upstream, retry_after_seconds
 from ..common.path_segment import path_segment as seg
@@ -125,16 +126,21 @@ class ZohoSignClient:
                                 self.refresh_token, key=self._cred_key,
                                 on_refresh=self._on_refresh)
 
-    def _send(self, method: str, endpoint: str, **kwargs) -> requests.Response:
+    def _send(self, method: str, endpoint: str, *, max_bytes: Optional[int] = None,
+              **kwargs) -> requests.Response:
         """One call, with ONE new token after a 401 and bounded waits on a 429. A 3xx is
-        never followed: the token travels in a header `requests` would replay."""
+        never followed: the token travels in a header `requests` would replay. A body
+        above `max_bytes` raises `FileTooLarge`; no limit when None."""
+        check_max_bytes(max_bytes)
         url = f"{self.api_domain}/api/{self.API_VERSION}/{endpoint}"
         headers = {"Authorization": f"Zoho-oauthtoken {self._token()}"}
         renewed = False
         for _ in range(3):
             resp = requests.request(method, url, headers=headers, timeout=_HTTP_TIMEOUT,
-                                    allow_redirects=False, **kwargs)
+                                    allow_redirects=False,
+                                    stream=max_bytes is not None, **kwargs)
             refuse_redirect(resp)
+            load_bounded(resp, endpoint, max_bytes)
             if resp.status_code == 401 and not renewed:
                 invalidate(self._cred_key)
                 headers["Authorization"] = f"Zoho-oauthtoken {self._token()}"
@@ -181,8 +187,9 @@ class ZohoSignClient:
                                     body, service=SERVICE)
         return body
 
-    def _file(self, endpoint: str, fallback_name: str, params: Optional[dict] = None) -> dict:
-        resp = self._send("GET", endpoint, params=params)
+    def _file(self, endpoint: str, fallback_name: str, params: Optional[dict] = None,
+              max_bytes: Optional[int] = None) -> dict:
+        resp = self._send("GET", endpoint, max_bytes=max_bytes, params=params)
         content_type = (resp.headers.get("Content-Type") or "").split(";")[0].strip()
         if content_type == "application/json":
             # A JSON body is never the file: a refusal, whatever its HTTP status.
@@ -239,20 +246,24 @@ class ZohoSignClient:
         return self._json("GET", f"requests/{seg(request_id, 'request_id')}")
 
     def download_pdf(self, request_id: str, with_coc: bool = False,
-                     merge: bool = False) -> dict:
+                     merge: bool = False, *, max_bytes: Optional[int] = None) -> dict:
         """The request's documents (`GET /requests/{id}/pdf`): a PDF, or a ZIP when the
         request holds several documents and `merge` is false. `with_coc` adds the
-        completion certificate. Returns {filename, content_type, content (bytes)}."""
+        completion certificate. Returns {filename, content_type, content (bytes)}.
+        Above `max_bytes`, `FileTooLarge`."""
         rid = seg(request_id, "request_id")
         params = {k: "true" for k, v in (("with_coc", with_coc), ("merge", merge)) if v}
-        return self._file(f"requests/{rid}/pdf", f"{rid}.pdf", params=params or None)
+        return self._file(f"requests/{rid}/pdf", f"{rid}.pdf", params=params or None,
+                          max_bytes=max_bytes)
 
-    def download_completion_certificate(self, request_id: str) -> dict:
+    def download_completion_certificate(self, request_id: str, *,
+                                        max_bytes: Optional[int] = None) -> dict:
         """The completion certificate (`GET /requests/{id}/completioncertificate`).
-        Returns {filename, content_type, content (bytes)}."""
+        Returns {filename, content_type, content (bytes)}. Above `max_bytes`,
+        `FileTooLarge`."""
         rid = seg(request_id, "request_id")
         return self._file(f"requests/{rid}/completioncertificate",
-                          f"{rid}-completion-certificate.pdf")
+                          f"{rid}-completion-certificate.pdf", max_bytes=max_bytes)
 
     def remind(self, request_id: str) -> dict:
         """Remind the recipients who have not signed yet (`POST /requests/{id}/remind`)."""

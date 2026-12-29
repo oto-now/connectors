@@ -57,6 +57,7 @@ from typing import Any, Dict, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..common.path_segment import path_segment as seg
@@ -89,10 +90,12 @@ class GrainClient:
         self.session.headers["Public-Api-Version"] = _API_VERSION
 
     def _request(self, method: str, path: str, *, params: Optional[Dict[str, Any]] = None,
-                 json_body: Any = None) -> requests.Response:
+                 json_body: Any = None, max_bytes: Optional[int] = None) -> requests.Response:
+        check_max_bytes(max_bytes)
         resp = self.session.request(
             method, f"{self.BASE_URL}{path}", params=_clean(params or {}), json=json_body,
-            timeout=_HTTP_TIMEOUT)
+            timeout=_HTTP_TIMEOUT, stream=max_bytes is not None)
+        load_bounded(resp, "recording", max_bytes)
         raise_for_upstream(resp, service="grain")
         return resp
 
@@ -103,8 +106,8 @@ class GrainClient:
     def _text(self, path: str) -> str:
         return self._request("GET", path).text
 
-    def _bytes(self, path: str) -> bytes:
-        return self._request("GET", path).content
+    def _bytes(self, path: str, max_bytes: Optional[int]) -> bytes:
+        return self._request("GET", path, max_bytes=max_bytes).content
 
     # ================================================================
     # Recordings
@@ -162,10 +165,12 @@ class GrainClient:
         """GET /v2/recordings/{recording_id}/transcript.srt — transcript as SRT."""
         return self._text(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/transcript.srt")
 
-    def download_recording(self, recording_id: str) -> bytes:
+    def download_recording(self, recording_id: str, *,
+                           max_bytes: Optional[int] = None) -> bytes:
         """GET /v2/recordings/{recording_id}/download — the raw recording file
-        (audio/video bytes, not JSON). Caller writes `content` to disk."""
-        return self._bytes(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/download")
+        (audio/video bytes, not JSON). Caller writes `content` to disk. Above
+        `max_bytes`, `FileTooLarge`."""
+        return self._bytes(f"/_/public-api/v2/recordings/{seg(recording_id, 'recording_id')}/download", max_bytes)
 
     def update_recording(self, recording_id: str, title: str) -> Any:
         """PATCH /v2/recordings/{recording_id} — rename a recording."""
