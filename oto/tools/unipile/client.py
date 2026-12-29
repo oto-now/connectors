@@ -63,6 +63,8 @@ from ._api import (
     _NetworkMixin,
     _PremiumMixin,
     _ProfilesMixin,
+    _RecruiterJobsMixin,
+    _RecruiterMixin,
     _SearchMixin,
 )
 from .const import (
@@ -169,6 +171,8 @@ class UnipileClient(
     _NetworkMixin,
     _ContentMixin,
     _PremiumMixin,
+    _RecruiterMixin,
+    _RecruiterJobsMixin,
 ):
     """Unipile API v2 client — hosted LinkedIn (and other IMs)."""
 
@@ -201,6 +205,13 @@ class UnipileClient(
             return msg.replace(acct, "<account>")
         return msg
 
+    def _cause(self, body: Any) -> Optional[dict]:
+        """`type`, `title` and `status` of an error answer, the account masked; nothing else of it."""
+        if not isinstance(body, dict):
+            return None
+        return {key: self._sanitize(body[key]) for key in ("type", "title", "status")
+                if isinstance(body.get(key), (str, int))} or None
+
     def _request(
         self,
         method: str,
@@ -221,10 +232,16 @@ class UnipileClient(
             ) from e
         refuse_redirect(resp)
         if resp.status_code >= 400:
+            body: Any = None
             try:
                 body = resp.json()
                 msg = (body.get("detail") or body.get("message")
                        or body.get("title") or resp.text)
+                # The error type names the cause the text may not (a Recruiter
+                # `session_conflict`, a missing contract…): it stays in the message.
+                kind = body.get("type")
+                if isinstance(kind, str) and kind and kind not in str(msg):
+                    msg = f"{msg} [type: {kind}]"
             except (ValueError, AttributeError):
                 msg = resp.text or f"{resp.status_code} {resp.reason}"
             full = self._sanitize(f"Unipile {resp.status_code}: {msg}")
@@ -235,7 +252,7 @@ class UnipileClient(
             if resp.status_code == 429:
                 raise UnipileRateLimited(full, retry_after=(
                     _retry_after_header(resp.headers) or _parse_retry_after(msg)))
-            raise UnipileError(full, status_code=resp.status_code)
+            raise UnipileError(full, status_code=resp.status_code, body=self._cause(body))
         if not resp.text:
             return None
         return resp.json()

@@ -22,7 +22,8 @@ pas dire :
    query ; chaque clé de `call.encode` nomme un argument placé en query, en corps ou
    en en-tête ;
 4. chaque contrôle (`checks`, `expect`) nomme un refus de sa fonction ; `equal_sums`
-   porte sur un argument liste dont les éléments déclarent les deux champs ;
+   porte sur un argument liste dont les éléments déclarent les deux champs ; `same_id`
+   compare un argument texte requis ;
 5. la sonde, et l'identité d'un `oauth2_user` lue par une fonction, nomment une
    fonction de lecture du connecteur, appelée par `call`, sans argument requis ; la
    fonction d'une sonde qui lit un solde (`balance`) ne déclare pas de coût (`cost`) :

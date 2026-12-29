@@ -6,7 +6,7 @@ Extracted from `client.py` — content unchanged, re-exported by `client.py`.
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Any, Optional
 
 
 class UnipileError(RuntimeError):
@@ -16,11 +16,16 @@ class UnipileError(RuntimeError):
     (same contract as `oto.tools.common.UpstreamHTTPError`: lets
     consumers route a 4xx as a handled error, not a bug), None otherwise
     (network error, config, identity mismatch).
+
+    `body` = `type`, `title` and `status` of the error answer, those it carries, None when
+    there is none: the caller reads the cause there rather than in the message.
     """
 
-    def __init__(self, message: str, status_code: Optional[int] = None):
+    def __init__(self, message: str, status_code: Optional[int] = None,
+                 body: Optional[dict] = None):
         super().__init__(message)
         self.status_code = status_code
+        self.body = body
 
 
 class UnipileRateLimited(UnipileError):

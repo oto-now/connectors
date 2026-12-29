@@ -288,6 +288,33 @@
             "refusal": { "$ref": "#/$defs/identifier" },
             "path": { "description": "Dotted path in the response.", "$ref": "#/$defs/text" }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "refusal", "argument", "paths"],
+          "properties": {
+            "kind": {
+              "description": "One of the ids at paths is the one given in argument, whatever the case, the percent-encoding or the accents. An answer with no id there fails.",
+              "const": "same_id"
+            },
+            "refusal": { "$ref": "#/$defs/identifier" },
+            "argument": { "description": "Required text argument holding the id asked for.", "$ref": "#/$defs/identifier" },
+            "paths": {
+              "description": "Dotted paths of the ids in the response.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/text" }
+            },
+            "type": {
+              "description": "The kind of record expected: the text at path, when the response gives one, is equals. An id alone may belong to a record of another kind.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "equals"],
+              "properties": { "path": { "$ref": "#/$defs/text" }, "equals": { "$ref": "#/$defs/text" } }
+            }
+          }
         }
       ]
     },

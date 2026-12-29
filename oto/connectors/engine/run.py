@@ -75,7 +75,7 @@ def execute(description: dict, function: str, arguments: Mapping[str, Any], *, c
 
             read = answer.read(session, target, signed(False), description=description, fn=fn, secrets=sign.secrets,
                                resign=(lambda: signed(True)) if sign.renews else None)
-            run_expectations(fn, read)
+            run_expectations(fn, args, read)
             answers.append(read)
             cursor = serve.next_cursor(fn, read)
             if cursor is None:

@@ -23,6 +23,7 @@
     "./file-cases": "./src/file-cases.ts",
     "./confirm-reads-cases": "./src/confirm-reads-cases.ts",
     "./sends-cases": "./src/sends-cases.ts",
+    "./same-id-cases": "./src/same-id-cases.ts",
     "./strip-cases": "./src/strip-cases.ts",
     "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",

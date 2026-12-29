@@ -32,7 +32,11 @@ def _marked(name, modes=None, mark=True):
     (LINKED, ["platform"]),
 ])
 def test_the_mark_goes_with_an_access_each_person_opens(name, modes):
-    check(_marked(name, modes), DESCRIPTIONS[name].path)
+    data = _marked(name, modes)
+    for function in data["functions"]:  # `sends: false` ne va pas avec `effect: send` (règle 36)
+        if function.get("effect") == "send" and "sends" in function:
+            del function["effect"]
+    check(data, DESCRIPTIONS[name].path)
 
 
 @pytest.mark.parametrize("name, modes, message", [

@@ -544,9 +544,14 @@ export type Check = {
 
 /**
  * Contrôle de la réponse ; s'il échoue, l'hôte rend le refus nommé au lieu de la réponse. `non_empty` : la valeur au
- * chemin pointé `path` existe et n'est ni nulle, ni une chaîne, une liste ou un objet vides.
+ * chemin pointé `path` existe et n'est ni nulle, ni une chaîne, une liste ou un objet vides. `same_id` : un des
+ * identifiants lus aux chemins `paths` est celui de l'argument `argument`, à la casse, à l'encodage (`%C3%A9`) et aux
+ * accents près ; une réponse sans identifiant à ces chemins échoue. Avec `type`, le texte au chemin `type.path`, quand la
+ * réponse en donne un, est `type.equals`.
  */
-export type Expectation = { readonly kind: "non_empty"; readonly refusal: string; readonly path: string }
+export type Expectation =
+  | { readonly kind: "non_empty"; readonly refusal: string; readonly path: string }
+  | { readonly kind: "same_id"; readonly refusal: string; readonly argument: string; readonly paths: readonly string[]; readonly type?: { readonly path: string; readonly equals: string } }
 
 /**
  * Où lire, dans la réponse d'un appel, la quantité réelle qu'il a coûté : un nombre JSON fini, positif ou nul, au chemin
