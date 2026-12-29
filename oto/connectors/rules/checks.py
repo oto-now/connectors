@@ -9,6 +9,8 @@ description déjà conforme au schéma.
 """
 from __future__ import annotations
 
+import re
+
 from .body import (PATH_PARAM, PLACES, argument_table, body_argument, body_argument_refusal, body_list_refusal,
                    body_table_refusal, message_arguments)
 
@@ -83,6 +85,11 @@ def check_arguments(function: dict, where: str) -> None:
         place(FILE_NAME_ARGUMENT, "the file name")
     pagination = function.get("pagination")
     unplaced = declared - set(placed)
+    for argument in sorted(unplaced & set(_compared(function))):
+        problem = _compared_problem(function, argument, set(placed))
+        if problem is not None:
+            raise DescriptionError(f"{where}: function {name}: argument {argument!r} is only compared (same_number_as): {problem}")
+        unplaced.remove(argument)
     if unplaced:
         raise DescriptionError(
             f"{where}: function {name}: argument(s) {', '.join(sorted(unplaced))} go nowhere in call"
@@ -98,6 +105,30 @@ def check_arguments(function: dict, where: str) -> None:
                 f"{where}: function {name}: encode names {argument!r}, which is not placed in query, body or headers"
                 " (a file, or a field of a built message, is never encoded)"
             )
+
+
+def _compared(function: dict) -> dict[str, list[dict]]:
+    """Les arguments que compare une lecture faite avant l'accord (`confirm.reads`, `same_number_as`), et ces lectures."""
+    compared: dict[str, list[dict]] = {}
+    for read in (function.get("confirm") or {}).get("reads") or []:
+        for condition in read.get("require") or []:
+            if "same_number_as" in condition:
+                compared.setdefault(condition["same_number_as"], []).append(read)
+    return compared
+
+
+def _compared_problem(function: dict, argument: str, placed: set[str]) -> str | None:
+    """Un argument comparé qui ne part pas : le résumé le nomme, avec chaque argument qui part et par lequel la lecture
+    désigne la personne. Sinon l'accord porterait sur un numéro, et l'envoi sur un identifiant que rien ne montre."""
+    cited = set(re.findall(r"\{([a-z][a-z0-9_]*)\}", function["confirm"].get("summary", "")))
+    for read in _compared(function)[argument]:
+        sent = {source["argument"] for source in read["arguments"].values() if "argument" in source} & placed
+        if not sent:
+            return f"the read {read['function']!r} must name the person by an argument that goes in call"
+        missing = sorted(({argument} | sent) - cited)
+        if missing:
+            return "confirm.summary must name " + " and ".join("{" + one + "}" for one in missing)
+    return None
 
 
 def check_auth(connector: dict, where: str) -> None:
