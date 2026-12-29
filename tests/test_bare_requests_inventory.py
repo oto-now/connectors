@@ -26,7 +26,7 @@ _INERT = {"urllib3.util", "urllib3.exceptions"}
 #: Le compte au 23/12/2026, par forme.
 BARE = {
     "import httpx": 4,
-    "import urllib.request": 3,
+    "import urllib.request": 1,
     "import websockets": 1,
     "requests": 12,
     "requests.<verb>": 61,
