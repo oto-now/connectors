@@ -106,6 +106,7 @@ function pagination(declared: Json): Json {
 /** Le fichier rendu, défauts résolus (`auth: none` d'une adresse, `maxBytes`), comme `output_file` côté fabrique. */
 function outputFile(file: Json): Json {
   const out: Json = { from: file.from }
+  if ("within" in file) out.within = copy(file.within)
   if ("path" in file) out.path = file.path
   if (file.from === "url" || "auth" in file) out.auth = file.auth ?? "none"
   if ("origin" in file) out.origin = file.origin

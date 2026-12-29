@@ -10,7 +10,8 @@ host package:
 - `url`: the address the JSON answer holds at `path`, guarded (`https`, public address, no credentials), downloaded
   without following any redirect, with no authentication (`auth: none`) or, under `auth: account`, by the client's
   session, to the origin of `base_url` only, or, when the function declares one, to `origin` only;
-- `base64`, `base64url`: the field at `path`, decoded strictly;
+- `base64`, `base64url`: the field at `path`, from the element `within` designates when it is declared, decoded
+  strictly;
 - `json`: the JSON answer (4 MB at most), or its branch at `path`, written as JSON the way the host package writes it
   (`JSON.stringify` of what `JSON.parse` reads: compact, UTF-8, a number as a double, the keys that are array indices
   first), typed `application/json`, named by its template; an absent or empty branch refuses, never an empty file;
@@ -36,7 +37,7 @@ import time
 import unicodedata
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
-from typing import Any, Iterator, Mapping, Optional
+from typing import Any, Iterable, Iterator, Mapping, Optional
 from urllib.parse import unquote, urlsplit
 
 import requests
@@ -208,7 +209,7 @@ def _download(file: dict, args: Mapping[str, Any], data: Any, transport: request
 
 
 def _from_base64(file: dict, args: Mapping[str, Any], data: Any, source: str) -> FileOut:
-    encoded = _field(data, file["path"], "file field")
+    encoded = _field(_element(data, file.get("within", ())), file["path"], "file field")
     content = _decode(encoded, source)
     if content is None:
         raise FileOutputError("file_unreadable", f"the third party sent a file field that is not valid {source}")
@@ -353,6 +354,33 @@ def _read(response: requests.Response, limit: int, deadline: _Deadline, over: st
     if broken:
         raise FileOutputError("file_download_refused", "the transfer of the file broke off")
     return read.getvalue()  # shares the buffer: the file is not held twice
+
+
+def _element(data: Any, within: Iterable[Mapping[str, Any]]) -> Any:
+    """The element `path` starts from: each step takes, in the list at `list`, the last object whose every key of
+    `last` has exactly that text and from which the next steps lead to an element; none is no file."""
+    steps = list(within)
+    missing = ""
+
+    def last_from(current: Any, index: int) -> tuple[bool, Any]:
+        nonlocal missing
+        if index == len(steps):
+            return True, current
+        step = steps[index]
+        found = value_at(current, step["list"])
+        for element in reversed(found if isinstance(found, list) else []):
+            if isinstance(element, dict) and all(element.get(key) == text for key, text in step["last"].items()):
+                reached, one = last_from(element, index + 1)
+                if reached:
+                    return True, one
+        wanted = ", ".join(f"{key} {text}" for key, text in step["last"].items())
+        missing = missing or f"no {wanted} in {step['list']}"
+        return False, None
+
+    reached, element = last_from(data, 0)
+    if not reached:
+        raise FileOutputError("file_missing", f"the third party answered without a file ({missing})")
+    return element
 
 
 def _field(data: Any, path: str, what: str) -> str:
