@@ -146,6 +146,57 @@ export const closeChat = defineFunction({
   requires: ["confirm.reads"],
 })
 
+export const sendToNumber = defineFunction({
+  name: "confirm_reads_cases.send_to_number",
+  connector: "confirm_reads_cases",
+  class: "sensitive",
+  act: true,
+  description: "Answer in a conversation, to the number it is with.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["chat_id", "to", "count", "text"],
+    "properties": {
+      "chat_id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+      "to": {"type": "string", "personal": true, "minLength": 1},
+      "count": {"type": "integer"},
+      "note": {"type": "string", "personal": true},
+      "text": {"type": "string", "personal": true, "minLength": 1}
+    }
+  },
+  examples: [
+    { title: "One message", input: {"chat_id": "c-1", "to": "+33612345678", "count": 1, "text": "Hello"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/chats/{chat_id}/messages",
+    pathParams: ["chat_id"],
+    query: {},
+    body: {"to": "to", "text": "text", "count": "count", "note": "note"},
+    headers: {},
+  },
+  confirm: {
+    summary: "Send to {to}: {text}",
+    reads: [
+      {
+        "function": "confirm_reads_cases.get_chat",
+        "arguments": {"chat_id": {"argument": "chat_id"}},
+        "require": [
+          {"path": "is_group", "equals": false, "message": "this conversation is a group."},
+          {
+            "path": "contact",
+            "sameNumberAs": "to",
+            "message": "this conversation is with another number than the one given."
+          }
+        ],
+        "show": {"chat": {"kind": "value", "path": "name", "label": "Conversation", "optional": true}}
+      }
+    ],
+  },
+  requires: ["confirm.reads"],
+})
+
 export const getDraft = defineFunction({
   name: "confirm_reads_cases.get_draft",
   connector: "confirm_reads_cases",
@@ -571,6 +622,7 @@ export const connector = defineConnector({
     sendDraft,
     sendMessage,
     closeChat,
+    sendToNumber,
     getDraft,
     getChat,
     getUser,
@@ -589,7 +641,7 @@ export const connector = defineConnector({
 })
 
 /** The refusals of the reads made before approval: `form`, the shape; the others, rule 34 of the fabrique. */
-export const confirmReadsRefusals = ["form", "confirm_reads_class", "confirm_read_function", "confirm_read_argument", "confirm_read_source", "confirm_read_argument_missing", "confirm_read_empty", "confirm_read_not_found", "confirm_read_field_twice"] as const
+export const confirmReadsRefusals = ["form", "confirm_reads_class", "confirm_read_function", "confirm_read_argument", "confirm_read_source", "confirm_read_argument_missing", "confirm_read_condition", "confirm_read_empty", "confirm_read_not_found", "confirm_read_field_twice"] as const
 
 /** A `confirm` that a host refuses at declaration, on the function `of` (under `class`, when given). */
 export type ConfirmReadsRefused = {
@@ -612,6 +664,12 @@ export const confirmReadsRefused: readonly ConfirmReadsRefused[] = [
   {"name": "constant_not_simple", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"value": ["c-1"]}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name"}}}]}},
   {"name": "condition_without_message", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "is_group", "equals": false}], "show": {}}]}},
   {"name": "condition_equals_null", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "is_group", "equals": null, "message": "M"}], "show": {}}]}},
+  {"name": "condition_of_two_kinds", "of": "confirm_reads_cases.send_to_number", "refusal": "confirm_read_condition", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "equals": "1", "sameNumberAs": "to", "message": "M"}], "show": {}}]}},
+  {"name": "condition_of_no_kind", "of": "confirm_reads_cases.send_to_number", "refusal": "confirm_read_condition", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "message": "M"}], "show": {}}]}},
+  {"name": "same_number_as_an_unknown_argument", "of": "confirm_reads_cases.send_to_number", "refusal": "confirm_read_condition", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "sameNumberAs": "person", "message": "M"}], "show": {}}]}},
+  {"name": "same_number_as_an_optional_argument", "of": "confirm_reads_cases.send_to_number", "refusal": "confirm_read_condition", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "sameNumberAs": "note", "message": "M"}], "show": {}}]}},
+  {"name": "same_number_as_an_argument_not_a_text", "of": "confirm_reads_cases.send_to_number", "refusal": "confirm_read_condition", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "sameNumberAs": "count", "message": "M"}], "show": {}}]}},
+  {"name": "same_number_as_a_constant", "of": "confirm_reads_cases.send_to_number", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "require": [{"path": "contact", "sameNumberAs": "+33612345678", "message": "M"}], "show": {}}]}},
   {"name": "field_kind_unknown", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "html", "path": "name", "label": "Name"}}}]}},
   {"name": "field_label_blank", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "﻿ \t"}}}]}},
   {"name": "field_optional_false", "of": "confirm_reads_cases.close_chat", "refusal": "form", "confirm": {"summary": "S", "reads": [{"function": "confirm_reads_cases.get_chat", "arguments": {"chat_id": {"argument": "chat_id"}}, "show": {"a": {"kind": "value", "path": "name", "label": "Name", "optional": false}}}]}},

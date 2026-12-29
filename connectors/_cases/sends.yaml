@@ -1,0 +1,228 @@
+# Common cases of what a function says it sends (`send`, `sends`, `send_limits`, rule 36 of the fabrique), with the
+# semantics of docs/conception/format-de-description.md ("Dire ce qui part").
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique checks each accepted description and that each
+# refused one is refused, then writes them, whole and in the form of this file, in ts/src/sends-cases.ts for the host
+# package (`@otomata_tech/connectors/sends-cases`): converted by `toDefinition`, its declaration accepts and refuses the
+# same. The module of the first accepted description is written there too. The Python engine holds no limit: it has no case
+# to play.
+#
+# - accepted: a description, by name;
+# - refused: an accepted one (`base`) changed by `changes`, each a dotted path (a list index as a number) and either `value`
+#   (set) or `remove: true`; `refusal`, the code of rule 36, or `form` when the schema of the format refuses it.
+accepted:
+  # Accounts hosted by a third party, one person's own: each send is limited.
+  - name: hosted
+    document:
+      connector: &hosted
+        name: sends_cases
+        label: Sends cases
+        namespace: sends_cases
+        version: 1.0.0
+        api_version: v1
+        base_url: https://api.example.test/v1/{account_id}
+        auth: { kind: api_key, in: header, name: X-Api-Key, key: api_key }
+        credential:
+          - { name: api_key, label: API key, secret: true, holder: host }
+        account_identity: { name: account_id, label: Account, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+        modes: [platform]
+        accounts_never_shared: true
+        send_limits:
+          interval_s: 20
+          kinds:
+            reply: { per_day: 50, per_target_per_day: 20 }
+            new_conversation: { per_day: 3, after_link_h: 24 }
+        errors:
+          - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+      functions:
+        - &reply
+          name: reply
+          class: sensitive
+          description: Answer in a conversation.
+          input: &message
+            type: object
+            additionalProperties: false
+            required: [chat_id, count, text]
+            properties:
+              chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
+              count: { type: integer }
+              quoted_id: { type: string }
+              text: { type: string, personal: true, minLength: 1 }
+          examples: &one_message [{ title: One message, input: { chat_id: c-1, count: 1, text: Hello } }]
+          call: &post { method: POST, path: "/chats/{chat_id}/messages", body: { text: text, count: count, quoted_id: quoted_id } }
+          send: { kind: reply, target: chat_id, message_id: data.id }
+          confirm: { summary: "Answer in {chat_id}: {text}" }
+        # No recipient named: its kind has no limit per recipient.
+        - &start
+          name: start_chat
+          class: sensitive
+          description: Open a conversation with a group of people.
+          input: &people
+            type: object
+            additionalProperties: false
+            required: [text]
+            properties: { text: { type: string, personal: true, minLength: 1 } }
+          examples: &one_text [{ title: One message, input: { text: Hello } }]
+          call: { method: POST, path: /chats, body: { text: text } }
+          send: { kind: new_conversation }
+          confirm: { summary: "Open a conversation: {text}" }
+        - &delete
+          name: delete_draft
+          class: sensitive
+          effect: destroy
+          description: Delete a draft.
+          input: &draft
+            type: object
+            additionalProperties: false
+            required: [draft_id]
+            properties: { draft_id: { type: string, pattern: "^[a-z0-9-]+$" } }
+          examples: &one_draft [{ title: One draft, input: { draft_id: d-1 } }]
+          call: { method: DELETE, path: "/drafts/{draft_id}" }
+          sends: false
+          confirm: { summary: "Delete draft {draft_id}." }
+        - &save
+          name: save_draft
+          class: write
+          act: false
+          description: Save a draft.
+          input: *people
+          examples: *one_text
+          call: { method: POST, path: /drafts, body: { text: text } }
+        - &get
+          name: get_draft
+          class: read
+          description: Get a draft.
+          input: *draft
+          examples: *one_draft
+          call: { method: GET, path: "/drafts/{draft_id}" }
+
+  # A key or a consent of one person: nothing is limited, and each sensitive function still says whether it sends.
+  - name: personal
+    document:
+      connector: &personal
+        name: sends_cases_personal
+        label: Sends cases, personal
+        namespace: sends_cases_personal
+        version: 1.0.0
+        api_version: v1
+        base_url: https://api.example.test/v1
+        auth: { kind: bearer, token: api_key }
+        credential: [{ name: api_key, label: API key, secret: true }]
+        modes: [byo_user]
+        accounts_never_shared: true
+        errors:
+          - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+      functions:
+        - &reply_unlimited
+          name: reply
+          class: sensitive
+          description: Answer in a conversation.
+          input: *message
+          examples: *one_message
+          call: *post
+          sends: true
+          confirm: { summary: "Answer in {chat_id}: {text}" }
+        - *delete
+        - *save
+        - *get
+
+  # Accounts that can be shared: a function may say that it sends, and may say nothing.
+  - name: shared
+    document:
+      connector: &shared
+        name: sends_cases_shared
+        label: Sends cases, shared
+        namespace: sends_cases_shared
+        version: 1.0.0
+        api_version: v1
+        base_url: https://api.example.test/v1
+        auth: { kind: bearer, token: api_key }
+        credential: [{ name: api_key, label: API key, secret: true }]
+        modes: [byo_user, byo_org]
+        errors:
+          - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+      functions:
+        - *reply_unlimited
+        - name: archive
+          class: sensitive
+          description: Archive a draft.
+          input: *draft
+          examples: *one_draft
+          call: { method: POST, path: "/drafts/{draft_id}/archive" }
+          confirm: { summary: "Archive draft {draft_id}." }
+        - *get
+
+  # Accounts hosted by a third party that can be shared: sends: true goes, without limits.
+  - name: hosted_shared
+    document:
+      connector:
+        name: sends_cases_hosted_shared
+        label: Sends cases, hosted and shared
+        namespace: sends_cases_hosted_shared
+        version: 1.0.0
+        api_version: v1
+        base_url: https://api.example.test/v1/{account_id}
+        auth: { kind: api_key, in: header, name: X-Api-Key, key: api_key }
+        credential:
+          - { name: api_key, label: API key, secret: true, holder: host }
+        account_identity: { name: account_id, label: Account, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+        modes: [platform]
+        errors:
+          - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+      functions:
+        - *reply_unlimited
+        - *get
+
+refused:
+  # The form.
+  - { name: sends_not_a_boolean, base: personal, changes: [{ path: functions.0.sends, value: "no" }], refusal: form }
+  - { name: sends_null, base: personal, changes: [{ path: functions.0.sends, value: null }], refusal: form }
+  - { name: send_key_unknown, base: hosted, changes: [{ path: functions.0.send.limit, value: 3 }], refusal: form }
+  - { name: send_without_kind, base: hosted, changes: [{ path: functions.0.send.kind, remove: true }], refusal: form }
+  - { name: send_kind_in_capitals, base: hosted, changes: [{ path: functions.0.send.kind, value: Reply }], refusal: form }
+  - { name: send_message_id_not_a_path, base: hosted, changes: [{ path: functions.0.send.message_id, value: "data[0].id" }], refusal: form }
+  - { name: limits_key_unknown, base: hosted, changes: [{ path: connector.send_limits.per_day, value: 3 }], refusal: form }
+  - { name: limits_interval_too_long, base: hosted, changes: [{ path: connector.send_limits.interval_s, value: 3601 }], refusal: form }
+  - { name: limits_without_per_day, base: hosted, changes: [{ path: connector.send_limits.kinds.reply.per_day, remove: true }], refusal: form }
+  - { name: limits_per_day_too_high, base: hosted, changes: [{ path: connector.send_limits.kinds.reply.per_day, value: 10001 }], refusal: form }
+  - { name: limits_per_target_zero, base: hosted, changes: [{ path: connector.send_limits.kinds.reply.per_target_per_day, value: 0 }], refusal: form }
+  - { name: limits_after_link_too_long, base: hosted, changes: [{ path: connector.send_limits.kinds.new_conversation.after_link_h, value: 721 }], refusal: form }
+
+  # What a function says.
+  - { name: hosted_says_nothing, base: hosted, changes: [{ path: functions.2.sends, remove: true }], refusal: sends_missing }
+  - { name: personal_says_nothing, base: personal, changes: [{ path: functions.0.sends, remove: true }], refusal: sends_missing }
+  - { name: sends_beside_send, base: hosted, changes: [{ path: functions.0.sends, value: true }], refusal: sends_with_send }
+  - { name: sends_false_beside_send, base: hosted, changes: [{ path: functions.0.sends, value: false }], refusal: sends_with_send }
+  - { name: sends_on_a_write, base: hosted, changes: [{ path: functions.3.sends, value: false }], refusal: sends_class }
+  - { name: sends_on_a_read, base: shared, changes: [{ path: functions.2.sends, value: false }], refusal: sends_class }
+  - { name: hosted_sends_without_limits, base: hosted, changes: [{ path: functions.2.sends, value: true }], refusal: sends_without_limits }
+  - { name: send_on_a_write, base: hosted, changes: [{ path: functions.3.send, value: { kind: reply } }], refusal: send_class }
+  - name: send_in_the_background
+    base: hosted
+    changes: [{ path: functions.0.background, value: true }, { path: functions.0.timeout_s, value: 120 }]
+    refusal: send_call
+  - name: send_paginated
+    base: hosted
+    changes:
+      - { path: functions.0.pagination, value: { kind: cursor, request_param: quoted_id, next: next, max_pages: 3 } }
+    refusal: send_call
+
+  # The recipient.
+  - { name: target_missing, base: hosted, changes: [{ path: functions.0.send.target, remove: true }], refusal: send_target_missing }
+  - { name: target_unknown, base: hosted, changes: [{ path: functions.0.send.target, value: person }], refusal: send_target }
+  - { name: target_optional, base: hosted, changes: [{ path: functions.0.send.target, value: quoted_id }], refusal: send_target }
+  - { name: target_not_a_text, base: hosted, changes: [{ path: functions.0.send.target, value: count }], refusal: send_target }
+
+  # The limits.
+  - name: send_from_a_personal_key
+    base: personal
+    changes: [{ path: functions.0.sends, remove: true }, { path: functions.0.send, value: { kind: reply } }]
+    refusal: send_account
+  - name: send_from_accounts_that_can_be_shared
+    base: hosted_shared
+    changes: [{ path: functions.0.sends, remove: true }, { path: functions.0.send, value: { kind: reply } }]
+    refusal: send_account
+  - { name: limits_without_a_send, base: shared, changes: [{ path: connector.send_limits, value: { kinds: { reply: { per_day: 3 } } } }], refusal: send_limits_alone }
+  - { name: limit_of_a_kind_not_sent, base: hosted, changes: [{ path: connector.send_limits.kinds.invitation, value: { per_day: 3 } }], refusal: send_limits_kind }
+  - { name: kind_without_a_limit, base: hosted, changes: [{ path: connector.send_limits.kinds.new_conversation, remove: true }], refusal: send_limits_missing }
+  - { name: no_limits, base: hosted, changes: [{ path: connector.send_limits, remove: true }, { path: functions.0.send.target, remove: true }], refusal: send_limits_missing }

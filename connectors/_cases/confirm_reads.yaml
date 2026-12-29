@@ -93,6 +93,32 @@ functions:
           require: [{ path: is_group, equals: false, message: "this conversation is a group." }]
           show: {}
 
+  # Two conditions on one read: not a group, and with the number that the call names.
+  - name: send_to_number
+    class: sensitive
+    description: Answer in a conversation, to the number it is with.
+    input:
+      type: object
+      additionalProperties: false
+      required: [chat_id, to, count, text]
+      properties:
+        chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        to: { type: string, personal: true, minLength: 1 }
+        count: { type: integer }
+        note: { type: string, personal: true }
+        text: { type: string, personal: true, minLength: 1 }
+    examples: [{ title: One message, input: { chat_id: c-1, to: "+33612345678", count: 1, text: Hello } }]
+    call: { method: POST, path: "/chats/{chat_id}/messages", body: { to: to, text: text, count: count, note: note } }
+    confirm:
+      summary: "Send to {to}: {text}"
+      reads:
+        - function: get_chat
+          arguments: { chat_id: { argument: chat_id } }
+          require:
+            - { path: is_group, equals: false, message: "this conversation is a group." }
+            - { path: contact, same_number_as: to, message: "this conversation is with another number than the one given." }
+          show: { chat: { kind: value, path: name, label: Conversation, optional: true } }
+
   - name: get_draft
     class: read
     description: Get a draft.
@@ -268,6 +294,30 @@ refused:
     of: close_chat
     refusal: form
     confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: is_group, equals: null, message: M }], show: {} }] }
+  - name: condition_of_two_kinds
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, equals: "1", same_number_as: to, message: M }], show: {} }] }
+  - name: condition_of_no_kind
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, message: M }], show: {} }] }
+  - name: same_number_as_an_unknown_argument
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: person, message: M }], show: {} }] }
+  - name: same_number_as_an_optional_argument
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: note, message: M }], show: {} }] }
+  - name: same_number_as_an_argument_not_a_text
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: count, message: M }], show: {} }] }
+  - name: same_number_as_a_constant
+    of: send_to_number
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: "+33612345678", message: M }], show: {} }] }
   - name: field_kind_unknown
     of: close_chat
     refusal: form

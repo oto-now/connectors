@@ -239,7 +239,11 @@ pas dire :
    (`connectors/_cases/confirm_reads.yaml`, `fabrique/confirm_reads.py`) ;
 35. des comptes jamais partagés (`accounts_never_shared: true`, docs/conception/compte.md, proposé le 2026-12-28) : chaque
    accès s'ouvre par chaque personne pour elle-même (`byo_user`, ou `platform` avec un consentement `oauth2_user` ou un
-   compte rattaché, `account_identity`), jamais en `byo_org`.
+   compte rattaché, `account_identity`), jamais en `byo_org` ;
+36. dire ce qui part (`send`, `sends`, `send_limits`, docs/conception/format-de-description.md, proposé le 2026-12-29) : une
+   fonction sensible dit si elle envoie quelque chose à quelqu'un, toujours sur un connecteur aux comptes jamais partagés ;
+   `send`, plafonné par `send_limits`, ne va qu'avec un compte hébergé jamais partagé, où `sends: true` ne va pas ; les codes
+   sont ceux des cas communs (`connectors/_cases/sends.yaml`, `fabrique/sends.py`).
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -271,6 +275,7 @@ from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FIL
 
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .confirm_reads import check_confirm_reads
+from .sends import check_sends
 from .free_read import check_free_read
 from .message import check_message
 from .logo import LogoError, logo_of
@@ -1294,6 +1299,7 @@ def check_rules(data: dict, where: str) -> None:
         check_output_paths(function, where)
         check_personal(function, where)
         check_confirm_reads(data, function, where)
+    check_sends(data, where)
     names = [function["name"] for function in data["functions"]]
     twice = sorted({n for n in names if names.count(n) > 1})
     if twice:

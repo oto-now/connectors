@@ -629,18 +629,46 @@ export type ConfirmField = { readonly path: string; readonly label: string; read
 export type ConfirmSource = { readonly argument: string } | { readonly field: string } | { readonly value: string | number | boolean }
 
 /**
+ * Ce qu'une lecture faite avant l'accord exige de sa réponse, au chemin `path`, et la phrase qui refuse l'appel : `equals`, la
+ * valeur exacte, absente comprise dans le refus ; ou `sameNumberAs`, l'argument texte requis de l'appel dont la valeur est le même
+ * numéro de téléphone. Deux numéros lisibles et différents refusent l'appel ; quand l'un des deux ne l'est pas, l'hôte ne
+ * compare pas, ne refuse pas et le dit au récapitulatif. Jamais les deux.
+ */
+export type ConfirmCondition = { readonly path: string; readonly message: string } & (
+  | { readonly equals: string | number | boolean; readonly sameNumberAs?: never }
+  | { readonly sameNumberAs: string; readonly equals?: never }
+)
+
+/**
  * Une lecture faite avant de demander l'accord : `function`, une lecture `GET` du même connecteur (son nom qualifié) ; ses
- * `arguments` ; `require`, les valeurs exigées de sa réponse, chacune avec la phrase qui refuse l'appel ; `show`, ses champs
+ * `arguments` ; `require`, ce qu'elle exige de sa réponse ; `show`, ses champs
  * montrés, nommés une fois par fonction. `notFound: "empty"` : le 404 du service vaut une liste vide, pour une lecture qui ne
  * montre que des champs `list` et n'exige rien.
  */
 export type ConfirmRead = {
   readonly function: string
   readonly arguments: Readonly<Record<string, ConfirmSource>>
-  readonly require?: readonly { readonly path: string; readonly equals: string | number | boolean; readonly message: string }[]
+  readonly require?: readonly ConfirmCondition[]
   readonly show: Readonly<Record<string, ConfirmField>>
   readonly notFound?: "empty"
 }
+
+/**
+ * Un envoi à quelqu'un depuis un compte hébergé jamais partagé (règle 36) : `kind`, la sorte dont l'hôte tient les plafonds
+ * (`SendLimits.kinds`) ; `target`, l'argument texte requis qui nomme le destinataire, exigé par `perTargetPerDay` ; `messageId`,
+ * le chemin pointé de l'identifiant du message dans la réponse. Un appel est un envoi.
+ */
+export type Send = { readonly kind: string; readonly target?: string; readonly messageId?: string }
+
+/**
+ * Les plafonds d'une sorte d'envoi, par compte hébergé, sur vingt-quatre heures glissantes : `perDay`, tous destinataires réunis
+ * (0 ferme la sorte) ; `perTargetPerDay`, vers un même destinataire ; `afterLinkMs`, l'attente après chaque branchement du compte.
+ */
+export type SendLimit = { readonly perDay: number; readonly perTargetPerDay?: number; readonly afterLinkMs?: number }
+
+/** Les plafonds d'un connecteur : `intervalMs`, l'écart entre deux envois du compte, toutes sortes réunies ; `kinds`, une entrée
+ * par sorte que nomment ses fonctions. L'hôte peut changer chaque valeur. */
+export type SendLimits = { readonly intervalMs?: number; readonly kinds: { readonly [kind: string]: SendLimit } }
 
 export type ConnectorFunction = {
   /** `<connecteur>.<fonction>`. */
@@ -694,6 +722,13 @@ export type ConnectorFunction = {
   readonly pagination?: Pagination
   readonly output?: Output
   readonly cost?: Cost
+  /** Une fonction sensible qui envoie sous plafond : l'hôte compte et liste chaque appel. Jamais avec `sends`. */
+  readonly send?: Send
+  /**
+   * Sans plafond : `true`, la fonction sensible envoie quelque chose à quelqu'un ; `false`, elle n'envoie rien à personne. Sur
+   * un connecteur `accountsNeverShared`, chaque fonction sensible porte `send` ou `sends` (règle 36).
+   */
+  readonly sends?: boolean
   /**
    * La confirmation d'une fonction sensible : le gabarit du résumé que l'hôte remplit, ou `by: "host"`, les deux temps de
    * l'API elle-même (profil hôte seulement, règle 26) : appelée sans le paramètre de query réservé `confirm`, elle répond
@@ -774,6 +809,8 @@ export type Connector = ConnectorAccess & {
    * de partage) ; chaque accès s'ouvre par chacun pour soi, jamais en `byo_org` (règle 35). Absente : le partage reste ouvert.
    */
   readonly accountsNeverShared?: true
+  /** Les plafonds par défaut de ce qu'envoient ses fonctions ; présents si et seulement si l'une porte `send` (règle 36). */
+  readonly sendLimits?: SendLimits
   readonly settings?: readonly Setting[]
   readonly timeoutMs: number
   readonly queryArrays?: "repeat" | "brackets" | "comma"

@@ -110,6 +110,8 @@ connector:
 
 Proposé le 2026-12-28, à valider par le mainteneur. `accounts_never_shared: true`, à côté de `modes` (au sommet du connecteur, même avec `accesses`), dit que chaque compte n'est qu'à la personne qui l'a connecté : l'hôte n'admet ni compte d'organisation ou d'équipe, ni règle de partage. `modes` dit qui possède un compte ; cette marque dit que son propriétaire ne le prête pas. Elle vaut `true` ou n'est pas écrite. Règle 35 de la [fabrique](fabrique.md), jugée pour chaque accès : jamais avec `byo_org`, et chaque accès s'ouvre par chacun pour soi (`byo_user`, ou `platform` avec `oauth2_user` ou `account_identity`).
 
+Chaque fonction sensible d'un tel connecteur dit si elle envoie quelque chose à quelqu'un, et les envois d'un compte rattaché s'y plafonnent ([format](format-de-description.md), « Dire ce qui part »).
+
 La sortie TypeScript la porte (`accountsNeverShared`) ; la sortie Python ne la porte pas, et rien n'y change : l'hôte Python partage un compte selon ses propres règles. Une définition Custom API ne l'admet pas.
 
 ### Contrôles

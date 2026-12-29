@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .confirm_reads import confirm_fields
+from .sends import limits_fields, send_fields
 from .descriptions import DEFAULT_TIMEOUT_S, PATH_PARAM, Description, act, inline_files, output_file
 from .message import message_spec
 
@@ -234,6 +235,10 @@ def function_definition(connector: str, function: dict, requires: Sequence[str] 
         entries.append(("output", "{ " + ", ".join(f"{k}: {v}" for k, v in out) + " }"))
     if "cost" in function:
         entries.append(("cost", _cost(function["cost"])))
+    if "send" in function:
+        entries.append(("send", js(send_fields(function["send"]))))
+    if "sends" in function:
+        entries.append(("sends", js(function["sends"])))
     if "confirm" in function:
         entries.append(("confirm", _confirm(connector, function["confirm"])))
     if requires:
@@ -415,6 +420,8 @@ def connector_module(description: Description, source: str | None = None) -> Mod
         entries.append(("modes", js(connector["modes"])))
     if "accounts_never_shared" in connector:
         entries.append(("accountsNeverShared", js(connector["accounts_never_shared"])))
+    if "send_limits" in connector:
+        entries.append(("sendLimits", js(limits_fields(connector["send_limits"]))))
     entries.append(("timeoutMs", js(connector.get("timeout_s", DEFAULT_TIMEOUT_S) * 1000)))
     if "query_arrays" in connector:
         entries.append(("queryArrays", js(connector["query_arrays"])))

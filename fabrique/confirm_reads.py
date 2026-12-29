@@ -12,6 +12,8 @@ lit entre les fonctions, chaque défaut avec son code, dans l'ordre de `CONFIRM_
 - `confirm_read_source` : `argument` ne nomme pas un argument requis de la fonction, ou `field` pas un champ `value`, sans
   `optional`, d'une lecture précédente ;
 - `confirm_read_argument_missing` : un argument requis de la lecture n'est pas donné ;
+- `confirm_read_condition` : une condition (`require`) ne porte pas exactement un de `equals` et `same_number_as`, ou
+  `same_number_as` ne nomme pas un argument texte requis de la fonction ;
 - `confirm_read_empty` : la lecture ne montre ni n'exige rien ;
 - `confirm_read_not_found` : `not_found: empty` sur une lecture qui n'en suit pas une qui a trouvé le même objet, par le
   même argument de la fonction ou par un champ qu'elle en reprend ;
@@ -26,6 +28,8 @@ from __future__ import annotations
 from oto.connectors.rules.checks import DescriptionError
 from oto.connectors.serve import PAGINATION_ARGUMENTS
 
+from .sends import text_argument
+
 RULE = 34
 
 CONFIRM_READS_REFUSALS = (
@@ -34,6 +38,7 @@ CONFIRM_READS_REFUSALS = (
     "confirm_read_argument",
     "confirm_read_source",
     "confirm_read_argument_missing",
+    "confirm_read_condition",
     "confirm_read_empty",
     "confirm_read_not_found",
     "confirm_read_field_twice",
@@ -62,6 +67,15 @@ def _source_problem(function: dict, source: dict, earlier: dict[str, dict]) -> s
     return None
 
 
+def _condition_problem(function: dict, condition: dict) -> str | None:
+    if ("equals" in condition) == ("same_number_as" in condition):
+        return "write { path, equals, message } or { path, same_number_as, message }, one of the two"
+    name = condition.get("same_number_as")
+    if name is not None and not text_argument(function, name):
+        return f"same_number_as {name!r} must be a required argument of {function['name']!r}, type: string"
+    return None
+
+
 def _arguments_of(read: dict) -> set[str]:
     return {source["argument"] for source in read["arguments"].values() if "argument" in source}
 
@@ -86,6 +100,9 @@ def _read_refusal(function: dict, read: dict, functions: list[dict], earlier: di
     missing = next((name for name in target["input"].get("required", []) if name not in read["arguments"]), None)
     if missing is not None:
         return ("confirm_read_argument_missing", f"argument {missing!r} of {target['name']!r} is required")
+    condition = next(filter(None, (_condition_problem(function, one) for one in read.get("require", []))), None)
+    if condition is not None:
+        return ("confirm_read_condition", f"require: {condition}")
     if not read["show"] and not read.get("require"):
         return ("confirm_read_empty", "shows and checks nothing")
     if "not_found" in read and not _follows_a_found_object(read, found):
@@ -126,8 +143,8 @@ def check_confirm_reads(data: dict, function: dict, where: str) -> None:
 
 
 def confirm_fields(connector: str, confirm: dict) -> dict:
-    """La confirmation dans la sortie TypeScript : les mêmes clés, `not_found` en `notFound`, le nom de chaque lecture
-    qualifié par son connecteur."""
+    """La confirmation dans la sortie TypeScript : les mêmes clés, `not_found` en `notFound`, `same_number_as` en
+    `sameNumberAs`, le nom de chaque lecture qualifié par son connecteur."""
     if "reads" not in confirm:
         return confirm
     return {**confirm, "reads": [_read_fields(connector, read) for read in confirm["reads"]]}
@@ -135,4 +152,7 @@ def confirm_fields(connector: str, confirm: dict) -> dict:
 
 def _read_fields(connector: str, read: dict) -> dict:
     fields = {"notFound" if key == "not_found" else key: value for key, value in read.items()}
+    if isinstance(fields.get("require"), list):
+        fields["require"] = [{"sameNumberAs" if key == "same_number_as" else key: value for key, value in one.items()}
+                             for one in fields["require"]]
     return {**fields, "function": f"{connector}.{read['function']}"}

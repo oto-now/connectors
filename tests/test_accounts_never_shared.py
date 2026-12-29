@@ -19,6 +19,9 @@ KEY, CONSENT, LINKED, SEVERAL = "sellsy", "gmail", "linkedin_unipile", "google_s
 def _marked(name, modes=None, mark=True):
     data = copy.deepcopy(DESCRIPTIONS[name].data)
     data["connector"]["accounts_never_shared"] = mark
+    for function in data["functions"]:  # la règle 36, jugée dans tests/test_sends.py
+        if function["class"] == "sensitive":
+            function["sends"] = False
     if modes is not None:
         data["connector"]["modes"] = modes
     return data
@@ -69,7 +72,7 @@ def test_typescript_carries_the_mark_and_python_is_unchanged():
     marked = dataclasses.replace(plain, data=_marked(LINKED))
     line, required = "  accountsNeverShared: true,\n", '  requires: ["accountsNeverShared"],\n'
     source = connector_module(marked).source
-    assert line in source and _without(source, line, required) == connector_module(plain).source
+    assert line in source and _without(source, line, required, "  sends: false,\n") == connector_module(plain).source
     assert served.served(marked) == served.served(plain)
 
 

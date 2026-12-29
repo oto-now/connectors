@@ -153,8 +153,22 @@ function confirm(connector: string, declared: Json): Json {
   return out
 }
 
+/** Un objet, ses clés de premier niveau en camelCase. */
+const camelKeys = (value: Json): Json => Object.fromEntries(Object.entries(value).map(([key, one]) => [camel(key), copy(one)]))
+
+/** Une durée du YAML et ce qu'elle devient, en millisecondes. */
+const DURATIONS: { readonly [key: string]: readonly [string, number] } = { interval_s: ["intervalMs", 1000], after_link_h: ["afterLinkMs", 3_600_000] }
+const inMilliseconds = (value: Json): Json =>
+  Object.fromEntries(Object.entries<any>(value).map(([key, one]) => (DURATIONS[key] ? [DURATIONS[key][0], one * DURATIONS[key][1]] : [camel(key), one])))
+
+/** Les plafonds d'envoi, les durées en millisecondes ; le nom d'une sorte reste le sien. */
+const sendLimits = (declared: Json): Json => ({
+  ...inMilliseconds(declared),
+  kinds: Object.fromEntries(Object.entries<Json>(declared.kinds).map(([kind, limit]) => [kind, inMilliseconds(limit)])),
+})
+
 function confirmRead(connector: string, read: Json): Json {
-  const fields = Object.entries(copy(read) as Json).map(([key, value]) => [camel(key), value])
+  const fields = Object.entries<any>(copy(read)).map(([key, value]) => [camel(key), key === "require" ? value.map(camelKeys) : value])
   return { ...Object.fromEntries(fields), function: `${connector}.${read.function}` }
 }
 
@@ -189,6 +203,8 @@ export function functionDefinition(connector: string, fn: Json, requires: readon
   if ("pagination" in fn) out.pagination = pagination(fn.pagination)
   if ("output" in fn) out.output = output(fn.output)
   if ("cost" in fn) out.cost = cost(fn.cost)
+  if ("send" in fn) out.send = camelKeys(fn.send)
+  if ("sends" in fn) out.sends = fn.sends
   if ("confirm" in fn) out.confirm = confirm(connector, fn.confirm)
   if (requires.length > 0) out.requires = [...requires]
   return out
@@ -248,6 +264,7 @@ export function toDefinition(doc: Json): Connector {
   if ("settings" in connector) out.settings = copy(connector.settings)
   if ("modes" in connector) out.modes = copy(connector.modes)
   if ("accounts_never_shared" in connector) out.accountsNeverShared = connector.accounts_never_shared
+  if ("send_limits" in connector) out.sendLimits = sendLimits(connector.send_limits)
   out.timeoutMs = (connector.timeout_s ?? DEFAULT_TIMEOUT_S) * 1000
   if ("query_arrays" in connector) out.queryArrays = connector.query_arrays
   if ("headers" in connector) out.headers = copy(connector.headers)

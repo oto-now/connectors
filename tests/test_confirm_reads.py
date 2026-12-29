@@ -26,7 +26,7 @@ def test_the_functions_of_the_cases_are_accepted():
     check_schema(DATA, WHERE)
     check_rules(DATA, WHERE)
     assert [f["name"] for f in DATA["functions"] if "reads" in f.get("confirm", {})] == [
-        "send_draft", "send_message", "close_chat", "cancel_meeting"]
+        "send_draft", "send_message", "close_chat", "send_to_number", "cancel_meeting"]
 
 
 @pytest.mark.parametrize("refused", LOADED.refused, ids=[refused["name"] for refused in LOADED.refused])
@@ -75,6 +75,23 @@ def test_typescript_qualifies_the_read_and_keeps_the_rest():
     without = copy.deepcopy(_function("send_draft"))
     del without["confirm"]["reads"]
     assert '  confirm: { summary: "Send draft {draft_id}." },\n' in function_definition("x", without)
+
+
+def test_a_condition_on_a_number_is_named_as_the_host_reads_it():
+    source = re.sub(r"\s+", " ", function_definition("x", _function("send_to_number")))
+    assert '{"path": "is_group", "equals": false, "message": "this conversation is a group."}' in source
+    assert '{ "path": "contact", "sameNumberAs": "to", "message": "this conversation is with another number' in source
+    assert "same_number_as" not in source
+
+
+@pytest.mark.parametrize("condition, told", [
+    ({"path": "contact"}, "write { path, equals, message } or { path, same_number_as, message }, one of the two"),
+    ({"path": "contact", "same_number_as": "note"}, "same_number_as 'note' must be a required argument of 'send_to_number', type: string"),
+])
+def test_a_refused_condition_says_what_to_write(condition, told):
+    function = copy.deepcopy(_function("send_to_number"))
+    function["confirm"]["reads"][0]["require"] = [{**condition, "message": "M"}]
+    assert told in confirm_reads_refusal(function, DATA["functions"])[1]
 
 
 def test_the_python_description_is_the_one_of_the_same_file_without_reads():
