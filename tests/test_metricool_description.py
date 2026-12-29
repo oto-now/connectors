@@ -1,7 +1,7 @@
 """La description metricool, jouée par le moteur (`oto.connectors.engine`) contre un faux tiers, sans réseau.
 
 Metricool n'a pas de client Python : la description est la seule source des requêtes. Ici, ce qu'elle envoie (le
-jeton dans `X-Mc-Auth`, jamais en query ; `userId` et `blogId` en query à chaque appel ; le corps d'une publication
+jeton dans `X-Mc-Auth`, jamais en query ; `userId`, le réglage du compte, et `blogId` en query à chaque appel ; le corps d'une publication
 planifiée ; le seul champ `publicationDate` d'une reprogrammation), ce qu'elle retire des réponses (le courriel de
 l'auteur d'une publication), les côtés lire et agir, et la confirmation de ce qui publie ou détruit.
 """
@@ -16,7 +16,8 @@ from oto.connectors.engine import transport
 
 BASE = "https://app.metricool.com/api"
 TOKEN = "test-token-not-real-0123456789"
-IDS = {"user_id": 1234567, "blog_id": 7654321}
+IDS = {"blog_id": 7654321}
+SETTINGS = {"user_id": "1234567"}
 IDS_QUERY = [["userId", "1234567"], ["blogId", "7654321"]]
 
 
@@ -32,7 +33,7 @@ def metricool() -> dict:
 
 def _one(description: dict, function: str, arguments: dict, body=None):
     result, vendor = play(description, function, arguments, answer(200, body if body is not None else {"data": []}),
-                          credential={"user_token": TOKEN})
+                          credential={"user_token": TOKEN}, settings=SETTINGS)
     (request,) = vendor.requests
     return result, sent(request, BASE)
 
@@ -57,7 +58,7 @@ def test_classes_and_sides(metricool):
 
 
 def test_the_token_goes_in_its_header_and_never_in_the_query(metricool):
-    _, parts = _one(metricool, "list_brands", {"user_id": 1234567})
+    _, parts = _one(metricool, "list_brands", {})
     assert (parts["method"], parts["path"], parts["query"]) == ("GET", "/v2/settings/brands", [["userId", "1234567"]])
     assert parts["headers"]["x-mc-auth"] == TOKEN
     assert TOKEN not in repr(parts["query"])
@@ -72,14 +73,25 @@ def test_the_account_comes_from_the_token_alone_and_never_returns_its_tokens(met
     assert result == {"userId": 1234567, "isFree": False, "state": "OK"}
 
 
-def test_every_brand_function_sends_user_and_brand_in_the_query(metricool):
+def test_every_function_but_get_account_sends_the_user_id_of_the_account(metricool):
+    """`userId` vient du réglage du compte, jamais d'un argument ; `blogId` reste un argument requis."""
     for function in metricool["functions"]:
-        if function["name"] in {"get_account", "list_brands"}:
+        assert "user_id" not in function["input"]["properties"], function["name"]
+        if function["name"] == "get_account":
+            assert "query_settings" not in function["call"]
             continue
-        required = function["input"]["required"]
-        assert required[:2] == ["user_id", "blog_id"], function["name"]
-        assert function["call"]["query"]["userId"] == "user_id", function["name"]
-        assert function["call"]["query"]["blogId"] == "blog_id", function["name"]
+        assert function["call"]["query_settings"] == {"userId": "user_id"}, function["name"]
+        if function["name"] != "list_brands":
+            assert function["input"]["required"][0] == "blog_id", function["name"]
+            assert function["call"]["query"]["blogId"] == "blog_id", function["name"]
+
+
+def test_an_account_without_its_user_id_sends_nothing(metricool):
+    """Un compte connecté avant la 2.0.0 n'a pas le réglage : refusé avant tout envoi ; son libellé dit où le lire."""
+    with pytest.raises(engine.AccountSettingError, match="user_id"):
+        play(metricool, "list_brands", {}, credential={"user_token": TOKEN})
+    (setting,) = metricool["connector"]["settings"]
+    assert "userId=" in setting["label"] and len(setting["label"]) <= 80
 
 
 def test_create_scheduled_post_builds_the_scheduled_post_body(metricool):
@@ -134,8 +146,8 @@ def test_the_served_schema_refuses_a_time_with_an_offset(metricool):
 
 def test_a_rejected_token_marks_the_account(metricool):
     with pytest.raises(engine.Refused) as raised:
-        play(metricool, "list_brands", {"user_id": 1234567}, answer(401, {"error": "unauthorized"}),
-             credential={"user_token": TOKEN})
+        play(metricool, "list_brands", {}, answer(401, {"error": "unauthorized"}),
+             credential={"user_token": TOKEN}, settings=SETTINGS)
     assert raised.value.code == "access_rejected"
     assert raised.value.marks_account == "credential_rejected"
 

@@ -2505,6 +2505,14 @@ export const connectorSchema: JsonSchema = {
             "query": {
               "$ref": "#/$defs/argument_map"
             },
+            "query_settings": {
+              "description": "API-side query parameter to the name of a setting of the account, choice or text (never url, never a secret): its value is sent with every request of this function, each page included, for an API that wants the account's own id beside its token. Not an argument: the agent does not set it. A name set here is neither an argument, nor a constant, nor the authentication's parameter (rule 39 of the fabrique).",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/identifier"
+              }
+            },
             "body": {
               "description": "JSON body, whatever the method: a DELETE may carry one. A map of API-side names to input arguments, nested maps allowed (rule 22 of the fabrique), or the name of one input argument, a strict object (type: object, additionalProperties: false, properties declared) that is the whole body, sent as validated (rule 20 of the fabrique).",
               "oneOf": [

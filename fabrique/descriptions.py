@@ -38,8 +38,8 @@ pas dire :
    adresse libre en tête seulement, un autre réglage après `https://` seulement ; `base_urls` et `token_urls` portent
    sur une liste fermée et donnent une adresse à chacune de ses valeurs, et rien
    d'autre ; un en-tête du connecteur (`connector.headers`) peut citer un réglage `choice` ou
-   `text` déclaré, jamais un réglage `url` ; tout réglage déclaré est cité, par une adresse
-   ou par un en-tête du connecteur ;
+   `text` déclaré, jamais un réglage `url` ; tout réglage déclaré est cité, par une adresse,
+   par un en-tête du connecteur ou par `call.query_settings` (règle 39) ;
 7. les niveaux d'accès (`auth.access_levels`, voir docs/conception/niveaux-d-acces.md) :
    `scope_implies` est clos (un droit impliqué qui en implique d'autres les fait
    impliquer aussi par qui l'implique : lue en un pas ou par transitivité,
@@ -263,6 +263,11 @@ pas dire :
    connecteur partagé ; `not_found` pour ceux de `connectors/terms_pending.yaml` seulement, qui ne fait que décroître. Les codes sont ceux des cas
    communs (`connectors/_cases/terms.yaml`, `fabrique/terms.py`). Jugée sur `connectors/<nom>/connector.yaml` seulement
    (`check`), avant le schéma.
+39. un réglage du compte en query (`call.query_settings`, décidé le 2026-12-28, issue #325) : chaque paramètre nomme un
+   réglage déclaré (`query_setting_undeclared`, un secret n'en est pas un), `choice` ou `text`, jamais `url`
+   (`query_setting_url`), et n'est ni un argument de query, ni une constante de query, ni le paramètre de
+   l'authentification (`query_setting_twice`). Les codes sont ceux des cas communs
+   (`connectors/_cases/query_settings.yaml`), jugés dans cet ordre (`fabrique/query_settings.py`), pour chaque accès.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -300,6 +305,7 @@ from .confirm_reads import check_confirm_reads
 from .sends import check_sends
 from .free_read import check_free_read
 from .message import check_message
+from .query_settings import check_query_settings, query_settings
 from .logo import LogoError, logo_of
 from .terms import check_pending, check_terms, load_pending
 from oto.connectors.engine.accesses import merged
@@ -1049,7 +1055,7 @@ def _check_header_template(value: str, at: str, settings: dict[str, dict], where
     return set(cited)
 
 
-def check_settings(connector: dict, where: str) -> None:
+def check_settings(connector: dict, functions: list[dict], where: str) -> None:
     """Règle 6 : réglages déclarés une fois, cités à leur place, tous cités."""
     auth = connector["auth"]
     settings = {s["name"]: s for s in connector.get("settings", [])}
@@ -1075,9 +1081,11 @@ def check_settings(connector: dict, where: str) -> None:
         cited |= _check_urls_by_setting(auth["token_urls"], "auth.token_urls", settings, where)
     for header, value in (connector.get("headers") or {}).items():
         cited |= _check_header_template(value, f"headers.{header}", settings, where)
+    for function in functions:
+        cited |= set(query_settings(function).values())
     unused = sorted(set(settings) - cited)
     if unused:
-        raise DescriptionError(f"{where}: setting(s) {', '.join(unused)} cited by no URL nor connector header")
+        raise DescriptionError(f"{where}: setting(s) {', '.join(unused)} cited by no URL, connector header nor call.query_settings")
 
 
 def check_account_identity(data: dict, where: str) -> None:
@@ -1136,6 +1144,10 @@ def check_account_identity(data: dict, where: str) -> None:
                 raise DescriptionError(
                     f"{where}: function {name}: {kind} parameter {identity!r} bears the name of the account identity"
                 )
+        if identity in query_settings(function):
+            raise DescriptionError(
+                f"{where}: function {name}: call.query_settings {identity!r} bears the name of the account identity"
+            )
         for kind, constants in (call.get("constants") or {}).items():
             if identity in ({n.lower() for n in constants} if kind == "headers" else set(constants)):
                 raise DescriptionError(
@@ -1313,12 +1325,13 @@ def check_rules(data: dict, where: str) -> None:
         check_session_login(view, at)
         check_account_identity(view, at)
         check_accounts_never_shared(view["connector"], at)
-        check_settings(view["connector"], at)
+        check_settings(view["connector"], data["functions"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)
         check_arguments(function, where)
         for view, at in views:
             check_constants(view["connector"], function, at)
+            check_query_settings(view["connector"], function, at)
         check_checks(function, where)
         check_act(function, where)
         check_timeout(data["connector"], function, where)

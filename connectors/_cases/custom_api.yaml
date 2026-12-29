@@ -201,6 +201,10 @@ refused:
     base: acme_tickets
     changes: [{ path: connector.settings, value: [{ name: region, label: Region, type: choice, choices: [eu, us] }] }]
     codes: [custom_api_key_not_allowed]
+  - name: query_setting
+    base: acme_tickets
+    changes: [{ path: functions.0.call.query_settings, value: { accountId: account_id } }]
+    codes: [custom_api_key_not_allowed]
   - name: platform_mode
     base: acme_tickets
     changes: [{ path: connector.modes, value: [platform, byo_org] }]

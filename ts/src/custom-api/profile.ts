@@ -246,6 +246,7 @@ function functionProblems(fn: unknown, i: number, auth: string | null): Problem[
       "a Custom API sends JSON, never a file nor a built message",
     ),
   )
+  out.push(...refusedKeys(call, ["query_settings"], [...at, "call"], "a definition has no settings to cite"))
   out.push(...refusedKeys(fn.output, ["file"], [...at, "output"], "a Custom API renders JSON, never a file"))
   if (isObject(call)) {
     out.push(...headers(call.headers, [...at, "call", "headers"], auth))

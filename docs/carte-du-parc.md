@@ -64,7 +64,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `malibou` | Malibou | 1.0.1 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
 | `mento` | mento | 1.0.0 | connexion d'une personne (OAuth) | non | 5 | 5 | 0 | 0 | oui | 0 | non | 0 |
 | `meta_ads` | Meta Ads | 1.1.2 | clé | non | 8 | 8 | 0 | 0 | non | 0 | non | 0 |
-| `metricool` | Metricool | 1.0.0 | clé | non | 13 | 9 | 1 | 3 | oui | 13 | non | 0 |
+| `metricool` | Metricool | 2.0.0 | clé | non | 13 | 9 | 1 | 3 | oui | 13 | non | 0 |
 | `microsoft` | Microsoft 365 (SharePoint, OneDrive) | 3.2.5 | connexion d'une personne (OAuth) | non | 13 | 13 | 0 | 0 | non | 13 | oui | 0 |
 | `microsoft_app` | Microsoft 365 mail (application access) | 1.0.3 | application du client (OAuth entre machines) | non | 6 | 4 | 1 | 1 | non | 0 | non | 0 |
 | `mistral` | Mistral AI | 1.0.2 | clé de l'hôte | oui | 1 | 1 | 0 | 0 | non | 1 | non | 0 |

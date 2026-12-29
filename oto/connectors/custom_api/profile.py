@@ -105,6 +105,8 @@ MODES = ("byo_user", "byo_org")
 #: Inside an admitted block, what is refused: a file sent (in a multipart part, related or not, or encoded in the JSON
 #: body), a message built by the host (with its attachments), a file rendered, a balance read by the probe.
 CALL_REFUSED = ("files", "multipart", "inline_files", "message")
+#: Query parameters that take a setting of the account: a definition has no settings.
+CALL_SETTINGS_REFUSED = ("query_settings",)
 OUTPUT_REFUSED = ("file",)
 PROBE_REFUSED = ("balance",)
 #: The API's own two steps (`confirm.by: host`) belong to the host profile; the reads made before approval
@@ -314,6 +316,7 @@ def _function_problems(function: object, i: int, auth_header: str | None) -> lis
     out = _foreign_keys(function, FUNCTION_KEYS, at, "it touches the resources of the host or goes beyond simple REST")
     call = function.get("call")
     out += _refused_keys(call, CALL_REFUSED, at + ("call",), "a Custom API sends JSON, never a file")
+    out += _refused_keys(call, CALL_SETTINGS_REFUSED, at + ("call",), "a definition has no settings to cite")
     out += _refused_keys(
         function.get("output"), OUTPUT_REFUSED, at + ("output",), "a Custom API renders JSON, never a file"
     )

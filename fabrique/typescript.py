@@ -125,6 +125,8 @@ def _request(call: dict) -> str:
         ("body", js(call.get("body") or {})),
         ("headers", js(call.get("headers") or {})),
     ]
+    if "query_settings" in call:
+        entries.append(("querySettings", js(call["query_settings"])))
     if call.get("body_list") is True:
         entries.append(("bodyList", "true"))
     if "files" in call:

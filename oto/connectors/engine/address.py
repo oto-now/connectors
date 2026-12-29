@@ -126,6 +126,18 @@ def header_value(template: str, settings: Mapping[str, str], connector: dict) ->
     return PLACEHOLDER.sub(substitute, template)
 
 
+def query_setting(name: str, settings: Mapping[str, str], connector: dict) -> str:
+    """The value a query parameter of `call.query_settings` takes: that of the setting `name` of the account (already
+    checked by `account_settings`), a `choice` or `text` setting; anything else, or a setting without a value, is
+    refused before anything is sent (the fabrique refuses the former before, rule 39)."""
+    types = {setting["name"]: setting["type"] for setting in connector.get("settings", [])}
+    if types.get(name) not in ("choice", "text"):
+        raise AccountSettingError(name, "is cited by call.query_settings but is not a choice or text setting")
+    if name not in settings:
+        raise AccountSettingError(name, "is not set")
+    return settings[name]
+
+
 def guard(url: str) -> None:
     """`AddressRefused` unless `url` is https and its host resolves to public addresses only. Called before each
     request to a guarded address; the address is never in the message."""

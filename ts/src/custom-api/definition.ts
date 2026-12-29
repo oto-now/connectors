@@ -85,6 +85,7 @@ function request(call: Json): Json {
     body: copy(call.body || {}),
     headers: copy(call.headers || {}),
   }
+  if ("query_settings" in call) out.querySettings = copy(call.query_settings)
   if (call.body_list === true) out.bodyList = true
   if ("files" in call) out.files = copy(call.files)
   if ("multipart" in call) out.multipart = call.multipart

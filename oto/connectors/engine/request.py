@@ -4,7 +4,8 @@
   slashes of a value that has its own become (rule 33).
 - The headers, names in lower case: the connector's (each `{setting}` resolved on the settings of the account), then
   the function's constants, then the arguments given; the authentication is set last, nothing replaces it (`sign`).
-- The query, in order: the function's constants, then the arguments given in the order of `call.query` (a list as
+- The query, in order: the function's constants, then the settings of the account named by `call.query_settings`, then
+  the arguments given in the order of `call.query` (a list as
   `connector.query_arrays` says: `repeat`, `brackets` or `comma`), then the authentication's (`api_key` in query).
 - The body, JSON whatever the method: the argument named by `call.body`, whole and as given; or the body constant,
   copied, then each argument given at its path in the body table, nested or not, the parent objects created as needed.
@@ -26,7 +27,7 @@ from typing import Any, Mapping, Optional
 
 from oto.tools.common.path_segment import PathSegmentRefused, path_segment
 
-from .address import header_value
+from .address import header_value, query_setting
 from .errors import EngineError, InvalidArguments
 
 PARAM = re.compile(r"\{([^{}]+)\}")
@@ -134,9 +135,11 @@ def _path(fn: dict, args: dict) -> str:
     return PARAM.sub(substitute, fn["call"]["path"])
 
 
-def _query(connector: dict, fn: dict, args: dict) -> list[tuple[str, str]]:
+def _query(connector: dict, fn: dict, args: dict, settings: Mapping[str, str]) -> list[tuple[str, str]]:
     call = fn["call"]
     pairs = [(name, text(value)) for name, value in ((call.get("constants") or {}).get("query") or {}).items()]
+    pairs += [(name, query_setting(setting, settings, connector))
+              for name, setting in (call.get("query_settings") or {}).items()]
     arrays = connector.get("query_arrays")
     for name, argument in (call.get("query") or {}).items():
         if argument not in args:
@@ -213,12 +216,12 @@ def _body(fn: dict, args: dict) -> Any:
 def build(connector: dict, fn: dict, args: dict, signature: Optional[Signature] = None,
           settings: Optional[Mapping[str, str]] = None) -> Request:
     """The request of one page for the arguments given (pagination's own already removed), signed by `signature`; the
-    headers of the connector resolved on `settings`, those of the account (`address.account_settings`)."""
+    headers of the connector and `call.query_settings` resolved on `settings`, those of the account (`address.account_settings`)."""
     signature = signature or Signature()
     return Request(
         method=fn["call"]["method"],
         path=_path(fn, args),
-        query=tuple(_query(connector, fn, args)) + tuple(signature.query),
+        query=tuple(_query(connector, fn, args, settings or {})) + tuple(signature.query),
         headers=_headers(connector, fn, args, signature, settings or {}),
         body=_body(fn, args),
     )
