@@ -28,7 +28,8 @@
 # A refused function (`refused`): a function, valid against the description schema, that rule 17 refuses with this
 # code, and no other rule. The codes, the same on both sides (ts/src/file-cases.ts), in the order they are judged:
 # file_output_not_alone, file_auth_not_url, file_origin_not_account (an origin without auth: account),
-# file_origin_malformed (anything but https:// and one exact host name), file_json_types, file_json_name, file_json_max_bytes, file_text_types (a
+# file_origin_malformed (anything but https:// and one exact host name), file_within_source (within without from:
+# base64 nor base64url), file_json_types, file_json_name, file_json_max_bytes, file_text_types (a
 # type of a from: text file that is neither text/* nor application/json), file_text_max_bytes, then, for a name
 # template that ends with {file_name}: file_name_prefix_not_constant (a prefix that cites an argument),
 # file_name_optional, file_name_not_text, file_name_unbounded, file_name_too_long (a maxLength beyond 255).
@@ -538,6 +539,78 @@ cases:
     function: *get_part
     args: { id: p-1 }
     answer: { status: 200, headers: { Content-Type: application/json }, json: { part: { data: "" } } }
+    refusal: file_missing
+
+  # --- from: base64, in an element whose place the third party does not fix (within) ---------------------------------
+  - name: within_takes_the_last_matching_element
+    function: &generate_picture
+      name: generate_picture
+      class: write
+      description: Generate one picture as a file.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One picture, input: { id: g-1 } }]
+      call: { method: POST, path: "/pictures", body: { id: id } }
+      output:
+        file:
+          from: base64
+          within:
+            - { list: result.steps, last: { type: output } }
+            - { list: content, last: { type: image, role: final } }
+          path: data
+          types: { png: [image/png] }
+          name: { template: "picture-{id}.png" }
+          max_bytes: 16
+    args: { id: g-1 }
+    answer:
+      status: 200
+      headers: { Content-Type: application/json }
+      json:
+        result:
+          steps:
+            - { type: thought, content: [{ type: image, role: final, data: AAAA }] }
+            - { type: output, content: [{ type: image, role: final, data: AAAA }] }
+            - type: output
+              content:
+                - { type: image, role: final, data: AAAA }
+                - { type: image, role: final, data: aGVsbG8= }
+                - { type: image, role: draft, data: AAAA }
+                - { type: image, data: AAAA }
+                - image
+                - { type: text, text: done }
+            - { type: usage }
+    file: { name: picture-g-1.png, mime: image/png, size: 5 }
+
+  - name: within_goes_back_to_the_last_step_that_leads_to_one
+    function: *generate_picture
+    args: { id: g-1 }
+    answer:
+      status: 200
+      headers: { Content-Type: application/json }
+      json:
+        result:
+          steps:
+            - { type: output, content: [{ type: image, role: final, data: aGVsbG8= }] }
+            - { type: thought }
+            - { type: output, content: [{ type: text, text: done }] }
+            - { type: output }
+    file: { name: picture-g-1.png, mime: image/png, size: 5 }
+
+  - name: within_without_a_matching_element
+    function: *generate_picture
+    args: { id: g-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { result: { steps: [{ type: output, content: [{ type: text, text: refused }] }] } } }
+    refusal: file_missing
+
+  - name: within_without_its_list
+    function: *generate_picture
+    args: { id: g-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { result: { steps: { type: output } } } }
+    refusal: file_missing
+
+  - name: within_an_element_without_the_field
+    function: *generate_picture
+    args: { id: g-1 }
+    answer: { status: 200, headers: { Content-Type: application/json }, json: { result: { steps: [{ type: output, content: [{ type: image, role: final }] }] } } }
     refusal: file_missing
 
   # --- a name the agent copies: the template ends with {file_name} --------------------------------------------------
@@ -1445,3 +1518,20 @@ refused:
       output:
         file: { from: body, types: { pdf: [application/pdf] }, name: { template: "document-{id}-{file_name}" } }
     refusal: file_name_prefix_not_constant
+
+  - name: within_with_url
+    function:
+      name: get_report
+      class: read
+      description: Get one report as a file.
+      input: *report_input
+      examples: *report_examples
+      call: *report_call
+      output:
+        file:
+          from: url
+          within: [{ list: files, last: { type: report } }]
+          path: url
+          types: { pdf: [application/pdf] }
+          name: { template: "report-{id}.pdf" }
+    refusal: file_within_source

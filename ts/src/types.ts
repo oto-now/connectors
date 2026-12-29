@@ -532,12 +532,19 @@ export type Pagination = {
  * Les refus communs aux deux côtés : `file_missing`, `file_download_refused`, `file_too_large`, `file_type_refused`,
  * `file_unreadable`, `file_foreign_origin`, `file_extension_refused` (`@otomata_tech/connectors/file-cases`), et ceux
  * de la déclaration (règle 17 de la fabrique) : `file_output_not_alone`, `file_auth_not_url`,
- * `file_origin_not_account`, `file_origin_malformed`, `file_json_types`,
+ * `file_origin_not_account`, `file_origin_malformed`, `file_within_source`, `file_json_types`,
  * `file_json_name`, `file_json_max_bytes`, `file_text_types`, `file_text_max_bytes`, `file_name_prefix_not_constant`,
  * `file_name_optional`, `file_name_not_text`, `file_name_unbounded`, `file_name_too_long`.
  */
 export type OutputFile = {
   readonly from: "body" | "url" | "base64" | "base64url" | "json" | "text"
+  /**
+   * D'où part `path`, quand les octets encodés sont dans un élément de liste dont le tiers ne fixe pas la place (`base64`
+   * et `base64url` seulement) : chaque étape lit la liste au chemin pointé `list` (de la réponse entière, puis de
+   * l'élément de l'étape d'avant) et prend son dernier élément qui soit un objet dont chaque clé de `last` vaut
+   * exactement ce texte et d'où les étapes suivantes mènent à un élément. Ni liste ni élément : `file_missing`.
+   */
+  readonly within?: readonly { readonly list: string; readonly last: { readonly [key: string]: string } }[]
   readonly path?: string
   readonly auth?: "none" | "account"
   readonly origin?: string

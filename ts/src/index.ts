@@ -21,6 +21,7 @@ import * as fillout from "./fillout"
 import * as fod from "./fod"
 import * as folk from "./folk"
 import * as fullenrich from "./fullenrich"
+import * as gemini from "./gemini"
 import * as gmail from "./gmail"
 import * as gocardless from "./gocardless"
 import * as googleCalendar from "./google_calendar"
@@ -105,6 +106,7 @@ export { fillout }
 export { fod }
 export { folk }
 export { fullenrich }
+export { gemini }
 export { gmail }
 export { gocardless }
 export { googleCalendar }
@@ -192,6 +194,7 @@ export const connectors: readonly Connector[] = [
   fod.connector,
   folk.connector,
   fullenrich.connector,
+  gemini.connector,
   gmail.connector,
   gocardless.connector,
   googleCalendar.connector,

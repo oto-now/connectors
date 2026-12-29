@@ -163,6 +163,33 @@ export const getPart = defineFunction({
   output: { file: { from: "base64url", path: "part.data", types: {"txt": ["text/plain"]}, name: { template: "part-{id}.txt" }, maxBytes: 16 } },
 })
 
+export const generatePicture = defineFunction({
+  name: "file_cases.generate_picture",
+  connector: "file_cases",
+  class: "write",
+  act: true,
+  description: "Generate one picture as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One picture", input: {"id": "g-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/pictures",
+    pathParams: [],
+    query: {},
+    body: {"id": "id"},
+    headers: {},
+  },
+  output: { file: { from: "base64", within: [{"list": "result.steps", "last": {"type": "output"}}, {"list": "content", "last": {"type": "image", "role": "final"}}], path: "data", types: {"png": ["image/png"]}, name: { template: "picture-{id}.png" }, maxBytes: 16 } },
+})
+
 export const getMailAttachment = defineFunction({
   name: "file_cases.get_mail_attachment",
   connector: "file_cases",
@@ -427,6 +454,7 @@ export const connector = defineConnector({
     getDocument,
     getAttachment,
     getPart,
+    generatePicture,
     getMailAttachment,
     getDriveExport,
     getReport,
@@ -445,7 +473,7 @@ export const fileRefusals = ["file_download_refused", "file_extension_refused", 
 export type FileRefusal = (typeof fileRefusals)[number]
 
 /** The refusals of a declaration (rule 17 of the fabrique) that carry a code, the same on both sides, in the order they are judged. */
-export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_origin_not_account", "file_origin_malformed", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
+export const fileDeclarationRefusals = ["file_output_not_alone", "file_auth_not_url", "file_origin_not_account", "file_origin_malformed", "file_within_source", "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text", "file_name_unbounded", "file_name_too_long"] as const
 
 export type FileDeclarationRefusal = (typeof fileDeclarationRefusals)[number]
 
@@ -1425,6 +1453,33 @@ export const refusedNameArgumentAfterAnArgumentPrefix = defineFunction({
   output: { file: { from: "body", types: {"pdf": ["application/pdf"]}, name: { template: "document-{id}-{file_name}" }, maxBytes: 52428800 } },
 })
 
+export const refusedWithinWithUrl = defineFunction({
+  name: "file_cases.get_report",
+  connector: "file_cases",
+  class: "read",
+  act: false,
+  description: "Get one report as a file.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One report", input: {"id": "rep-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/reports/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { file: { from: "url", within: [{"list": "files", "last": {"type": "report"}}], path: "url", auth: "none", types: {"pdf": ["application/pdf"]}, name: { template: "report-{id}.pdf" }, maxBytes: 52428800 } },
+})
+
 /** The common cases of a rendered file, in the order of the file. */
 export const fileCases: readonly FileCase[] = [
   {
@@ -2044,6 +2099,89 @@ export const fileCases: readonly FileCase[] = [
     function: getPart,
     args: {"id": "p-1"},
     answer: {"status": 200, "headers": {"Content-Type": "application/json"}, "json": {"part": {"data": ""}}},
+    refusal: "file_missing",
+  },
+  {
+    name: "within_takes_the_last_matching_element",
+    function: generatePicture,
+    args: {"id": "g-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {
+        "result": {
+          "steps": [
+            {"type": "thought", "content": [{"type": "image", "role": "final", "data": "AAAA"}]},
+            {"type": "output", "content": [{"type": "image", "role": "final", "data": "AAAA"}]},
+            {
+              "type": "output",
+              "content": [
+                {"type": "image", "role": "final", "data": "AAAA"},
+                {"type": "image", "role": "final", "data": "aGVsbG8="},
+                {"type": "image", "role": "draft", "data": "AAAA"},
+                {"type": "image", "data": "AAAA"},
+                "image",
+                {"type": "text", "text": "done"}
+              ]
+            },
+            {"type": "usage"}
+          ]
+        }
+      }
+    },
+    file: {"name": "picture-g-1.png", "mime": "image/png", "size": 5},
+  },
+  {
+    name: "within_goes_back_to_the_last_step_that_leads_to_one",
+    function: generatePicture,
+    args: {"id": "g-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {
+        "result": {
+          "steps": [
+            {"type": "output", "content": [{"type": "image", "role": "final", "data": "aGVsbG8="}]},
+            {"type": "thought"},
+            {"type": "output", "content": [{"type": "text", "text": "done"}]},
+            {"type": "output"}
+          ]
+        }
+      }
+    },
+    file: {"name": "picture-g-1.png", "mime": "image/png", "size": 5},
+  },
+  {
+    name: "within_without_a_matching_element",
+    function: generatePicture,
+    args: {"id": "g-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"result": {"steps": [{"type": "output", "content": [{"type": "text", "text": "refused"}]}]}}
+    },
+    refusal: "file_missing",
+  },
+  {
+    name: "within_without_its_list",
+    function: generatePicture,
+    args: {"id": "g-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"result": {"steps": {"type": "output"}}}
+    },
+    refusal: "file_missing",
+  },
+  {
+    name: "within_an_element_without_the_field",
+    function: generatePicture,
+    args: {"id": "g-1"},
+    answer: {
+      "status": 200,
+      "headers": {"Content-Type": "application/json"},
+      "json": {"result": {"steps": [{"type": "output", "content": [{"type": "image", "role": "final"}]}]}}
+    },
     refusal: "file_missing",
   },
   {
@@ -2725,5 +2863,10 @@ export const fileRefusedFunctions: readonly FileRefusedFunction[] = [
     name: "name_argument_after_an_argument_prefix",
     function: refusedNameArgumentAfterAnArgumentPrefix,
     refusal: "file_name_prefix_not_constant",
+  },
+  {
+    name: "within_with_url",
+    function: refusedWithinWithUrl,
+    refusal: "file_within_source",
   },
 ]

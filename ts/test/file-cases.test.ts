@@ -41,9 +41,9 @@ describe("file cases", () => {
     }
   })
 
-  it("should name the fourteen codes of a refused declaration, in the order they are judged", () => {
+  it("should name the fifteen codes of a refused declaration, in the order they are judged", () => {
     expect([...fileDeclarationRefusals]).toEqual([
-      "file_output_not_alone", "file_auth_not_url", "file_origin_not_account", "file_origin_malformed",
+      "file_output_not_alone", "file_auth_not_url", "file_origin_not_account", "file_origin_malformed", "file_within_source",
       "file_json_types", "file_json_name", "file_json_max_bytes",
       "file_text_types", "file_text_max_bytes", "file_name_prefix_not_constant", "file_name_optional", "file_name_not_text",
       "file_name_unbounded", "file_name_too_long",

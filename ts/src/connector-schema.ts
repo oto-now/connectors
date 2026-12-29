@@ -2220,6 +2220,36 @@ export const connectorSchema: JsonSchema = {
             "text"
           ]
         },
+        "within": {
+          "description": "from: base64 and base64url only (rule 17 of the fabrique). Where path starts, when the encoded bytes are in an element of a list whose place the third party does not fix (the blocks of a model's answer, a reasoning block before the image). Each step reads the list at the dotted path list, from the whole answer for the first, from the element of the step before for the next ones, and takes its last element that is an object whose every key of last has exactly that text and from which the next steps lead to an element. No list or no such element: the third party answered without a file (file_missing).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "list",
+              "last"
+            ],
+            "properties": {
+              "list": {
+                "$ref": "#/$defs/dotted_path"
+              },
+              "last": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
         "path": {
           "description": "Dotted path of the address or of the encoded bytes in the JSON answer, required with url, base64 and base64url, refused with body; with json and text, the branch of the answer that is the file, the whole answer when absent.",
           "$ref": "#/$defs/dotted_path"

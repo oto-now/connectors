@@ -1685,7 +1685,7 @@ def test_only_the_declared_files_are_carried():
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
                        "google_drive.export_file": "body", "google_drive_files.download_file": "body",
                        "google_drive_files.export_file": "body", "mistral.transcribe": "json",
-                       "openai.edit_image": "base64", "openai.generate_image": "base64",
+                       "gemini.generate_image": "base64", "openai.edit_image": "base64", "openai.generate_image": "base64",
                        "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body", "zeendoc.download_document": "body",
                        "zeendoc.get_document_text": "body"}
@@ -1954,8 +1954,8 @@ def test_file_cases_cover_the_format():
     assert file_cases.REFUSALS == tuple(sorted(FILE_REFUSALS))
     assert {r["refusal"] for r in loaded.refused} == set(file_cases.DECLARATION_REFUSALS)
     assert file_cases.DECLARATION_REFUSALS == ("file_output_not_alone", "file_auth_not_url",
-                                               "file_origin_not_account", "file_origin_malformed", "file_json_types",
-                                               "file_json_name", "file_json_max_bytes", "file_text_types",
+                                               "file_origin_not_account", "file_origin_malformed", "file_within_source",
+                                               "file_json_types", "file_json_name", "file_json_max_bytes", "file_text_types",
                                                "file_text_max_bytes", "file_name_prefix_not_constant",
                                                "file_name_optional", "file_name_not_text", "file_name_unbounded",
                                                "file_name_too_long")
