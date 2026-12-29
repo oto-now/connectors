@@ -92,7 +92,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `slack_user` | Slack (personal token) | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `threecx` | 3CX | 2.0.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.2 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
-| `whatsapp_unipile` | WhatsApp (Unipile) | 1.1.0 | clé de l'hôte | oui | 8 | 6 | 0 | 2 | oui | 0 | non | 0 |
+| `whatsapp_unipile` | WhatsApp (Unipile) | 1.2.0 | clé de l'hôte | oui | 8 | 6 | 0 | 2 | oui | 0 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.3 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.4 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
 | `zeendoc` | Zeendoc | 1.0.0 | compte utilisateur (identifiant et mot de passe) | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |

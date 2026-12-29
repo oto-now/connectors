@@ -118,7 +118,7 @@ def test_whatever_can_hold_a_phone_number_or_a_text_is_personal():
     personal = {(f, a) for f, fn in FUNCTIONS.items() for a, s in fn["input"]["properties"].items() if s.get("personal")}
     assert personal == {("list_chat_messages", "chat_id"), ("get_chat", "chat_id"), ("get_person", "user_id"),
                         ("find_chats_with_person", "user_id"), ("send_message", "chat_id"), ("send_message", "text"),
-                        ("start_conversation", "user_id"), ("start_conversation", "text")}
+                        ("start_conversation", "user_id"), ("start_conversation", "phone_number"), ("start_conversation", "text")}
 
 
 @pytest.mark.parametrize("user_id, accepted", [
@@ -127,7 +127,7 @@ def test_whatever_can_hold_a_phone_number_or_a_text_is_personal():
     ("33600000000@s.whatsapp.net,33600000001@s.whatsapp.net", False), (f"{NUMBER}/../x", False), ("", False), (f"{NUMBER}\n", False),
 ])
 def test_a_new_conversation_goes_to_one_person_never_to_a_group(user_id, accepted):
-    assert _accepts("start_conversation", {"user_id": user_id, "text": "Hi"}) is accepted
+    assert _accepts("start_conversation", {"user_id": user_id, "phone_number": "+33600000000", "text": "Hi"}) is accepted
 
 
 def test_both_sends_are_confirmed_with_who_and_what():
@@ -137,6 +137,31 @@ def test_both_sends_are_confirmed_with_who_and_what():
         assert who in function["confirm"]["summary"] and "{text}" in function["confirm"]["summary"]
         assert "never send again before checking" in " ".join(function["description"].split())
         assert not _accepts(name, {who.strip("{}"): NUMBER, "text": "  \n "})
+
+
+def test_who_receives_is_read_before_the_approval():
+    [chat] = FUNCTIONS["send_message"]["confirm"]["reads"]
+    assert (chat["function"], chat["require"][0]["path"], chat["require"][0]["equals"]) == ("get_chat", "is_group", False)
+    person, before = FUNCTIONS["start_conversation"]["confirm"]["reads"]
+    assert (person["function"], person["require"][0]["same_number_as"]) == ("get_person", "phone_number")
+    assert before["function"] == "find_chats_with_person" and before["show"]["before"]["fields"] == ["id", "has_history"]
+
+
+def test_the_compared_number_is_in_international_form_and_does_not_leave():
+    for number in ("33600000000", "0600000000", "0033600000000", "+33 6 00 00 00 00", ""):
+        assert not _accepts("start_conversation", {"user_id": NUMBER, "phone_number": number, "text": "Hi"}), number
+    assert not _accepts("start_conversation", {"user_id": NUMBER, "text": "Hi"})
+    assert _described("start_conversation", {"user_id": NUMBER, "phone_number": "+33600000000", "text": "Hi"})[3] == {
+        "users_ids": NUMBER, "text": "Hi"}
+
+
+def test_an_account_is_never_shared_and_its_sends_are_limited():
+    connector = DESCRIPTION["connector"]
+    assert connector["accounts_never_shared"] is True
+    assert connector["send_limits"] == {"interval_s": 20, "kinds": {
+        "reply": {"per_day": 40, "per_target_per_day": 20}, "new_conversation": {"per_day": 3, "after_link_h": 24}}}
+    assert FUNCTIONS["send_message"]["send"] == {"kind": "reply", "target": "chat_id"}
+    assert FUNCTIONS["start_conversation"]["send"] == {"kind": "new_conversation", "target": "user_id"}
 
 
 def test_a_failure_that_may_have_sent_is_never_retryable():
