@@ -2606,8 +2606,45 @@ export const connectorSchema: JsonSchema = {
                       ]
                     }
                   },
+                  "types": {
+                    "description": "The MIME types of the files the third party takes, as the host names them, without parameters. A file of another type refuses the call before anything is sent (file_type_refused). Absent: any file.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+/[a-z0-9.+-]+$"
+                    }
+                  },
+                  "first": {
+                    "description": "The object placed before the files, for a third party that takes a text and files in one list: item is its template, whose values are constants, or exactly the marker {value} once, the text of argument. The argument, a required text (type: string), is placed here and nowhere else; the files are then a required list of ids.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "argument",
+                      "item"
+                    ],
+                    "properties": {
+                      "argument": {
+                        "$ref": "#/$defs/identifier"
+                      },
+                      "item": {
+                        "type": "object",
+                        "propertyNames": {
+                          "minLength": 1
+                        },
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean"
+                          ]
+                        }
+                      }
+                    }
+                  },
                   "max_bytes": {
-                    "description": "The total of the decoded bytes of the files of the argument, for one call: from 1 to 26214400 (25 MiB), 4194304 (4 MiB) by default. Beyond, the call is refused before anything is sent (file_too_large).",
+                    "description": "The total of the decoded bytes of the files of the argument, for one call: from 1 to 26214400 (25 MiB), 4194304 (4 MiB) by default; the bounds of all the arguments of a function total 26214400 at most. Beyond, the call is refused before anything is sent (file_too_large).",
                     "type": "integer",
                     "default": 4194304
                   }

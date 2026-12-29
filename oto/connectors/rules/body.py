@@ -32,6 +32,12 @@ def body_entries(table: dict, at: tuple[str, ...] = ()) -> list[tuple[tuple[str,
     return entries
 
 
+def first_arguments(call: dict) -> dict[str, str]:
+    """Les textes placés en tête d'une liste de fichiers (`inline_files.<argument>.first`, règle 29 de la fabrique) :
+    l'argument des fichiers → l'argument du texte."""
+    return {files: spec["first"]["argument"] for files, spec in (call.get("inline_files") or {}).items() if "first" in spec}
+
+
 # Les champs d'un message construit (`call.message`, règle 31 de la fabrique) qui nomment un argument, dans l'ordre où le
 # message les écrit : les en-têtes, une liste fermée, puis le texte, le HTML et les pièces jointes.
 MESSAGE_FIELDS = ("to", "cc", "bcc", "subject", "in_reply_to", "references", "text", "html", "attachments")

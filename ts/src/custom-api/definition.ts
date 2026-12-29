@@ -62,7 +62,12 @@ function inlineFiles(declared: Json): Json {
   return Object.fromEntries(
     Object.entries(declared).map(([argument, spec]: [string, Json]) => [
       argument,
-      { item: copy(spec.item), maxBytes: spec.max_bytes ?? INLINE_FILE_MAX_BYTES },
+      {
+        item: copy(spec.item),
+        ...("types" in spec ? { types: copy(spec.types) } : {}),
+        ...("first" in spec ? { first: copy(spec.first) } : {}),
+        maxBytes: spec.max_bytes ?? INLINE_FILE_MAX_BYTES,
+      },
     ]),
   )
 }

@@ -48,9 +48,18 @@ def _reference(function: dict, given: dict) -> dict:
         if any(file_id not in LOADED.files for file_id in ids):
             return {"refusal": "not_found"}
         stored = [LOADED.files[file_id] for file_id in ids]
+        types = declared[argument].get("types")
+        if types is not None and any(s["type"] not in types for s in stored):
+            return {"refusal": "file_type_refused"}
         if sum(len(s["text"].encode("utf-8")) for s in stored) > declared[argument].get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES):
             return {"refusal": "file_too_large"}
         objects = [_encoded(declared[argument]["item"], s) for s in stored]
+        first = declared[argument].get("first")
+        if first is not None:
+            text = arguments.pop(first["argument"])
+            del plain["input"]["properties"][first["argument"]]
+            plain["input"]["required"].remove(first["argument"])
+            objects.insert(0, {key: text if value == "{value}" else value for key, value in first["item"].items()})
         arguments[argument] = objects if isinstance(given[argument], list) else objects[0]
         plain["input"]["properties"][argument] = {}
     description = {**LOADED.description.data, "functions": [plain]}
@@ -105,7 +114,7 @@ def test_refused_function_is_refused_by_rule_29(refused):
 def test_every_refusal_has_a_refused_function_in_order():
     assert INLINE_FILE_REFUSALS == ("inline_file_not_placed", "inline_file_multipart", "inline_file_method",
                                     "inline_file_paginated", "inline_file_argument_type", "inline_file_template",
-                                    "inline_file_max_bytes")
+                                    "inline_file_first", "inline_file_max_bytes")
     assert [refused["refusal"] for refused in LOADED.refused] == list(INLINE_FILE_REFUSALS)
 
 
@@ -127,6 +136,43 @@ def test_a_template_the_rule_accepts(item):
     function = copy.deepcopy(FUNCTIONS["send_message"])
     function["call"]["inline_files"]["document"]["item"] = item
     assert inline_file_refusal(function) is None
+
+
+def test_the_bounds_of_all_the_arguments_total_25_mib():
+    function = copy.deepcopy(FUNCTIONS["send_message"])
+    function["input"]["properties"]["other"] = {"type": "string"}
+    function["call"]["body"]["other"] = "other"
+    declared = function["call"]["inline_files"]
+    declared["document"]["max_bytes"] = 26214399
+    declared["other"] = {"item": {"content": "{base64}"}, "max_bytes": 1}
+    assert inline_file_refusal(function) is None
+    declared["other"]["max_bytes"] = 2
+    assert inline_file_refusal(function)[0] == "inline_file_max_bytes"
+
+
+def _described(change) -> dict:
+    function = copy.deepcopy(FUNCTIONS["describe_files"])
+    change(function, function["call"]["inline_files"]["documents"]["first"])
+    return function
+
+
+@pytest.mark.parametrize("change", [
+    lambda function, first: function["input"]["required"].remove("question"),
+    lambda function, first: function["input"]["required"].remove("documents"),
+    lambda function, first: function["input"]["properties"]["question"].update(type="integer"),
+    lambda function, first: first.update(item={"type": "text"}),
+    lambda function, first: first.update(item={"a": "{value}", "b": "{value}"}),
+    lambda function, first: first.update(item={"text": "Question: {value}"}),
+    lambda function, first: first.update(item={"text": "{value}", "name": "{name}"}),
+], ids=["text_optional", "files_optional", "not_a_text", "without_value", "value_twice", "interpolated", "a_file_marker"])
+def test_a_first_element_the_rule_refuses(change):
+    assert inline_file_refusal(_described(change))[0] == "inline_file_first"
+
+
+def test_the_text_before_the_files_has_no_other_place():
+    function = _described(lambda function, first: function["call"]["body"].update(question="question"))
+    with pytest.raises(DescriptionError, match="'question' goes to two places"):
+        check_rules(inline_file_cases.alone(LOADED, function), WHERE)
 
 
 @pytest.mark.parametrize("max_bytes, code", [(1, None), (26214400, None), (0, "inline_file_max_bytes"),

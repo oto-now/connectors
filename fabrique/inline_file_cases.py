@@ -42,9 +42,9 @@ CASES = CONNECTORS / "_cases" / "inline_file.yaml"
 OUTPUT_NAME = "inline-file-cases.ts"
 REFUSALS = INLINE_FILE_REFUSALS
 # Les refus d'un appel, avant tout envoi, les mêmes des deux côtés : un total d'octets au-delà de `max_bytes` (le code
-# d'un fichier rendu trop gros) et un identifiant qui ne nomme aucun fichier que l'appelant peut envoyer (le refus d'un
+# d'un fichier rendu trop gros), un fichier d'un type que le tiers ne prend pas (`types`) et un identifiant qui ne nomme aucun fichier que l'appelant peut envoyer (le refus d'un
 # fichier inconnu d'oto-core, celui de `call.files`).
-CALL_REFUSALS = ("file_too_large", "not_found")
+CALL_REFUSALS = ("file_too_large", "file_type_refused", "not_found")
 
 _NAME = {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}
 _REQUEST = copy.deepcopy(BODY_SCHEMA["properties"]["cases"]["items"]["properties"]["request"])
@@ -220,7 +220,8 @@ export type InlineFileRefusal = (typeof inlineFileRefusals)[number]
 
 /**
  * The refusals of a call, before anything is sent and nothing consumed, the same on both sides: the total of the decoded
- * bytes of the files of one argument beyond its `maxBytes`, or an id that names no file the caller can send.
+ * bytes of the files of one argument beyond its `maxBytes`, a file whose type is not one of its `types`, or an id that names no file the
+ * caller can send. Judged from the last to the first of that sentence: the id, the type, the total.
  */
 export const inlineFileCallRefusals = {call_refusals} as const
 

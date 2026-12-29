@@ -422,10 +422,14 @@ export type RequestSpec = {
  * fichier chez l'hôte), `"{type}"` (son type MIME) et `"{base64}"` (ses octets en base64 standard, RFC 4648 § 4, avec
  * remplissage, sans saut de ligne), ce dernier une fois et une seule ; jamais un marqueur dans un texte plus long.
  * `maxBytes` borne le total des octets décodés des fichiers de l'argument pour un appel, toujours dit (4 Mio par défaut,
- * 25 Mio au plus).
+ * 25 Mio au plus, tous arguments compris). `types` : les types MIME que le tiers prend ; un fichier d'un autre type refuse
+ * l'appel (`file_type_refused`). `first` : l'objet placé avant ceux des fichiers, dans la même liste, pour un tiers qui y prend un texte
+ * et des fichiers ; son gabarit porte une fois `"{value}"`, le texte de `argument`, requis, dont c'est la seule place.
  */
 export type InlineFile = {
   readonly item: { readonly [key: string]: string | number | boolean }
+  readonly types?: readonly string[]
+  readonly first?: { readonly argument: string; readonly item: { readonly [key: string]: string | number | boolean } }
   readonly maxBytes: number
 }
 
