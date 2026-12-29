@@ -170,14 +170,14 @@ def respond(session: requests.Session, target: Target, request: Request,
     return response
 
 
-def read_bytes(target: Target, response: requests.Response) -> Optional[bytes]:
-    """The body of an answer, `None` beyond 4 MiB; a failure while reading is `Unreachable`."""
+def read_bytes(target: Target, response: requests.Response, limit: Optional[int] = None) -> Optional[bytes]:
+    """The body of an answer, `None` beyond `limit` (4 MiB when absent); a failure while reading is `Unreachable`."""
     chunks: list[bytes] = []
     size = 0
     try:
         for chunk in response.iter_content(_CHUNK):
             size += len(chunk)
-            if size > MAX_ANSWER_BYTES:
+            if size > (MAX_ANSWER_BYTES if limit is None else limit):
                 response.close()
                 return None
             chunks.append(chunk)
@@ -191,9 +191,9 @@ def _text(raw: bytes) -> str:
     return raw.decode("utf-8-sig", errors="replace")
 
 
-def read_json(target: Target, response: requests.Response) -> Any:
+def read_json(target: Target, response: requests.Response, limit: Optional[int] = None) -> Any:
     """The JSON of a success, `None` when empty; too large or not JSON: `UnreadableAnswer`."""
-    raw = read_bytes(target, response)
+    raw = read_bytes(target, response, limit)
     if raw is None:
         raise UnreadableAnswer(f"{target.label} sent an answer too large to read. Narrow the request.")
     if not raw:

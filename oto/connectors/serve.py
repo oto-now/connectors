@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .cost import _finite
+from .rules.checks import is_whole_text
 
 #: The arguments that pagination adds to the served input (`all_pages`, `max_pages`): they never reach the client.
 PAGINATION_ARGUMENTS = ("all_pages", "max_pages")
@@ -74,10 +75,13 @@ def non_empty(value: Any) -> bool:
 
 # --- the refusal ---------------------------------------------------------------------------------------------------
 
-def _holds(condition: dict, body: Any) -> bool:
+def holds(condition: dict, body: Any) -> bool:
     """A condition on the body: `equals`, same type and exact value (`190` is not `"190"`, `True` is not `1`);
     `contains`, a text that contains one of the texts, both lower-cased (`str.lower`, as `toLowerCase`). A body that is
-    not JSON (raw text) has nothing at a path."""
+    not JSON (raw text) has nothing at a path. `text`, the whole body of a document, edge blanks removed: `body` is then its
+    bytes, and anything else never holds."""
+    if "text" in condition:
+        return isinstance(body, bytes) and is_whole_text(condition["text"], body)
     value = value_at(body, condition["path"]) if isinstance(body, (dict, list)) else ABSENT
     if "equals" in condition:
         return any(type(value) is type(expected) and value == expected for expected in condition["equals"])
@@ -96,7 +100,7 @@ def refusal(description: dict, fn: dict, status: int, body: Any) -> Optional[dic
     false and `marks_account` `None` when the entry does not say), or `None` when no entry applies."""
     own = [{**r, "status": r["when"]} for r in fn.get("refusals", []) if isinstance(r["when"], int)]
     for entry in own + description["connector"]["errors"]:
-        if status in _statuses(entry) and ("body" not in entry or _holds(entry["body"], body)):
+        if status in _statuses(entry) and ("body" not in entry or holds(entry["body"], body)):
             return {"code": entry["code"], "message": entry["message"], "retryable": entry.get("retryable", False),
                     "marks_account": entry.get("marks_account")}
     return None

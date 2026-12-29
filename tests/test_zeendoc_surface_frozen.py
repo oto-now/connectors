@@ -4,8 +4,8 @@ oto-backend épingle oto-core par tag et importe `oto.tools.zeendoc` : renommer 
 méthode, changer un défaut ou déplacer un symbole hors de `client.py` casse un
 consommateur au bump du pin, loin d'ici. Ce test fige les membres AVEC leurs
 signatures, les noms importables depuis `oto.tools.zeendoc[.client]` et la taille
-des modules du paquet. Zeendoc n'a pas de description (`connectors/clients.yaml`) :
-rien à confronter à un `connector.yaml`.
+des modules du paquet. Ses requêtes se confrontent à la description
+(`connectors/zeendoc`) dans `tests/test_zeendoc_description.py`.
 
 ⚠️ Ce test échoue si tu ajoutes une méthode : c'est voulu — mets à jour la
 constante EN CONNAISSANCE DE CAUSE, jamais par réflexe pour faire passer le vert.

@@ -11,6 +11,8 @@
   token exchanged (`client_credentials`, `refresh_token`, `service_account`) and kept in the memory of the process
   (`tokens`), by scope too: a service account signs for the scopes of the account's access level (`levels`); a 401 of
   the vendor is replayed once on a fresh token (`renews`).
+- `session_login`: `Cookie: <NAME=value>`, the session opened with the login and password (`session_login`, which also
+  replays a read once on a new session).
 - The OAuth kinds put `auth.prefix` before their token when the description declares one (`Zoho-oauthtoken `), else
   `Bearer ` (`token_header`).
 

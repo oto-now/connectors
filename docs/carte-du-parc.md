@@ -7,9 +7,10 @@ Une ligne par connecteur décrit, par ordre alphabétique. Le type se déduit de
 1. `auth.kind: oauth2_user` : connexion d'une personne (OAuth) ;
 2. `auth.kind: oauth2_client_credentials` ou `oauth2_refresh_token` : application du client (OAuth entre machines) ;
 3. `auth.kind: oauth2_jwt_bearer` : compte de service (assertion signée) ;
-4. un champ du `credential` en `holder: host` : clé de l'hôte ;
-5. `auth.kind: none` : sans clé ;
-6. sinon (`api_key`, `bearer`, `basic`) : clé.
+4. `auth.kind: session_login` : compte utilisateur (identifiant et mot de passe) ;
+5. un champ du `credential` en `holder: host` : clé de l'hôte ;
+6. `auth.kind: none` : sans clé ;
+7. sinon (`api_key`, `bearer`, `basic`) : clé.
 
 Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte dans « Par type » pour chacun.
 
@@ -93,10 +94,11 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `typeform` | Typeform | 1.2.2 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
 | `wttj_ats` | Welcome to the Jungle ATS | 1.0.3 | clé | non | 10 | 7 | 3 | 0 | non | 0 | non | 0 |
 | `yousign` | Yousign | 1.1.4 | clé | non | 13 | 5 | 7 | 1 | oui | 0 | non | 0 |
+| `zeendoc` | Zeendoc | 1.0.0 | compte utilisateur (identifiant et mot de passe) | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 79** |  |  |  |  | 1854 | 1183 | 411 | 260 |  | 1158 |  | 0 |
+| **total : 80** |  |  |  |  | 1861 | 1190 | 411 | 260 |  | 1165 |  | 0 |
 
 ## Par type
 
@@ -105,6 +107,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | connexion d'une personne (OAuth) | 14 | 250 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
+| compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 2 | 60 |
 | sans clé | 0 | 0 |
 | clé | 60 | 1650 |

@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 from . import (auth_cases, background_cases, body_cases, carte, cases, confirm_reads_cases, error_cases, file_cases,
                inline_file_cases, jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases,
-               nested_body_cases, python, refresh_token_cases, same_id_cases, sends_cases, served, strip_cases)
+               nested_body_cases, python, refresh_token_cases, same_id_cases, sends_cases, served, session_login_cases,
+               strip_cases, text_encoding_cases)
 from .descriptions import CONNECTORS, REPO, SCHEMA_PATH, load_all
 from .typescript import GENERATED_MARK, SCHEMA_OUTPUT_NAME, Module, connector_module, index_source, schema_source
 
@@ -30,7 +31,7 @@ class Result:
 
 def generate(root: pathlib.Path = CONNECTORS) -> Result:
     """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, clés gardées d'un objet
-    embarqué, authentification, compte de service, jeton de rafraîchissement, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
+    embarqué, authentification, compte de service, jeton de rafraîchissement, connexion par session, texte à encodage de repli, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
     en liste, fichier dans un corps JSON, corps multipart/related, message construit, lectures avant l'accord, ce
     qu'une fonction dit envoyer, même identifiant), contrôlés d'abord : un seul fautif, et rien n'est généré."""
     descriptions = load_all(root)
@@ -49,6 +50,10 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
         jwt_bearer_cases.load(root / jwt_bearer_cases.CASES.relative_to(CONNECTORS)))
     files[refresh_token_cases.OUTPUT_NAME] = refresh_token_cases.typescript_source(
         refresh_token_cases.load(root / refresh_token_cases.CASES.relative_to(CONNECTORS)))
+    files[session_login_cases.OUTPUT_NAME] = session_login_cases.typescript_source(
+        session_login_cases.load(root / session_login_cases.CASES.relative_to(CONNECTORS)))
+    files[text_encoding_cases.OUTPUT_NAME] = text_encoding_cases.typescript_source(
+        text_encoding_cases.load(root / text_encoding_cases.CASES.relative_to(CONNECTORS)))
     files[error_cases.OUTPUT_NAME] = error_cases.typescript_source(
         error_cases.load(root / error_cases.CASES.relative_to(CONNECTORS)))
     files[body_cases.OUTPUT_NAME] = body_cases.typescript_source(

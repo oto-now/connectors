@@ -38,6 +38,8 @@ class CountingBody(io.BytesIO):
 
 
 def body_of(spec: dict) -> bytes:
+    if "bytes" in spec:
+        return spec["bytes"]
     if "text" in spec:
         return spec["text"].encode("utf-8")
     if "json" in spec:

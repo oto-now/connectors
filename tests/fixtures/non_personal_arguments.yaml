@@ -69,3 +69,13 @@ allo:
     arguments: [color]
   - reason: fuseau horaire
     arguments: [business_hours.timezone]
+
+zeendoc:
+  - reason: identifiant technique d'un classeur
+    arguments: [binder]
+  - reason: nom technique d'un champ ou d'une propriété du classeur
+    arguments: [field]
+    functions: [list_field_choices, suggest_field_values]
+  - reason: noms techniques des champs qui trient ou que rend une recherche
+    arguments: [order_by, columns]
+    functions: [search_documents]

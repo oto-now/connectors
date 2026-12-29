@@ -176,6 +176,8 @@ def _auth_header(auth: dict) -> str | None:
         return auth["name"] if auth["in"] == "header" else None
     if auth["kind"] in BEARER_KINDS:
         return "Authorization"
+    if auth["kind"] == "session_login":
+        return "Cookie"
     return None
 
 
@@ -336,8 +338,37 @@ def _statuses(entry: dict) -> list[int]:
     return status if isinstance(status, list) else [status]
 
 
-def _check_signal_table(entries: list[dict], at: str, where: str) -> None:
-    """Règle 10, sur une table (`errors` du connecteur, ou les refus d'une fonction)."""
+#: Le texte d'une condition sur le corps entier (`body: { text }`) : 1 à 64 caractères ASCII, sans blanc au bord.
+WHOLE_TEXT = re.compile(r"[!-~](?:[ -~]{0,62}[!-~])?")
+#: Les blancs retirés au bord du corps : espace, tabulations, sauts de ligne et de page.
+EDGE_BLANKS = b" \t\n\r\x0b\x0c"
+
+
+def whole_text_admitted(text: object) -> bool:
+    """Vrai si `text` est un texte admis pour une condition sur le corps entier."""
+    return isinstance(text, str) and WHOLE_TEXT.fullmatch(text) is not None
+
+
+def is_whole_text(text: str, body: bytes) -> bool:
+    """Vrai si le corps entier, ses blancs de bord retirés, est `text`, casse comprise."""
+    return body.strip(EDGE_BLANKS) == text.encode("ascii")
+
+
+def _whole_body_problem(entry: dict, document: bool) -> str | None:
+    """Le défaut d'une condition sur le corps entier : pour une fonction qui rend le corps de la réponse en fichier (`document`)
+    seulement, sous un statut 2xx, et sans marque (un mot reçu à la place d'un document ne dit rien du compte)."""
+    if set(entry["body"]) != {"text"} or not whole_text_admitted(entry["body"]["text"]):
+        return "body text must be a fixed text of 1 to 64 ASCII characters, without edge blanks, alone in body"
+    if not document:
+        return "body text is for a refusal of a function whose output.file is the body of the answer"
+    if any(not 200 <= status < 300 for status in _statuses(entry)):
+        return "body text needs a 2xx status in when: under another status, the body is not a document"
+    return "body text marks no account" if "marks_account" in entry else None
+
+
+def _check_signal_table(entries: list[dict], at: str, where: str, document: bool = False) -> None:
+    """Règle 10, sur une table (`errors` du connecteur, ou les refus d'une fonction ; `document` : d'une fonction qui rend le
+    corps de la réponse en fichier)."""
     plain: set[int] = set()
     for entry in entries:
         label = f"{at} {entry['code']!r}"
@@ -350,6 +381,9 @@ def _check_signal_table(entries: list[dict], at: str, where: str) -> None:
         statuses = _statuses(entry)
         body = "body" in entry
         mark = entry.get("marks_account")
+        problem = _whole_body_problem(entry, document) if body and "text" in entry["body"] else None
+        if problem is not None:
+            raise DescriptionError(f"{where}: {label}: {problem}")
         if not body and any(200 <= status < 300 for status in statuses):
             raise DescriptionError(f"{where}: {label}: a 2xx status needs a body condition, or every success would be refused")
         if mark == "credential_rejected" and not body and 403 in statuses:
@@ -376,7 +410,8 @@ def check_signals(data: dict, where: str) -> None:
     """Règle 10 : le signal de refus du service, dans la table du connecteur et dans les refus de chaque fonction."""
     _check_signal_table(data["connector"]["errors"], "errors", where)
     for function in data["functions"]:
-        _check_signal_table(function.get("refusals", []), f"function {function['name']}: refusal", where)
+        document = ((function.get("output") or {}).get("file") or {}).get("from") == "body"
+        _check_signal_table(function.get("refusals", []), f"function {function['name']}: refusal", where, document)
 
 
 def check_checks(function: dict, where: str) -> None:

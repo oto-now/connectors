@@ -6,6 +6,7 @@ applies the semantics of the format (docs/conception/fichiers.md) and of the oto
 host package:
 
 - `body`: the body of the answer, read as a stream under `max_bytes` (a `Content-Length` beyond refuses before reading);
+  under `fallback_encoding`, a text that is not valid UTF-8 is converted, under the same limit;
 - `url`: the address the JSON answer holds at `path`, guarded (`https`, public address, no credentials), downloaded
   without following any redirect, with no authentication (`auth: none`) or, under `auth: account`, by the client's
   session, to the origin of `base_url` only, or, when the function declares one, to `origin` only;
@@ -44,6 +45,7 @@ from urllib3.exceptions import ReadTimeoutError
 from ..tools.common.url_guard import PinRefused, assert_public_https_url, guards_its_connections, pinned_session
 from .cost import value_at
 from .declared import DECLARED
+from .rules.text_encoding import as_utf8
 
 # The largest file, the ceiling of a file at the host of oto 2 (50 MB).
 MAX_BYTES = 52_428_800
@@ -150,6 +152,11 @@ def _from_response(file: dict, args: Mapping[str, Any], response: requests.Respo
     content = _read(response, file["max_bytes"], deadline, "file_too_large", f"the file is over {file['max_bytes']} bytes")
     if not content:
         raise FileOutputError("file_missing", "the third party sent an empty file")
+    if "fallback_encoding" in file:
+        converted = as_utf8(content, file["max_bytes"])
+        if converted is None:
+            raise FileOutputError("file_too_large", f"the file is over {file['max_bytes']} bytes")
+        content = converted
     return FileOut(name=name, content=content, mime=mime)
 
 

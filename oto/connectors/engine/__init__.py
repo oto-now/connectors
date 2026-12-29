@@ -24,6 +24,8 @@ token=None) -> dict`:
 - `token`: for a consent (`auth.kind: oauth2_user`), the access token the host obtained, keeps and renews; required
   then (`MissingCredential("access_token")`), refused for any other authentication (`TokenMisplaced`). A 401 is not
   replayed: renewing the token is the host's;
+- for a session (`auth.kind: session_login`), the engine signs in itself and keeps the cookie in the memory of the process
+  (`oto.connectors.engine.session_login`); the `requests.Session` it is given then keeps no cookie;
 - `session`: the `requests.Session` to send with (a test passes a fake one); without it, a session of the engine's
   own, which reads nothing of the environment.
 
@@ -40,8 +42,8 @@ from __future__ import annotations
 from oto.tools.common.credentials import MissingCredential
 from oto.tools.common.errors import UpstreamHTTPError
 
-from .errors import (AccountSettingError, AddressRefused, EngineError, InvalidArguments, Refused, TokenRefused,
-                     Unreachable, UnreadableAnswer, Unsupported)
+from .errors import (AccountSettingError, AddressRefused, EngineError, InvalidArguments, Refused, SessionUnavailable,
+                     TokenRefused, Unreachable, UnreadableAnswer, Unsupported)
 from .accesses import UnknownAccess
 from .auth import TokenMisplaced
 from .levels import UnknownAccessLevel
@@ -49,6 +51,6 @@ from .run import Pages, call, execute
 
 __all__ = [
     "AccountSettingError", "AddressRefused", "EngineError", "InvalidArguments", "MissingCredential", "Pages", "Refused",
-    "TokenMisplaced", "TokenRefused", "UnknownAccess", "UnknownAccessLevel", "Unreachable", "UnreadableAnswer",
+    "SessionUnavailable", "TokenMisplaced", "TokenRefused", "UnknownAccess", "UnknownAccessLevel", "Unreachable", "UnreadableAnswer",
     "UpstreamHTTPError", "Unsupported", "call", "execute",
 ]

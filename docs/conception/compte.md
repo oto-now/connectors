@@ -1,7 +1,7 @@
 # Le compte d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-12-15
+- **Dernière révision** : 2026-12-28
 
 ## Résumé
 
@@ -38,6 +38,7 @@ Un réglage n'est cité que par une adresse ou un en-tête du connecteur, et tou
 - `oauth2_refresh_token`, le jeton de rafraîchissement que tient le compte, émis pour son propre client OAuth (un « self client » : l'éditeur fait créer le client et le jeton dans sa console, sans consentement mené par l'hôte) : `token_url` ou `token_urls`, `token_request`, `client_auth`, `client_id`, `client_secret` et `refresh_token`, trois champs du credential, `refresh_token` secret (règle 2), `expires_in_default` facultatif ; pas de `scope` (« Le jeton de rafraîchissement du compte », ci-dessous) ;
 - `oauth2_user`, le consentement d'une personne (code d'autorisation) : `authorize_url`, `token_url` ou `token_urls` (corps en formulaire), `client_auth`, `scopes`, `authorize_params` (constantes, jamais un paramètre que pose l'hôte : `client_id`, `redirect_uri`, `state`…, ni `resource`), `pkce: S256`, `resource` (l'indicateur de ressource de la RFC 8707, ci-dessous), `refresh` (`refresh_token` avec `rotates` booléen, `exchange` avec `exchange: { grant_type, token_param }`, ou `none`), `expires_in_default`, `identity` (qui a consenti, pour nommer le compte), `from_token: [instance_url]` (champs de la réponse de jeton gardés avec le compte, citables par `base_url`) ; à la place de `scopes`, `access_levels` et `scope_implies`, les [niveaux d'accès](niveaux-d-acces.md) ;
 - `oauth2_jwt_bearer`, un compte de service (RFC 7523) : `token_url`, `scopes`, `key` (« Le compte de service », ci-dessous) : `{ kind: oauth2_jwt_bearer, token_url: https://oauth2.googleapis.com/token, scopes: [https://www.googleapis.com/auth/webmasters.readonly], key: service_account_key }` ; à la place de `scopes`, `access_levels`, `scope_implies` et `default_level`, les [niveaux d'accès](niveaux-d-acces.md) ;
+- `session_login`, l'identifiant et le mot de passe d'un compte utilisateur échangés contre un cookie de session, pour un service sans clé : `login_path`, `login` et `password` (deux champs du compte, le second secret), `session` (`path`, `pattern`), `expires_in` (`path`, `default`), `closed` et `closed_page` facultatifs, `in: cookie` (« La connexion par session », ci-dessous) ;
 - `host_delegated`, le jeton que l'hôte qui exécute obtient pour la personne, au [profil hôte](profil-hote.md) seulement (règle 26) : `issuer` (l'émetteur, en https, tel que ses jetons le nomment), `resource` (l'audience, l'API décrite) ; aucun `credential`. L'hôte l'obtient par échange de jeton (RFC 8693) pour ses clients first-party, par le consentement de la personne pour les autres, sans repli de l'une à l'autre ;
 - `none`.
 
@@ -163,7 +164,37 @@ auth:
 - **Les refus** : `invalid_grant` (le jeton de rafraîchissement est révoqué, expiré ou inconnu), `invalid_client` (le client est faux, ou d'une autre région de l'éditeur) et `invalid_code` (un code de refus de jeton supplémentaire, utilisé par un fournisseur pour un jeton de rafraîchissement mort) marquent le compte `credential_rejected` ; tout autre refus, une redirection comprise, est une erreur du tiers (`upstream_error`). Un éditeur qui refuse sous un 2xx, une `error` OAuth au corps et sans `access_token` (Zoho), se lit de même ; un 2xx sans jeton ni `error` reste une réponse illisible.
 - **Les cas communs** `connectors/_cases/refresh_token.yaml` disent, sur des valeurs de champs et de réglages, la requête de jeton exacte, ce que donne la réponse (les en-têtes de l'appel, préfixe et en-tête du connecteur résolu compris, et l'échéance) et le refus de chaque réponse refusée.
 
+### La connexion par session
+
+`session_login` (2026-12-28) : pour un service qui n'a ni clé ni OAuth, seulement une page de connexion. L'hôte échange l'identifiant et le mot de passe d'un compte utilisateur contre un cookie, qu'il pose sur chaque appel. Une clé vaut mieux quand elle existe : ce mode porte un mot de passe de personne, d'où ses bornes, plus serrées que celles des autres.
+
+```yaml
+auth:
+  kind: session_login
+  login_path: /api/login
+  login: login
+  password: password
+  session: { path: cookie, pattern: "^SID=[A-Za-z0-9,-]+$" }
+  expires_in: { path: cookieDuration, default: 3600 }
+  closed: { path: error, equals: [session_closed] }
+  closed_page: window.location
+  in: cookie
+```
+
+- **La connexion** : un seul `POST` JSON à `login_path`, un chemin fixe sous l'adresse résolue du connecteur (ni gabarit, ni query, ni segment `.` ou `..`), des deux champs, chacun sous son nom ; jamais rejoué, aucune redirection suivie, une réponse de 64 Ko au plus.
+- **Le cookie** : lu à `session.path`, et refusé s'il ne correspond pas en entier à `session.pattern`, écrit `^NOM=[classe]+$`, `^NOM=[classe]{n}$` ou `^NOM=[classe]{n,m}$`, sans groupe, point ni barre inverse : ce sous-ensemble se lit pareil en JavaScript et en Python, et la valeur ne peut porter ni second cookie ni fin de ligne. Il ne part que sous l'adresse qui l'a donné. L'hôte de cette adresse est fixe : un réglage du compte ne se cite qu'après lui.
+- **La durée** : `expires_in.path`, un entier de secondes ou son texte (`3600`, `3600s`), sinon `expires_in.default`, 3600 sans lui ; toujours tenue de 300 à 3600 secondes.
+- **La session fermée** : un 401, une page `text/html` là où `output.file` attend un document, ou la condition `closed` (celle de la [table d'erreurs](signal-de-refus.md)) sur une réponse JSON 2xx. L'hôte rouvre une session et rejoue la lecture, une fois, jamais pour une session de moins d'une minute ; une écriture n'est jamais rejouée.
+- **La page d'une session fermée** : `closed_page`, facultatif, un texte fixe de 3 à 80 caractères ASCII visibles, pour un service qui annonce aussi en `text/html` ses vrais textes. Déclaré, une réponse 2xx `text/html` à une fonction qui rend un document ne vaut session fermée que si ce texte est, entier, dans ses 300 premiers octets ; sinon elle suit le chemin de tout document (nom, type, borne). Sans lui, toute page HTML vaut session fermée. L'hôte regarde ce début sans perdre ni relire le corps ; un corps coupé garde son erreur. Un vrai texte qui porte ce mot dans son début coûte une connexion, puis se dit illisible.
+- **Le refus** : seul un 401 de la connexion dit le mot de passe faux et marque le compte `credential_rejected` ; plus aucune connexion ne part alors avant une nouvelle saisie, pour ne pas bloquer l'utilisateur chez le service. Tout autre échec laisse le mot de passe hors de cause. Après un échec autre qu'un 401, les connexions du compte font une pause : une minute, doublée à chaque échec qui suit, une heure au plus. D'où les interdits de la règle 37 de la [fabrique](fabrique.md) : ni `marks_account`, ni `probe.balance`, ni `account_identity`, ni `output.file` en `auth: account`.
+- **Réservée aux connecteurs partagés** : une définition [Custom API](custom-api.md) qui la déclare est refusée.
+- **Ce qui ne se dit nulle part** : ni l'identifiant (souvent une adresse mail), ni le mot de passe, ni le cookie, ni la réponse de connexion n'entrent dans une adresse, une erreur ou un journal.
+- **Les cas communs** `connectors/_cases/session_login.json` disent les motifs admis, les cookies acceptés, les durées gardées, les textes de `closed_page` et les pages qui disent la session fermée.
+
 ## Écart avec le code
+
+- `session_login` (2026-12-28) est écrit dans le schéma, la fabrique (règle 37), la sortie TypeScript et son contrat (`ts/src/types.ts`), les cas communs et le moteur Python (`oto/connectors/engine/session_login.py`), qui n'exécute pas `output.file` : une page HTML à la place d'un document, `closed_page` compris, ne s'y lit donc pas. Un paquet d'oto-core qui ne connaît pas ce mode, ou `closed_page`, le refuse à la déclaration.
+- Le moteur Python garde la session et le refus d'un mot de passe dans la mémoire du processus, par empreinte du credential : un mot de passe changé repart, le même ressaisi à l'identique reste refusé jusqu'au redémarrage, quand oto-core lève la marque à la saisie ; un hôte à plusieurs processus se connecte une fois par processus.
 
 - Oto-core exécute les réglages et leurs gabarits, `baseUrls`, `tokenUrls` en `oauth2_client_credentials`, la clé en en-tête ou en query, `clientAuth`, le consentement `oauth2_user` (`state` à usage unique, PKCE S256, renouvellement par `refresh_token` ou `exchange`, identité par une fonction ou une adresse), `holder` et `account_identity`, `basic` sans `username` (relu à son commit d26f513). En `oauth2_user`, il refuse encore à la déclaration les réglages, `tokenUrls` et `fromToken` (relu à son commit d3500b4) : `salesforce`, qui cite un réglage et l'instance de la réponse de jeton, n'y est pas servi tant qu'il ne les exécute pas ; il contrôle les niveaux d'accès sans les appliquer (le consentement demande les droits du niveau `full`).
 - `in: query`, `token_urls` et `exchange` ne servent à aucune description.
@@ -176,6 +207,7 @@ auth:
 
 ## Questions ouvertes
 
+- `session_login` : un service dont le refus de connexion n'est pas un 401, ou dont le cookie ne vient que de `Set-Cookie`, ne se décrit pas.
 - Ce que le format ne sait pas encore dire : une signature par requête (`boondmanager`) ; en `oauth2_client_credentials`, l'authentification du client par certificat (assertion signée), que Microsoft recommande en production (`microsoft_app`), qui reposerait sur la signature de `oauth2_jwt_bearer` mais dans un autre flux (l'assertion authentifie le client d'un échange `client_credentials`, elle n'est pas la demande de jeton) : une suite possible ; un réglage cité ailleurs que dans une adresse ou un en-tête du connecteur (dans une query constante, un corps) ; l'identité lue dans la réponse de jeton plutôt que par une fonction ; un paramètre d'application autre que le client (`config_id`) ; des scopes séparés par des virgules ; le renouvellement à une adresse distincte de `token_url` (`jefacture`).
 - `threecx` : une connexion par identifiant et mot de passe d'un compte utilisateur, un corps JSON dont la réponse porte le jeton à un chemin (`Token.access_token`) et dont un refus se lit dans le corps (`Status`), que ni `basic` ni `oauth2_client_credentials` ne disent ; une adresse saisie (réglage `url`) qui doit être une racine, sans chemin : le client la refuse, le réglage l'admet.
 - `salesforce` : une adresse d'identité qui suive l'hôte du compte (production, bac à sable ou instance), que `identity.url`, fixe, ne dit pas. Côté oto-core : un réglage et `fromToken` en `oauth2_user`.
@@ -203,3 +235,5 @@ auth:
 - 2026-12-15 : `invalid_code`, un code de refus de jeton supplémentaire utilisé par un fournisseur pour un jeton de rafraîchissement mort, marque aussi le compte `credential_rejected` en `oauth2_refresh_token` ; cas commun `refused_invalid_code_under_a_success` — décidé par le superviseur.
 - 2026-12-27 : `oauth2_user` reçoit `revoke`, la révocation de l'autorisation chez le fournisseur (RFC 7009), et `identity.subject`, l'identifiant stable de la personne, exigé avec elle ; refusés aux définitions Custom API ; déclarés pour `google_calendar` et `google_sheets` — choix du projet (source : l'exécution de la révocation dans oto-core).
 - 2026-12-28 : `accounts_never_shared`, des comptes jamais partagés (règle 35) ; sortie TypeScript seule — proposé, à valider par le mainteneur.
+- 2026-12-28 : dixième mode, `session_login`, un identifiant et un mot de passe échangés contre un cookie de session, pour un service sans clé ; réservé aux connecteurs partagés, un refus de connexion marque le compte et arrête tout essai ; cas communs `connectors/_cases/session_login.json`, partagés avec oto-core — conception acceptée après relecture de sécurité (source : un service documentaire sans clé d'API).
+- 2026-12-28 : `closed_page`, le texte qui dit la page d'une session fermée dans les 300 premiers octets d'une réponse HTML — demandé à la relecture de `session_login`.
