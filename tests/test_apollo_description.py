@@ -235,7 +235,7 @@ def _client_view(sent: tuple) -> tuple:
 
 def test_the_description_is_version_1_2_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.3"
+    assert description["connector"]["version"] == "1.2.4"
     check(description, APOLLO)
 
 

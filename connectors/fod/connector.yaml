@@ -236,7 +236,7 @@ connector:
   label: France Open Data
   terms: { url: "https://data.otomata.tech/conditions", checked_on: "2026-12-29" }
   namespace: fod
-  version: 3.3.0
+  version: 3.3.1
   api_version: "france-opendata-service bc0ae82 (routes unversioned)"
   base_url: https://data.oto.zone
   accesses:
@@ -268,7 +268,7 @@ connector:
   probe: { function: law_list_codes, non_empty: [codes] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "FOD or its upstream source rejected an argument as invalid; the message names the accepted values when there is a closed list." }
+        message: "FOD or its upstream source rejected an argument as invalid: check it against its description, which gives the accepted values of a closed list." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "FOD refused the key or the sign-in token: unknown, revoked, expired or missing. Retrying unchanged fails the same way." }
     - { status: 404, code: not_found, retryable: false,
@@ -2004,8 +2004,8 @@ functions:
       ingestion. Then read the ingestion state every 20 to 30 seconds until
       pret, scanne or echec. FOD ingests one regulation at a time: a busy
       answer asks to retry in a minute. A document replaced on the portal is
-      not swapped for its successor; the refusal names the documents published
-      for the same territory. In French: charger le règlement d'un plu, indexer
+      not swapped for its successor: read the zoning at the address again for
+      the current idurba. In French: charger le règlement d'un plu, indexer
       un règlement d'urbanisme.
     input:
       type: object
@@ -2018,7 +2018,7 @@ functions:
         input: { idurba: 80021_PLU_20251211 }
     refusals:
       - { code: regulation_not_published, when: 404,
-          message: "The national town-planning portal does not publish this document or its written regulation (a municipal map, carte communale, has none); autres_documents names the documents published for the same territory." }
+          message: "The national town-planning portal does not publish this document or its written regulation (a municipal map, carte communale, has none), or has replaced it. Read the zoning at the address again and take the idurba it gives now; if it is the same, there is no written regulation to load." }
     call:
       method: POST
       path: "/api/reglements/{idurba}/ingestion"
@@ -3736,7 +3736,7 @@ functions:
         input: { q: terra nova, match: prefixe, offices: FR, statut: tous }
     refusals:
       - &trademark_quota { code: trademark_quota_exhausted, when: 429,
-          message: "INPI's quota, shared by every user of the service, is spent: the Retry-After header says when it returns, possibly tens of minutes. Retrying sooner fails the same way." }
+          message: "INPI's quota, shared by every user of the service, is spent, possibly for tens of minutes. Retrying sooner fails the same way." }
       - { code: name_not_searchable, when: 422, body: { path: detail.parametre, equals: [q] },
           message: "INPI cannot search this name: only letters, digits, spaces and - ' . , & are allowed, at most 10 words besides et, ou, sauf, and 2 characters per word in prefixe mode." }
     call:

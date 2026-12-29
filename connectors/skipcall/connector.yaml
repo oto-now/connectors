@@ -64,7 +64,7 @@ connector:
   logo_domain: skipcall.io
   terms: { url: "https://skipcall.io/conditions-generales", checked_on: "2026-12-29" }
   namespace: skipcall
-  version: 1.0.0
+  version: 1.0.1
   api_version: public API v1 (OpenAPI read 2026-12)
   base_url: https://api-public.skipcall.app
   auth: { kind: bearer, token: api_key }
@@ -76,7 +76,7 @@ connector:
   probe: { function: get_me }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Skipcall rejected the request: error.message says why (an invalid id, date, filter or field)." }
+        message: "Skipcall rejected the request: an invalid id, date, filter or field. Check the arguments." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "Skipcall refused the API key: missing, invalid or revoked. Retrying unchanged fails the same way." }
     - { status: 403, code: forbidden, retryable: false,
@@ -84,7 +84,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in the workspaces this Skipcall key reaches: check the id (an archived sequence answers 404 too)." }
     - { status: 409, code: conflict, retryable: false,
-        message: "Skipcall refused a duplicate or a state conflict: a contact with the same first name, last name and company exists (error carries its id), or the sequence is already in that state." }
+        message: "Skipcall refused a duplicate or a state conflict: a contact with the same first name, last name and company exists (search for it and reuse it), or the sequence is already in that state." }
     - { status: 413, code: payload_too_large, retryable: false,
         message: "The request body is too large for Skipcall (100 KB, 2 MB on a bulk call): send fewer rows." }
     - { status: 429, code: rate_limited, retryable: true,

@@ -61,7 +61,7 @@ connector:
   logo_domain: hubspot.com
   terms: { url: "https://legal.hubspot.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: hubspot
-  version: 1.1.0
+  version: 1.1.1
   api_version: v3
   base_url: https://api.hubapi.com
   auth:
@@ -340,7 +340,7 @@ functions:
           properties: { hs_note_body: "Called, interested in a demo.", hs_timestamp: "2026-10-21T09:00:00Z" }
           associations: [{ to: { id: "1001" }, types: [{ associationCategory: HUBSPOT_DEFINED, associationTypeId: 202 }] }]
     refusals:
-      - { code: already_exists, when: 409, message: "A record with this unique value already exists (a contact's email): HubSpot's message gives its id; update it instead." }
+      - { code: already_exists, when: 409, message: "A record with this unique value already exists (a contact's email): search for it by that value, then update it instead." }
     call:
       method: POST
       path: /crm/v3/objects/{object_type}

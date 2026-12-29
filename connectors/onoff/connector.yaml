@@ -71,7 +71,7 @@ connector:
   logo_domain: onoffbusiness.com
   terms: { url: "https://business.onoff.app/fr/conditions-generales-d-utilisation/", checked_on: "2026-12-29" }
   namespace: onoff
-  version: 1.0.0
+  version: 1.0.1
   api_version: public API v1 (reference read 2026-12)
   base_url: https://public-apigateway.onoffapp.net
   auth: { kind: api_key, in: header, name: x-api-key, key: api_key }
@@ -82,7 +82,7 @@ connector:
   probe: { function: list_call_tags }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Onoff rejected the request: error.message says why (an invalid id, date, status or body)." }
+        message: "Onoff rejected the request: an invalid id, date, status or body. Check the arguments." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "Onoff refused the API key: unknown or deleted. Retrying unchanged fails the same way." }
     - { status: 403, code: forbidden, retryable: false,

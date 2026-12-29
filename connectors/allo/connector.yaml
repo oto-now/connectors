@@ -25,7 +25,7 @@ connector:
   logo_domain: withallo.com
   terms: { url: "https://www.withallo.com/terms-conditions", checked_on: "2026-12-29" }
   namespace: allo
-  version: 1.2.4
+  version: 1.2.5
   api_version: v2 (SMS on v1)
   base_url: https://api.withallo.com
   auth:
@@ -52,7 +52,7 @@ connector:
     - { status: 409, code: conflict, retryable: false,
         message: "Allo refused a duplicate or a state conflict." }
     - { status: 429, code: rate_limited, retryable: true,
-        message: "Allo rate limit reached (20 reads, 5 writes per second): retry after error.retry_after_seconds." }
+        message: "Allo rate limit reached (20 reads, 5 writes per second): wait a minute, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Allo is temporarily unavailable: retry later." }
 

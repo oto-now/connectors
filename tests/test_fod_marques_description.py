@@ -61,7 +61,7 @@ def test_a_spent_quota_is_a_named_refusal_on_both_functions():
     for name in ROUTES:
         refusals = {r["code"]: r for r in _functions()[name]["refusals"]}
         assert refusals["trademark_quota_exhausted"]["when"] == 429, name
-        assert "Retry-After" in refusals["trademark_quota_exhausted"]["message"], name
+        assert "tens of minutes" in refusals["trademark_quota_exhausted"]["message"], name
 
 
 def test_an_unknown_number_is_a_named_refusal():

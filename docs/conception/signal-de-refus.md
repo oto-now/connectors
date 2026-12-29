@@ -25,7 +25,7 @@ Une description dit les refus d'un appel dans une table structurée : `errors`, 
 - `errors` (exigée, sur `connector`) : `status` (un ou plusieurs codes HTTP), `code` (refus nommé), `message` (anglais), `retryable`, et facultatifs `body` et `marks_account` ; la première entrée qui s'applique l'emporte : les entrées les plus précises d'abord, une entrée générale en dernier pour un statut.
 - `refusals` (sur une fonction) : `code`, `when` (statut HTTP ou condition en texte), `message` : surcharge ou complète la table commune ; sous un statut seulement, `body` et `marks_account` comme dans la table. L'hôte essaie les refus à statut de la fonction, puis la table du connecteur.
 - Un `code` n'est jamais `not_enabled`, le refus « connexion requise » de la plateforme ([refus de connexion](refus-de-connexion.md), règle 27 de la [fabrique](fabrique.md)) ; un refus du service tiers qui a besoin d'un préfixe prend `upstream_` (`upstream_not_enabled`).
-- Un message de refus dit le fait, au plus une condition, jamais le nom d'un outil : la lib ne connaît pas les outils de l'appelant. Il est fixe : un détail que rend le tiers (le droit manquant que nomme Slack sous `missing_scope`) n'est pas relayé.
+- Un message de refus dit le fait, au plus une condition, jamais le nom d'un outil : la lib ne connaît pas les outils de l'appelant. Il est fixe : un détail que rend le tiers (le droit manquant que nomme Slack sous `missing_scope`) n'est pas relayé. Il ne renvoie donc pas à la réponse du tiers (« error.message says why ») : il dit ce qui a pu clocher et quoi vérifier (règle 40 de la [fabrique](fabrique.md)).
 - Un 5xx ne se déclare pas rejouable sur une écriture : elle a pu passer.
 
 ### Le signal de refus
@@ -94,3 +94,4 @@ La fabrique refuse (règle 10, [fabrique](fabrique.md)) : `body` ou `marks_accou
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-11-24 : `not_enabled` réservé à la plateforme (règle 27 de la fabrique) — décidé par le mainteneur.
 - 2026-12-28 : `body: { text }`, le refus d'un document dont le corps entier est un texte fixe — demandé à la relecture de `session_login`.
+- 2026-12-29 : un message ne renvoie pas à la réponse du tiers (règle 40 de la fabrique) — proposé, à valider par le mainteneur.

@@ -66,7 +66,7 @@ connector:
   logo_domain: linear.app
   terms: { url: "https://linear.app/terms", checked_on: "2026-12-29" }
   namespace: linear
-  version: 1.0.1
+  version: 1.0.2
   api_version: GraphQL (unversioned)
   base_url: https://api.linear.app
   auth: { kind: api_key, in: header, name: Authorization, key: api_key }
@@ -85,7 +85,7 @@ connector:
         code: rate_limited, retryable: false,
         message: "Linear's hourly quota for this key is reached (5,000 requests or 3,000,000 complexity points): stop until the reset, do not retry now." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Linear rejected the request: its errors list says why (an unknown id, an invalid value)." }
+        message: "Linear rejected the request: an unknown id or an invalid value. Check the arguments." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "Linear rejected the API key: invalid or revoked. A personal key is made in Linear, Settings, Security and access." }
     - { status: 403, code: forbidden, retryable: false,
@@ -115,7 +115,7 @@ functions:
     examples:
       - { title: An issue by its identifier, input: { issue_id: ENG-123 } }
     refusals: [&no_result { code: no_result, when: "the response carries no result under data",
-                             message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." }]
+                             message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." }]
     expect: [{ kind: non_empty, refusal: no_result, path: data.issue }]
     call:
       method: POST

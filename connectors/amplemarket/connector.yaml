@@ -107,7 +107,7 @@ connector:
   logo_domain: amplemarket.com
   terms: { url: "https://www.amplemarket.com/legal/terms", checked_on: "2026-12-29" }
   namespace: amplemarket
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://api.amplemarket.com
   auth:
@@ -122,7 +122,7 @@ connector:
   probe: { function: get_account_info, non_empty: [id] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Amplemarket rejected the request (unsupported_value or missing_field): _errors[].detail and _errors[].source.pointer name the faulty field." }
+        message: "Amplemarket rejected the request as invalid: a field is missing or a value is not supported. Check each argument against its description." }
     - { status: 401, code: key_invalid, retryable: false,
         message: "Amplemarket did not accept the API key: missing, revoked or mistyped. Retrying unchanged fails the same way." }
     - { status: 402, body: { path: _errors.0.code, equals: [insufficient_credits] }, code: insufficient_credits, retryable: false,
@@ -139,7 +139,7 @@ connector:
     - { status: 410, code: gone, retryable: false,
         message: "This Amplemarket object no longer exists (a deleted lead list, a closed job opening)." }
     - { status: 422, code: validation_failed, retryable: false,
-        message: "Amplemarket could not process the leads: validation_errors names each faulty lead." }
+        message: "Amplemarket could not process the leads: at least one is invalid. Check the fields of each lead." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Amplemarket rate limit reached (500/min overall; 30/min when adding leads to a sequence): wait before retrying." }
     - { status: 451, code: unavailable_for_legal_reasons, retryable: false,

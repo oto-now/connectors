@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'pennylane_firm',
                'terms': {'url': 'https://www.pennylane.com/fr/conditions-generales',
                          'checked_on': '2026-12-29'},
                'namespace': 'pennylane_firm',
-               'version': '1.1.2',
+               'version': '1.1.3',
                'api_version': 'v1',
                'base_url': 'https://app.pennylane.com/api/external/firm/v1',
                'auth': {'kind': 'bearer', 'token': 'token'},
@@ -29,9 +29,9 @@ DESCRIPTION = {'connector': {'name': 'pennylane_firm',
                           {'status': 403,
                            'code': 'scope_missing',
                            'retryable': False,
-                           'message': 'The firm token lacks the scope this action requires; Pennylane names '
-                                      'it in its message. A missing right is not an argument to fix: tell '
-                                      'the user which scope the token needs.'},
+                           'message': 'The firm token lacks the scope this action requires. A missing right '
+                                      'is not an argument to fix: tell the user which action was refused, so '
+                                      'that the scope is added to the token in Pennylane.'},
                           {'status': 404,
                            'code': 'not_found',
                            'retryable': False,

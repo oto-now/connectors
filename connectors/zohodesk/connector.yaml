@@ -64,7 +64,7 @@ connector:
   logo_domain: zoho.com
   terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
   namespace: zohodesk
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1
   base_urls:
     setting: data_center
@@ -114,7 +114,7 @@ connector:
     - { status: 403, body: { path: errorCode, equals: [OAUTH_ORG_MISMATCH] }, code: organization_mismatch, retryable: false,
         message: "Zoho Desk refused the organization ID: it is not the organization of the Zoho user who issued the refresh token." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Zoho Desk rejected the request: check the ids and the parameters (message says which)." }
+        message: "Zoho Desk rejected the request: check the ids and the parameters." }
     - { status: 401, code: authorization_refused, retryable: false,
         message: "Zoho Desk refused the access token: check that the refresh token was issued for Zoho Desk and the data center is the account's." }
     - { status: 403, code: not_allowed, retryable: false,
@@ -122,7 +122,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Zoho Desk found no such ticket, thread, contact, account or article: check the ids." }
     - { status: 422, code: invalid_data, retryable: false,
-        message: "Zoho Desk refused a value: fieldName and errorType (invalid, duplicate, missing) say which." }
+        message: "Zoho Desk refused a value: a field is invalid, missing, or duplicates another record. Check each field." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Zoho Desk refused the call: the organization's API credits of the day are used up, or too many calls run at once. Retry later." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

@@ -443,7 +443,7 @@ export const connector = defineConnector({
   name: "zohocrm",
   label: "Zoho CRM",
   namespace: "zohocrm",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "v8",
   description: "Zoho CRM, a customer relationship manager: the modules of the account (leads, contacts, accounts, deals, custom modules) and their fields, the records of a module (list, read, search, create, update), the notes of a record, and COQL, Zoho's SQL-like query language over the records.",
   logoDomain: "zoho.com",
@@ -484,7 +484,7 @@ export const connector = defineConnector({
   errors: [
     { status: 401, code: "scope_missing", message: "The Zoho CRM refresh token lacks a scope this call needs: generate it again with ZohoCRM.modules.ALL, ZohoCRM.settings.modules.READ, ZohoCRM.settings.fields.READ, ZohoCRM.coql.READ and ZohoSearch.securesearch.READ.", retryable: false, body: {"path": "code", "equals": ["OAUTH_SCOPE_MISMATCH"]} },
     { status: 400, code: "record_limit_reached", message: "Zoho CRM serves the first 2,000 records of a list or a search by page: narrow the criteria, or page a COQL query by its OFFSET.", retryable: false, body: {"path": "code", "equals": ["DISCRETE_PAGINATION_LIMIT_EXCEEDED", "LIMIT_REACHED"]} },
-    { status: 400, code: "invalid_request", message: "Zoho CRM rejected the request: check the module, the field API names, the criteria and the values (code and details say which).", retryable: false },
+    { status: 400, code: "invalid_request", message: "Zoho CRM rejected the request: check the module, the field API names, the criteria and the values.", retryable: false },
     { status: 401, code: "authorization_refused", message: "Zoho CRM refused the access token: check that the refresh token was issued for Zoho CRM and the data center is the account's.", retryable: false },
     { status: 403, code: "not_allowed", message: "Zoho CRM refused the operation: the Zoho user's profile does not allow it on this module or record.", retryable: false },
     { status: 404, code: "not_found", message: "Zoho CRM found no such module, record or address: check the module API name and the ids.", retryable: false },

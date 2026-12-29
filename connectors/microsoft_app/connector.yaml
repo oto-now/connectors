@@ -33,7 +33,7 @@ connector:
   logo_domain: www.microsoft.com
   terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: microsoft_app
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0/users/{mailbox}
   auth:
@@ -66,7 +66,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Microsoft Graph object not found: check the id, and the account's mailbox setting." }
     - { status: 429, code: rate_limited, retryable: true,
-        message: "Microsoft Graph is throttling these requests (Outlook allows about 10,000 requests per 10 minutes per mailbox): retry after the delay it gives." }
+        message: "Microsoft Graph is throttling these requests (Outlook allows about 10,000 requests per 10 minutes per mailbox): wait a few minutes, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Microsoft Graph is temporarily unavailable: retry later." }
 

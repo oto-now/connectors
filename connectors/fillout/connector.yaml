@@ -34,7 +34,7 @@ connector:
   logo_domain: fillout.com
   terms: { url: "https://www.fillout.com/terms", checked_on: "2026-12-29" }
   namespace: fillout
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1
   base_urls:
     setting: region
@@ -54,7 +54,7 @@ connector:
   probe: { function: list_forms }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Fillout rejected the request: check the arguments. If the message names another API host, the account's data region setting is wrong." }
+        message: "Fillout rejected the request: check the arguments, then the data region set on the account: another region has another API host." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Fillout rejected the API key: unknown, or replaced by a regenerated one." }
     - { status: 403, code: not_allowed, retryable: false,

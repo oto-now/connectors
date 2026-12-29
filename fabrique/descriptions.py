@@ -271,6 +271,9 @@ pas dire :
    (`query_setting_url`), et n'est ni un argument de query, ni une constante de query, ni le paramètre de
    l'authentification (`query_setting_twice`). Les codes sont ceux des cas communs
    (`connectors/_cases/query_settings.yaml`), jugés dans cet ordre (`fabrique/query_settings.py`), pour chaque accès.
+40. le message d'un refus (docs/conception/signal-de-refus.md, « La table ») ne renvoie pas à la réponse du tiers, que
+   l'assistant ne reçoit pas : ni un champ de son corps, ni un en-tête (`fabrique/refusal_text.py`). Jugée sur
+   `connectors/<nom>/connector.yaml`.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -310,6 +313,7 @@ from .free_read import check_free_read
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
 from .logo import LogoError, logo_of
+from .refusal_text import check_refusal_texts
 from .terms import check_pending, check_terms, load_pending
 from oto.connectors.engine.accesses import merged
 
@@ -1273,6 +1277,7 @@ def check(data: dict, path: pathlib.Path) -> Description:
     check_prefix(data["connector"], where)
     check_host_forms(data, where)
     check_reserved_code(data, where)
+    check_refusal_texts(data, where)
     check_rules(data, where)
     try:
         logo = logo_of(path.parent)

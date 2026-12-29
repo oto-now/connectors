@@ -73,7 +73,7 @@ connector:
   logo_domain: folk.app
   terms: { url: "https://www.folk.app/terms-of-use", checked_on: "2026-12-29" }
   namespace: folk
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1 (OpenAPI 2025-06-09)
   base_url: https://api.folk.app/v1
   auth: { kind: bearer, token: api_key }
@@ -95,7 +95,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in folk: wrong id, or not in this workspace." }
     - { status: 422, code: invalid_data, retryable: false,
-        message: "folk could not validate the request: details.issues names each field and the rule it breaks." }
+        message: "folk could not validate the request: check each field against its description." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "folk rate limit reached (20 requests per 2 seconds, 600 per minute, per user): wait, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,

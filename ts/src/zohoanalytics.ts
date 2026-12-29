@@ -168,7 +168,7 @@ export const connector = defineConnector({
   name: "zohoanalytics",
   label: "Zoho Analytics",
   namespace: "zohoanalytics",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "v2",
   description: "Zoho Analytics, a business intelligence tool: the workspaces of the account's organization, their views (tables, charts, pivots, summaries, query tables, dashboards), the columns of a view, and the export of a table's rows as JSON, filtered by a criteria.",
   logoDomain: "zoho.com",
@@ -216,7 +216,7 @@ export const connector = defineConnector({
   headers: {"ZANALYTICS-ORGID": "{org_id}"},
   errors: [
     { status: [400, 403, 429], code: "api_units_exhausted", message: "The Zoho Analytics organization has used its API units of the day: retry tomorrow, or add units to the plan.", retryable: false, body: {"path": "data.errorCode", "equals": [6043, 6044]}, marksAccount: "quota_exhausted" },
-    { status: 400, code: "invalid_request", message: "Zoho Analytics rejected the request: check the ids, the criteria and the column names (data.errorMessage says which).", retryable: false },
+    { status: 400, code: "invalid_request", message: "Zoho Analytics rejected the request: check the ids, the criteria and the column names.", retryable: false },
     { status: 401, code: "authorization_refused", message: "Zoho Analytics refused the access token: check that the refresh token has the Zoho Analytics scopes and the data center is the account's.", retryable: false },
     { status: 403, code: "not_allowed", message: "Zoho Analytics refused the operation: the organization ID is not the account's, or the user has no access to this workspace or view.", retryable: false },
     { status: 404, code: "not_found", message: "Zoho Analytics found no such workspace or view: check the ids.", retryable: false },

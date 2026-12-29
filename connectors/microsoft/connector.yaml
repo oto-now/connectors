@@ -18,7 +18,7 @@ connector:
   logo_domain: www.microsoft.com
   terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: microsoft
-  version: 3.2.5
+  version: 3.2.6
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0
   auth:
@@ -51,7 +51,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Microsoft Graph object not found: check the id or path." }
     - { status: 429, code: rate_limited, retryable: true,
-        message: "Microsoft Graph is throttling these requests: retry after the delay it gives." }
+        message: "Microsoft Graph is throttling these requests: wait a few minutes, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Microsoft Graph is temporarily unavailable: retry later." }
 

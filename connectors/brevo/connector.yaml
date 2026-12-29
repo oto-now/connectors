@@ -107,7 +107,7 @@ connector:
   logo_domain: brevo.com
   terms: { url: "https://www.brevo.com/legal/termsofuse/", checked_on: "2026-12-29" }
   namespace: brevo
-  version: 2.1.1
+  version: 2.1.2
   api_version: v3
   base_url: https://api.brevo.com/v3
   auth: { kind: api_key, in: header, name: api-key, key: api_key }
@@ -122,7 +122,7 @@ connector:
         retryable: false, marks_account: quota_exhausted,
         message: "Brevo credits are exhausted for this send or this plan. Top up or upgrade the Brevo account." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Brevo rejected the request: its code and message say why (invalid_parameter, missing_parameter, duplicate_parameter, campaign_sent, an unknown attribute…)." }
+        message: "Brevo rejected the request: a parameter is invalid, missing or duplicated, an attribute is unknown, or the campaign is already sent. Check the arguments." }
     - { status: 401, body: { path: message, contains: [unrecognised ip address] }, code: ip_not_authorized,
         retryable: false,
         message: "Brevo refused the calling IP address: the key is valid, but the account allows only its authorised IPs (Brevo, Security, Authorised IPs)." }

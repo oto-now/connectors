@@ -42,7 +42,7 @@ connector:
   logo_domain: youtrust.com
   terms: { url: "https://youtrust.com/terms", checked_on: "2026-12-29" }
   namespace: yousign
-  version: 1.1.4
+  version: 1.1.5
   api_version: v3
   base_urls:
     setting: environment
@@ -65,7 +65,7 @@ connector:
   probe: { function: list_templates }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Yousign rejected the request as invalid: its detail names the faulty field." }
+        message: "Yousign rejected the request as invalid: check each field against its description." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Yousign rejected the API key: unknown, revoked, or issued for the other environment (sandbox and production keys differ)." }
     - { status: 403, code: forbidden, retryable: false,

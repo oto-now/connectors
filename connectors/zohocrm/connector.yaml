@@ -65,7 +65,7 @@ connector:
   logo_domain: zoho.com
   terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
   namespace: zohocrm
-  version: 1.0.1
+  version: 1.0.2
   api_version: v8
   base_urls:
     setting: data_center
@@ -112,7 +112,7 @@ connector:
         retryable: false,
         message: "Zoho CRM serves the first 2,000 records of a list or a search by page: narrow the criteria, or page a COQL query by its OFFSET." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Zoho CRM rejected the request: check the module, the field API names, the criteria and the values (code and details say which)." }
+        message: "Zoho CRM rejected the request: check the module, the field API names, the criteria and the values." }
     - { status: 401, code: authorization_refused, retryable: false,
         message: "Zoho CRM refused the access token: check that the refresh token was issued for Zoho CRM and the data center is the account's." }
     - { status: 403, code: not_allowed, retryable: false,

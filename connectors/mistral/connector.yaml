@@ -40,7 +40,7 @@ connector:
   logo_domain: mistral.ai
   terms: { url: "https://legal.mistral.ai/terms/commercial-terms-of-service", checked_on: "2026-12-29" }
   namespace: mistral
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://api.mistral.ai/v1
   auth: { kind: bearer, token: api_key }
@@ -59,7 +59,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Mistral found no such model or endpoint." }
     - { status: 422, code: invalid_request, retryable: false,
-        message: "Mistral could not validate the request: the audio format or an argument; detail names the field." }
+        message: "Mistral could not validate the request: the audio format or an argument is invalid." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Mistral limit reached (requests, tokens or concurrent requests): retry in a moment." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

@@ -57,7 +57,7 @@ connector:
   logo_domain: openai.com
   terms: { url: "https://openai.com/policies/services-agreement/", checked_on: "2026-12-29" }
   namespace: openai
-  version: 2.0.0
+  version: 2.0.1
   api_version: v1
   base_url: https://api.openai.com/v1
   auth: { kind: bearer, token: api_key }
@@ -67,7 +67,7 @@ connector:
   probe: { function: list_models, non_empty: [data] }
   errors:
     - { status: 400, code: invalid_or_refused, retryable: false,
-        message: "OpenAI rejected the request: an invalid argument, or a prompt or image refused by its safety system; error.message says which." }
+        message: "OpenAI rejected the request: an invalid argument, or a prompt or image refused by its safety system. Check the size, quality and background against the model, or change the prompt." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "OpenAI did not accept the API key: missing, revoked or mistyped. Retrying unchanged fails the same way." }
     - { status: 403, code: not_allowed, retryable: false,

@@ -65,7 +65,7 @@ connector:
   logo_domain: origami.chat
   terms: { url: "https://origami.chat/terms", checked_on: "2026-12-29" }
   namespace: origami
-  version: 1.0.2
+  version: 1.0.3
   api_version: v2
   base_url: https://origami.chat/api/v2
   auth: { kind: bearer, token: api_key }
@@ -79,7 +79,7 @@ connector:
   probe: { function: list_workspaces }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Origami rejected the request: its code says why (UNKNOWN_FIELDS: a row key is not an input-column slug, read list_columns; NON_INPUT_COLUMNS, MISSING_MATCH_VALUE, DUPLICATE_MATCH_KEY, MISSING_SCOPE, VALIDATION_ERROR)." }
+        message: "Origami rejected the request. Check with list_columns that each row key is the slug of an input column, that the match column has a value in every row and none twice, and that the key has the scope." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "Origami refused the API key: invalid or revoked. A new og_live_ key is made in Origami, Settings, API keys." }
     - { status: 402, body: { path: code, equals: [INSUFFICIENT_CREDITS] }, code: credits_exhausted, retryable: false,
