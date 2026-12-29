@@ -11,6 +11,7 @@ from typing import Optional, Dict, Any, List
 import requests
 
 from ..common.credentials import MissingCredential
+from ..common.partial_write import PartialWriteError, outcome_unknown
 from ._api import _ChannelsMixin, _IdentityMixin, _UsergroupsMixin
 from .text import MAX_TEXT_LEN as _MAX_TEXT_LEN
 from .text import chunk_text as _chunk_text
@@ -79,6 +80,35 @@ class SlackError(RuntimeError):
         self.needed = needed or None
         self.provided = provided or None
         super().__init__(f"Slack API error: {self.error}")
+
+
+class SlackPartlyPosted(PartialWriteError):
+    """A long text left in several messages, and one failed after others were posted.
+
+    What is posted stays posted: sending the whole text again would post it twice. The
+    caller finishes from here instead, with the rest of ITS text, `text[rest_from:]`, as a
+    reply under `thread_ts`. The error that stopped it is the `__cause__`.
+
+    - `posted`: the `ts` of the messages posted, in order; `total`: the parts there were;
+    - `unconfirmed`: the part that failed may have been posted too: read the thread
+      before sending the rest.
+    """
+
+    def __init__(self, posted: List[str], total: int, rest_from: int, thread_ts: str,
+                 unconfirmed: bool):
+        self.posted = posted
+        self.total = total
+        self.rest_from = rest_from
+        self.thread_ts = thread_ts
+        super().__init__(
+            "Slack: {count} of {total} parts of this text are posted (ts {posted}); part {failed} "
+            + ("may have been posted too, no answer came back: read the thread first"
+               if unconfirmed else "was refused")
+            + ". Do not send the whole text again: send only what follows character {rest_from}, "
+            "as a reply in thread {thread_ts}.",
+            done={"posted": posted, "thread_ts": thread_ts}, unconfirmed=unconfirmed,
+            also={"count": len(posted), "total": total, "failed": len(posted) + 1,
+                  "rest_from": rest_from})
 
 
 def verify_slack_signature(
@@ -243,6 +273,11 @@ class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
 
         Returns:
             Message data with `ts` — plus `ts_all`/`split_into` when split.
+
+        Raises:
+            SlackPartlyPosted: a part failed after others were posted; it says which are
+                and where the rest of the text starts. A failure of the FIRST part comes
+                out as it is: nothing before it was posted.
         """
         unfurl = {key: value for key, value in (("unfurl_links", unfurl_links),
                                                  ("unfurl_media", unfurl_media))
@@ -262,14 +297,23 @@ class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
         anchor = thread_ts
         ts_all: List[str] = []
         first_resp: Dict[str, Any] = {}
+        start = 0  # where the current part starts in `text`: the cuts drop blanks
         for i, part in enumerate(parts):
+            start = text.index(part, start)
             reply_to = anchor or (ts_all[0] if ts_all else None)
             data = {"channel": channel, "text": _escape_false_emoji_shortcodes(part)}
             if reply_to:
                 data["thread_ts"] = reply_to
             data.update(unfurl)
-            resp = self._request("POST", "chat.postMessage", as_user=as_user, json=data)
+            try:
+                resp = self._request("POST", "chat.postMessage", as_user=as_user, json=data)
+            except Exception as e:
+                if not ts_all:
+                    raise
+                raise SlackPartlyPosted(ts_all, len(parts), start, anchor or ts_all[0],
+                                        outcome_unknown(e)) from e
             ts_all.append(resp.get("ts"))
+            start += len(part)
             if i == 0:
                 first_resp = resp
         result = dict(first_resp)

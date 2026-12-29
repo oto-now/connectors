@@ -7,10 +7,30 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from ....common.partial_write import PartialWriteError, outcome_unknown
 from .._ids import notion_id
 
 # Notion caps `children` at 100 blocks per request (create page / append).
 _MAX_CHILDREN = 100
+
+
+def _partly_added(page_id: str, added: int, total: int, error: Exception, *,
+                  created: bool = False, after: Optional[str] = None) -> PartialWriteError:
+    """What a caller needs to finish the page instead of writing it again."""
+    unconfirmed = (error.unconfirmed if isinstance(error, PartialWriteError)
+                   else outcome_unknown(error))
+    done = {"page_id": page_id, "blocks_added": added}
+    if after:
+        done["after"] = after
+    return PartialWriteError(
+        ("Notion: page {page_id} is created, do not create it again. " if created
+         else "Notion: ")
+        + "{blocks_added} of {total} blocks are added to page {page_id}."
+        + (" The next ones may be there too, no answer came back: read the page first."
+           if unconfirmed else "")
+        + " Do not send them again: append only the blocks from number {next} on"
+        + (", after block {after}." if after else "."),
+        done=done, unconfirmed=unconfirmed, also={"total": total, "next": added + 1})
 
 
 class _PagesMixin:
@@ -25,6 +45,10 @@ class _PagesMixin:
             parent_type: "page", or "database"/"data_source" for a database
                 row — either a database id or a data source id works.
             content: block objects; more than 100 are appended in batches.
+
+        Raises:
+            PartialWriteError: the page is created, but not all its content is there;
+                `done` gives `page_id` and `blocks_added`, the blocks added in order.
         """
         parent_id = notion_id(parent_id, 'parent_id')
         properties = dict(properties or {})
@@ -55,7 +79,12 @@ class _PagesMixin:
 
         page = self._request('POST', 'pages', data=data, use_cache=False)
         if len(content) > _MAX_CHILDREN:
-            self.append_blocks(page['id'], content[_MAX_CHILDREN:])
+            try:
+                self.append_blocks(page['id'], content[_MAX_CHILDREN:])
+            except Exception as e:
+                added = _MAX_CHILDREN + (e.done["blocks_added"]
+                                         if isinstance(e, PartialWriteError) else 0)
+                raise _partly_added(page['id'], added, len(content), e, created=True) from e
         return page
 
     def update_page(self, page_id: str, properties: Optional[Dict] = None,
@@ -88,6 +117,10 @@ class _PagesMixin:
         Args:
             position: None or "end" (default), "start", or the id of an
                 existing child block to insert right after it.
+
+        Raises:
+            PartialWriteError: a batch of 100 failed after others were added; `done` gives
+                `blocks_added`, in order, and `after`, the last block added when known.
         """
         page_id = notion_id(page_id, 'page_id')
         result: Dict = {}
@@ -99,8 +132,14 @@ class _PagesMixin:
             elif position:
                 data["position"] = {"type": "after_block",
                                     "after_block": {"id": position}}
-            result = self._request(
-                'PATCH', f'blocks/{page_id}/children', data=data, use_cache=False)
+            try:
+                result = self._request(
+                    'PATCH', f'blocks/{page_id}/children', data=data, use_cache=False)
+            except Exception as e:
+                if not i:
+                    raise
+                raise _partly_added(page_id, i, len(blocks), e,
+                                    after=appended[-1]['id'] if appended else None) from e
             appended.extend(result.get('results', []))
             if position not in (None, "end") and appended:
                 position = appended[-1]['id']  # keep the batches in order

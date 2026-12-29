@@ -10,7 +10,10 @@ correctif fait porter le split par le connecteur lui-même (déterministe,
 testable) plutôt que de laisser Slack tronquer en silence au-delà de 40 000
 caractères.
 """
-from oto.tools.slack.client import SlackClient
+import pytest
+import requests
+
+from oto.tools.slack.client import SlackClient, SlackError, SlackPartlyPosted
 
 
 def _capture_sequence(client, responses):
@@ -165,3 +168,78 @@ def test_post_message_default_keeps_slack_unfurl_behaviour():
     c.post_message("C1", text="hello https://example.com")
     assert "unfurl_links" not in calls[0]["json"]
     assert "unfurl_media" not in calls[0]["json"]
+
+
+# ---- une partie échoue ----------------------------------------------------
+
+_LONG = " ".join(f"mot{n}" for n in range(1500))  # trois parties
+
+
+def _http(status):
+    response = requests.Response()
+    response.status_code = status
+    return requests.HTTPError(response=response)
+
+
+def _client_qui_echoue_a(rang, erreur):
+    """La requête n° `rang` lève `erreur`, les autres publient."""
+    c, envoyes = SlackClient(bot_token="xoxb-1"), []
+
+    def fake(method, endpoint, as_user=None, **kwargs):
+        envoyes.append(kwargs["json"])
+        if len(envoyes) == rang:
+            raise erreur
+        return {"ok": True, "channel": "C1", "ts": f"100.{len(envoyes)}"}
+
+    c._request = fake
+    return c, envoyes
+
+
+@pytest.mark.parametrize("erreur,incertain", [
+    (SlackError("ratelimited"), False), (SlackError("is_archived"), False),
+    (SlackError("internal_error"), True), (_http(429), False), (_http(503), True),
+    (requests.ReadTimeout("lent"), True), (requests.ConnectionError("coupé"), True),
+    (requests.ConnectTimeout("jamais joint"), False), (ValueError("illisible"), True)])
+def test_a_failed_part_says_what_is_posted(erreur, incertain):
+    c, envoyes = _client_qui_echoue_a(3, erreur)
+    with pytest.raises(SlackPartlyPosted) as e:
+        c.post_message("C1", text=_LONG)
+    assert len(envoyes) == 3, "rien n'est envoyé après l'échec"
+    assert (e.value.posted, e.value.total, e.value.thread_ts) == (["100.1", "100.2"], 3, "100.1")
+    assert e.value.unconfirmed is incertain
+    assert ("may have been posted too" in str(e.value)) is incertain
+    assert e.value.__cause__ is erreur and e.value.status == 409
+    assert "mot" not in str(e.value)
+
+
+def test_the_rest_of_the_text_starts_where_the_failed_part_did():
+    c, envoyes = _client_qui_echoue_a(2, SlackError("ratelimited"))
+    with pytest.raises(SlackPartlyPosted) as e:
+        c.post_message("C1", text=_LONG)
+    reste = _LONG[e.value.rest_from:]
+    assert reste.startswith(envoyes[1]["text"])
+    assert envoyes[0]["text"] + " " + reste == _LONG
+
+
+def test_the_rest_is_found_when_the_parts_are_alike():
+    """Une partie identique à la précédente se cherche APRÈS elle, jamais au même endroit."""
+    texte = "a" * 9000
+    c, _ = _client_qui_echoue_a(3, SlackError("ratelimited"))
+    with pytest.raises(SlackPartlyPosted) as e:
+        c.post_message("C1", text=texte)
+    assert e.value.rest_from == 8000
+
+
+def test_the_rest_goes_to_the_thread_the_caller_gave():
+    c, _ = _client_qui_echoue_a(2, SlackError("ratelimited"))
+    with pytest.raises(SlackPartlyPosted) as e:
+        c.post_message("C1", text=_LONG, thread_ts="50.0")
+    assert e.value.thread_ts == "50.0"
+
+
+def test_a_failure_of_the_first_part_comes_out_as_it_is():
+    erreur = SlackError("not_in_channel")
+    c, _ = _client_qui_echoue_a(1, erreur)
+    with pytest.raises(SlackError) as e:
+        c.post_message("C1", text=_LONG)
+    assert e.value is erreur

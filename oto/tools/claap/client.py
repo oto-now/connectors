@@ -73,6 +73,7 @@ from typing import Any, Dict, Iterable, List, Optional
 import requests
 
 from ..common import raise_for_upstream
+from ..common.partial_write import PartialWriteError, outcome_unknown
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
 from ..common.path_segment import path_segment
@@ -428,7 +429,14 @@ class ClaapClient:
                       "error": "Claap did not return `upload.metaUrl`: the "
                                "transcript could not be uploaded."},
                 service="claap")
-        self.upload_transcript(meta_url, transcript, recording_id=rec.get("id"))
+        try:
+            self.upload_transcript(meta_url, transcript, recording_id=rec.get("id"))
+        except requests.RequestException as e:
+            raise PartialWriteError(
+                "Claap: recording {recording_id} is created, but its transcript may be "
+                "missing: the upload was cut off. Do not create it again: read this recording, "
+                "and delete it before starting over if its transcript is missing.",
+                done={"recording_id": rec.get("id")}, unconfirmed=outcome_unknown(e)) from e
         return created
 
     def upload_transcript(self, meta_url: str, transcript: Dict[str, Any],
