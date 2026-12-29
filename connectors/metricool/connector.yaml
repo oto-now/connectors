@@ -25,11 +25,12 @@
 # - Owner: a product sold to many companies.
 #
 # Choices
-# - userId is a required argument of every function but get_account, not a
-#   setting: the format cites a setting only in an address, and userId
-#   travels in the query (issue #325: a setting cited in the query; moving
-#   to a setting will be a major version). get_account reads it from the
-#   token alone and is the probe.
+# - userId is a setting of the account (user_id), sent in the query of every
+#   function but get_account (call.query_settings, issue #325): fixed for a
+#   token, entered once with it, never an argument. get_account reads it from
+#   the token alone and is the probe: its userId is the one to enter.
+# - The label of the setting says where to read the id: a host names the
+#   setting by its label when it is missing.
 # - Only the /v2 endpoints, plus /actions/normalize/image/url, which the
 #   guide uses to prepare media; the /stats endpoints are older, and many are
 #   deprecated in the OpenAPI.
@@ -66,17 +67,19 @@ connector:
     delete posts on Instagram, Facebook, LinkedIn, X, TikTok, YouTube,
     Pinterest, Threads, Bluesky and Google Business Profile), the best hours
     to publish, and statistics per network (metric series and totals,
-    Instagram and LinkedIn posts with their figures). Every function but
-    get_account takes the account's user_id, which get_account gives.
+    Instagram and LinkedIn posts with their figures). The account keeps its
+    user id beside its token.
   logo_domain: metricool.com
   terms: { url: "https://metricool.com/legal-terms/", checked_on: "2026-12-29" }
   namespace: metricool
-  version: 1.0.0
+  version: 2.0.0
   api_version: v2
   base_url: https://app.metricool.com/api
   auth: { kind: api_key, in: header, name: X-Mc-Auth, key: user_token }
   credential:
     - { name: user_token, label: User token (Account settings > API), secret: true }
+  settings:
+    - { name: user_id, label: "User id (the number after userId= in Metricool's page address)", type: text, pattern: "^[0-9]+$" }
   modes: [byo_user, byo_org]
   timeout_s: 60
   probe: { function: get_account, non_empty: [userId] }
@@ -86,7 +89,7 @@ connector:
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Metricool rejected the user token: unknown, or regenerated since." }
     - { status: 403, code: not_allowed, retryable: false,
-        message: "Metricool refused the operation: the account's plan has no API access (Advanced or Custom needed), or the user id or brand id is not this account's." }
+        message: "Metricool refused the operation: the account's plan has no API access (Advanced or Custom needed), or the user id set on this account, or the brand id, is not this token's (get_account gives the token's userId)." }
     - { status: 404, code: not_found, retryable: false,
         message: "Metricool object not found: check the ids." }
     - { status: 429, code: rate_limited, retryable: true,
@@ -99,8 +102,9 @@ functions:
     class: read
     description: >-
       Get the Metricool account the token belongs to: {userId, isFree,
-      state}. userId is the user_id every other function takes: call this
-      first. In French: mon compte metricool, identifiant du compte metricool.
+      state}. The other functions send the user id set on the account: when
+      one is refused, compare it with this userId.
+      In French: mon compte metricool, identifiant du compte metricool.
     input:
       type: object
       additionalProperties: false
@@ -124,19 +128,14 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id]
-      properties:
-        user_id: &user_id
-          type: integer
-          minimum: 1
-          description: "The Metricool account id: userId from get_account, also in the app's URL."
+      properties: {}
     examples:
       - title: All brands
-        input: { user_id: 1234567 }
+        input: {}
     call:
       method: GET
       path: /v2/settings/brands
-      query: { userId: user_id }
+      query_settings: { userId: user_id }
     cost: { per: request }
 
   - name: list_scheduled_posts
@@ -151,9 +150,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, start, end]
+      required: [blog_id, start, end]
       properties:
-        user_id: *user_id
         blog_id: &blog_id
           type: integer
           minimum: 1
@@ -169,11 +167,12 @@ functions:
           description: "IANA timezone of the times given and returned: Europe/Paris."
     examples:
       - title: December's plan
-        input: { user_id: 1234567, blog_id: 7654321, start: "2026-12-01T00:00:00", end: "2026-12-31T23:59:59", timezone: Europe/Paris }
+        input: { blog_id: 7654321, start: "2026-12-01T00:00:00", end: "2026-12-31T23:59:59", timezone: Europe/Paris }
     call:
       method: GET
       path: /v2/scheduler/posts
-      query: { userId: user_id, blogId: blog_id, start: start, end: end, timezone: timezone }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, start: start, end: end, timezone: timezone }
     output:
       strip: &post_strip
         - data.creatorUserMail
@@ -211,9 +210,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, post_id]
+      required: [blog_id, post_id]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         post_id: &post_id
           type: integer
@@ -221,13 +219,14 @@ functions:
           description: "The scheduled post id (id from list_scheduled_posts or create_scheduled_post)."
     examples:
       - title: One post
-        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765 }
+        input: { blog_id: 7654321, post_id: 98765 }
     refusals:
       - &post_not_found { code: post_not_found, when: 404, message: "No scheduled post with this id in this brand." }
     call:
       method: GET
       path: "/v2/scheduler/posts/{post_id}"
-      query: { userId: user_id, blogId: blog_id }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id }
     output:
       strip: *post_strip
       sample: { data: *sample_post }
@@ -245,18 +244,18 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, url]
+      required: [blog_id, url]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         url: { type: string, format: uri, pattern: "^https?://", description: "Public URL of the image or video." }
     examples:
       - title: Prepare an image
-        input: { user_id: 1234567, blog_id: 7654321, url: "https://example.com/visual.jpg" }
+        input: { blog_id: 7654321, url: "https://example.com/visual.jpg" }
     call:
       method: GET
       path: /actions/normalize/image/url
-      query: { userId: user_id, blogId: blog_id, url: url }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, url: url }
       constants: { query: { detailedErrors: "true" } }
     cost: { per: request }
 
@@ -275,9 +274,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, publication_date, timezone, text, providers]
+      required: [blog_id, publication_date, timezone, text, providers]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         publication_date: *local_time
         timezone: *timezone
@@ -375,7 +373,6 @@ functions:
     examples:
       - title: A LinkedIn and Instagram post, published automatically
         input:
-          user_id: 1234567
           blog_id: 7654321
           publication_date: "2026-12-10T09:30:00"
           timezone: Europe/Paris
@@ -386,7 +383,6 @@ functions:
           auto_publish: true
       - title: A draft for Facebook
         input:
-          user_id: 1234567
           blog_id: 7654321
           publication_date: "2026-12-15T18:00:00"
           timezone: Europe/Paris
@@ -396,7 +392,8 @@ functions:
     call:
       method: POST
       path: /v2/scheduler/posts
-      query: { userId: user_id, blogId: blog_id }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id }
       body:
         publicationDate: { dateTime: publication_date, timezone: timezone }
         text: text
@@ -434,22 +431,22 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, post_id, publication_date, timezone]
+      required: [blog_id, post_id, publication_date, timezone]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         post_id: *post_id
         publication_date: *local_time
         timezone: *timezone
     examples:
       - title: Move a post one day later
-        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765, publication_date: "2026-12-11T09:30:00", timezone: Europe/Paris }
+        input: { blog_id: 7654321, post_id: 98765, publication_date: "2026-12-11T09:30:00", timezone: Europe/Paris }
     refusals:
       - *post_not_found
     call:
       method: PATCH
       path: "/v2/scheduler/posts/{post_id}"
-      query: { userId: user_id, blogId: blog_id }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id }
       constants: { query: { fields: publicationDate } }
       body:
         publicationDate: { dateTime: publication_date, timezone: timezone }
@@ -468,20 +465,20 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, post_id]
+      required: [blog_id, post_id]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         post_id: *post_id
     examples:
       - title: Cancel a scheduled post
-        input: { user_id: 1234567, blog_id: 7654321, post_id: 98765 }
+        input: { blog_id: 7654321, post_id: 98765 }
     refusals:
       - *post_not_found
     call:
       method: DELETE
       path: "/v2/scheduler/posts/{post_id}"
-      query: { userId: user_id, blogId: blog_id }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id }
     confirm:
       summary: "Delete scheduled post {post_id} of brand {blog_id}, and its thread if it heads one."
     cost: { per: request }
@@ -496,9 +493,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, network]
+      required: [blog_id, network]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         network: { enum: [facebook, instagram, tiktok, linkedin, youtube] }
         start: *local_time
@@ -506,11 +502,12 @@ functions:
         timezone: *timezone
     examples:
       - title: Best times on Instagram this week
-        input: { user_id: 1234567, blog_id: 7654321, network: instagram, start: "2026-12-07T00:00:00", end: "2026-12-13T23:59:59", timezone: Europe/Paris }
+        input: { blog_id: 7654321, network: instagram, start: "2026-12-07T00:00:00", end: "2026-12-13T23:59:59", timezone: Europe/Paris }
     call:
       method: GET
       path: "/v2/scheduler/besttimes/{network}"
-      query: { userId: user_id, blogId: blog_id, start: start, end: end, timezone: timezone }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, start: start, end: end, timezone: timezone }
     cost: { per: request }
 
   - name: get_metric_timeline
@@ -532,9 +529,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, network, metric, from, to]
+      required: [blog_id, network, metric, from, to]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         network: &analytics_network { enum: [instagram, facebook, linkedin, tiktok, tiktokads, youtube, pinterest, twitter, gmb, twitch] }
         metric: { type: string, minLength: 1, description: "The metric name, as listed above." }
@@ -545,11 +541,12 @@ functions:
         scope: &scope { type: string, description: "A second filter, for YouTube (viewed, published) and Instagram breakdowns." }
     examples:
       - title: Instagram followers gained in November
-        input: { user_id: 1234567, blog_id: 7654321, network: instagram, subject: account, metric: followers_gained, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
+        input: { blog_id: 7654321, network: instagram, subject: account, metric: followers_gained, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
     call:
       method: GET
       path: /v2/analytics/timelines
-      query: { userId: user_id, blogId: blog_id, network: network, metric: metric, from: from, to: to,
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, network: network, metric: metric, from: from, to: to,
                timezone: timezone, subject: subject, scope: scope }
     cost: { per: request }
 
@@ -563,9 +560,8 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, network, metric, from, to]
+      required: [blog_id, network, metric, from, to]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         network: *analytics_network
         metric: { type: string, minLength: 1, description: "The metric name, as in get_metric_timeline." }
@@ -576,11 +572,12 @@ functions:
         scope: *scope
     examples:
       - title: LinkedIn impressions in November
-        input: { user_id: 1234567, blog_id: 7654321, network: linkedin, metric: companyImpressions, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
+        input: { blog_id: 7654321, network: linkedin, metric: companyImpressions, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
     call:
       method: GET
       path: /v2/analytics/aggregation
-      query: { userId: user_id, blogId: blog_id, network: network, metric: metric, from: from, to: to,
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, network: network, metric: metric, from: from, to: to,
                timezone: timezone, subject: subject, scope: scope }
     cost: { per: request }
 
@@ -596,20 +593,20 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, from, to]
+      required: [blog_id, from, to]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         from: *local_time
         to: *local_time
         timezone: *timezone
     examples:
       - title: November's Instagram posts
-        input: { user_id: 1234567, blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
+        input: { blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59", timezone: Europe/Paris }
     call:
       method: GET
       path: /v2/analytics/posts/instagram
-      query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, from: from, to: to, timezone: timezone }
     output:
       strip: [data.imageUrl]
       sample: { data: [{ postId: "1789", type: FEED_IMAGE, likes: 12, imageUrl: "https://cdn.example.com/i.jpg" }] }
@@ -626,20 +623,20 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [user_id, blog_id, from, to]
+      required: [blog_id, from, to]
       properties:
-        user_id: *user_id
         blog_id: *blog_id
         from: *local_time
         to: *local_time
         timezone: *timezone
     examples:
       - title: November's LinkedIn posts
-        input: { user_id: 1234567, blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
+        input: { blog_id: 7654321, from: "2026-11-01T00:00:00", to: "2026-11-30T23:59:59" }
     call:
       method: GET
       path: /v2/analytics/posts/linkedin
-      query: { userId: user_id, blogId: blog_id, from: from, to: to, timezone: timezone }
+      query_settings: { userId: user_id }
+      query: { blogId: blog_id, from: from, to: to, timezone: timezone }
     output:
       strip: [data.picture]
       sample: { data: [{ postId: "urn:li:share:1", clicks: 3, picture: "https://cdn.example.com/p.jpg" }] }

@@ -6,7 +6,7 @@ export const getAccount = defineFunction({
   connector: "metricool",
   class: "read",
   act: false,
-  description: "Get the Metricool account the token belongs to: {userId, isFree, state}. userId is the user_id every other function takes: call this first. In French: mon compte metricool, identifiant du compte metricool.",
+  description: "Get the Metricool account the token belongs to: {userId, isFree, state}. The other functions send the user id set on the account: when one is refused, compare it with this userId. In French: mon compte metricool, identifiant du compte metricool.",
   schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
     { title: "The token's account", input: {} },
@@ -30,29 +30,19 @@ export const listBrands = defineFunction({
   class: "read",
   act: false,
   description: "List the Metricool brands of the account: {data: [{id, userId, label, title, timezone, brandRole, networksData}]}. The id is the blog_id every other function takes; networksData says which social networks are connected to the brand. In French: lister les marques metricool, mes marques metricool, comptes sociaux connectés.",
-  schema: {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["user_id"],
-    "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      }
-    }
-  },
+  schema: {"type": "object", "additionalProperties": false, "properties": {}},
   examples: [
-    { title: "All brands", input: {"user_id": 1234567} },
+    { title: "All brands", input: {} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/settings/brands",
     pathParams: [],
-    query: {"userId": "user_id"},
+    query: {},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   cost: { per: "request" },
 })
@@ -66,13 +56,8 @@ export const listScheduledPosts = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "start", "end"],
+    "required": ["blog_id", "start", "end"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "start": {
         "type": "string",
@@ -92,16 +77,17 @@ export const listScheduledPosts = defineFunction({
     }
   },
   examples: [
-    { title: "December's plan", input: {"user_id": 1234567, "blog_id": 7654321, "start": "2026-12-01T00:00:00", "end": "2026-12-31T23:59:59", "timezone": "Europe/Paris"} },
+    { title: "December's plan", input: {"blog_id": 7654321, "start": "2026-12-01T00:00:00", "end": "2026-12-31T23:59:59", "timezone": "Europe/Paris"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/scheduler/posts",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "start": "start", "end": "end", "timezone": "timezone"},
+    query: {"blogId": "blog_id", "start": "start", "end": "end", "timezone": "timezone"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   output: { strip: ["data.creatorUserMail", "data.creatorAgencyUserMail", "data.descendants.creatorUserMail", "data.descendants.creatorAgencyUserMail", "data.postApprovalData", "data.notes"] },
   cost: { per: "request" },
@@ -116,13 +102,8 @@ export const getScheduledPost = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "post_id"],
+    "required": ["blog_id", "post_id"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "post_id": {
         "type": "integer",
@@ -132,7 +113,7 @@ export const getScheduledPost = defineFunction({
     }
   },
   examples: [
-    { title: "One post", input: {"user_id": 1234567, "blog_id": 7654321, "post_id": 98765} },
+    { title: "One post", input: {"blog_id": 7654321, "post_id": 98765} },
   ],
   refusals: [
     { code: "post_not_found", when: 404, message: "No scheduled post with this id in this brand." },
@@ -141,9 +122,10 @@ export const getScheduledPost = defineFunction({
     method: "GET",
     path: "/v2/scheduler/posts/{post_id}",
     pathParams: ["post_id"],
-    query: {"userId": "user_id", "blogId": "blog_id"},
+    query: {"blogId": "blog_id"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   output: { strip: ["data.creatorUserMail", "data.creatorAgencyUserMail", "data.descendants.creatorUserMail", "data.descendants.creatorAgencyUserMail", "data.postApprovalData", "data.notes"] },
   cost: { per: "request" },
@@ -158,13 +140,8 @@ export const prepareMedia = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "url"],
+    "required": ["blog_id", "url"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "url": {
         "type": "string",
@@ -175,16 +152,17 @@ export const prepareMedia = defineFunction({
     }
   },
   examples: [
-    { title: "Prepare an image", input: {"user_id": 1234567, "blog_id": 7654321, "url": "https://example.com/visual.jpg"} },
+    { title: "Prepare an image", input: {"blog_id": 7654321, "url": "https://example.com/visual.jpg"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/actions/normalize/image/url",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "url": "url"},
+    query: {"blogId": "blog_id", "url": "url"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
     constants: {"query": {"detailedErrors": "true"}},
   },
   cost: { per: "request" },
@@ -199,13 +177,8 @@ export const createScheduledPost = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "publication_date", "timezone", "text", "providers"],
+    "required": ["blog_id", "publication_date", "timezone", "text", "providers"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "publication_date": {
         "type": "string",
@@ -340,17 +313,18 @@ export const createScheduledPost = defineFunction({
     }
   },
   examples: [
-    { title: "A LinkedIn and Instagram post, published automatically", input: {"user_id": 1234567, "blog_id": 7654321, "publication_date": "2026-12-10T09:30:00", "timezone": "Europe/Paris", "text": "Our new guide is out.", "providers": [{"network": "linkedin"}, {"network": "instagram"}], "media": ["https://static.metricool.com/example/visual.jpg"], "instagram_data": {"type": "POST"}, "auto_publish": true} },
-    { title: "A draft for Facebook", input: {"user_id": 1234567, "blog_id": 7654321, "publication_date": "2026-12-15T18:00:00", "timezone": "Europe/Paris", "text": "Draft to review.", "providers": [{"network": "facebook"}], "draft": true} },
+    { title: "A LinkedIn and Instagram post, published automatically", input: {"blog_id": 7654321, "publication_date": "2026-12-10T09:30:00", "timezone": "Europe/Paris", "text": "Our new guide is out.", "providers": [{"network": "linkedin"}, {"network": "instagram"}], "media": ["https://static.metricool.com/example/visual.jpg"], "instagram_data": {"type": "POST"}, "auto_publish": true} },
+    { title: "A draft for Facebook", input: {"blog_id": 7654321, "publication_date": "2026-12-15T18:00:00", "timezone": "Europe/Paris", "text": "Draft to review.", "providers": [{"network": "facebook"}], "draft": true} },
   ],
   refusals: [],
   request: {
     method: "POST",
     path: "/v2/scheduler/posts",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id"},
+    query: {"blogId": "blog_id"},
     body: {"publicationDate": {"dateTime": "publication_date", "timezone": "timezone"}, "text": "text", "providers": "providers", "media": "media", "mediaAltText": "media_alt_text", "firstCommentText": "first_comment_text", "autoPublish": "auto_publish", "draft": "draft", "shortener": "shortener", "instagramData": "instagram_data", "facebookData": "facebook_data", "linkedinData": "linkedin_data", "tiktokData": "tiktok_data", "youtubeData": "youtube_data", "pinterestData": "pinterest_data", "twitterData": "twitter_data", "gmbData": "gmb_data"},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   output: { strip: ["data.creatorUserMail", "data.creatorAgencyUserMail", "data.descendants.creatorUserMail", "data.descendants.creatorAgencyUserMail", "data.postApprovalData", "data.notes"] },
   cost: { per: "request" },
@@ -366,13 +340,8 @@ export const reschedulePost = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "post_id", "publication_date", "timezone"],
+    "required": ["blog_id", "post_id", "publication_date", "timezone"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "post_id": {
         "type": "integer",
@@ -392,7 +361,7 @@ export const reschedulePost = defineFunction({
     }
   },
   examples: [
-    { title: "Move a post one day later", input: {"user_id": 1234567, "blog_id": 7654321, "post_id": 98765, "publication_date": "2026-12-11T09:30:00", "timezone": "Europe/Paris"} },
+    { title: "Move a post one day later", input: {"blog_id": 7654321, "post_id": 98765, "publication_date": "2026-12-11T09:30:00", "timezone": "Europe/Paris"} },
   ],
   refusals: [
     { code: "post_not_found", when: 404, message: "No scheduled post with this id in this brand." },
@@ -401,9 +370,10 @@ export const reschedulePost = defineFunction({
     method: "PATCH",
     path: "/v2/scheduler/posts/{post_id}",
     pathParams: ["post_id"],
-    query: {"userId": "user_id", "blogId": "blog_id"},
+    query: {"blogId": "blog_id"},
     body: {"publicationDate": {"dateTime": "publication_date", "timezone": "timezone"}},
     headers: {},
+    querySettings: {"userId": "user_id"},
     constants: {"query": {"fields": "publicationDate"}},
   },
   cost: { per: "request" },
@@ -419,13 +389,8 @@ export const deleteScheduledPost = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "post_id"],
+    "required": ["blog_id", "post_id"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "post_id": {
         "type": "integer",
@@ -435,7 +400,7 @@ export const deleteScheduledPost = defineFunction({
     }
   },
   examples: [
-    { title: "Cancel a scheduled post", input: {"user_id": 1234567, "blog_id": 7654321, "post_id": 98765} },
+    { title: "Cancel a scheduled post", input: {"blog_id": 7654321, "post_id": 98765} },
   ],
   refusals: [
     { code: "post_not_found", when: 404, message: "No scheduled post with this id in this brand." },
@@ -444,9 +409,10 @@ export const deleteScheduledPost = defineFunction({
     method: "DELETE",
     path: "/v2/scheduler/posts/{post_id}",
     pathParams: ["post_id"],
-    query: {"userId": "user_id", "blogId": "blog_id"},
+    query: {"blogId": "blog_id"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   cost: { per: "request" },
   confirm: { summary: "Delete scheduled post {post_id} of brand {blog_id}, and its thread if it heads one." },
@@ -461,13 +427,8 @@ export const getBestTimes = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "network"],
+    "required": ["blog_id", "network"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "network": {"enum": ["facebook", "instagram", "tiktok", "linkedin", "youtube"]},
       "start": {
@@ -488,16 +449,17 @@ export const getBestTimes = defineFunction({
     }
   },
   examples: [
-    { title: "Best times on Instagram this week", input: {"user_id": 1234567, "blog_id": 7654321, "network": "instagram", "start": "2026-12-07T00:00:00", "end": "2026-12-13T23:59:59", "timezone": "Europe/Paris"} },
+    { title: "Best times on Instagram this week", input: {"blog_id": 7654321, "network": "instagram", "start": "2026-12-07T00:00:00", "end": "2026-12-13T23:59:59", "timezone": "Europe/Paris"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/scheduler/besttimes/{network}",
     pathParams: ["network"],
-    query: {"userId": "user_id", "blogId": "blog_id", "start": "start", "end": "end", "timezone": "timezone"},
+    query: {"blogId": "blog_id", "start": "start", "end": "end", "timezone": "timezone"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   cost: { per: "request" },
 })
@@ -511,13 +473,8 @@ export const getMetricTimeline = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "network", "metric", "from", "to"],
+    "required": ["blog_id", "network", "metric", "from", "to"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "network": {
         "enum": [
@@ -560,16 +517,17 @@ export const getMetricTimeline = defineFunction({
     }
   },
   examples: [
-    { title: "Instagram followers gained in November", input: {"user_id": 1234567, "blog_id": 7654321, "network": "instagram", "subject": "account", "metric": "followers_gained", "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59", "timezone": "Europe/Paris"} },
+    { title: "Instagram followers gained in November", input: {"blog_id": 7654321, "network": "instagram", "subject": "account", "metric": "followers_gained", "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59", "timezone": "Europe/Paris"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/analytics/timelines",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "network": "network", "metric": "metric", "from": "from", "to": "to", "timezone": "timezone", "subject": "subject", "scope": "scope"},
+    query: {"blogId": "blog_id", "network": "network", "metric": "metric", "from": "from", "to": "to", "timezone": "timezone", "subject": "subject", "scope": "scope"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   cost: { per: "request" },
 })
@@ -583,13 +541,8 @@ export const getMetricTotal = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "network", "metric", "from", "to"],
+    "required": ["blog_id", "network", "metric", "from", "to"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "network": {
         "enum": [
@@ -632,16 +585,17 @@ export const getMetricTotal = defineFunction({
     }
   },
   examples: [
-    { title: "LinkedIn impressions in November", input: {"user_id": 1234567, "blog_id": 7654321, "network": "linkedin", "metric": "companyImpressions", "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59"} },
+    { title: "LinkedIn impressions in November", input: {"blog_id": 7654321, "network": "linkedin", "metric": "companyImpressions", "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/analytics/aggregation",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "network": "network", "metric": "metric", "from": "from", "to": "to", "timezone": "timezone", "subject": "subject", "scope": "scope"},
+    query: {"blogId": "blog_id", "network": "network", "metric": "metric", "from": "from", "to": "to", "timezone": "timezone", "subject": "subject", "scope": "scope"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   cost: { per: "request" },
 })
@@ -655,13 +609,8 @@ export const listInstagramPosts = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "from", "to"],
+    "required": ["blog_id", "from", "to"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "from": {
         "type": "string",
@@ -681,16 +630,17 @@ export const listInstagramPosts = defineFunction({
     }
   },
   examples: [
-    { title: "November's Instagram posts", input: {"user_id": 1234567, "blog_id": 7654321, "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59", "timezone": "Europe/Paris"} },
+    { title: "November's Instagram posts", input: {"blog_id": 7654321, "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59", "timezone": "Europe/Paris"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/analytics/posts/instagram",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "from": "from", "to": "to", "timezone": "timezone"},
+    query: {"blogId": "blog_id", "from": "from", "to": "to", "timezone": "timezone"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   output: { strip: ["data.imageUrl"] },
   cost: { per: "request" },
@@ -705,13 +655,8 @@ export const listLinkedinPosts = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["user_id", "blog_id", "from", "to"],
+    "required": ["blog_id", "from", "to"],
     "properties": {
-      "user_id": {
-        "type": "integer",
-        "minimum": 1,
-        "description": "The Metricool account id: userId from get_account, also in the app's URL."
-      },
       "blog_id": {"type": "integer", "minimum": 1, "description": "The brand id (id from list_brands)."},
       "from": {
         "type": "string",
@@ -731,16 +676,17 @@ export const listLinkedinPosts = defineFunction({
     }
   },
   examples: [
-    { title: "November's LinkedIn posts", input: {"user_id": 1234567, "blog_id": 7654321, "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59"} },
+    { title: "November's LinkedIn posts", input: {"blog_id": 7654321, "from": "2026-11-01T00:00:00", "to": "2026-11-30T23:59:59"} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/v2/analytics/posts/linkedin",
     pathParams: [],
-    query: {"userId": "user_id", "blogId": "blog_id", "from": "from", "to": "to", "timezone": "timezone"},
+    query: {"blogId": "blog_id", "from": "from", "to": "to", "timezone": "timezone"},
     body: {},
     headers: {},
+    querySettings: {"userId": "user_id"},
   },
   output: { strip: ["data.picture"] },
   cost: { per: "request" },
@@ -750,21 +696,29 @@ export const connector = defineConnector({
   name: "metricool",
   label: "Metricool",
   namespace: "metricool",
-  version: "1.0.0",
+  version: "2.0.0",
   apiVersion: "v2",
-  description: "Metricool, a social media management tool: the brands of an account and their connected networks, the planner (list, schedule, reschedule and delete posts on Instagram, Facebook, LinkedIn, X, TikTok, YouTube, Pinterest, Threads, Bluesky and Google Business Profile), the best hours to publish, and statistics per network (metric series and totals, Instagram and LinkedIn posts with their figures). Every function but get_account takes the account's user_id, which get_account gives.",
+  description: "Metricool, a social media management tool: the brands of an account and their connected networks, the planner (list, schedule, reschedule and delete posts on Instagram, Facebook, LinkedIn, X, TikTok, YouTube, Pinterest, Threads, Bluesky and Google Business Profile), the best hours to publish, and statistics per network (metric series and totals, Instagram and LinkedIn posts with their figures). The account keeps its user id beside its token.",
   logoDomain: "metricool.com",
   logo: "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",
   terms: {"url": "https://metricool.com/legal-terms/", "checkedOn": "2026-12-29"},
   baseUrl: "https://app.metricool.com/api",
   auth: {"kind": "api_key", "in": "header", "name": "X-Mc-Auth", "key": "user_token"},
   credential: [{"name": "user_token", "label": "User token (Account settings > API)", "secret": true, "holder": "account"}],
+  settings: [
+    {
+      "name": "user_id",
+      "label": "User id (the number after userId= in Metricool's page address)",
+      "type": "text",
+      "pattern": "^[0-9]+$"
+    }
+  ],
   modes: ["byo_user", "byo_org"],
   timeoutMs: 60000,
   errors: [
     { status: 400, code: "invalid_request", message: "Metricool rejected the request: check the arguments, the date format (2026-12-10T09:30:00) and the timezone.", retryable: false },
     { status: 401, code: "access_rejected", message: "Metricool rejected the user token: unknown, or regenerated since.", retryable: false, marksAccount: "credential_rejected" },
-    { status: 403, code: "not_allowed", message: "Metricool refused the operation: the account's plan has no API access (Advanced or Custom needed), or the user id or brand id is not this account's.", retryable: false },
+    { status: 403, code: "not_allowed", message: "Metricool refused the operation: the account's plan has no API access (Advanced or Custom needed), or the user id set on this account, or the brand id, is not this token's (get_account gives the token's userId).", retryable: false },
     { status: 404, code: "not_found", message: "Metricool object not found: check the ids.", retryable: false },
     { status: 429, code: "rate_limited", message: "Metricool asks to slow down: retry later.", retryable: true },
     { status: [500, 502, 503, 504], code: "upstream_unavailable", message: "Metricool is temporarily unavailable: retry later.", retryable: true },
