@@ -37,7 +37,7 @@ connector:
   logo_domain: klaviyo.com
   terms: { url: "https://www.klaviyo.com/legal/terms-of-service", checked_on: "2026-12-29" }
   namespace: klaviyo
-  version: 1.0.2
+  version: 1.0.3
   api_version: "2026-07-15"
   base_url: https://a.klaviyo.com/api
   auth:
@@ -59,7 +59,7 @@ connector:
   probe: { function: get_account, non_empty: [data] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Klaviyo rejected the request as invalid (filter syntax, unknown field or malformed body): errors[].detail and errors[].source name the faulty part." }
+        message: "Klaviyo rejected the request as invalid (filter syntax, unknown field or malformed body): check the arguments." }
     - { status: 401, code: key_invalid, retryable: false, marks_account: credential_rejected,
         message: "Klaviyo did not accept the private API key: missing, revoked or mistyped. Retrying unchanged fails the same way." }
     - { status: 403, code: scope_missing, retryable: false,
@@ -69,7 +69,7 @@ connector:
     - { status: 409, code: conflict, retryable: false,
         message: "Klaviyo refused the change because it conflicts with existing data, such as an identifier already held by another profile." }
     - { status: 429, code: rate_limited, retryable: true,
-        message: "Klaviyo rate limit reached for this endpoint (limits are per account and per endpoint; the values reports allow 2 per minute and 225 per day): wait the Retry-After seconds before retrying." }
+        message: "Klaviyo rate limit reached for this endpoint (limits are per account and per endpoint; the values reports allow 2 per minute and 225 per day): wait a minute before retrying; past the daily limit, wait until the next day." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Klaviyo is temporarily unavailable: retry later." }
 

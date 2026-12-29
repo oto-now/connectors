@@ -49,7 +49,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.3.0
+  version: 2.3.1
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -77,7 +77,7 @@ connector:
     - { status: 401, code: authorization_expired, retryable: false,
         message: "Google no longer accepts this authorization (expired or revoked): the person must sign in again." }
     - { status: 403, code: permission_missing, retryable: false,
-        message: "Google refused the call: a scope is missing, or a per-user rate limit was hit; the reason in the response tells which. It does not mean the message is absent." }
+        message: "Google refused the call: a scope is missing, or a per-user rate limit was hit. Retry once after a minute; if it is refused again, the person must sign in again and grant the access. It does not mean the message is absent." }
     - { status: 404, code: not_found, retryable: false,
         message: "Gmail object not found: check the id." }
     - { status: 429, code: rate_limited, retryable: true,

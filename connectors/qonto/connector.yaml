@@ -27,7 +27,7 @@ connector:
   logo_domain: qonto.com
   terms: { url: "https://legal.qonto.com/fr", checked_on: "2026-12-29" }
   namespace: qonto
-  version: 1.0.1
+  version: 1.0.2
   api_version: v2
   base_url: https://thirdparty.qonto.com/v2
   auth:
@@ -45,7 +45,7 @@ connector:
     function: get_organization
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Qonto rejected the request as invalid: errors[].detail and errors[].source name the faulty parameter." }
+        message: "Qonto rejected the request as invalid: check each argument against its description." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Qonto did not accept the key: it is the login and the secret key joined by a colon (login:secret-key), from Settings, Integrations and partnerships, API key. Retrying unchanged fails the same way." }
     - { status: 403, code: forbidden, retryable: false,
@@ -53,7 +53,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in Qonto: wrong id, or not visible to this organization." }
     - { status: 422, code: invalid_request, retryable: false,
-        message: "Qonto could not process the request: errors[].detail names the field. Transactions need bank_account_id or iban." }
+        message: "Qonto could not process the request: check the arguments. Transactions need bank_account_id or iban." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Qonto rate limit reached (1,000 requests per 10 seconds): wait, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

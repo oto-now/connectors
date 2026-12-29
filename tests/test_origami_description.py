@@ -236,9 +236,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.2"
+    assert description["connector"]["version"] == "1.0.3"
     check(description, ORIGAMI)
 
 

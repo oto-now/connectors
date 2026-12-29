@@ -8,7 +8,7 @@ connector:
   logo_domain: mux.com
   terms: { url: "https://www.mux.com/terms", checked_on: "2026-12-29" }
   namespace: mux
-  version: 1.0.1
+  version: 1.0.2
   api_version: video v1
   base_url: https://api.mux.com
   auth:
@@ -23,7 +23,7 @@ connector:
   probe: { function: list_assets }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Mux rejected the request as invalid: error.messages names the faulty argument." }
+        message: "Mux rejected the request as invalid: check the arguments." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Mux did not accept the access token: check its ID and secret key, and that it has the Mux Video permission." }
     - { status: 403, code: not_allowed, retryable: false,

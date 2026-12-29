@@ -159,7 +159,7 @@ def _client_view(sent: tuple[str, str, dict, dict]) -> tuple[str, str, dict, dic
 
 def test_the_description_is_version_1_1_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.0"
+    assert description["connector"]["version"] == "1.1.1"
     check(description, HUBSPOT)
 
 

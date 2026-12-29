@@ -713,7 +713,7 @@ export const connector = defineConnector({
   name: "onoff",
   label: "Onoff Business",
   namespace: "onoff",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "public API v1 (reference read 2026-12)",
   logoDomain: "onoffbusiness.com",
   terms: {"url": "https://business.onoff.app/fr/conditions-generales-d-utilisation/", "checkedOn": "2026-12-29"},
@@ -724,7 +724,7 @@ export const connector = defineConnector({
   timeoutMs: 30000,
   rateLimit: { requests: 2, intervalMs: 1000 },
   errors: [
-    { status: 400, code: "invalid_request", message: "Onoff rejected the request: error.message says why (an invalid id, date, status or body).", retryable: false },
+    { status: 400, code: "invalid_request", message: "Onoff rejected the request: an invalid id, date, status or body. Check the arguments.", retryable: false },
     { status: 401, code: "key_refused", message: "Onoff refused the API key: unknown or deleted. Retrying unchanged fails the same way.", retryable: false, marksAccount: "credential_rejected" },
     { status: 403, code: "forbidden", message: "Onoff refused this action for this key; the API is offered on the MAX plan only.", retryable: false },
     { status: 404, code: "not_found", message: "Not found in this Onoff organization: check the id (and the member a contact belongs to).", retryable: false },

@@ -73,7 +73,7 @@ connector:
   logo_domain: dataforseo.com
   terms: { url: "https://dataforseo.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: dataforseo
-  version: 1.0.6
+  version: 1.0.7
   api_version: v3
   base_url: https://api.dataforseo.com/v3
   auth: { kind: basic, username: login, password: password }
@@ -113,7 +113,7 @@ connector:
     - { status: 200, body: { path: status_code, equals: [40000, 40001, 40002, 40003, 40004, 40005, 40006, 40407, 40408,
                                                         40501, 40502, 40503, 40504, 40505, 40506] },
         code: invalid_request, retryable: false,
-        message: "DataForSEO rejected the request as invalid: check the arguments (its status_message says which)." }
+        message: "DataForSEO rejected the request as invalid: check the arguments." }
     - { status: 200, body: { path: status_code, equals: [50000, 50001, 50100, 50301, 50302, 50303, 50304, 50401, 50402] },
         code: upstream_unavailable, retryable: true, message: "DataForSEO is temporarily unavailable: retry later." }
     # --- The task's status, under HTTP 200 ----------------------------------------------------------------------------
@@ -145,7 +145,7 @@ connector:
     - { status: 200, body: { path: tasks.0.status_code, equals: [40000, 40001, 40002, 40003, 40004, 40005, 40006, 40407,
                                                               40408, 40501, 40502, 40503, 40504, 40505, 40506] },
         code: invalid_request, retryable: false,
-        message: "DataForSEO rejected the request as invalid: check the arguments (its status_message says which)." }
+        message: "DataForSEO rejected the request as invalid: check the arguments." }
     - { status: 200, body: { path: tasks.0.status_code, equals: [50000, 50001, 50100, 50301, 50302, 50303, 50304, 50401,
                                                               50402] },
         code: upstream_unavailable, retryable: true, message: "DataForSEO is temporarily unavailable: retry later." }

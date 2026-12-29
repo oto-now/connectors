@@ -2550,7 +2550,7 @@ export const connector = defineConnector({
   name: "brevo",
   label: "Brevo",
   namespace: "brevo",
-  version: "2.1.1",
+  version: "2.1.2",
   apiVersion: "v3",
   description: "Brevo (ex Sendinblue), email marketing and transactional email: contacts and their attributes, contact lists and folders, segments, newsletters and email campaigns with their statistics, transactional emails and their events, templates, senders, the remaining email and SMS credits of the account, and the Brevo CRM (deals, companies, tasks, notes). En français : emailing, newsletter, listes de diffusion, listes de contacts, abonnés, désabonnés, campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.",
   logoDomain: "brevo.com",
@@ -2564,7 +2564,7 @@ export const connector = defineConnector({
   queryArrays: "repeat",
   errors: [
     { status: [400, 402], code: "credits_exhausted", message: "Brevo credits are exhausted for this send or this plan. Top up or upgrade the Brevo account.", retryable: false, body: {"path": "code", "equals": ["not_enough_credits"]}, marksAccount: "quota_exhausted" },
-    { status: 400, code: "invalid_request", message: "Brevo rejected the request: its code and message say why (invalid_parameter, missing_parameter, duplicate_parameter, campaign_sent, an unknown attribute…).", retryable: false },
+    { status: 400, code: "invalid_request", message: "Brevo rejected the request: a parameter is invalid, missing or duplicated, an attribute is unknown, or the campaign is already sent. Check the arguments.", retryable: false },
     { status: 401, code: "ip_not_authorized", message: "Brevo refused the calling IP address: the key is valid, but the account allows only its authorised IPs (Brevo, Security, Authorised IPs).", retryable: false, body: {"path": "message", "contains": ["unrecognised ip address"]} },
     { status: 401, code: "key_refused", message: "Brevo refused the API key: invalid or revoked. A new v3 key is made in Brevo, SMTP & API, API keys.", retryable: false, marksAccount: "credential_rejected" },
     { status: 402, code: "payment_required", message: "Brevo refused for billing: the account needs an activation or a plan that includes this.", retryable: false },

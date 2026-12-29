@@ -107,7 +107,7 @@ connector:
   logo_domain: search.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: google_search_console
-  version: 2.0.2
+  version: 2.0.3
   api_version: v1
   base_url: https://searchconsole.googleapis.com
   accesses:
@@ -166,7 +166,7 @@ connector:
     - { status: 403, body: { path: error.errors.0.reason, equals: [insufficientPermissions] }, code: property_not_shared, retryable: false,
         message: "The account is not a user of this property: pick one that list_sites returns, or check the property name; for a service account, add the client_email of its key as a user (Restricted is enough) in Search Console, Settings > Users and permissions." }
     - { status: 403, code: permission_denied, retryable: false,
-        message: "Google refused the call: the account lacks a right on this property, or a per-user limit was hit; the reason in the response tells which." }
+        message: "Google refused the call: the account lacks a right on this property, or a per-user limit was hit. Retry once after a minute; if it is refused again, check the right in Search Console, Settings > Users and permissions." }
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in Search Console: check the property and the sitemap address." }
     - { status: 429, body: { path: error.message, contains: [per day] }, code: quota_exhausted, retryable: false,

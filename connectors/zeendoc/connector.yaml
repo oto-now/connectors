@@ -47,7 +47,7 @@ connector:
   logo_domain: zeendoc.com
   terms: { none: not_found }
   namespace: zeendoc
-  version: 1.0.0
+  version: 1.0.1
   api_version: v4
   base_url: https://armoires.zeendoc.com/{url_client}
   settings:
@@ -217,7 +217,7 @@ functions:
     examples:
       - { title: The choices of a list field, input: { binder: coll_2, field: custom_n1 } }
     refusals:
-      - { code: not_a_list_field, when: 404, message: "This field is not a list, or does not exist in this binder: isListchoice in get_context says which are lists." }
+      - { code: not_a_list_field, when: 404, message: "This field is not a list, or does not exist in this binder: read the binder with get_context, where isListchoice marks the lists." }
     call: { method: GET, path: "/api/v4/binders/{binder}/fields/{field}/item-list" }
     cost: *request
 

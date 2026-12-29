@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                'terms': {'url': 'https://www.typeform.com/legal/service-terms-and-conditions',
                          'checked_on': '2026-12-29'},
                'namespace': 'typeform',
-               'version': '1.2.2',
+               'version': '1.2.3',
                'api_version': 'Create API, Responses API and Webhooks API (unversioned)',
                'base_urls': {'setting': 'region',
                              'values': {'us': 'https://api.typeform.com',
@@ -365,8 +365,9 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                                                                                {'label': 'Afternoon'}]}}]}}],
                 'refusals': [{'code': 'form_rejected',
                               'when': 400,
-                              'message': 'Typeform rejected the form definition; its details name the faulty '
-                                         'part (an image not in the account, an unknown field type...).'}],
+                              'message': 'Typeform rejected the form definition: an image not in the '
+                                         'account, an unknown field type or an invalid property. Check each '
+                                         'field.'}],
                 'call': {'method': 'POST',
                          'path': '/forms',
                          'body': {'title': 'title',
@@ -497,8 +498,9 @@ DESCRIPTION = {'connector': {'name': 'typeform',
                               'message': 'No form with this id for this Typeform token.'},
                              {'code': 'form_rejected',
                               'when': 400,
-                              'message': 'Typeform rejected the form definition; its details name the faulty '
-                                         'part (an image not in the account, an unknown field type...).'}],
+                              'message': 'Typeform rejected the form definition: an image not in the '
+                                         'account, an unknown field type or an invalid property. Check each '
+                                         'field.'}],
                 'call': {'method': 'PUT',
                          'path': '/forms/{form_id}',
                          'body': {'title': 'title',

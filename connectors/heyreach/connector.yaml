@@ -97,7 +97,7 @@ connector:
   logo_domain: heyreach.io
   terms: { url: "https://www.heyreach.io/terms-of-service", checked_on: "2026-12-29" }
   namespace: heyreach
-  version: 1.0.4
+  version: 1.0.5
   api_version: public API (Postman collection, 2026-11)
   base_url: https://api.heyreach.io/api/public
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -108,7 +108,7 @@ connector:
   probe: { function: check_api_key }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "HeyReach rejected the request: errorMessage says why (an unknown campaign, list, sender or tag, an invalid profile URL or cursor)." }
+        message: "HeyReach rejected the request: an unknown campaign, list, sender or tag, or an invalid profile URL or cursor. Check them." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "HeyReach refused the API key: unknown, deleted or deactivated. Retrying unchanged fails the same way." }
     - { status: 403, code: forbidden, retryable: false,

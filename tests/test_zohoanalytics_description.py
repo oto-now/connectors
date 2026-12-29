@@ -136,8 +136,8 @@ def _config(query: list | dict) -> object:
     return json.loads(values[0]) if values else None
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique(description):
-    assert description["connector"]["version"] == "1.0.2"
+def test_the_description_is_version_1_0_3_and_passes_the_fabrique(description):
+    assert description["connector"]["version"] == "1.0.3"
     check(description, SOURCE)
 
 

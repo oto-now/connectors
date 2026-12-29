@@ -11,7 +11,7 @@ connector:
   logo_domain: elevenlabs.io
   terms: { url: "https://elevenlabs.io/terms-of-use-eu", checked_on: "2026-12-29" }
   namespace: elevenlabs
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1 (voices on v2)
   base_url: https://api.elevenlabs.io
   auth:
@@ -26,7 +26,7 @@ connector:
   probe: { function: get_subscription, non_empty: [tier] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "ElevenLabs rejected the request as invalid: detail.message names the faulty argument." }
+        message: "ElevenLabs rejected the request as invalid: check the arguments." }
     - { status: 401, body: { path: detail.status, equals: [quota_exceeded] }, code: quota_exceeded,
         retryable: false, marks_account: quota_exhausted,
         message: "The ElevenLabs account has no credits left for this period: top up or wait for the reset." }
@@ -40,7 +40,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "ElevenLabs object not found: check the voice id." }
     - { status: 422, code: invalid_request, retryable: false,
-        message: "ElevenLabs could not validate the arguments: detail names the faulty field." }
+        message: "ElevenLabs could not validate the arguments: check each one against its description." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "ElevenLabs limit reached (concurrent requests or rate): retry in a moment." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

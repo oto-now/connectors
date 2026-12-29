@@ -66,7 +66,7 @@ connector:
   logo_domain: zoho.com
   terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
   namespace: zohoanalytics
-  version: 1.0.2
+  version: 1.0.3
   api_version: v2
   base_urls:
     setting: data_center
@@ -115,7 +115,7 @@ connector:
         retryable: false, marks_account: quota_exhausted,
         message: "The Zoho Analytics organization has used its API units of the day: retry tomorrow, or add units to the plan." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Zoho Analytics rejected the request: check the ids, the criteria and the column names (data.errorMessage says which)." }
+        message: "Zoho Analytics rejected the request: check the ids, the criteria and the column names." }
     - { status: 401, code: authorization_refused, retryable: false,
         message: "Zoho Analytics refused the access token: check that the refresh token has the Zoho Analytics scopes and the data center is the account's." }
     - { status: 403, code: not_allowed, retryable: false,

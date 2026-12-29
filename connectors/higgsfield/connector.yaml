@@ -13,7 +13,7 @@ connector:
   logo_domain: higgsfield.ai
   terms: { url: "https://higgsfield.ai/terms-of-use-agreement", checked_on: "2026-12-29" }
   namespace: higgsfield
-  version: 1.1.5
+  version: 1.1.6
   api_version: "2.0.0"
   base_url: https://api.higgsfield.ai
   auth:
@@ -29,7 +29,7 @@ connector:
   probe: { function: list_models, non_empty: [items] }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "Higgsfield rejected the request: detail names the faulty parameter, or the job has already started and can no longer be canceled." }
+        message: "Higgsfield rejected the request: a parameter is invalid, or the job has already started and can no longer be canceled." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
         message: "Higgsfield did not accept the key: it is KEY_ID:KEY_SECRET from the console, joined by a colon. Retrying unchanged fails the same way." }
     - { status: 403, code: not_allowed, retryable: false,
@@ -39,11 +39,11 @@ connector:
     - { status: 409, code: still_running, retryable: true,
         message: "The Higgsfield job is still queued or in progress: its data can be deleted once it has finished." }
     - { status: 422, code: invalid_request, retryable: false,
-        message: "Higgsfield could not validate the request: detail names the field." }
+        message: "Higgsfield could not validate the request: check each argument against its description." }
     - { status: 423, code: model_blocked, retryable: true,
         message: "This Higgsfield model is temporarily blocked: retry later or use another model." }
     - { status: 429, code: rate_limited, retryable: true,
-        message: "The Higgsfield account's queue is full or a limit was reached: retry after Retry-After seconds." }
+        message: "The Higgsfield account's queue is full or a limit was reached: wait a minute, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Higgsfield is temporarily unavailable, or the model is not ready: retry later." }
 

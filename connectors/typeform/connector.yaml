@@ -26,7 +26,7 @@ connector:
   logo_domain: typeform.com
   terms: { url: "https://www.typeform.com/legal/service-terms-and-conditions", checked_on: "2026-12-29" }
   namespace: typeform
-  version: 1.2.2
+  version: 1.2.3
   api_version: Create API, Responses API and Webhooks API (unversioned)
   base_urls:
     setting: region
@@ -296,7 +296,7 @@ functions:
             - { title: "Which session did you prefer?", type: multiple_choice,
                 properties: { choices: [{ label: Morning }, { label: Afternoon }] } }
     refusals:
-      - &form_rejected { code: form_rejected, when: 400, message: "Typeform rejected the form definition; its details name the faulty part (an image not in the account, an unknown field type...)." }
+      - &form_rejected { code: form_rejected, when: 400, message: "Typeform rejected the form definition: an image not in the account, an unknown field type or an invalid property. Check each field." }
     call:
       method: POST
       path: /forms

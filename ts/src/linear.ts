@@ -19,7 +19,7 @@ export const getIssue = defineFunction({
     { title: "An issue by its identifier", input: {"issue_id": "ENG-123"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issue" },
@@ -87,7 +87,7 @@ export const createIssue = defineFunction({
     { title: "A sub-issue, assigned and due", input: {"title": "Fix the cookie", "team_id": "t-0", "parent_id": "i-0", "assignee_id": "u-0", "due_date": "2026-11-15", "label_ids": ["l-0"]} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueCreate" },
@@ -151,7 +151,7 @@ export const updateIssue = defineFunction({
     { title: "Reassign and reprioritize", input: {"issue_id": "i-0", "assignee_id": "u-0", "priority": 1} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueUpdate" },
@@ -185,7 +185,7 @@ export const archiveIssue = defineFunction({
     { title: "Archive an issue", input: {"issue_id": "ENG-123"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueArchive" },
@@ -220,7 +220,7 @@ export const deleteIssue = defineFunction({
     { title: "Delete an issue", input: {"issue_id": "ENG-123"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueDelete" },
@@ -253,7 +253,7 @@ export const getComment = defineFunction({
     { title: "A comment", input: {"comment_id": "c-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.comment" },
@@ -303,7 +303,7 @@ export const listComments = defineFunction({
     { title: "The next page", input: {"issue_id": "i-0", "first": 100, "after": "cursor-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.comments" },
@@ -342,7 +342,7 @@ export const createComment = defineFunction({
     { title: "An answer in a thread", input: {"issue_id": "i-0", "body": "Fixed.", "parent_id": "c-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.commentCreate" },
@@ -377,7 +377,7 @@ export const updateComment = defineFunction({
     { title: "Correct a comment", input: {"comment_id": "c-0", "body": "Reproduced on Safari 18 and 17."} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.commentUpdate" },
@@ -409,7 +409,7 @@ export const deleteComment = defineFunction({
     { title: "Delete a comment", input: {"comment_id": "c-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.commentDelete" },
@@ -442,7 +442,7 @@ export const getProject = defineFunction({
     { title: "A project", input: {"project_id": "p-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.project" },
@@ -496,7 +496,7 @@ export const createProject = defineFunction({
     { title: "Led, dated", input: {"name": "Checkout redesign", "team_ids": ["t-0", "t-1"], "lead_id": "u-0", "target_date": "2026-12-18", "status_id": "ps-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.projectCreate" },
@@ -545,7 +545,7 @@ export const updateProject = defineFunction({
     { title: "Move the target date", input: {"project_id": "p-0", "target_date": "2027-01-15"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.projectUpdate" },
@@ -577,7 +577,7 @@ export const deleteProject = defineFunction({
     { title: "Delete a project", input: {"project_id": "p-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.projectDelete" },
@@ -610,7 +610,7 @@ export const getTeam = defineFunction({
     { title: "A team", input: {"team_id": "t-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.team" },
@@ -657,7 +657,7 @@ export const listTeams = defineFunction({
     { title: "The teams", input: {} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.teams" },
@@ -708,7 +708,7 @@ export const listWorkflowStates = defineFunction({
     { title: "The states of a team", input: {"team_id": "t-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.workflowStates" },
@@ -742,7 +742,7 @@ export const getCycle = defineFunction({
     { title: "A cycle", input: {"cycle_id": "cy-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.cycle" },
@@ -774,7 +774,7 @@ export const getLabel = defineFunction({
     { title: "A label", input: {"label_id": "l-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueLabel" },
@@ -811,7 +811,7 @@ export const createLabel = defineFunction({
     { title: "A team label", input: {"name": "Regression", "team_id": "t-0", "color": "#EB5757"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueLabelCreate" },
@@ -843,7 +843,7 @@ export const deleteLabel = defineFunction({
     { title: "Delete a label", input: {"label_id": "l-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.issueLabelDelete" },
@@ -871,7 +871,7 @@ export const getViewer = defineFunction({
     { title: "Who holds the key", input: {} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.viewer" },
@@ -903,7 +903,7 @@ export const getUser = defineFunction({
     { title: "A user", input: {"user_id": "u-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.user" },
@@ -950,7 +950,7 @@ export const listUsers = defineFunction({
     { title: "The members", input: {} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.users" },
@@ -1000,7 +1000,7 @@ export const createWebhook = defineFunction({
     { title: "Every public team", input: {"url": "https://hooks.example.test/linear", "resource_types": ["Issue"], "all_public_teams": true} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.webhookCreate" },
@@ -1047,7 +1047,7 @@ export const updateWebhook = defineFunction({
     { title: "Disable a webhook", input: {"webhook_id": "w-0", "enabled": false} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.webhookUpdate" },
@@ -1079,7 +1079,7 @@ export const deleteWebhook = defineFunction({
     { title: "Delete a webhook", input: {"webhook_id": "w-0"} },
   ],
   refusals: [
-    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: its errors list says why (an unknown id, a missing right, an invalid value)." },
+    { code: "no_result", when: "the response carries no result under data", message: "Linear returned no result: an unknown id, a missing right or an invalid value. Check the arguments." },
   ],
   expect: [
     { kind: "non_empty", refusal: "no_result", path: "data.webhookDelete" },
@@ -1100,7 +1100,7 @@ export const connector = defineConnector({
   name: "linear",
   label: "Linear",
   namespace: "linear",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "GraphQL (unversioned)",
   logoDomain: "linear.app",
   logo: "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",
@@ -1114,7 +1114,7 @@ export const connector = defineConnector({
   errors: [
     { status: [200, 400, 401], code: "key_refused", message: "Linear rejected the API key: invalid or revoked. A personal key is made in Linear, Settings, Security and access.", retryable: false, body: {"path": "errors.0.extensions.code", "equals": ["AUTHENTICATION_ERROR"]}, marksAccount: "credential_rejected" },
     { status: [400, 429], code: "rate_limited", message: "Linear's hourly quota for this key is reached (5,000 requests or 3,000,000 complexity points): stop until the reset, do not retry now.", retryable: false, body: {"path": "errors.0.extensions.code", "equals": ["RATELIMITED"]} },
-    { status: 400, code: "invalid_request", message: "Linear rejected the request: its errors list says why (an unknown id, an invalid value).", retryable: false },
+    { status: 400, code: "invalid_request", message: "Linear rejected the request: an unknown id or an invalid value. Check the arguments.", retryable: false },
     { status: 401, code: "key_refused", message: "Linear rejected the API key: invalid or revoked. A personal key is made in Linear, Settings, Security and access.", retryable: false, marksAccount: "credential_rejected" },
     { status: 403, code: "forbidden", message: "Linear refused: the key's holder lacks the right for this object or action.", retryable: false },
     { status: 429, code: "rate_limited", message: "Linear's hourly quota for this key is reached: stop until the reset, do not retry now.", retryable: false },

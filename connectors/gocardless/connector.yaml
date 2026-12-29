@@ -59,7 +59,7 @@ connector:
   logo_domain: gocardless.com
   terms: { url: "https://gocardless.com/legal/general-terms-self-serve-europe", checked_on: "2026-12-29" }
   namespace: gocardless
-  version: 1.0.1
+  version: 1.0.2
   api_version: "2015-07-06"
   base_urls:
     setting: environment
@@ -88,9 +88,9 @@ connector:
     - { status: 410, code: archived, retryable: false,
         message: "GoCardless no longer serves this data: the lines of a payout created more than 6 months ago are archived." }
     - { status: 400, code: invalid_request, retryable: false,
-        message: "GoCardless rejected the request: a filter or a cursor is invalid (error.errors says which)." }
+        message: "GoCardless rejected the request: a filter or a cursor is invalid." }
     - { status: 422, code: invalid_data, retryable: false,
-        message: "GoCardless refused a value: error.errors names the field." }
+        message: "GoCardless refused a value: check each field against its description." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "GoCardless rate limit reached: wait, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

@@ -45,7 +45,7 @@ connector:
   logo_domain: hunter.io
   terms: { url: "https://hunter.io/terms-of-service", checked_on: "2026-12-29" }
   namespace: hunter
-  version: 2.0.0
+  version: 2.0.1
   api_version: v2
   base_url: https://api.hunter.io/v2
   auth: { kind: bearer, token: api_key }
@@ -67,7 +67,7 @@ connector:
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in Hunter." }
     - { status: 422, code: unprocessable, retryable: false,
-        message: "Hunter could not process the request: its message names the reason." }
+        message: "Hunter could not process the request: check the arguments." }
     - { status: 429, body: { path: errors.0.details, contains: [usage limit] }, code: credits_exhausted, retryable: false,
         marks_account: quota_exhausted,
         message: &out_of_credits "The Hunter account behind this key reached its plan's usage limit: the period's credits are exhausted. Retrying before the period renews frees nothing." }

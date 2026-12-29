@@ -164,7 +164,7 @@ connector:
   logo_domain: lemlist.com
   terms: { url: "https://www.lemlist.com/legal/terms", checked_on: "2026-12-29" }
   namespace: lemlist
-  version: 2.0.1
+  version: 2.0.2
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:
@@ -181,7 +181,7 @@ connector:
   probe: { function: list_campaigns }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
-        message: "lemlist rejected the request: its message says why (a campaign already running, a lead already launched, a malformed field)." }
+        message: "lemlist rejected the request: a campaign already running, a lead already launched, or a malformed field. Read the campaign or the lead, then check the arguments." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
         message: "lemlist refused the API key: unknown or revoked." }
     - { status: 402, code: payment_required, retryable: false,
