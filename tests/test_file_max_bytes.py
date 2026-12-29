@@ -30,6 +30,7 @@ from oto.tools.silae import client as silae
 from oto.tools.signwell.client import SignWellClient
 from oto.tools.threecx import client as threecx
 from oto.tools.yousign.client import YousignClient
+from oto.tools.zeendoc import client as zeendoc
 from oto.tools.zohosign import client as zoho
 
 MB = 1024 * 1024
@@ -86,6 +87,9 @@ def readers(server, monkeypatch):
     monkeypatch.setattr(threecx, "pinned_session", requests.Session)
     pbx = threecx.ThreeCXClient("https://pbx.test", client_id="i", client_secret="s")
     pbx.base_url = server.url
+    monkeypatch.setattr(zeendoc.auth, "get_session_cookie", lambda *a, **k: "c")
+    ged = zeendoc.ZeendocClient("l", "p", "cab_1")
+    ged.root = server.url
     grain, well, you = GrainClient("k"), SignWellClient("k"), YousignClient("k")
     for client in (grain, well, you):
         monkeypatch.setattr(client, "BASE_URL", server.url, raising=False)
@@ -103,6 +107,7 @@ def readers(server, monkeypatch):
         "payfit_document": lambda **k: payfit.get_document("a", **k)["data"],
         "payfit_accounting": lambda **k: payfit.get_accounting_export("202611", **k)["data"],
         "payfit_payments": lambda **k: payfit.get_payment_file("202611", **k)["data"],
+        "zeendoc_text": lambda **k: ged.get_document_text("coll_2", 7, **k).encode(),
         "zoho_pdf": lambda **k: sign.download_pdf("1", **k)["content"],
         "zoho_certificate":
             lambda **k: sign.download_completion_certificate("1", **k)["content"],
@@ -111,7 +116,8 @@ def readers(server, monkeypatch):
 
 READERS = ["grain", "signwell_pdf", "signwell_certificate", "yousign_document",
            "yousign_audit", "threecx", "sharepoint", "sharepoint_pdf", "teams", "payfit_payslip", "payfit_document",
-           "payfit_accounting", "payfit_payments", "zoho_pdf", "zoho_certificate"]
+           "payfit_accounting", "payfit_payments", "zeendoc_text", "zoho_pdf",
+           "zoho_certificate"]
 
 
 @pytest.mark.parametrize("name", READERS)
