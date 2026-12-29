@@ -48,7 +48,7 @@ class GeminiClient:
 
     BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
-    def __init__(self, api_key: str = None, model: str = "gemini-3-pro-image-preview"):
+    def __init__(self, api_key: str = None, model: str = "gemini-3-pro-image"):
         self.api_key = require(api_key, "GEMINI_API_KEY")
         self.model = model
 
@@ -234,7 +234,7 @@ class GeminiClient:
         style_guidelines: str = None,
         reference_image_path: str = None,
         output_dir: str = None,
-        model: str = "gemini-3-pro-image-preview",
+        model: str = "gemini-3-pro-image",
     ) -> Dict[str, Any]:
         """
         Generate an image using Gemini.
@@ -315,7 +315,7 @@ class GeminiClient:
         prompt: str,
         image_b64: str,
         image_mime: str = "image/jpeg",
-        model: str = "gemini-3-pro-image-preview",
+        model: str = "gemini-3-pro-image",
         reference_images: List[Dict[str, str]] | None = None,
         image_size: str | None = None,
     ) -> Dict[str, Any]:

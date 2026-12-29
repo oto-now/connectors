@@ -1685,7 +1685,7 @@ def test_only_the_declared_files_are_carried():
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
                        "google_drive.export_file": "body", "google_drive_files.download_file": "body",
                        "google_drive_files.export_file": "body", "mistral.transcribe": "json",
-                       "openai.edit_image": "base64", "openai.generate_image": "base64",
+                       "gemini.generate_image": "base64", "openai.edit_image": "base64", "openai.generate_image": "base64",
                        "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body", "zeendoc.download_document": "body",
                        "zeendoc.get_document_text": "body"}
