@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from fabrique.descriptions import CONNECTORS, DescriptionError, check, check_rules, load_all
+from fabrique.served import NOT_HELD
 from fabrique.typescript import served_input
 from oto.connectors import descriptions, serve
 
@@ -37,13 +38,14 @@ def test_a_served_description_keeps_the_call_drops_the_sample_and_serves_its_inp
     for described in load_all():
         served = descriptions.load(described.name)
         logo = {} if described.logo is None else {"logo": described.logo}
-        assert served["connector"] == {**described.data["connector"], **logo}
+        connector = {k: v for k, v in described.data["connector"].items() if k not in NOT_HELD["connector"]}
+        assert served["connector"] == {**connector, **logo}
         assert [f["name"] for f in served["functions"]] == [f["name"] for f in described.data["functions"]]
         for function, source in zip(served["functions"], described.data["functions"]):
             assert function["call"] == source["call"], function["name"]
             assert "sample" not in function.get("output", {}), function["name"]
             assert function["input"] == served_input(source), function["name"]
-            kept = {k: v for k, v in source.items() if k not in ("input", "output")}
+            kept = {k: v for k, v in source.items() if k not in ("input", "output", *NOT_HELD["function"])}
             if "reads" in kept.get("confirm", {}):
                 kept["confirm"] = {k: v for k, v in kept["confirm"].items() if k != "reads"}
             assert {k: v for k, v in function.items() if k not in ("input", "output")} == kept, function["name"]

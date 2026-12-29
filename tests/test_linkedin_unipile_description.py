@@ -260,9 +260,9 @@ def _shaped(answer, paths: list[str], items: str | None = None):
     return answer
 
 
-def test_the_description_is_version_1_9_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_10_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.9.0"
+    assert description["connector"]["version"] == "1.10.0"
     check(description, LINKEDIN)
 
 
@@ -617,3 +617,41 @@ def test_what_is_published_is_confirmed_with_every_argument():
         assert set(re.findall(r"{(\w+)}", function["confirm"]["summary"])) == set(function["input"]["properties"])
         assert set(arguments) == set(function["input"]["required"]) == set(function["input"]["properties"]), name
     assert not jsonschema.Draft202012Validator(_functions()["create_post"]["input"]).is_valid({"text": " \n"})
+
+
+def test_each_sensitive_function_says_what_it_sends():
+    description = _description()
+    sensitive = {f["name"]: f for f in description["functions"] if f["class"] == "sensitive"}
+    assert {name for name, f in sensitive.items() if f.get("sends") is False} == {
+        "sign_out_recruiter_session", "sign_out_other_recruiter_sessions", "close_recruiter_job_posting"}
+    assert {name: f["send"]["kind"] for name, f in sensitive.items() if "send" in f} == {
+        "send_invitation": "invitation", "start_conversation": "new_conversation", "send_message": "reply",
+        "endorse_profile": "endorsement", "create_post": "post", "comment_post": "comment", "react_post": "reaction",
+        "send_recruiter_inmail": "inmail", "edit_recruiter_job_posting": "job_edit",
+        "publish_recruiter_job_posting": "job_publication", "verify_recruiter_company_email": "company_check",
+        "submit_recruiter_company_otp": "company_check"}
+    assert "accounts_never_shared" not in description["connector"]
+
+
+def test_the_member_or_the_conversation_is_read_before_the_approval():
+    functions = {f["name"]: f for f in _description()["functions"]}
+    for name, read, argument in (("send_invitation", "get_profile", "provider_id"), ("start_conversation", "get_profile", "provider_id"),
+                                 ("endorse_profile", "get_profile", "profile_id"), ("send_message", "get_chat", "chat_id"),
+                                 ("comment_post", "get_post", "post_id"), ("react_post", "get_post", "post_id")):
+        [first] = functions[name]["confirm"]["reads"]
+        assert first["function"] == read and list(first["arguments"].values()) == [{"argument": argument}], name
+
+
+def test_an_inmail_is_closed_while_its_recipient_cannot_be_shown():
+    description = _description()
+    [inmail] = [f for f in description["functions"] if f["name"] == "send_recruiter_inmail"]
+    assert "reads" not in inmail["confirm"] and description["connector"]["send_limits"]["kinds"]["inmail"] == {"per_day": 0}
+
+
+def test_every_read_of_a_profile_says_that_the_member_may_see_a_visit():
+    functions = {f["name"]: f for f in _description()["functions"]}
+    reading = [n for n, f in functions.items()
+               if any(r["function"] == "get_profile" for r in f.get("confirm", {}).get("reads", []))]
+    assert sorted(reading) == ["endorse_profile", "send_invitation", "start_conversation"]
+    for name in ["get_profile", *reading]:
+        assert "may see a visit" in " ".join(functions[name]["description"].split())

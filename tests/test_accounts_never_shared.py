@@ -20,7 +20,7 @@ def _marked(name, modes=None, mark=True):
     data = copy.deepcopy(DESCRIPTIONS[name].data)
     data["connector"]["accounts_never_shared"] = mark
     for function in data["functions"]:  # la règle 36, jugée dans tests/test_sends.py
-        if function["class"] == "sensitive":
+        if function["class"] == "sensitive" and "send" not in function:
             function["sends"] = False
     if modes is not None:
         data["connector"]["modes"] = modes
@@ -76,7 +76,10 @@ def test_typescript_carries_the_mark_and_python_is_unchanged():
     marked = dataclasses.replace(plain, data=_marked(LINKED))
     line, required = "  accountsNeverShared: true,\n", '  requires: ["accountsNeverShared"],\n'
     source = connector_module(marked).source
-    assert line in source and _without(source, line, required, "  sends: false,\n") == connector_module(plain).source
+    assert line in source and required in source
+    # Une fonction qui exige déjà autre chose porte la marque à la suite de sa liste.
+    bare = _without(source, line, required, "  sends: false,\n").replace(', "accountsNeverShared"]', "]")
+    assert bare == _without(connector_module(plain).source, "  sends: false,\n")
     assert served.served(marked) == served.served(plain)
 
 
