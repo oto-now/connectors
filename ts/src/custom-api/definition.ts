@@ -174,13 +174,13 @@ export function functionDefinition(connector: string, fn: Json): ConnectorFuncti
 }
 
 /** Les clés de `auth` en camelCase, les valeurs telles quelles, sauf l'identité lue par une fonction, qualifiée, et les
- * clés de `exchange`. */
+ * clés de `exchange` et de `revoke`. */
 function auth(connector: string, declared: Json): Json {
   const out: Json = {}
   for (const [key, value] of Object.entries<Json>(declared)) {
     let projected = copy(value)
-    if (key === "identity" && "function" in value) projected = { function: `${connector}.${value.function}`, path: value.path }
-    else if (key === "exchange") projected = Object.fromEntries(Object.entries(value).map(([k, v]) => [camel(k), copy(v)]))
+    if (key === "identity" && "function" in value) projected = { ...copy(value), function: `${connector}.${value.function}` }
+    else if (key === "exchange" || key === "revoke") projected = Object.fromEntries(Object.entries(value).map(([k, v]) => [camel(k), copy(v)]))
     out[camel(key)] = projected
   }
   return out

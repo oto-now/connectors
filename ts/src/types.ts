@@ -142,11 +142,24 @@ export type OAuthUser = {
    * la réponse (l'adresse de la personne). Soit `function` (nom qualifié, une lecture sans argument requis), appelée avec
    * `{}` ; soit `url`, une adresse complète hors de `baseUrl` (le service d'identité commun d'un fournisseur), lue en
    * `GET` avec le jeton d'accès et sans argument, et `scopes`, les droits qu'elle exige, que le consentement demande à
-   * chaque niveau.
+   * chaque niveau. `subject` : le chemin pointé de l'identifiant que le fournisseur ne change jamais pour cette personne
+   * (`sub`), exigé avec `revoke`.
    */
   readonly identity:
-    | { readonly function: string; readonly path: string; readonly url?: never; readonly scopes?: never }
-    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly function?: never }
+    | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly scopes?: never }
+    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly subject?: string; readonly function?: never }
+  /**
+   * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton, en formulaire (paramètre `token`), à une
+   * adresse fixe (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
+   * même application : l'hôte DOIT savoir, par `identity.subject`, quels comptes la partagent. `manageUrl` : la page du
+   * fournisseur où la personne retire elle-même cet accès.
+   */
+  readonly revoke?: {
+    readonly url: string
+    readonly token: "refresh_token" | "access_token"
+    readonly clientAuth: ClientAuth | "none"
+    readonly manageUrl?: string
+  }
   /**
    * Champs de la réponse de jeton gardés avec le compte, non secrets, renouvelés à chaque réponse de jeton, cités par
    * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API).

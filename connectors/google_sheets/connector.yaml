@@ -11,7 +11,9 @@
 # Two access levels: read (spreadsheets.readonly) and full (spreadsheets).
 # The Sheets API has no read without argument that says who consented: the
 # identity is read on Google's OpenID Connect userinfo endpoint, whose scopes
-# (openid, email) every level asks for.
+# (openid, email) every level asks for (sub never changes, an email can).
+# Google withdraws at once every token a person gave to the same Cloud project:
+# https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
 # Ranges are in A1 notation: Sheet1!A1:C10, 'Q4 budget'!A:A, or a sheet name
 # alone for the whole sheet.
 # Values only: list the sheets of a spreadsheet, read, write, append and clear
@@ -30,7 +32,7 @@ connector:
   label: Google Sheets
   logo_domain: sheets.google.com
   namespace: google_sheets
-  version: 1.0.5
+  version: 1.1.0
   api_version: v4
   base_url: https://sheets.googleapis.com/v4
   auth:
@@ -51,7 +53,13 @@ connector:
     identity:
       url: https://openidconnect.googleapis.com/v1/userinfo
       path: email
+      subject: sub
       scopes: [openid, email]
+    revoke:
+      url: https://oauth2.googleapis.com/revoke
+      token: refresh_token
+      client_auth: none
+      manage_url: https://myaccount.google.com/connections
   modes: [byo_user]
   query_arrays: repeat
   errors:

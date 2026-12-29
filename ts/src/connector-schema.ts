@@ -1312,6 +1312,9 @@ export const connectorSchema: JsonSchema = {
                     },
                     "path": {
                       "$ref": "#/$defs/text"
+                    },
+                    "subject": {
+                      "$ref": "#/$defs/identity_subject"
                     }
                   }
                 },
@@ -1332,6 +1335,9 @@ export const connectorSchema: JsonSchema = {
                     "path": {
                       "$ref": "#/$defs/text"
                     },
+                    "subject": {
+                      "$ref": "#/$defs/identity_subject"
+                    },
                     "scopes": {
                       "description": "Scopes this address requires, all of them.",
                       "$ref": "#/$defs/scope_list"
@@ -1339,6 +1345,43 @@ export const connectorSchema: JsonSchema = {
                   }
                 }
               ]
+            },
+            "revoke": {
+              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded, to a fixed address (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "token",
+                "client_auth"
+              ],
+              "properties": {
+                "url": {
+                  "description": "Fixed https address that takes the token.",
+                  "type": "string",
+                  "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$"
+                },
+                "token": {
+                  "description": "The token sent, as parameter token.",
+                  "enum": [
+                    "refresh_token",
+                    "access_token"
+                  ]
+                },
+                "client_auth": {
+                  "description": "How the client id and secret reach the revocation endpoint: in the body, as HTTP Basic, or not at all.",
+                  "enum": [
+                    "body",
+                    "basic",
+                    "none"
+                  ]
+                },
+                "manage_url": {
+                  "description": "Fixed https address where the person sees and withdraws the access of an application at the provider.",
+                  "type": "string",
+                  "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$"
+                }
+              }
             },
             "from_token": {
               "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting.",
@@ -1384,6 +1427,22 @@ export const connectorSchema: JsonSchema = {
                   "scopes",
                   "access_levels"
                 ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "revoke"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "identity": {
+                    "required": [
+                      "subject"
+                    ]
+                  }
+                }
               }
             },
             {
@@ -1535,6 +1594,10 @@ export const connectorSchema: JsonSchema = {
           "additionalProperties": false
         }
       ]
+    },
+    "identity_subject": {
+      "description": "Dotted path, in the same response, of the identifier the provider never changes for this person (sub in OpenID Connect), unlike an email address. Required with revoke.",
+      "$ref": "#/$defs/text"
     },
     "client_auth": {
       "description": "How the client id and secret reach the token endpoint: in the request body, or as HTTP Basic.",

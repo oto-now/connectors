@@ -297,12 +297,12 @@ def _check(check: dict) -> str:
 
 def _auth(connector: str, auth: dict, indent: int = 1) -> str:
     """Les clés du format en camelCase ; les valeurs telles quelles (noms côté API, adresses, noms des niveaux
-    d'accès et droits), sauf l'identité lue par une fonction, qualifiée comme la sonde, et les clés de `exchange`."""
+    d'accès et droits), sauf l'identité lue par une fonction, qualifiée comme la sonde, et les clés de `exchange` et de `revoke`."""
     entries = {}
     for key, value in auth.items():
         if key == "identity" and "function" in value:
-            value = {"function": f"{connector}.{value['function']}", "path": value["path"]}
-        elif key == "exchange":
+            value = {**value, "function": f"{connector}.{value['function']}"}
+        elif key in ("exchange", "revoke"):
             value = {camel(k): v for k, v in value.items()}
         entries[camel(key)] = value
     return js_block(entries, indent)
