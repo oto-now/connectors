@@ -391,6 +391,7 @@ export const connector = defineConnector({
   version: "1.2.0",
   apiVersion: "v2",
   logoDomain: "www.whatsapp.com",
+  terms: {"url": "https://www.whatsapp.com/legal/terms-of-service-eea", "checkedOn": "2026-12-29"},
   baseUrl: "https://api.unipile.com/v2/{account_id}",
   auth: {"kind": "api_key", "in": "header", "name": "X-API-KEY", "key": "api_key"},
   credential: [{"name": "api_key", "label": "Unipile API key", "secret": true, "holder": "host"}],
