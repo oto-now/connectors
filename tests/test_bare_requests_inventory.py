@@ -5,7 +5,7 @@ consommateur fournit, admise par `require_guarded`). `BARE` est le compte des so
 forme : il ne fait que décroître. Une sortie de plus échoue, une sortie retirée aussi, jusqu'à ce
 que le compte le dise. Le compte est global : dans un même changement, une sortie retirée peut en
 cacher une ajoutée ; c'est à la relecture de le voir. Hors du relevé : les clients de Google
-(`googleapiclient`) et le navigateur (`o_browser`), qui ont leur propre transport.
+(`googleapiclient`), qui ont leur propre transport.
 """
 from __future__ import annotations
 
@@ -26,11 +26,10 @@ _INERT = {"urllib3.util", "urllib3.exceptions"}
 #: Le compte au 23/12/2026, par forme.
 BARE = {
     "import httpx": 4,
-    "import urllib.request": 1,
     "import websockets": 1,
     "requests": 12,
     "requests.<verb>": 61,
-    "requests.Session": 101,
+    "requests.Session": 100,
 }
 
 

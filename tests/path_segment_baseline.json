@@ -51,9 +51,6 @@
   "CognismClient._request": 1,
   "CognismClient.filter_values": 1
  },
- "oto/tools/collective/client.py": {
-  "CollectiveClient.scrape_jobs": 1
- },
  "oto/tools/common/scrub/model.py": {
   "_is_router": 1
  },
@@ -309,10 +306,6 @@
   "WordPressClient._item": 1,
   "WordPressClient._url": 2,
   "normalize_site_url": 3
- },
- "oto/tools/wttj/client.py": {
-  "WTTJClient._parse_job": 2,
-  "WTTJClient.scrape_jobs": 1
  },
  "oto/tools/zeendoc/auth.py": {
   "get_session_cookie": 1

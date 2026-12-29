@@ -28,8 +28,6 @@ dependencies = [
 
 [project.optional-dependencies]
 google = ["google-auth>=2.0.0", "google-auth-oauthlib>=1.0.0", "google-api-python-client>=2.0.0", "markdown>=3.8.1"]  # markdown : CVE-2025-69534
-browser = ["o-browser"]
-vivatech = ["o-browser-vivatech"]
 anthropic = ["anthropic>=0.40.0"]
 # pyarrow floor >=23.0.1 : CVE-2023-47248 + CVE-2024-52338 (RCE on untrusted
 # Parquet/IPC) + GHSA-rgxp-2hwp-jwgg (use-after-free reading pre-buffered IPC).
@@ -46,7 +44,7 @@ anonymize = ["faker>=20.0.0"]
 # `oto/tools/planity/__init__.py` la retraduit en « installe l'extra `planity` »,
 # à l'ORIGINE — le consommateur (oto-backend) ne fait que journaliser ce message.
 planity = ["httpx>=0.27", "websockets>=13"]
-all = ["oto-core[google,browser,vivatech,anthropic,stock,anonymize,planity]"]
+all = ["oto-core[google,anthropic,stock,anonymize,planity]"]
 
 [tool.setuptools.packages.find]
 where = ["."]
