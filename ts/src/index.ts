@@ -26,6 +26,7 @@ import * as gocardless from "./gocardless"
 import * as googleCalendar from "./google_calendar"
 import * as googleDocs from "./google_docs"
 import * as googleDrive from "./google_drive"
+import * as googleDriveFiles from "./google_drive_files"
 import * as googleSearchConsole from "./google_search_console"
 import * as googleSheets from "./google_sheets"
 import * as googleSlides from "./google_slides"
@@ -109,6 +110,7 @@ export { gocardless }
 export { googleCalendar }
 export { googleDocs }
 export { googleDrive }
+export { googleDriveFiles }
 export { googleSearchConsole }
 export { googleSheets }
 export { googleSlides }
@@ -195,6 +197,7 @@ export const connectors: readonly Connector[] = [
   googleCalendar.connector,
   googleDocs.connector,
   googleDrive.connector,
+  googleDriveFiles.connector,
   googleSearchConsole.connector,
   googleSheets.connector,
   googleSlides.connector,

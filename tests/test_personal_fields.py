@@ -113,7 +113,7 @@ def test_an_exemption_has_a_reason_and_still_serves(connector):
                     f"{connector} : exemption sans objet, {name} {argument}")
 
 
-@pytest.mark.parametrize("connector", sorted({*EXEMPTIONS, "gmail", "google_calendar", "google_drive"}))
+@pytest.mark.parametrize("connector", sorted({*EXEMPTIONS, "gmail", "google_calendar", "google_drive", "google_drive_files"}))
 def test_a_cursor_is_personal(connector):
     for function in _functions(connector):
         pagination = function.get("pagination") or {}

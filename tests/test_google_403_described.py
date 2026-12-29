@@ -15,6 +15,7 @@ from oto.connectors.engine import transport
 TOKEN = "ya29.test-token-not-real"
 CALLS = {
     "google_drive": ("get_about", {}),
+    "google_drive_files": ("get_about", {}),
     "google_calendar": ("list_calendars", {}),
     "google_sheets": ("get_spreadsheet", {"spreadsheet_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf"}),
 }
@@ -44,7 +45,7 @@ def _refused(connector: str, body: dict) -> engine.Refused:
     return raised.value
 
 
-LEGACY = ["google_drive", "google_calendar"]
+LEGACY = ["google_drive", "google_drive_files", "google_calendar"]
 
 
 @pytest.mark.parametrize("connector", LEGACY)

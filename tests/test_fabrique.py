@@ -721,7 +721,7 @@ def test_a_revocation_is_carried_with_the_stable_identifier():
     assert "client_auth" not in revoke and "manage_url" not in revoke
 
 
-@pytest.mark.parametrize("name", ["google_calendar", "google_sheets"])
+@pytest.mark.parametrize("name", ["google_calendar", "google_drive_files", "google_sheets"])
 def test_the_google_consents_opened_to_a_person_can_be_withdrawn(name):
     """Google retire d'un coup tous les jetons d'une personne pour un même projet : l'identifiant stable est exigé."""
     path = CONNECTORS / name / "connector.yaml"
@@ -1683,7 +1683,8 @@ def test_only_the_declared_files_are_carried():
                        "allo.get_call_recording": "url", "brevo.get_template_file": "text",
                        "fod.urban_get_regulation_text": "body",
                        "gmail.get_attachment": "base64url", "google_drive.download_file": "body",
-                       "google_drive.export_file": "body", "mistral.transcribe": "json",
+                       "google_drive.export_file": "body", "google_drive_files.download_file": "body",
+                       "google_drive_files.export_file": "body", "mistral.transcribe": "json",
                        "openai.edit_image": "base64", "openai.generate_image": "base64",
                        "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body", "zeendoc.download_document": "body",
