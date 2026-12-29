@@ -211,6 +211,11 @@ def test_api_key_goes_in_bearer_header_never_in_params(calls, client):
     ("get_quote", (A,), {}, "GET", f"/v4/quotes/{A}", {}),
     ("list_invoices", (A,), {}, "GET", f"/v4/clinics/{A}/invoices",
      {"limit": 50, "offset": 0}),
+    ("list_invoices", (A,), {"issued_from": "2026-10-01", "issued_to": "2026-10-31",
+                             "modified_since": "2026-10-01T00:00:00Z", "limit": 100},
+     "GET", f"/v4/clinics/{A}/invoices",
+     {"limit": 100, "offset": 0, "issued_time__gte": "2026-10-01",
+      "issued_time__lte": "2026-10-31", "modified_time__gte": "2026-10-01T00:00:00Z"}),
     ("get_invoice", (A,), {}, "GET", f"/v4/invoices/{A}", {}),
     ("list_products", (A,), {"search": "zzz", "stock_state": "low",
                              "expiring_within_days": 30, "order": "-stock_level"},
@@ -668,10 +673,11 @@ def test_description_of_list_payments_follows_the_client(calls, client):
     params = set(inspect.signature(NextmotionClient.list_payments).parameters) - {"self"}
     assert set(fn["input"]["properties"]) == params
     assert fn["call"]["query"] == {"invoice": "invoice_id", "payment_time__gte": "paid_from",
-                                   "payment_time__lte": "paid_to", "limit": "limit",
-                                   "offset": "offset"}
+                                   "payment_time__lte": "paid_to",
+                                   "modified_time__gte": "modified_since",
+                                   "limit": "limit", "offset": "offset"}
     args = {"invoice_id": B, "paid_from": "2026-10-01", "paid_to": "2026-10-31",
-            "limit": 20, "offset": 40}
+            "modified_since": "2026-10-01T00:00:00Z", "limit": 20, "offset": 40}
     client.list_payments(A, **args)
     assert calls[0]["params"] == {api: args[arg] for api, arg in fn["call"]["query"].items()}
     # The answer of the API passes as it is, but for its embedded invoice: its patient reduced
@@ -679,6 +685,22 @@ def test_description_of_list_payments_follows_the_client(calls, client):
     # removed from the payment itself, nothing is added.
     assert set(fn["output"]) == {"strip", "sample"}
     assert all(p.startswith("data.invoice.") for p in fn["output"]["strip"])
+
+
+def test_description_of_list_invoices_follows_the_client(calls, client):
+    import inspect
+
+    fn = next(f for f in _description()["functions"] if f["name"] == "list_invoices")
+    params = set(inspect.signature(NextmotionClient.list_invoices).parameters) - {"self"}
+    assert set(fn["input"]["properties"]) == params
+    assert fn["call"]["query"] == {"issued_time__gte": "issued_from",
+                                   "issued_time__lte": "issued_to",
+                                   "modified_time__gte": "modified_since",
+                                   "limit": "limit", "offset": "offset"}
+    args = {"issued_from": "2026-10-01", "issued_to": "2026-10-31",
+            "modified_since": "2026-10-01T00:00:00Z", "limit": 20, "offset": 40}
+    client.list_invoices(A, **args)
+    assert calls[0]["params"] == {api: args[arg] for api, arg in fn["call"]["query"].items()}
 
 
 def test_no_described_function_reads_a_treatment_record():

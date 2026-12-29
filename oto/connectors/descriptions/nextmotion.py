@@ -6,7 +6,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                'logo': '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',
                'terms': {'url': 'https://www.nextmotion.net/terms', 'checked_on': '2026-12-29'},
                'namespace': 'nextmotion',
-               'version': '3.2.2',
+               'version': '3.3.0',
                'api_version': 'v4',
                'base_url': 'https://api.nextmotion.net/open_api',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -6914,12 +6914,14 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                      'data.quoted_treatments.subpricing.details']}},
                {'name': 'list_invoices',
                 'class': 'read',
-                'description': 'The API accepts no filter on this list (no date, no patient), and its order '
-                               'is not documented. Each invoice embeds its patient, reduced to id and name; '
-                               'its free texts (title, free text, rebate details, line details, sub-price '
-                               'details) and the link to its document are not served. Paginated by limit and '
-                               'offset; the answer is {count, next, previous, data}. In French: lister les '
-                               'factures, factures de la clinique.',
+                'description': "List clinic's invoices, optionally of a period (issued_from, issued_to: "
+                               'issue days, inclusive) or changed since a time (modified_since). The period '
+                               'bears on issued_time, not on invoiced_time. There is no filter by patient, '
+                               'and the order is not documented. Each invoice embeds its patient, reduced to '
+                               'id and name; its free texts (title, free text, rebate details, line details, '
+                               'sub-price details) and the link to its document are not served. Paginated by '
+                               'limit and offset; the answer is {count, next, previous, data}. In French: '
+                               'lister les factures, factures de la clinique, factures du mois.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -6927,6 +6929,25 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                        'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
                                                        'description': 'Id of the clinic (UUID), from '
                                                                       'list_clinics.'},
+                                         'issued_from': {'type': 'string',
+                                                         'format': 'date',
+                                                         'description': 'Invoices issued on or after this '
+                                                                        'day (YYYY-MM-DD, clinic time zone), '
+                                                                        'sent as `issued_time__gte`. For a '
+                                                                        'month, the first day: 2026-10-01.'},
+                                         'issued_to': {'type': 'string',
+                                                       'format': 'date',
+                                                       'description': 'Invoices issued on or before this day '
+                                                                      '(YYYY-MM-DD, clinic time zone, '
+                                                                      'inclusive), sent as '
+                                                                      '`issued_time__lte`. For a month, the '
+                                                                      'last day: 2026-10-31.'},
+                                         'modified_since': {'type': 'string',
+                                                            'format': 'date-time',
+                                                            'description': 'Invoices created or modified at '
+                                                                           'or after this time (UTC, '
+                                                                           '2026-12-01T00:00:00Z), sent as '
+                                                                           '`modified_time__gte`.'},
                                          'limit': {'type': 'integer',
                                                    'minimum': 1,
                                                    'maximum': 100,
@@ -6938,13 +6959,22 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                     'description': 'Index of the first item; add limit to '
                                                                    'get the next page.'}}},
                 'examples': [{'title': 'First page of invoices',
-                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d', 'limit': 20}}],
+                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d', 'limit': 20}},
+                             {'title': 'Invoices issued in one month',
+                              'input': {'clinic_id': 'd4331aa8-ec2a-5227-ad64-762a043da25d',
+                                        'issued_from': '2026-10-01',
+                                        'issued_to': '2026-10-31',
+                                        'limit': 100}}],
                 'refusals': [{'code': 'non_employee_access_denied',
                               'when': 'HTTP 403 with error code non_employee_access_denied',
                               'message': "The key's user is not an employee of this clinic."}],
                 'call': {'method': 'GET',
                          'path': '/v4/clinics/{clinic_id}/invoices',
-                         'query': {'limit': 'limit', 'offset': 'offset'}},
+                         'query': {'issued_time__gte': 'issued_from',
+                                   'issued_time__lte': 'issued_to',
+                                   'modified_time__gte': 'modified_since',
+                                   'limit': 'limit',
+                                   'offset': 'offset'}},
                 'output': {'strip': ['data.patient.created_time',
                                      'data.patient.modified_time',
                                      'data.patient.doctor_comments',
@@ -8277,15 +8307,16 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                {'name': 'list_payments',
                 'class': 'read',
                 'description': "List clinic's payments, optionally of a period (paid_from, paid_to: payment "
-                               'days, inclusive). Each payment carries payment_time (date-time), its amount '
-                               'per means of payment (cash, card, check, transfer, stripe, voucher, other, '
-                               'custom_medium_list) and embeds its invoice. The embedded invoice carries its '
-                               'patient (reduced to id and name) and its lines (invoiced_treatments, each '
-                               'with the id of its treatment), without its free texts (title, free text, '
-                               'rebate details, line details, sub-price details) nor the link to its '
-                               'document; the practitioner of the act is not in the answer. Paginated by '
-                               'limit and offset; the answer is {count, next, previous, data}. In French: '
-                               'lister les paiements, encaissements du mois, règlements des patients.',
+                               'days, inclusive) or changed since a time (modified_since). Each payment '
+                               'carries payment_time (date-time), its amount per means of payment (cash, '
+                               'card, check, transfer, stripe, voucher, other, custom_medium_list) and '
+                               'embeds its invoice. The embedded invoice carries its patient (reduced to id '
+                               'and name) and its lines (invoiced_treatments, each with the id of its '
+                               'treatment), without its free texts (title, free text, rebate details, line '
+                               'details, sub-price details) nor the link to its document; the practitioner '
+                               'of the act is not in the answer. Paginated by limit and offset; the answer '
+                               'is {count, next, previous, data}. In French: lister les paiements, '
+                               'encaissements du mois, règlements des patients.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['clinic_id'],
@@ -8312,6 +8343,12 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                                                                     'inclusive), sent as '
                                                                     '`payment_time__lte`. For a month, the '
                                                                     'last day: 2026-10-31.'},
+                                         'modified_since': {'type': 'string',
+                                                            'format': 'date-time',
+                                                            'description': 'Payments created or modified at '
+                                                                           'or after this time (UTC, '
+                                                                           '2026-12-01T00:00:00Z), sent as '
+                                                                           '`modified_time__gte`.'},
                                          'limit': {'type': 'integer',
                                                    'minimum': 1,
                                                    'maximum': 100,
@@ -8337,6 +8374,7 @@ DESCRIPTION = {'connector': {'name': 'nextmotion',
                          'query': {'invoice': 'invoice_id',
                                    'payment_time__gte': 'paid_from',
                                    'payment_time__lte': 'paid_to',
+                                   'modified_time__gte': 'modified_since',
                                    'limit': 'limit',
                                    'offset': 'offset'}},
                 'output': {'strip': ['data.invoice.patient.created_time',

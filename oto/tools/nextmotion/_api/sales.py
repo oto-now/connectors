@@ -85,10 +85,24 @@ class _SalesMixin:
         """GET /v4/quotes/{quote_id}."""
         return self._get(f"/v4/quotes/{_id(quote_id, 'quote_id')}")
 
-    def list_invoices(self, clinic_id: str, *, limit: int = 50, offset: int = 0) -> Any:
-        """GET /v4/clinics/{clinic_id}/invoices (no filter documented)."""
+    def list_invoices(self, clinic_id: str, *, issued_from: Optional[str] = None,
+                      issued_to: Optional[str] = None, modified_since: Optional[str] = None,
+                      limit: int = 50, offset: int = 0) -> Any:
+        """GET /v4/clinics/{clinic_id}/invoices.
+
+        The filters come from the public schema (read 2026-12-29) and were not tried
+        against the live API. They bear on `issued_time`, not on `invoiced_time`: the
+        API has no filter on the latter.
+
+        Args:
+            issued_from / issued_to: `YYYY-MM-DD`, issue days in the clinic's time zone,
+                both inclusive (sent as `issued_time__gte` / `issued_time__lte`).
+            modified_since: date-time in UTC, `YYYY-MM-DDTHH:MM:SS`; invoices created or
+                modified at or after it (sent as `modified_time__gte`).
+        """
         return self._list(f"/v4/clinics/{_id(clinic_id, 'clinic_id')}/invoices",
-                          limit, offset)
+                          limit, offset, issued_time__gte=issued_from,
+                          issued_time__lte=issued_to, modified_time__gte=modified_since)
 
     def get_invoice(self, invoice_id: str) -> Any:
         """GET /v4/invoices/{invoice_id}."""
@@ -164,6 +178,7 @@ class _SalesMixin:
 
     def list_payments(self, clinic_id: str, *, invoice_id: Optional[str] = None,
                       paid_from: Optional[str] = None, paid_to: Optional[str] = None,
+                      modified_since: Optional[str] = None,
                       limit: int = 50, offset: int = 0) -> Any:
         """GET /v4/clinics/{clinic_id}/payments — each payment embeds its invoice.
 
@@ -178,10 +193,14 @@ class _SalesMixin:
             paid_from / paid_to: `YYYY-MM-DD`, payment days in the clinic's time
                 zone, both inclusive (sent as `payment_time__gte` /
                 `payment_time__lte`): a month is its first and last day.
+            modified_since: date-time in UTC, `YYYY-MM-DDTHH:MM:SS`; payments created or
+                modified at or after it (sent as `modified_time__gte`; from the public
+                schema read 2026-12-29, not tried against the live API).
         """
         return self._list(f"/v4/clinics/{_id(clinic_id, 'clinic_id')}/payments",
                           limit, offset, invoice=_opt_id(invoice_id, "invoice_id"),
-                          payment_time__gte=paid_from, payment_time__lte=paid_to)
+                          payment_time__gte=paid_from, payment_time__lte=paid_to,
+                          modified_time__gte=modified_since)
 
     def get_treatment_provider(self, treatment_id: str) -> Any:
         """GET /v4/treatments/{treatment_id}, REDUCED to the practitioner of the act.
