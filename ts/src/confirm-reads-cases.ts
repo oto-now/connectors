@@ -155,17 +155,19 @@ export const sendToNumber = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["chat_id", "to", "count", "text"],
+    "required": ["chat_id", "to", "count", "phone", "line", "text"],
     "properties": {
       "chat_id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
-      "to": {"type": "string", "personal": true, "minLength": 1},
+      "to": {"type": "string", "personal": true, "pattern": "^\\+[1-9][0-9]{7,14}$"},
+      "phone": {"type": "string", "personal": true, "pattern": "^\\+?[0-9]{8,15}$"},
+      "line": {"type": "string", "personal": true, "pattern": "^\\+[0-9]{8,15}$|^0[0-9]{9}$"},
       "count": {"type": "integer"},
       "note": {"type": "string", "personal": true},
       "text": {"type": "string", "personal": true, "minLength": 1}
     }
   },
   examples: [
-    { title: "One message", input: {"chat_id": "c-1", "to": "+33612345678", "count": 1, "text": "Hello"} },
+    { title: "One message", input: {"chat_id": "c-1", "to": "+33612345678", "count": 1, "phone": "+33612345678", "line": "+33612345678", "text": "Hello"} },
   ],
   refusals: [],
   request: {
@@ -173,7 +175,7 @@ export const sendToNumber = defineFunction({
     path: "/chats/{chat_id}/messages",
     pathParams: ["chat_id"],
     query: {},
-    body: {"to": "to", "text": "text", "count": "count", "note": "note"},
+    body: {"to": "to", "phone": "phone", "line": "line", "text": "text", "count": "count", "note": "note"},
     headers: {},
   },
   confirm: {

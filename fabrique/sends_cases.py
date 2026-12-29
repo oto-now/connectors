@@ -2,7 +2,7 @@
 
 Le fichier porte des descriptions synthétiques acceptées, et d'autres, refusées : par la règle 36, avec son code, ou par le
 schéma (`form`). La fabrique en tire `ts/src/sends-cases.ts`, exposé sous `./sends-cases` : le module de la première, puis
-toutes, entières et dans la forme du fichier, que l'hôte convertit par `toDefinition` et déclare. `tests/test_sends.py` les
+toutes, entières et dans la forme du fichier, que l'hôte convertit par `toDefinition` et déclare, sauf les cas `fabrique_only`. `tests/test_sends.py` les
 joue contre la fabrique. `python -m fabrique --check` échoue quand le module TypeScript commité ne suit plus le fichier.
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from .descriptions import CONNECTORS, REPO, Description, DescriptionError, check_rules, check_schema
+from .refused_cases import host_cases, refusals_of
 from .sends import SEND_REFUSALS, connector_send_refusal, function_send_refusal
 from .typescript import connector_module, js
 
@@ -33,9 +34,10 @@ _CHANGE = {
 }
 
 
-def _cases(**properties: dict) -> dict:
+def _cases(optional: tuple[str, ...] = (), **properties: dict) -> dict:
+    required = [name for name in properties if name not in optional]
     return {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": False,
-                                                      "required": list(properties), "properties": properties}}
+                                                      "required": required, "properties": properties}}
 
 
 # La forme du fichier ; chaque `document` se valide ensuite comme une description.
@@ -45,8 +47,8 @@ SCHEMA = {
     "required": ["accepted", "refused"],
     "properties": {
         "accepted": _cases(name=_NAME, document={"type": "object"}),
-        "refused": _cases(name=_NAME, base=_NAME, changes={"type": "array", "minItems": 1, "items": _CHANGE},
-                          refusal={"enum": list(REFUSALS)}),
+        "refused": _cases(("fabrique_only",), name=_NAME, base=_NAME, refusal={"enum": list(REFUSALS)},
+                          changes={"type": "array", "minItems": 1, "items": _CHANGE}, fabrique_only={"const": True}),
     },
 }
 
@@ -130,7 +132,8 @@ def load(path: pathlib.Path = CASES) -> SendsCases:
         if got != case["refusal"]:
             raise DescriptionError(f"{where}: refused case {case['name']}: the fabrique answers {got}, the file says "
                                    f"{case['refusal']}")
-        refused.append({"name": case["name"], "refusal": case["refusal"], "description": description})
+        mark = {"fabrique_only": True} if "fabrique_only" in case else {}
+        refused.append({"name": case["name"], "refusal": case["refusal"], **mark, "description": description})
     missing = sorted(set(REFUSALS) - {case["refusal"] for case in refused})
     if missing:
         raise DescriptionError(f"{where}: no refused case for {', '.join(missing)}")
@@ -141,7 +144,8 @@ def typescript_source(loaded: SendsCases) -> str:
     """`ts/src/sends-cases.ts` : le module de la première description acceptée, puis toutes les descriptions des cas."""
     first = next(iter(loaded.accepted.values()))
     module = connector_module(first, source=_relative(first.path))
+    played = host_cases(loaded.refused)
     accepted = [{"name": name, "description": description.data} for name, description in loaded.accepted.items()]
-    lines = "\n".join(f"  {js(case)}," for case in (*accepted, *loaded.refused))
-    return (module.source + TYPE.format(refusals=js(list(REFUSALS)))
+    lines = "\n".join(f"  {js(case)}," for case in (*accepted, *played))
+    return (module.source + TYPE.format(refusals=js(refusals_of(played, REFUSALS)))
             + f"\nexport const sendsCases: readonly SendsCase[] = [\n{lines}\n]\n")

@@ -183,7 +183,7 @@ export const connectorSchema: JsonSchema = {
           }
         },
         "require": {
-          "description": "What the answer must hold at path, either equals or same_number_as, never both (rule 34). equals: exactly this value; another one, or none, refuses the call with message. same_number_as: the phone number that this required text argument of the sensitive function names; two readable numbers that differ refuse the call with message; when one side gives no readable number, nothing is compared, nothing is refused, and the host says so in the summary.",
+          "description": "What the answer must hold at path, either equals or same_number_as, never both (rule 34). equals: exactly this value; another one, or none, refuses the call with message. same_number_as: the phone number that this required text argument of the sensitive function names, whose pattern imposes the international form (^\\+…); two readable numbers that differ refuse the call with message; when one side gives no readable number, nothing is compared, the host says so first in the summary, and the call runs only once that summary is approved.",
           "type": "array",
           "items": {
             "type": "object",
@@ -2810,7 +2810,7 @@ export const connectorSchema: JsonSchema = {
           }
         },
         "sends": {
-          "description": "On a sensitive function without send: true, it sends something to someone, without limits; false, it sends nothing to anyone. With accounts_never_shared, each sensitive function carries send or sends (rule 36).",
+          "description": "On a sensitive function without send: true, it sends something to someone, without limits; false, it sends nothing to anyone (never with effect: send). With accounts_never_shared, each sensitive function carries send or sends (rule 36).",
           "type": "boolean"
         },
         "confirm": {

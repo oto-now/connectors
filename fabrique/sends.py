@@ -8,6 +8,7 @@ cette règle, le reste, chaque défaut avec son code, dans l'ordre de `SEND_REFU
 - `sends_missing` : une fonction sensible d'un connecteur `accounts_never_shared` ne porte ni `send` ni `sends` ;
 - `sends_with_send` : `sends` à côté de `send` ;
 - `sends_class` : `sends` sur une fonction qui n'est pas `sensitive` ;
+- `sends_effect` : `sends: false` à côté d'`effect: send`, qui dit que quelque chose part vers un tiers ;
 - `sends_without_limits` : `sends: true` sur un compte hébergé jamais partagé, où un envoi se plafonne ;
 - `send_class` : `send` sur une fonction qui n'est pas `sensitive` ;
 - `send_call` : `send` avec `pagination` ou `background` ;
@@ -22,7 +23,7 @@ puis, sur le connecteur :
 - `send_limits_missing` : une sorte envoyée n'a pas de plafond.
 
 Ce sont les refus d'oto-core à la déclaration (`send-declaration.ts`) : les cas communs (`connectors/_cases/sends.yaml`)
-les jouent des deux côtés. `send_fields` et `limits_fields` écrivent ces clés pour la sortie TypeScript ; la sortie Python
+les jouent des deux côtés. `sends_effect` est propre à la fabrique : la sortie TypeScript ne porte pas `effect`. `send_fields` et `limits_fields` écrivent ces clés pour la sortie TypeScript ; la sortie Python
 servie n'en porte aucune (`fabrique/served.py`).
 """
 from __future__ import annotations
@@ -35,6 +36,7 @@ SEND_REFUSALS = (
     "sends_missing",
     "sends_with_send",
     "sends_class",
+    "sends_effect",
     "sends_without_limits",
     "send_class",
     "send_call",
@@ -75,6 +77,9 @@ def _sends_refusal(connector: dict, function: dict) -> tuple[str, str] | None:
     if not sensitive:
         return ("sends_class", f"sends is said of a sensitive function only, not of class {function['class']}: drop sends, "
                                "or make the function sensitive if it sends")
+    if not function["sends"] and function.get("effect") == "send":
+        return ("sends_effect", "effect: send says that something leaves towards someone, and sends: false that nothing does: "
+                                f"write {asked} if the function sends, or drop effect: send if it sends nothing to anyone")
     if function["sends"] and _limited(connector):
         return ("sends_without_limits", f"sends: true has no limits: a hosted account that is never shared needs {asked}")
     return None

@@ -51,6 +51,8 @@ def test_every_refusal_of_the_rule_has_a_case():
                             "or sends: false if it sends nothing to anyone"),
     ("personal_says_nothing", "write sends: true if it sends something to someone, or sends: false"),
     ("sends_beside_send", "drop sends"),
+    ("nothing_sent_by_an_effect_send", "write sends: true if the function sends, or drop effect: send if it sends nothing to anyone"),
+    ("hosted_nothing_sent_by_an_effect_send", "write send: { kind, target } with its limits in send_limits if the function sends"),
     ("hosted_sends_without_limits", "needs send: { kind, target } with its limits in send_limits"),
     ("target_missing", "write send.target, the argument that names the recipient, or drop that limit"),
     ("target_optional", "send.target 'quoted_id' must be a required argument of the function, type: string"),
@@ -111,3 +113,10 @@ def test_the_python_description_is_the_one_of_the_same_file_without_them():
 def test_a_custom_api_admits_none_of_these_keys():
     assert not {"send_limits", "accounts_never_shared"} & set(CONNECTOR_KEYS)
     assert not set(MARKS) & set(FUNCTION_KEYS)
+
+
+def test_a_case_of_the_fabrique_alone_is_not_given_to_the_host():
+    alone = [case["name"] for case in LOADED.refused if "fabrique_only" in case]
+    source = cases.typescript_source(LOADED)
+    assert len(alone) == 3 and not any(f'"{name}"' in source for name in alone)
+    assert "sends_effect" not in source and '"sends_class"' in source

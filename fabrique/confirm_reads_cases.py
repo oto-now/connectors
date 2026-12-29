@@ -17,6 +17,7 @@ from jsonschema import Draft202012Validator
 
 from .confirm_reads import CONFIRM_READS_REFUSALS, confirm_fields, confirm_reads_refusal
 from .descriptions import CONNECTORS, REPO, Description, DescriptionError, check_rules, check_schema
+from .refused_cases import host_cases, refusals_of
 from .typescript import connector_module, js
 
 CASES = CONNECTORS / "_cases" / "confirm_reads.yaml"
@@ -42,7 +43,8 @@ SCHEMA = {
                 "additionalProperties": False,
                 "required": ["name", "of", "confirm", "refusal"],
                 "properties": {"name": _NAME, "of": _NAME, "class": {"enum": ["read", "write"]},
-                               "confirm": {"type": "object"}, "refusal": {"enum": list(REFUSALS)}},
+                               "confirm": {"type": "object"}, "refusal": {"enum": list(REFUSALS)},
+                               "fabrique_only": {"const": True}},
             },
         },
     },
@@ -125,9 +127,10 @@ def typescript_source(loaded: ConfirmReadsCases) -> str:
     """`ts/src/confirm-reads-cases.ts` : le module du connecteur des cas, puis les confirmations refusées, dans les noms de
     la sortie."""
     connector = loaded.description.name
+    played = host_cases(loaded.refused)
     module = connector_module(loaded.description, source=_relative(loaded.description.path))
     refused = "\n".join(
         f"  {js({**case, 'of': connector + '.' + case['of'], 'confirm': confirm_fields(connector, case['confirm'])})},"
-        for case in loaded.refused)
-    return (module.source + TYPE.format(refusals=js(list(REFUSALS)))
+        for case in played)
+    return (module.source + TYPE.format(refusals=js(refusals_of(played, REFUSALS)))
             + f"\nexport const confirmReadsRefused: readonly ConfirmReadsRefused[] = [\n{refused}\n]\n")

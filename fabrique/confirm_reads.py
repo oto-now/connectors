@@ -13,17 +13,20 @@ lit entre les fonctions, chaque défaut avec son code, dans l'ordre de `CONFIRM_
   `optional`, d'une lecture précédente ;
 - `confirm_read_argument_missing` : un argument requis de la lecture n'est pas donné ;
 - `confirm_read_condition` : une condition (`require`) ne porte pas exactement un de `equals` et `same_number_as`, ou
-  `same_number_as` ne nomme pas un argument texte requis de la fonction ;
+  `same_number_as` ne nomme pas un argument texte requis de la fonction, dont le `pattern` impose la forme internationale
+  (ce dernier point est propre à la fabrique : oto-core compare ce qu'il reçoit) ;
 - `confirm_read_empty` : la lecture ne montre ni n'exige rien ;
 - `confirm_read_not_found` : `not_found: empty` sur une lecture qui n'en suit pas une qui a trouvé le même objet, par le
   même argument de la fonction ou par un champ qu'elle en reprend ;
 - `confirm_read_field_twice` : un champ porte le nom d'un champ d'une lecture précédente.
 
-Ce sont les refus du moteur d'oto-core à la déclaration (`confirmReadsProblem`), ni plus ni moins : les cas communs
-(`connectors/_cases/confirm_reads.yaml`) les jouent des deux côtés. `confirm_fields` les écrit pour la sortie TypeScript ;
+Ce sont les refus du moteur d'oto-core à la déclaration (`confirmReadsProblem`), le `pattern` d'un numéro en plus : les cas
+communs (`connectors/_cases/confirm_reads.yaml`) les jouent des deux côtés, sauf ceux marqués `fabrique_only`. `confirm_fields` les écrit pour la sortie TypeScript ;
 la sortie Python servie n'en porte aucune (`fabrique/served.py`).
 """
 from __future__ import annotations
+
+import re
 
 from oto.connectors.rules.checks import DescriptionError
 from oto.connectors.serve import PAGINATION_ARGUMENTS
@@ -67,12 +70,27 @@ def _source_problem(function: dict, source: dict, earlier: dict[str, dict]) -> s
     return None
 
 
+#: Ce qu'un auteur écrit : `+`, l'indicatif, quinze chiffres au plus (E.164).
+INTERNATIONAL = r"^\+[1-9][0-9]{7,14}$"
+#: Des numéros sans indicatif, ou sans `+`, que ce `pattern` n'admet pas.
+_NOT_INTERNATIONAL = ("0612345678", "33612345678", "0033612345678")
+
+
+def _international(function: dict, name: str) -> bool:
+    """Le schéma de l'argument impose la forme internationale : un `+` facultatif ou une alternative ne l'impose pas."""
+    pattern = function["input"]["properties"][name].get("pattern", "")
+    return pattern.startswith(r"^\+") and not any(re.search(pattern, number) for number in _NOT_INTERNATIONAL)
+
+
 def _condition_problem(function: dict, condition: dict) -> str | None:
     if ("equals" in condition) == ("same_number_as" in condition):
         return "write { path, equals, message } or { path, same_number_as, message }, one of the two"
     name = condition.get("same_number_as")
     if name is not None and not text_argument(function, name):
         return f"same_number_as {name!r} must be a required argument of {function['name']!r}, type: string"
+    if name is not None and not _international(function, name):
+        return (f"same_number_as {name!r}: the argument takes a number in international form only, a national one being never "
+                f"compared with it: write pattern: {INTERNATIONAL!r}, or a stricter one that starts with ^\\+")
     return None
 
 

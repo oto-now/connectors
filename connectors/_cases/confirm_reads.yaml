@@ -7,7 +7,8 @@
 # refused case. The Python engine makes no read before approval: it has no case to play.
 #
 # A refused case: `of`, the function whose `confirm` it replaces (and whose class, when `class` is given); `refusal`, the
-# code of rule 34, or `form` when the schema of the format refuses it.
+# code of rule 34, or `form` when the schema of the format refuses it; `fabrique_only: true`, the host package accepts it,
+# so it is not written in the TypeScript module.
 connector:
   name: confirm_reads_cases
   label: Confirm reads cases
@@ -100,15 +101,17 @@ functions:
     input:
       type: object
       additionalProperties: false
-      required: [chat_id, to, count, text]
+      required: [chat_id, to, count, phone, line, text]
       properties:
         chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
-        to: { type: string, personal: true, minLength: 1 }
+        to: { type: string, personal: true, pattern: "^\\+[1-9][0-9]{7,14}$" }
+        phone: { type: string, personal: true, pattern: "^\\+?[0-9]{8,15}$" }
+        line: { type: string, personal: true, pattern: "^\\+[0-9]{8,15}$|^0[0-9]{9}$" }
         count: { type: integer }
         note: { type: string, personal: true }
         text: { type: string, personal: true, minLength: 1 }
-    examples: [{ title: One message, input: { chat_id: c-1, to: "+33612345678", count: 1, text: Hello } }]
-    call: { method: POST, path: "/chats/{chat_id}/messages", body: { to: to, text: text, count: count, note: note } }
+    examples: [{ title: One message, input: { chat_id: c-1, to: "+33612345678", count: 1, phone: "+33612345678", line: "+33612345678", text: Hello } }]
+    call: { method: POST, path: "/chats/{chat_id}/messages", body: { to: to, phone: phone, line: line, text: text, count: count, note: note } }
     confirm:
       summary: "Send to {to}: {text}"
       reads:
@@ -314,6 +317,26 @@ refused:
     of: send_to_number
     refusal: confirm_read_condition
     confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: count, message: M }], show: {} }] }
+  - name: same_number_as_a_free_text
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: text, message: M }], show: {} }] }
+  - name: same_number_as_a_pattern_of_something_else
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: chat_id, message: M }], show: {} }] }
+  - name: same_number_as_an_optional_plus
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: phone, message: M }], show: {} }] }
+  - name: same_number_as_a_national_form_too
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: line, message: M }], show: {} }] }
   - name: same_number_as_a_constant
     of: send_to_number
     refusal: form

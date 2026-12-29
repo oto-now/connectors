@@ -10,6 +10,7 @@
 # - accepted: a description, by name;
 # - refused: an accepted one (`base`) changed by `changes`, each a dotted path (a list index as a number) and either `value`
 #   (set) or `remove: true`; `refusal`, the code of rule 36, or `form` when the schema of the format refuses it.
+#   `fabrique_only: true`: the host package accepts it, so it is not written in the TypeScript module.
 accepted:
   # Accounts hosted by a third party, one person's own: each send is limited.
   - name: hosted
@@ -38,6 +39,7 @@ accepted:
         - &reply
           name: reply
           class: sensitive
+          effect: send
           description: Answer in a conversation.
           input: &message
             type: object
@@ -116,6 +118,7 @@ accepted:
         - &reply_unlimited
           name: reply
           class: sensitive
+          effect: send
           description: Answer in a conversation.
           input: *message
           examples: *one_message
@@ -195,6 +198,9 @@ refused:
   - { name: sends_false_beside_send, base: hosted, changes: [{ path: functions.0.sends, value: false }], refusal: sends_with_send }
   - { name: sends_on_a_write, base: hosted, changes: [{ path: functions.3.sends, value: false }], refusal: sends_class }
   - { name: sends_on_a_read, base: shared, changes: [{ path: functions.2.sends, value: false }], refusal: sends_class }
+  - { name: nothing_sent_by_an_effect_send, base: personal, changes: [{ path: functions.0.sends, value: false }], refusal: sends_effect, fabrique_only: true }
+  - { name: hosted_nothing_sent_by_an_effect_send, base: hosted, changes: [{ path: functions.2.effect, value: send }], refusal: sends_effect, fabrique_only: true }
+  - { name: shared_nothing_sent_by_an_effect_send, base: shared, changes: [{ path: functions.0.sends, value: false }], refusal: sends_effect, fabrique_only: true }
   - { name: hosted_sends_without_limits, base: hosted, changes: [{ path: functions.2.sends, value: true }], refusal: sends_without_limits }
   - { name: send_on_a_write, base: hosted, changes: [{ path: functions.3.send, value: { kind: reply } }], refusal: send_class }
   - name: send_in_the_background

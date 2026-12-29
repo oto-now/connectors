@@ -632,7 +632,7 @@ export type ConfirmSource = { readonly argument: string } | { readonly field: st
  * Ce qu'une lecture faite avant l'accord exige de sa réponse, au chemin `path`, et la phrase qui refuse l'appel : `equals`, la
  * valeur exacte, absente comprise dans le refus ; ou `sameNumberAs`, l'argument texte requis de l'appel dont la valeur est le même
  * numéro de téléphone. Deux numéros lisibles et différents refusent l'appel ; quand l'un des deux ne l'est pas, l'hôte ne
- * compare pas, ne refuse pas et le dit au récapitulatif. Jamais les deux.
+ * compare pas, le dit en tête du récapitulatif, et l'appel ne court que sur l'accord donné à ce récapitulatif. Jamais les deux.
  */
 export type ConfirmCondition = { readonly path: string; readonly message: string } & (
   | { readonly equals: string | number | boolean; readonly sameNumberAs?: never }
