@@ -6,6 +6,8 @@ own — it is composed into `SlidesClient`, which builds `slides_service` and
 `drive_service`.
 """
 
+from .....common.partial_write import PartialWriteError, outcome_unknown
+
 
 class _CopyMixin:
     """Duplicating a slide and copying a slide into another presentation."""
@@ -65,6 +67,9 @@ class _CopyMixin:
 
         Returns:
             str: Object ID of the new slide
+
+        Raises:
+            PartialWriteError: the slide is created, its content is not complete.
 
         Note:
             - Supports: text shapes, images, basic positioning
@@ -152,7 +157,18 @@ class _CopyMixin:
         ).execute()
 
         new_slide_id = response['replies'][0]['createSlide']['objectId']
+        try:
+            self._fill_copied_slide(source_slide, target_presentation_id, new_slide_id)
+        except Exception as e:
+            raise PartialWriteError(
+                "Google Slides: slide {slide_id} is created in the target presentation, but "
+                "the copy of its content stopped: it may be empty or incomplete. Calling again "
+                "would add another slide: delete this one first, or complete it.",
+                done={'slide_id': new_slide_id}, unconfirmed=outcome_unknown(e)) from e
+        return new_slide_id
 
+    def _fill_copied_slide(self, source_slide, target_presentation_id, new_slide_id):
+        """Write the content of `source_slide` into the slide just created for it."""
         # Get the newly created slide with placeholders
         target_pres_initial = self.get_presentation(target_presentation_id)
         new_slide = None
@@ -349,6 +365,4 @@ class _CopyMixin:
                     presentationId=target_presentation_id,
                     body={'requests': text_requests}
                 ).execute()
-
-        return new_slide_id
 

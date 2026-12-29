@@ -73,6 +73,7 @@ import requests
 
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.partial_write import PartialWriteError
 from ._exports import MailboxExportMixin
 from ._mailboxes import MailboxCreateMixin
 from ._update import MailboxUpdateMixin
@@ -357,7 +358,8 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
                 (refused otherwise — a domain without them cannot send).
 
         After the write the set is read back. If a record sent is missing,
-        the previous set is put back and `MailpoolDnsWriteError` raised.
+        the previous set is put back and `MailpoolDnsWriteError` raised. If the
+        read-back itself fails, `PartialWriteError`: the set is replaced, unchecked.
         """
         domain_id = self._id("domain_id", domain_id)
         records = self._check_records(records)
@@ -377,7 +379,15 @@ class MailpoolClient(MailboxCreateMixin, MailboxUpdateMixin, MailboxExportMixin)
                     "allow_removing_protected=True only if that is the intent.")
         path = f"/domains/{seg(domain_id, 'domain_id')}/dns"
         self._request("PUT", path, json=records)
-        after = self.get_domain_dns(domain_id)
+        try:
+            after = self.get_domain_dns(domain_id)
+        except Exception as e:
+            raise PartialWriteError(
+                "Mailpool: the DNS records of domain {domain_id} are replaced by the {records} "
+                "you sent, but they could not be read back: one may be missing. Do not send "
+                "them again: read the records of the domain and compare. The set before the "
+                "change is the one you gave as `expected`.",
+                done={"domain_id": domain_id, "records": len(records)}, unconfirmed=False) from e
         missing = _missing(records, after)
         if not missing:
             return after

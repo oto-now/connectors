@@ -19,6 +19,7 @@ from oto.tools.google.sheets.lib import sheets_client as mod
 EXPECTED_MEMBERS = {
     '_anchor': '(self, spreadsheet_id: str, anchor: str) -> dict',
     '_batch': '(self, spreadsheet_id: str, requests: List[dict]) -> dict',
+    '_clear_around': '(self, spreadsheet_id: str, sheet_name: str, rows: int, columns: int) -> None',
     '_dimension': '(self, spreadsheet_id: str, range: str) -> tuple',
     '_grid_range': '(self, spreadsheet_id: str, range: str) -> dict',
     '_insert': '(self, spreadsheet_id: str, sid: int, dimension: str, start: int, n: int)',

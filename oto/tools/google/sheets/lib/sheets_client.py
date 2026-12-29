@@ -8,6 +8,7 @@ from typing import Any, List, Optional
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import require
+from oto.tools.common.partial_write import PartialWriteError, outcome_unknown
 
 
 from ._api import _ChartsMixin, _DataMixin, _LayoutMixin, _TabsMixin
@@ -218,7 +219,15 @@ class SheetsClient(_TabsMixin, _LayoutMixin, _DataMixin, _ChartsMixin):
         csv_path: str,
         sheet_name: Optional[str] = None,
     ) -> dict:
-        """Write a CSV file to a sheet (clears then writes)."""
+        """Replace the content of a sheet by a CSV file.
+
+        Writes first, then clears what the old content left below and to the right: a
+        write that fails leaves the sheet as it was, never empty. An empty file clears it.
+
+        Raises:
+            PartialWriteError: the CSV is written, but old cells may remain around it;
+                `done` gives `rows` and `columns`, the size written.
+        """
         with open(csv_path, 'r', encoding='utf-8') as f:
             reader = csv.reader(f)
             values = list(reader)
@@ -228,9 +237,38 @@ class SheetsClient(_TabsMixin, _LayoutMixin, _DataMixin, _ChartsMixin):
             meta = self.get_metadata(spreadsheet_id)
             sheet_name = meta['sheets'][0]['title'] if meta['sheets'] else 'Sheet1'
 
-        range_name = f"'{sheet_name}'!A1"
-        self.clear(spreadsheet_id, f"'{sheet_name}'")
-        return self.write(spreadsheet_id, range_name, values)
+        rows, columns = len(values), max(map(len, values), default=0)
+        if not columns:
+            self.clear(spreadsheet_id, f"'{sheet_name}'")
+            return self.write(spreadsheet_id, f"'{sheet_name}'!A1", values)
+
+        # Short rows are completed: a cell left out of the request keeps its old value.
+        written = self.write(spreadsheet_id, f"'{sheet_name}'!A1",
+                             [row + [''] * (columns - len(row)) for row in values])
+        try:
+            self._clear_around(spreadsheet_id, sheet_name, rows, columns)
+        except Exception as e:
+            raise PartialWriteError(
+                "Google Sheets: the CSV is written ({rows} rows, {columns} columns from A1), but "
+                "old cells may remain below or to the right of it. Calling again with the same "
+                "file is safe.",
+                done={"rows": rows, "columns": columns}, unconfirmed=outcome_unknown(e)) from e
+        return written
+
+    def _clear_around(self, spreadsheet_id: str, sheet_name: str, rows: int, columns: int) -> None:
+        """Clear the sheet outside its first `rows` rows and `columns` columns. The grid is
+        read after the write, which may have extended it: Google refuses a range outside it."""
+        sheet = next(s for s in self.get_metadata(spreadsheet_id)['sheets']
+                     if s["title"].casefold() == sheet_name.casefold())
+        around = []
+        if (sheet['rows'] or 0) > rows:
+            around.append(f"'{sheet_name}'!{rows + 1}:{sheet['rows']}")
+        if (sheet['cols'] or 0) > columns:
+            around.append(f"'{sheet_name}'!{_column_letters(columns)}1:"
+                          f"{_column_letters(sheet['cols'] - 1)}{rows}")
+        if around:
+            self.sheets.values().batchClear(
+                spreadsheetId=spreadsheet_id, body={'ranges': around}).execute()
 
     def read_csv(self, spreadsheet_id: str, range: str = 'A:ZZ') -> str:
         """Read a sheet and return as CSV string."""

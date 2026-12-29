@@ -8,6 +8,7 @@ from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 
 from oto.tools.common.credentials import MissingCredential
+from oto.tools.common.partial_write import PartialWriteError, outcome_unknown
 from ..._requests import GoogleRequest
 
 
@@ -62,15 +63,24 @@ class DocsClient:
         doc_id = doc['documentId']
 
         if content:
-            self.service.documents().batchUpdate(
-                documentId=doc_id,
-                body={'requests': [{
-                    'insertText': {
-                        'location': {'index': 1},
-                        'text': content,
-                    }
-                }]}
-            ).execute()
+            try:
+                self.service.documents().batchUpdate(
+                    documentId=doc_id,
+                    body={'requests': [{
+                        'insertText': {
+                            'location': {'index': 1},
+                            'text': content,
+                        }
+                    }]}
+                ).execute()
+            except Exception as e:
+                unconfirmed = outcome_unknown(e)
+                raise PartialWriteError(
+                    "Google Docs: document {id} is created, but its text "
+                    + ("may be missing, no answer came back: read it first. "
+                       if unconfirmed else "was refused: it is empty. ")
+                    + "Do not create it again: write into this one, or delete it.",
+                    done={'id': doc_id}, unconfirmed=unconfirmed) from e
 
         return {
             'id': doc_id,

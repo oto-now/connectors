@@ -43,6 +43,7 @@ import requests
 from ..common import raise_for_upstream
 from ..common.credentials import require
 from ..common.errors import UpstreamHTTPError
+from ..common.partial_write import PartialWriteError, outcome_unknown
 
 _HTTP_TIMEOUT = (10, 60)  # (connect, read) — never wait indefinitely
 _USER_AGENT = "oto-wordpress/1 (+https://oto.cx)"
@@ -320,7 +321,8 @@ class WordPressClient:
         """Raw-body upload (`Content-Disposition` carries the filename), then the
         optional fields (`alt_text`, `caption`, `title`, `description`, `post`)
         in a second call — the raw-body form cannot carry them. If that second
-        call fails, `WordPressMediaFieldsError` carries the created media id."""
+        call fails, `WordPressMediaFieldsError` carries the created media id;
+        without an answer of the site (a timeout), `PartialWriteError` does."""
         media, _ = self.request(
             "POST", "wp/v2/media", data=content,
             headers={"Content-Type": mime_type or "application/octet-stream",
@@ -335,6 +337,12 @@ class WordPressClient:
                 media = self.update("wp/v2/media", media_id, extra)
             except UpstreamHTTPError as e:
                 raise WordPressMediaFieldsError(media_id, e) from e
+            except Exception as e:
+                raise PartialWriteError(
+                    "WordPress: media {media_id} is uploaded, but its fields (alt text, "
+                    "caption and so on) may be missing: the site did not confirm them. Do not "
+                    "upload it again: update this media.",
+                    done={"media_id": media_id}, unconfirmed=outcome_unknown(e)) from e
         return media
 
 

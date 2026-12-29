@@ -18,6 +18,7 @@ from oto.tools.google.slides.lib import slides_client as mod
 EXPECTED_MEMBERS = {
     'SCOPES': None,
     '_edit_text_preserve_style': '(self, presentation_id, object_id, new_text)',
+    '_fill_copied_slide': '(self, source_slide, target_presentation_id, new_slide_id)',
     'add_slide': "(self, presentation_id, layout='BLANK', insertion_index=None)",
     'add_text_box': '(self, presentation_id, slide_id, text, x, y, width, height)',
     'build_from_layouts': '(self, presentation_id, slides_def, override_body_bold=True, parse_markdown_bold=True)',

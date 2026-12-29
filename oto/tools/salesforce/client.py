@@ -11,6 +11,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.partial_write import PartialWriteError, outcome_unknown
 from ..http.client import refuse_redirect, safe_location
 from ..common.path_segment import path_segment as seg
 
@@ -466,13 +467,26 @@ class SalesforceClient:
 
         `body` is plain text/HTML, base64-encoded for ContentNote's `Content`
         field per the API contract.
+
+        Raises:
+            PartialWriteError: the note is created but not linked; `done` gives `note_id`.
         """
         content_b64 = base64.b64encode(body.encode("utf-8")).decode("ascii")
         note = self.create_record("ContentNote", {"Title": title, "Content": content_b64})
-        self.create_record("ContentDocumentLink", {
-            "ContentDocumentId": note["id"],
-            "LinkedEntityId": parent_id,
-            "ShareType": "V",
-            "Visibility": "AllUsers",
-        })
+        try:
+            self.create_record("ContentDocumentLink", {
+                "ContentDocumentId": note["id"],
+                "LinkedEntityId": parent_id,
+                "ShareType": "V",
+                "Visibility": "AllUsers",
+            })
+        except Exception as e:
+            unconfirmed = outcome_unknown(e)
+            raise PartialWriteError(
+                "Salesforce: note {note_id} is created, but its link to the record "
+                + ("is not confirmed: read the notes of the record first. "
+                   if unconfirmed else "was refused. ")
+                + "Do not create the note again: link it with a ContentDocumentLink "
+                "(ContentDocumentId = the note, LinkedEntityId = the record), or delete it.",
+                done={"note_id": note["id"]}, unconfirmed=unconfirmed) from e
         return note

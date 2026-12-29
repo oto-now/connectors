@@ -87,9 +87,9 @@ def test_membres_et_signatures_figes():
 
 
 def test_noms_importables():
-    assert pkg.__all__ == ["SlackClient", "verify_slack_signature"]
+    assert pkg.__all__ == ["SlackClient", "SlackPartlyPosted", "verify_slack_signature"]
     assert mod.SlackClient.BASE_URL == "https://slack.com/api"
-    for name in ("SlackError", "verify_slack_signature", "_SLACK_ERROR_STATUS", "_HTTP_TIMEOUT"):
+    for name in ("SlackError", "SlackPartlyPosted", "verify_slack_signature", "_SLACK_ERROR_STATUS", "_HTTP_TIMEOUT"):
         assert hasattr(mod, name), name
     assert text.MAX_TEXT_LEN == 4000
     for name in ("escape_false_emoji_shortcodes", "chunk_text"):
