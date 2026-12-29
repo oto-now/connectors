@@ -83,6 +83,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import UpstreamHTTPError, raise_for_upstream
 from ._api import _AbsencesMixin, _ContractsMixin, _PayrollMixin, _PeopleMixin
@@ -144,17 +145,21 @@ class PayfitClient(_PayrollMixin, _PeopleMixin, _ContractsMixin, _AbsencesMixin)
         return self._request("GET", path, params=params)
 
     def _get_file(self, path: str, *, filename: str, mimetype: str,
-                  **params: Any) -> Dict[str, Any]:
+                  max_bytes: Optional[int] = None, **params: Any) -> Dict[str, Any]:
         """A body of BYTES — a PDF, a CSV export, a bank file.
 
         `.json()` is never called on it: on this API the very endpoints that
         matter for finance answer `application/pdf` or
         `application/octet-stream`, and parsing them as JSON would turn a
         working answer into a decode error. The upstream `Content-Type` wins
-        over `mimetype`, which is only the fallback the spec announces.
+        over `mimetype`, which is only the fallback the spec announces. Above
+        `max_bytes`, `FileTooLarge`; no limit when None.
         """
+        check_max_bytes(max_bytes)
         resp = self.session.request(
-            "GET", f"{self.BASE_URL}{path}", params=_clean(params), timeout=_HTTP_TIMEOUT)
+            "GET", f"{self.BASE_URL}{path}", params=_clean(params), timeout=_HTTP_TIMEOUT,
+            stream=max_bytes is not None)
+        load_bounded(resp, filename, max_bytes)
         raise_for_upstream(resp, service="payfit")
         served = (resp.headers.get("Content-Type") or "").split(";")[0].strip()
         return {"data": resp.content or b"", "filename": filename,

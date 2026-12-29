@@ -106,20 +106,23 @@ class _PeopleMixin:
             f"/collaborators/{_id(collaborator_id, 'collaborator_id')}/payslips"))
 
     def get_payslip(self, collaborator_id: str, contract_id: str,
-                    payslip_id: str) -> Dict[str, Any]:
+                    payslip_id: str, *,
+                    max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """GET …/collaborators/{id}/contracts/{id}/payslips/{id} — the PDF.
 
         Scope `contracts:payslips:read`. Returns `{data: bytes, filename, mimetype}`.
         The three identifiers come from a single `list_payslips` entry
         (plus the collaborator id): a row's `contractId` is not
-        interchangeable with another of the person's contracts.
+        interchangeable with another of the person's contracts. Above `max_bytes`,
+        `FileTooLarge`.
         """
         col = _id(collaborator_id, "collaborator_id")
         con = _id(contract_id, "contract_id")
         pay = _id(payslip_id, "payslip_id")
         return self._get_file(
             self._company_path(f"/collaborators/{col}/contracts/{con}/payslips/{pay}"),
-            filename=f"payfit-bulletin-{pay}.pdf", mimetype="application/pdf")
+            filename=f"payfit-bulletin-{pay}.pdf", mimetype="application/pdf",
+            max_bytes=max_bytes)
 
     # --- meal vouchers ------------------------------------------------------
 

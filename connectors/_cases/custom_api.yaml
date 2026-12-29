@@ -236,6 +236,16 @@ refused:
       - { path: connector.auth.scopes, remove: true }
       - { path: connector.auth.access_levels, value: { full: { label: Full, scopes: [shifts.read] } } }
     codes: [custom_api_key_not_allowed]
+  - name: revocation
+    base: acme_planning
+    changes:
+      - { path: connector.auth.identity.subject, value: sub }
+      - { path: connector.auth.revoke, value: { url: "https://auth.acme-planning.test/revoke", token: refresh_token, client_auth: none } }
+    codes: [custom_api_key_not_allowed]
+  - name: identity_subject
+    base: acme_planning
+    changes: [{ path: connector.auth.identity.subject, value: sub }]
+    codes: [custom_api_key_not_allowed]
   - name: name_without_prefix
     base: acme_tickets
     changes: [{ path: connector.name, value: acme_tickets }, { path: connector.namespace, value: acme_tickets }]

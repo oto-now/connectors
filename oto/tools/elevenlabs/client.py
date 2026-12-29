@@ -39,6 +39,8 @@ it) is the caller's business.
 - **Voice design** returns up to three previews of a voice described in words,
   each with a `generated_voice_id`. A preview is not a voice of the account:
   saving one takes a voice slot and is not done here.
+- **`max_bytes`** on a generation bounds the audio read, never what it costs: above it,
+  `FileTooLarge`, and the credits are spent all the same. Leave room when choosing it.
 """
 from __future__ import annotations
 
@@ -48,7 +50,8 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
-from ..common import raise_for_upstream
+from ..common import FileTooLarge, raise_for_upstream
+from ..common.bounded_read import base64_json_limit, check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common.path_segment import path_segment
 
@@ -86,6 +89,9 @@ MIN_SEED, MAX_SEED = 0, 4294967295
 MIN_MUSIC_MS, MAX_MUSIC_MS = 3000, 300000
 MIN_SOUND_S, MAX_SOUND_S = 0.5, 30.0
 MAX_PAGE_SIZE = 100
+
+# The two alignments of a timed speech, for one character of the text: the character, its start and its end.
+_ALIGNMENT_BYTES_PER_CHARACTER = 256
 
 
 def audio_type(output_format: str) -> Dict[str, str]:
@@ -125,6 +131,14 @@ def _text(value: Optional[str], name: str) -> str:
     return value
 
 
+def _decoded(encoded: Optional[str], max_bytes: Optional[int], already: int = 0) -> bytes:
+    """The audio of a JSON answer; `already` bytes of the same answer count towards the limit."""
+    content = base64.b64decode(encoded or "")
+    if max_bytes is not None and already + len(content) > max_bytes:
+        raise FileTooLarge("audio", max_bytes, size=already + len(content))
+    return content
+
+
 def _clean(body: Dict[str, Any]) -> Dict[str, Any]:
     """Drop the arguments left unset, so the API applies its own defaults."""
     return {k: v for k, v in body.items() if v is not None}
@@ -148,9 +162,12 @@ class ElevenLabsClient:
         return resp.json() if resp.content else {}
 
     def _post(self, path: str, body: Dict[str, Any], *, output_format: str,
-              timeout: tuple) -> Any:
+              timeout: tuple, max_bytes: Optional[int] = None, limit: Optional[int] = None) -> Any:
+        """`limit`: the largest answer accepted, when the audio is wrapped in something larger."""
+        check_max_bytes(max_bytes)
         resp = self.session.request("POST", f"{BASE_URL}{path}", params={"output_format": output_format},
-                                    json=_clean(body), timeout=timeout)
+                                    json=_clean(body), timeout=timeout, stream=max_bytes is not None)
+        load_bounded(resp, "audio", max_bytes, limit=limit)
         raise_for_upstream(resp, service="elevenlabs")
         return resp
 
@@ -203,20 +220,27 @@ class ElevenLabsClient:
                       voice_settings: Optional[Dict[str, Any]] = None,
                       previous_text: Optional[str] = None, next_text: Optional[str] = None,
                       seed: Optional[int] = None, language_code: Optional[str] = None,
-                      output_format: Optional[str] = None, timestamps: bool = False) -> Dict[str, Any]:
+                      output_format: Optional[str] = None, timestamps: bool = False,
+                      max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """Text to speech in one voice. With `timestamps`, also each
-        character's start and end (`alignment`, `normalized_alignment`)."""
+        character's start and end (`alignment`, `normalized_alignment`).
+        Audio above `max_bytes`: `FileTooLarge`, already billed."""
+        check_max_bytes(max_bytes)
         fmt = _format(output_format)
         path = f"/v1/text-to-speech/{_object_id(voice_id, 'voice_id')}"
         body = {"text": _text(text, "text"), "model_id": model_id, "voice_settings": voice_settings,
                 "previous_text": previous_text, "next_text": next_text, "seed": _seed(seed),
                 "language_code": language_code}
         if not timestamps:
-            return self._audio(self._post(path, body, output_format=fmt, timeout=_SPEECH_TIMEOUT), fmt)
-        resp = self._post(f"{path}/with-timestamps", body, output_format=fmt, timeout=_SPEECH_TIMEOUT)
+            return self._audio(self._post(path, body, output_format=fmt, timeout=_SPEECH_TIMEOUT,
+                                          max_bytes=max_bytes), fmt)
+        limit = None if max_bytes is None else (
+            base64_json_limit(max_bytes) + _ALIGNMENT_BYTES_PER_CHARACTER * len(text))
+        resp = self._post(f"{path}/with-timestamps", body, output_format=fmt, timeout=_SPEECH_TIMEOUT,
+                          max_bytes=max_bytes, limit=limit)
         data = resp.json()
         out = self._audio(resp, fmt)
-        out["content"] = base64.b64decode(data.get("audio_base64") or "")
+        out["content"] = _decoded(data.get("audio_base64"), max_bytes)
         out["alignment"] = data.get("alignment")
         out["normalized_alignment"] = data.get("normalized_alignment")
         return out
@@ -226,9 +250,11 @@ class ElevenLabsClient:
                      music_length_ms: Optional[int] = None, model_id: Optional[str] = None,
                      seed: Optional[int] = None, force_instrumental: Optional[bool] = None,
                      respect_sections_durations: Optional[bool] = None,
-                     output_format: Optional[str] = None) -> Dict[str, Any]:
+                     output_format: Optional[str] = None,
+                     max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """A track from a prompt, or from a composition plan (sections with
-        their durations and styles). Exactly one of the two."""
+        their durations and styles). Exactly one of the two. Audio above
+        `max_bytes`: `FileTooLarge`, already billed."""
         if (prompt is None) == (composition_plan is None):
             raise ValueError("Give either `prompt` or `composition_plan`, not both and not neither.")
         if prompt is not None:
@@ -243,14 +269,17 @@ class ElevenLabsClient:
                 "music_length_ms": music_length_ms, "model_id": model_id, "seed": _seed(seed),
                 "force_instrumental": force_instrumental,
                 "respect_sections_durations": respect_sections_durations}
-        return self._audio(self._post("/v1/music", body, output_format=fmt, timeout=_MUSIC_TIMEOUT), fmt)
+        return self._audio(self._post("/v1/music", body, output_format=fmt, timeout=_MUSIC_TIMEOUT,
+                                      max_bytes=max_bytes), fmt)
 
     def create_sound(self, text: str, *, duration_seconds: Optional[float] = None,
                      prompt_influence: Optional[float] = None, loop: Optional[bool] = None,
                      model_id: Optional[str] = None,
-                     output_format: Optional[str] = None) -> Dict[str, Any]:
+                     output_format: Optional[str] = None,
+                     max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """A sound effect from a description; the length is chosen by the
-        model unless `duration_seconds` (0.5 to 30) is given."""
+        model unless `duration_seconds` (0.5 to 30) is given. Audio above
+        `max_bytes`: `FileTooLarge`, already billed."""
         if duration_seconds is not None and not MIN_SOUND_S <= float(duration_seconds) <= MAX_SOUND_S:
             raise ValueError(f"`duration_seconds` must be from {MIN_SOUND_S} to {MAX_SOUND_S}.")
         if prompt_influence is not None and not 0 <= float(prompt_influence) <= 1:
@@ -259,29 +288,36 @@ class ElevenLabsClient:
         body = {"text": _text(text, "text"), "duration_seconds": duration_seconds,
                 "prompt_influence": prompt_influence, "loop": loop, "model_id": model_id}
         return self._audio(self._post("/v1/sound-generation", body, output_format=fmt,
-                                      timeout=_SPEECH_TIMEOUT), fmt)
+                                      timeout=_SPEECH_TIMEOUT, max_bytes=max_bytes), fmt)
 
     def create_voice_design(self, voice_description: str, *, text: Optional[str] = None,
                             auto_generate_text: Optional[bool] = None,
                             model_id: Optional[str] = None, seed: Optional[int] = None,
-                            output_format: Optional[str] = None) -> Dict[str, Any]:
+                            output_format: Optional[str] = None,
+                            max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """Previews of a voice described in words, each reading `text` (or a
         text the model writes when `auto_generate_text`). Returns
         `{"text", "previews": [{"generated_voice_id", "duration_secs",
-        "language", "content", "content_type", "extension"}]}`."""
+        "language", "content", "content_type", "extension"}]}`. The previews together above
+        `max_bytes`: `FileTooLarge`, already billed."""
+        check_max_bytes(max_bytes)
         fmt = _format(output_format)
         body = {"voice_description": _text(voice_description, "voice_description"),
                 "text": text, "auto_generate_text": auto_generate_text, "model_id": model_id,
                 "seed": _seed(seed)}
         data = self._post("/v1/text-to-voice/design", body, output_format=fmt,
-                          timeout=_SPEECH_TIMEOUT).json()
+                          timeout=_SPEECH_TIMEOUT, max_bytes=max_bytes,
+                          limit=None if max_bytes is None else base64_json_limit(max_bytes)).json()
         previews: List[Dict[str, Any]] = []
+        read = 0
         for p in data.get("previews") or []:
+            content = _decoded(p.get("audio_base_64"), max_bytes, read)
+            read += len(content)
             previews.append({
                 "generated_voice_id": p.get("generated_voice_id"),
                 "duration_secs": p.get("duration_secs"),
                 "language": p.get("language"),
-                "content": base64.b64decode(p.get("audio_base_64") or ""),
+                "content": content,
                 "output_format": fmt,
                 **audio_type(fmt),
             })

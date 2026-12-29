@@ -44,6 +44,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..common.path_segment import path_segment as seg
@@ -81,10 +82,14 @@ class SignWellClient:
 
     def _request(self, method: str, path: str, *,
                  params: Optional[Dict[str, Any]] = None,
-                 json_body: Any = None) -> Any:
+                 json_body: Any = None,
+                 max_bytes: Optional[int] = None) -> Any:
+        check_max_bytes(max_bytes)
         resp = self.session.request(
             method, f"{self.BASE_URL}{path}", params=_clean(params or {}),
-            json=json_body, timeout=_HTTP_TIMEOUT)
+            json=json_body, timeout=_HTTP_TIMEOUT,
+            stream=max_bytes is not None)
+        load_bounded(resp, "document", max_bytes)
         raise_for_upstream(resp, service="signwell")
         content = resp.content or b""
         if resp.status_code == 204 or not content.strip():
@@ -95,8 +100,8 @@ class SignWellClient:
         # PDF, ZIP or CSV: handed back as-is, never decoded as text.
         return content
 
-    def _get(self, path: str, **params: Any) -> Any:
-        return self._request("GET", path, params=params)
+    def _get(self, path: str, max_bytes: Optional[int] = None, **params: Any) -> Any:
+        return self._request("GET", path, params=params, max_bytes=max_bytes)
 
     def _post(self, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
         return self._request("POST", path, json_body=_clean(body) if body else None)
@@ -200,24 +205,30 @@ class SignWellClient:
         return self._patch(f"/documents/{seg(document_id, 'document_id')}/authentication",
                            {"recipients": recipients})
 
-    def get_completed_pdf(self, document_id: str, **params: Any) -> Any:
+    def get_completed_pdf(self, document_id: str, *, max_bytes: Optional[int] = None,
+                          **params: Any) -> Any:
         """GET /documents/{id}/completed_pdf — the signed document.
 
         Args:
+            max_bytes: the largest file accepted, `FileTooLarge` above it.
             **params: `url_only` (true → `{file_url}` JSON; default false →
                 raw PDF/ZIP bytes), `audit_page` (append the audit trail),
                 `file_format` ("pdf" or "zip").
         """
-        return self._get(f"/documents/{seg(document_id, 'document_id')}/completed_pdf", **params)
+        return self._get(f"/documents/{seg(document_id, 'document_id')}/completed_pdf",
+                         max_bytes, **params)
 
-    def get_nom151_certificate(self, document_id: str, **params: Any) -> Any:
+    def get_nom151_certificate(self, document_id: str, *, max_bytes: Optional[int] = None,
+                               **params: Any) -> Any:
         """GET /documents/{id}/nom151_certificate — the Mexican NOM-151
         certificate of a completed document (422 where it does not apply).
 
         Args:
+            max_bytes: the largest file accepted, `FileTooLarge` above it.
             **params: `url_only`, `object_only`.
         """
-        return self._get(f"/documents/{seg(document_id, 'document_id')}/nom151_certificate", **params)
+        return self._get(f"/documents/{seg(document_id, 'document_id')}/nom151_certificate",
+                         max_bytes, **params)
 
     # ================================================================
     # Templates

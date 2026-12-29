@@ -8,7 +8,14 @@
 # Google does not rotate it. Incremental authorization (include_granted_scopes)
 # is not asked for: a consent at level read never inherits a broader scope
 # granted earlier to the same application.
-# Two access levels: read (calendar.readonly) and full (calendar).
+# Two access levels: read (calendar.events.readonly) and full (calendar.events),
+# each with the two read scopes of the calendar list and of a calendar, and with
+# openid and email, which Google's userinfo endpoint requires to say who consented
+# (sub never changes, an email can). Google withdraws at once every token a person
+# gave to the same Cloud project: https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
+# The wide scope, calendar, also shares and permanently deletes calendars, which
+# no function does: it is not asked for. The scopes of each method were checked on
+# 2026-12-24 against the public reference. A free/busy query would need another one.
 # send_updates is required on every write: whether guests get an email is
 # decided at each call, never left to a default.
 # Out of this file: a Google Meet link on a new event (its request needs a new
@@ -23,7 +30,7 @@ connector:
   label: Google Calendar
   logo_domain: calendar.google.com
   namespace: google_calendar
-  version: 1.0.5
+  version: 1.2.0
   api_version: v3
   base_url: https://www.googleapis.com/calendar/v3
   auth:
@@ -32,16 +39,25 @@ connector:
     token_url: https://oauth2.googleapis.com/token
     client_auth: body
     access_levels:
-      read: { scopes: ["https://www.googleapis.com/auth/calendar.readonly"] }
-      full: { scopes: ["https://www.googleapis.com/auth/calendar"] }
+      read: { scopes: ["https://www.googleapis.com/auth/calendar.events.readonly", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.calendars.readonly", openid, email] }
+      full: { scopes: ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.calendars.readonly", openid, email] }
     scope_implies:
-      "https://www.googleapis.com/auth/calendar": ["https://www.googleapis.com/auth/calendar.readonly"]
+      "https://www.googleapis.com/auth/calendar.events": ["https://www.googleapis.com/auth/calendar.events.readonly"]
     authorize_params: { access_type: offline, prompt: select_account consent }
     pkce: S256
     refresh: refresh_token
     rotates: false
     expires_in_default: 3600
-    identity: { function: get_primary_calendar, path: id }
+    identity:
+      url: https://openidconnect.googleapis.com/v1/userinfo
+      path: email
+      subject: sub
+      scopes: [openid, email]
+    revoke:
+      url: https://oauth2.googleapis.com/revoke
+      token: refresh_token
+      client_auth: none
+      manage_url: https://myaccount.google.com/connections
   modes: [byo_user]
   errors:
     - { status: 400, code: invalid_request, retryable: false,
@@ -72,7 +88,7 @@ connector:
 functions:
   - name: get_primary_calendar
     class: read
-    scopes: ["https://www.googleapis.com/auth/calendar.readonly"]
+    scopes: ["https://www.googleapis.com/auth/calendar.calendars.readonly"]
     description: >-
       Get the primary calendar of the signed-in person: its id, which is their
       email address, its summary and its time zone. In French: mon agenda
@@ -86,7 +102,7 @@ functions:
 
   - name: list_calendars
     class: read
-    scopes: ["https://www.googleapis.com/auth/calendar.readonly"]
+    scopes: ["https://www.googleapis.com/auth/calendar.calendarlist.readonly"]
     description: >-
       List the calendars in the signed-in person's calendar list: id, summary,
       whether it is primary, and their access role (owner, writer, reader,
@@ -120,7 +136,7 @@ functions:
 
   - name: list_events
     class: read
-    scopes: ["https://www.googleapis.com/auth/calendar.readonly"]
+    scopes: ["https://www.googleapis.com/auth/calendar.events.readonly"]
     description: >-
       List the events of a calendar in start order, recurring events expanded
       into their occurrences, optionally between two instants and matching
@@ -177,7 +193,7 @@ functions:
 
   - name: get_event
     class: read
-    scopes: ["https://www.googleapis.com/auth/calendar.readonly"]
+    scopes: ["https://www.googleapis.com/auth/calendar.events.readonly"]
     description: >-
       Get one event by id: summary, description, location, start, end, guests
       and their responses, organizer, recurrence, conference link. In French:
@@ -202,7 +218,7 @@ functions:
 
   - name: create_event
     class: sensitive
-    scopes: ["https://www.googleapis.com/auth/calendar"]
+    scopes: ["https://www.googleapis.com/auth/calendar.events"]
     description: >-
       Create an event. start and end are both a date (all-day event, end
       exclusive) or both a dateTime with offset or timeZone. Guests are invited
@@ -276,7 +292,7 @@ functions:
 
   - name: update_event
     class: sensitive
-    scopes: ["https://www.googleapis.com/auth/calendar"]
+    scopes: ["https://www.googleapis.com/auth/calendar.events"]
     description: >-
       Change an event: only the fields given change. attendees replaces the
       whole guest list: pass the full list, current guests included; an empty
@@ -327,7 +343,7 @@ functions:
 
   - name: delete_event
     class: sensitive
-    scopes: ["https://www.googleapis.com/auth/calendar"]
+    scopes: ["https://www.googleapis.com/auth/calendar.events"]
     description: >-
       Delete an event. For the guests it is cancelled; send_updates says who
       Google emails about it. In French: annuler un rendez-vous, supprimer un

@@ -72,6 +72,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.credentials import require
 from ..common import raise_for_upstream
 from ..common.path_segment import path_segment as seg
@@ -115,10 +116,14 @@ class YousignClient:
                  params: Optional[Dict[str, Any]] = None,
                  json_body: Any = None,
                  files: Optional[Dict[str, Any]] = None,
-                 data: Optional[Dict[str, Any]] = None) -> Any:
+                 data: Optional[Dict[str, Any]] = None,
+                 max_bytes: Optional[int] = None) -> Any:
+        check_max_bytes(max_bytes)
         resp = self.session.request(
             method, f"{self.BASE_URL}{path}", params=_clean(params or {}),
-            json=json_body, files=files, data=data, timeout=_HTTP_TIMEOUT)
+            json=json_body, files=files, data=data, timeout=_HTTP_TIMEOUT,
+            stream=max_bytes is not None)
+        load_bounded(resp, "document", max_bytes)
         raise_for_upstream(resp, service="yousign")
         content = resp.content or b""
         if resp.status_code == 204 or not content.strip():
@@ -129,8 +134,8 @@ class YousignClient:
         # PDF (a downloaded document, or an audit trail): handed back as-is.
         return content
 
-    def _get(self, path: str, **params: Any) -> Any:
-        return self._request("GET", path, params=params)
+    def _get(self, path: str, max_bytes: Optional[int] = None, **params: Any) -> Any:
+        return self._request("GET", path, params=params, max_bytes=max_bytes)
 
     def _post(self, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
         return self._request("POST", path, json_body=_clean(body) if body else None)
@@ -236,7 +241,8 @@ class YousignClient:
             "POST", f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents",
             files={"file": (filename, file_bytes)}, data=data)
 
-    def download_document(self, signature_request_id: str, document_id: str) -> Any:
+    def download_document(self, signature_request_id: str, document_id: str, *,
+                          max_bytes: Optional[int] = None) -> Any:
         """GET /signature_requests/{id}/documents/{document_id}/download —
         the PDF bytes for ONE document. There is no bulk "everything" download:
         call this once per document id kept from `add_document`'s response.
@@ -245,14 +251,17 @@ class YousignClient:
         limitation) — sequence repeated downloads.
 
         Meaningful once the request's `status` is `done`; before that it
-        returns the unsigned original."""
+        returns the unsigned original. Above `max_bytes`, `FileTooLarge`."""
         return self._get(
-            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}/download")
+            f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/documents/{seg(document_id, 'document_id')}/download",
+            max_bytes)
 
-    def download_audit_trail(self, signature_request_id: str) -> Any:
+    def download_audit_trail(self, signature_request_id: str, *,
+                             max_bytes: Optional[int] = None) -> Any:
         """GET /signature_requests/{id}/audit_trails/download — the PDF proof
-        of the signing process (who signed, when, from where)."""
-        return self._get(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/audit_trails/download")
+        of the signing process (who signed, when, from where). Above `max_bytes`, `FileTooLarge`."""
+        return self._get(f"/signature_requests/{seg(signature_request_id, 'signature_request_id')}/audit_trails/download",
+                         max_bytes)
 
     # ================================================================
     # Fields

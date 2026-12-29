@@ -32,6 +32,7 @@ only those assigned to them. See `auth.py`.
 """
 from __future__ import annotations
 
+import io
 import re
 import time
 from contextlib import nullcontext
@@ -307,16 +308,15 @@ def _fetch_document(http, url: str, document_id: int, *, supplied: bool) -> dict
 
 def _read_capped(resp, document_id: int) -> bytes:
     """The body, refused beyond `DOCUMENT_MAX_BYTES` without reading the rest."""
-    chunks, size = [], 0
+    read = io.BytesIO()
     for chunk in resp.iter_content(chunk_size=256 * 1024):
-        size += len(chunk)
-        if size > DOCUMENT_MAX_BYTES:
+        read.write(chunk)
+        if read.tell() > DOCUMENT_MAX_BYTES:
             resp.close()
             raise UpstreamHTTPError(
                 413, {"error": f"accounting document {document_id} is larger than "
                                f"{DOCUMENT_MAX_BYTES // (1024 * 1024)} MB"}, service="inqom")
-        chunks.append(chunk)
-    return b"".join(chunks)
+    return read.getvalue()  # shares the buffer: the file is not held twice
 
 
 def _filename(disposition: Optional[str], url: str, document_id: int) -> str:

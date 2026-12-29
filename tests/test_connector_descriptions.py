@@ -623,6 +623,53 @@ def _url_identity_without_path(d):
     del d["connector"]["auth"]["identity"]["path"]
 
 
+REVOKE = {"url": "https://login.example/revoke", "token": "refresh_token", "client_auth": "none",
+          "manage_url": "https://login.example/connections"}
+
+
+def _with_revoke(d, **changes):
+    """La même identité, avec l'identifiant stable de la personne, et la révocation chez le fournisseur."""
+    _with_url_identity(d)
+    auth = d["connector"]["auth"]
+    auth["identity"]["subject"] = "sub"
+    auth["revoke"] = {key: value for key, value in (REVOKE | changes).items() if value is not None}
+
+
+@pytest.mark.parametrize("changes", [
+    {}, {"manage_url": None}, {"token": "access_token"}, {"client_auth": "body"}, {"client_auth": "basic"},
+], ids=str)
+def test_a_revocation_is_valid(changes):
+    description = _sellsy()
+    _with_revoke(description, **changes)
+    _validate(description)
+
+
+def test_a_revocation_under_an_identity_function_is_valid():
+    description = _sellsy()
+    _oauth2_user(description, identity={"function": "list_estimates", "path": "data", "subject": "data.0.id"}, revoke=REVOKE)
+    _validate(description)
+
+
+@pytest.mark.parametrize("changes", [
+    {"url": None}, {"token": None}, {"client_auth": None}, {"url": "http://login.example/revoke"},
+    {"url": "https://{domain}.example/revoke"}, {"url": "https://login.example/revoke?token=1"}, {"token": "id_token"},
+    {"client_auth": "jwt"}, {"manage_url": "http://login.example/connections"}, {"method": "GET"},
+], ids=str)
+def test_an_invalid_revocation_is_rejected(changes):
+    description = _sellsy()
+    _with_revoke(description, **changes)
+    with pytest.raises(ValidationError):
+        _validate(description)
+
+
+def test_a_revocation_without_the_stable_identifier_is_rejected():
+    description = _sellsy()
+    _with_revoke(description)
+    del description["connector"]["auth"]["identity"]["subject"]
+    with pytest.raises(ValidationError):
+        _validate(description)
+
+
 @pytest.mark.parametrize("mutate", [
     _url_identity_without_scopes, _url_identity_with_empty_scopes, _url_identity_with_a_function, _url_identity_not_https,
     _url_identity_with_a_query, _url_identity_with_a_template, _url_identity_without_path,

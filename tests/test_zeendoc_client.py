@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 
+from oto.tools.common import FileTooLarge
 from oto.tools.common.errors import UpstreamHTTPError
 from oto.tools.http.client import RedirectRefused
 from oto.tools.zeendoc import ZeendocAuthError, auth
@@ -279,6 +280,42 @@ def test_text_of_an_unknown_document_is_a_404(capture, cli):
     with pytest.raises(UpstreamHTTPError) as e:
         cli.get_document_text("coll_2", 7)
     assert e.value.status_code == 404
+
+
+def test_without_a_limit_the_text_is_not_streamed(capture, cli):
+    capture["responses"].append(_Resp(200, headers={}, content=b"x"))
+    cli.get_document_text("coll_2", 7)
+    assert capture["calls"][0][2]["stream"] is False
+
+
+@pytest.mark.parametrize("read", [
+    lambda c: c.get_document_text("coll_2", 7, max_bytes=1000),
+    lambda c: c.download_document("coll_2", 7, "original"),
+])
+def test_an_html_page_is_not_read_whole_to_look_for_the_login_script(
+        capture, cli, monkeypatch, read):
+    """An HTML answer is searched for the script of a closed session: under the limit too."""
+    monkeypatch.setattr(zc, "MAX_FILE_BYTES", 1000)
+    read_so_far = []
+
+    class Page(_Resp):
+        def iter_content(self, chunk_size=1):
+            for _ in range(100):
+                read_so_far.append(chunk_size)
+                yield b"x" * chunk_size
+
+    capture["responses"].append(Page(200, headers={"Content-Type": "text/html"}))
+    with pytest.raises((FileTooLarge, UpstreamHTTPError)):
+        read(cli)
+    assert len(read_so_far) == 1
+
+
+def test_a_closed_session_is_renewed_under_a_limit(capture, cli):
+    login = b"<script>window.location='/login'</script>"
+    capture["responses"] += [_Resp(200, headers={"Content-Type": "text/html"}, content=login),
+                             _Resp(200, headers={}, content=b"text")]
+    assert cli.get_document_text("coll_2", 7, max_bytes=1000) == "text"
+    assert len(capture["calls"]) == 2
 
 
 def test_download_pdf(capture, cli):

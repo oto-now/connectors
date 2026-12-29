@@ -703,6 +703,28 @@ def test_connector_carries_settings_urls_and_consent():
     assert '"clientAuth": "body"' in sellsy and '"tokenRequest": "json"' in sellsy
 
 
+def test_a_revocation_is_carried_with_the_stable_identifier():
+    description = _load(SELLSY)
+    _consent(description, identity={"function": "list_estimates", "path": "data.0.owner", "subject": "data.0.id"},
+             revoke={"url": "https://login.example/revoke", "token": "refresh_token", "client_auth": "none",
+                     "manage_url": "https://login.example/connections"})
+    source = connector_module(check(description, SELLSY)).source
+    assert '"identity": {"function": "sellsy.list_estimates", "path": "data.0.owner", "subject": "data.0.id"}' in source
+    revoke = source.split('"revoke": {')[1].split("}")[0]
+    assert '"clientAuth": "none"' in revoke and '"manageUrl": "https://login.example/connections"' in revoke
+    assert "client_auth" not in revoke and "manage_url" not in revoke
+
+
+@pytest.mark.parametrize("name", ["google_calendar", "google_sheets"])
+def test_the_google_consents_opened_to_a_person_can_be_withdrawn(name):
+    """Google retire d'un coup tous les jetons d'une personne pour un même projet : l'identifiant stable est exigé."""
+    path = CONNECTORS / name / "connector.yaml"
+    auth = check(_load(path), path).data["connector"]["auth"]
+    assert auth["revoke"] == {"url": "https://oauth2.googleapis.com/revoke", "token": "refresh_token", "client_auth": "none",
+                              "manage_url": "https://myaccount.google.com/connections"}
+    assert auth["identity"]["subject"] == "sub"
+
+
 # --- Règle 7 : niveaux d'accès (docs/conception/niveaux-d-acces.md) -----------------
 
 GMAIL = CONNECTORS / "gmail" / "connector.yaml"
@@ -854,7 +876,7 @@ def test_url_identity_rules_refuse(levels, mutate, message):
 def test_sheets_identity_is_read_at_an_address_and_levels_split_reads():
     description = check(_load(SHEETS), SHEETS)
     auth = description.data["connector"]["auth"]
-    assert auth["identity"] == {"url": "https://openidconnect.googleapis.com/v1/userinfo", "path": "email", "scopes": OPENID}
+    assert auth["identity"] == {"url": "https://openidconnect.googleapis.com/v1/userinfo", "path": "email", "subject": "sub", "scopes": OPENID}
     levels, implies = auth["access_levels"], auth["scope_implies"]
     functions = description.data["functions"]
     assert {f["name"] for f in functions if served(f, levels["read"]["scopes"], implies)} == {

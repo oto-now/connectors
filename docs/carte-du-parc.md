@@ -40,11 +40,11 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `fullenrich` | FullEnrich | 2.0.1 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gmail` | Gmail | 2.2.0 | connexion d'une personne (OAuth) | non | 16 | 9 | 4 | 3 | non | 16 | oui | 0 |
 | `gocardless` | GoCardless | 1.0.1 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
-| `google_calendar` | Google Calendar | 1.0.5 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
+| `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
 | `google_drive` | Google Drive | 1.4.4 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
 | `google_search_console` | Google Search Console | 2.0.2 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
-| `google_sheets` | Google Sheets | 1.0.5 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
+| `google_sheets` | Google Sheets | 1.1.0 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
 | `google_slides` | Google Slides | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 1 | 4 | 2 | non | 7 | oui | 0 |
 | `granola` | Granola | 1.0.2 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |
 | `heyreach` | HeyReach | 1.0.4 | clé | non | 32 | 20 | 4 | 8 | oui | 0 | non | 0 |
@@ -69,6 +69,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `mux` | Mux | 1.0.1 | clé | non | 5 | 3 | 2 | 0 | oui | 5 | non | 0 |
 | `nextmotion` | Nextmotion | 3.2.2 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |
 | `notion` | Notion | 1.1.2 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
+| `onoff` | Onoff Business | 1.0.0 | clé | non | 18 | 14 | 3 | 1 | oui | 0 | non | 0 |
 | `openai` | OpenAI Images | 2.0.0 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.2 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
 | `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
@@ -79,7 +80,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `pipecorn` | Pipecorn | 1.3.1 | clé | non | 26 | 11 | 12 | 3 | oui, avec solde | 5 | non | 0 |
 | `qonto` | Qonto | 1.0.1 | clé | non | 20 | 20 | 0 | 0 | oui | 20 | non | 0 |
 | `salesforce` | Salesforce | 1.0.4 | connexion d'une personne (OAuth) | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
-| `sellsy` | Sellsy | 1.0.3 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
+| `sellsy` | Sellsy | 1.1.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `seranking` | SE Ranking | 1.1.1 | clé | non | 24 | 11 | 13 | 0 | oui, avec solde | 11 | non | 0 |
 | `serper` | Serper | 1.1.1 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |
 | `sirene` | INSEE Sirene | 1.0.2 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
@@ -94,7 +95,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 77** |  |  |  |  | 1790 | 1140 | 403 | 247 |  | 1158 |  | 0 |
+| **total : 78** |  |  |  |  | 1808 | 1154 | 406 | 248 |  | 1158 |  | 0 |
 
 ## Par type
 
@@ -105,4 +106,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte de service (assertion signée) | 1 | 6 |
 | clé de l'hôte | 2 | 30 |
 | sans clé | 0 | 0 |
-| clé | 58 | 1616 |
+| clé | 59 | 1634 |

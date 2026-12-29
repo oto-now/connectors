@@ -15,6 +15,7 @@ live in the `oto_mcp/tools/http.py` adapter.
 """
 from __future__ import annotations
 
+import io
 import threading
 import time
 from abc import ABC
@@ -443,12 +444,12 @@ def _bounded(r: requests.Response, max_bytes: int) -> bytes:
     declared = r.headers.get("Content-Length")
     if declared and declared.isdigit() and int(declared) > max_bytes:
         raise ValueError(f"response of {declared} bytes > limit {max_bytes}")
-    data = bytearray()
+    data = io.BytesIO()
     for chunk in r.iter_content(64 * 1024):
-        data += chunk
-        if len(data) > max_bytes:
+        data.write(chunk)
+        if data.tell() > max_bytes:
             raise ValueError(f"response > limit {max_bytes} bytes")
-    return bytes(data)
+    return data.getvalue()  # shares the buffer: the body is not held twice
 
 
 def _charset(content_type: str) -> str:

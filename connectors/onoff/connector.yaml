@@ -1,0 +1,532 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Onoff Business public API: the API reference published by Onoff
+# (docs.onoffbusiness.com/api/), read on 2026-12-11: getting started, rate limits, and
+# the reference pages of calls, call tags, SMS, contacts, members, numbers,
+# departments and statistics. Base https://public-apigateway.onoffapp.net, every path
+# under /api/v1.
+#
+# Qualification
+# - Who holds the access: the customer's organization. An API key is created by an
+#   admin in the B2B Console (Integrations > API keys, up to 10 keys per
+#   organization) and acts on the whole organization: every member, number, call,
+#   SMS and contact. The API is offered on the MAX plan only. Modes byo_user and
+#   byo_org, never a platform key (these are the customer's own calls and texts).
+# - How it authenticates: the key in the x-api-key header.
+# - What a key allows: fixed rights, the whole organization; no read-only key.
+#   Whether a key on a plan below MAX is refused, and with which status, is unknown.
+# - What a call costs: nothing per call (a seat is a subscription), so no function
+#   declares a cost. No balance to read.
+# - Does it engage: lightly. Creating a contact or a call tag adds a record;
+#   editing a call tag renames or hides it for every call that carries it. Editing a
+#   contact (PUT) replaces its phone numbers with those given: `sensitive`, effect
+#   `destroy`. Nothing here sends a call or a text: the API has no sending endpoint.
+# - What an agent must not see: the pre-signed addresses of recordings, voicemails
+#   and monthly reports. They are not described (see below), so no answer here
+#   carries one; call metadata carries only the ids (callRecordingId, voicemailId).
+#   Call metadata may carry a transcription and an evaluation of the call: personal
+#   data, read only what the task needs.
+# - Limits: 2 requests per second sustained, bursts up to 4; above it, 429
+#   (retryable, X-RateLimit-* headers, no Retry-After documented). Lists page by an
+#   opaque offset token: an answer gives nextOffset, sent back as `offset`. Calls,
+#   members, numbers, departments and contacts declare it as a cursor; SMS lists
+#   give nextOffset inside each item, so they do not declare pagination and the
+#   agent passes the last item's nextOffset itself. The bound of `limit` is not
+#   documented (numbers default to 100): 100 is kept.
+# - Per-customer address: none.
+# - Owner of the access: a commercial product sold to many companies.
+#
+# Errors. 400 answers {error: {code, message, sequenceNumber}}, 401 {error: {code:
+# unauthorized}}, 404 {error: {code: not_found | unknown-contact}}. 403 is not
+# documented. No credits or plan refusal is documented, so no entry marks
+# quota_exhausted.
+#
+# Choices
+# - Query names follow the reference: calls and SMS filter on memberIdRef and
+#   numberIdRef, contacts on memberIdRef, numbers on memberId and countryCode. The
+#   reference marks memberIdRef required on calls, SMS, a thread and contacts:
+#   contacts belong to a member, and a call or SMS list is one member's.
+# - A contact's phone numbers keep Onoff's keys ({type, phoneNumber}): they are sent
+#   to the body untouched, as the agent reads them in Onoff's answers. The list of
+#   `type` values is not documented (the reference shows mobile and work).
+# - Ids are opaque strings (the reference shows `1715772600000-b9c1d3e5f7a2-0001`
+#   and `23423`): letters, digits, `-` and `_`, up to 128 characters.
+# - A tag colour is #RRGGBB (the reference shows #FF0000).
+# - No live call has been made against Onoff for this description: field names,
+#   required filters and answers come from the reference only.
+#
+# Left out, and why
+# - Recording and voicemail addresses (GET /calls/{callId}/recording,
+#   /calls/{voicemailId}/voicemail) and the monthly report (GET /statistics/report,
+#   a CSV): their answer is a pre-signed address or a file. A signed address never
+#   reaches an agent, and a rendered file (output.file) is not run by the Python
+#   engine yet; they come back as functions with a file output once it is.
+# - Member, number and department management (create, edit, delete, assign a
+#   number): admin gestures that change seats and billing, done in the B2B Console.
+# - Deleting a contact or a call tag: a removal of the customer's data.
+# - Webhooks (call start, call log, SMS log): pushed by Onoff, not called.
+# - Sending an SMS or placing a call: the API has no such endpoint.
+connector:
+  name: onoff
+  label: Onoff Business
+  logo_domain: onoffbusiness.com
+  namespace: onoff
+  version: 1.0.0
+  api_version: public API v1 (reference read 2026-12)
+  base_url: https://public-apigateway.onoffapp.net
+  auth: { kind: api_key, in: header, name: x-api-key, key: api_key }
+  credential:
+    - { name: api_key, label: Onoff Business API key, secret: true }
+  modes: [byo_user, byo_org]
+  rate_limit: { requests: 2, seconds: 1 }
+  probe: { function: list_call_tags }
+  errors:
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Onoff rejected the request: error.message says why (an invalid id, date, status or body)." }
+    - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
+        message: "Onoff refused the API key: unknown or deleted. Retrying unchanged fails the same way." }
+    - { status: 403, code: forbidden, retryable: false,
+        message: "Onoff refused this action for this key; the API is offered on the MAX plan only." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Not found in this Onoff organization: check the id (and the member a contact belongs to)." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Onoff rate limit reached (2 requests per second, bursts of 4): wait a second, then retry." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: false,
+        message: "Onoff failed. A read can be retried; a create or an edit may have been applied: read it back before acting again." }
+
+functions:
+  # --- Organization ---------------------------------------------------------
+
+  - name: list_members
+    class: read
+    description: >-
+      The organization's members (the people with an Onoff line), one page:
+      members {id, firstName, lastName, email, departmentIdRefs, numberIdRefs}.
+      A member's id is the member_id that calls, SMS and contacts are read by.
+      In French: membres onoff, utilisateurs onoff, liste des collaborateurs
+      onoff.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        limit: &limit { type: integer, minimum: 1, maximum: 100, description: "Items per page, 1 to 100." }
+        offset: &offset { type: string, minLength: 1, maxLength: 256, description: "nextOffset of the previous page." }
+    examples:
+      - { title: All members, input: { limit: 100 } }
+    call:
+      method: GET
+      path: /api/v1/members
+      query: { limit: limit, offset: offset }
+    pagination: &pages { kind: cursor, request_param: offset, next: nextOffset, max_pages: 10 }
+    output: { items: members }
+
+  - name: get_member
+    class: read
+    description: >-
+      One member: id, firstName, lastName, email, departmentIdRefs and
+      numberIdRefs. In French: détail d'un membre onoff, fiche d'un utilisateur
+      onoff.
+    input:
+      type: object
+      additionalProperties: false
+      required: [member_id]
+      properties:
+        member_id: &member_id { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Member id, from list_members." }
+    examples:
+      - { title: One member, input: { member_id: "1741183200000-f6e4d2c9b7a3-0002" } }
+    call: { method: GET, path: "/api/v1/members/{member_id}" }
+
+  - name: list_numbers
+    class: read
+    description: >-
+      The organization's phone numbers, one page: numbers {id, phoneNumber,
+      countryCode, memberIdRef (the member it is assigned to), expirationDate}.
+      status USED lists the numbers the organization holds, AVAILABLE those it
+      can still assign. In French: numéros de téléphone onoff, lignes onoff,
+      numéros d'un membre.
+    input:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { enum: [USED, AVAILABLE], description: "USED: numbers held; AVAILABLE: numbers that can be assigned." }
+        member_id: *member_id
+        country_code: { type: string, pattern: "^[A-Z]{2}$", description: "ISO 3166-1 alpha-2 country, e.g. FR." }
+        limit: *limit
+        offset: *offset
+    examples:
+      - { title: Numbers in use, input: { status: USED, limit: 100 } }
+      - { title: One member's French numbers, input: { status: USED, member_id: "23423", country_code: FR } }
+    call:
+      method: GET
+      path: /api/v1/numbers
+      query: { status: status, memberId: member_id, countryCode: country_code, limit: limit, offset: offset }
+    pagination: *pages
+    output: { items: numbers }
+
+  - name: get_number
+    class: read
+    description: >-
+      One phone number: id, createdAt, userIdRef (the member it is assigned
+      to), countryCode, isLandline, expirationDate. In French: détail d'un
+      numéro onoff, à qui est ce numéro.
+    input:
+      type: object
+      additionalProperties: false
+      required: [number_id]
+      properties:
+        number_id: &number_id { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Number id, from list_numbers (not the phone number itself)." }
+    examples:
+      - { title: One number, input: { number_id: "1715772600000-b9c1d3e5f7a2-0001" } }
+    call: { method: GET, path: "/api/v1/numbers/{number_id}" }
+
+  - name: list_departments
+    class: read
+    description: >-
+      The organization's departments, one page: departments {id, name, emoji};
+      a member lists its departmentIdRefs. In French: départements onoff,
+      équipes onoff, services de l'organisation.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        limit: *limit
+        offset: *offset
+    examples:
+      - { title: All departments, input: { limit: 100 } }
+    call:
+      method: GET
+      path: /api/v1/departments
+      query: { limit: limit, offset: offset }
+    pagination: *pages
+    output: { items: departments }
+
+  # --- Calls ----------------------------------------------------------------
+
+  - name: list_calls
+    class: read
+    description: >-
+      One member's call log between two dates, one page: callLogs {id,
+      memberIdRef, numberIdRef, externalPhoneNumber, direction (inbound,
+      outbound), duration (seconds), startedDate, endedDate, status (ANSWER,
+      END, BUSY, ABORT, VMS for a voicemail, FORWARD...)}. Narrow to one of
+      the member's lines with number_id. get_call has a call's note, tags,
+      transcription and evaluation. In French: journal d'appels onoff,
+      appels d'un membre, appels passés et reçus, historique des appels.
+    input:
+      type: object
+      additionalProperties: false
+      required: [member_id, start_date, end_date]
+      properties:
+        member_id: *member_id
+        start_date: &date { type: string, format: date, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", description: "A date, YYYY-MM-DD." }
+        end_date: *date
+        number_id: *number_id
+        limit: *limit
+        offset: *offset
+    examples:
+      - { title: A member's calls in November, input: { member_id: "23423", start_date: "2026-11-01", end_date: "2026-11-30", limit: 100 } }
+    call:
+      method: GET
+      path: /api/v1/calls
+      query: { memberIdRef: member_id, startDate: start_date, endDate: end_date, numberIdRef: number_id,
+               limit: limit, offset: offset }
+    pagination: *pages
+    output: { items: callLogs }
+
+  - name: get_call
+    class: read
+    description: >-
+      Everything Onoff keeps on one call: the log fields, its note and tags,
+      callRecordingId and voicemailId when there is one, and, when Onoff's AI
+      ran on it, callTranscription {summarization, diarization (who said what,
+      when), actionItems} and callEvaluation {totalScore, summarization, values
+      per sales skill}. No audio and no link to it. In French: détail d'un
+      appel onoff, transcription d'un appel, résumé d'un appel, note d'appel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [call_id]
+      properties:
+        call_id: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Call id, from list_calls." }
+    examples:
+      - { title: One call, input: { call_id: "1715772600000-b9c1d3e5f7a2-0001" } }
+    call: { method: GET, path: "/api/v1/calls/{call_id}/logs" }
+
+  - name: list_call_tags
+    class: read
+    description: >-
+      Every call tag of the organization (no paging, the plan bounds their
+      number): callTags {id, created, tagName, tagColor, hidden}. Also the
+      cheapest check that the API key works. In French: étiquettes d'appel
+      onoff, tags d'appel, catégories d'appels.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: All call tags, input: {} }
+    call: { method: GET, path: /api/v1/calls/tags }
+
+  - name: get_call_tag
+    class: read
+    description: >-
+      One call tag: callTag {id, created, tagName, tagColor, hidden}. In
+      French: détail d'une étiquette d'appel onoff.
+    input:
+      type: object
+      additionalProperties: false
+      required: [tag_id]
+      properties:
+        tag_id: &tag_id { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Call tag id, from list_call_tags." }
+    examples:
+      - { title: One tag, input: { tag_id: "1739291105946-42cc876c85d8-0001" } }
+    call: { method: GET, path: "/api/v1/calls/tags/{tag_id}" }
+
+  # --- SMS ------------------------------------------------------------------
+
+  - name: list_messages
+    class: read
+    description: >-
+      One member's SMS between two dates: messagesLogs {id, smsSent (true when
+      sent, false when received), memberIdRef, numberIdRef, threadIdRef,
+      externalNumber, body, date, nextOffset}. Next page: pass the last item's
+      nextOffset as offset. list_thread_messages reads one conversation.
+      In French: sms onoff, journal des sms, sms envoyés et reçus, textos
+      d'un membre.
+    input:
+      type: object
+      additionalProperties: false
+      required: [member_id, start_date, end_date]
+      properties:
+        member_id: *member_id
+        start_date: *date
+        end_date: *date
+        number_id: *number_id
+        limit: *limit
+        offset: &item_offset { type: string, minLength: 1, maxLength: 256, description: "nextOffset of the last item of the previous page." }
+    examples:
+      - { title: A member's texts this week, input: { member_id: "23423", start_date: "2026-12-07", end_date: "2026-12-11", limit: 100 } }
+    call:
+      method: GET
+      path: /api/v1/messages
+      query: { memberIdRef: member_id, startDate: start_date, endDate: end_date, numberIdRef: number_id,
+               limit: limit, offset: offset }
+
+  - name: list_thread_messages
+    class: read
+    description: >-
+      The SMS of one conversation (thread) of a member: threadIdRef and
+      messagesLogs {id, smsSent, memberIdRef, numberIdRef, externalNumber,
+      body, date, nextOffset}. The thread id is threadIdRef in list_messages.
+      Next page: the last item's nextOffset as offset. In French: conversation
+      sms onoff, fil de sms, échange de textos avec un contact.
+    input:
+      type: object
+      additionalProperties: false
+      required: [thread_id, member_id]
+      properties:
+        thread_id: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Thread id, threadIdRef in list_messages." }
+        member_id: *member_id
+        limit: *limit
+        offset: *item_offset
+    examples:
+      - { title: One SMS thread, input: { thread_id: "1741183200000-c1d2e3f4a5b6-0003", member_id: "23423", limit: 50 } }
+    call:
+      method: GET
+      path: "/api/v1/threads/{thread_id}/messages"
+      query: { memberIdRef: member_id, limit: limit, offset: offset }
+
+  # --- Contacts -------------------------------------------------------------
+
+  - name: list_contacts
+    class: read
+    description: >-
+      One member's contacts, one page: memberIdRef and contacts {id,
+      firstName, lastName, phoneNumbers [{type, phoneNumber}], email}. search
+      matches a phone number or a name. Contacts belong to a member: the same
+      person may be a contact of several members. In French: contacts onoff,
+      répertoire d'un membre, chercher un contact par numéro.
+    input:
+      type: object
+      additionalProperties: false
+      required: [member_id]
+      properties:
+        member_id: *member_id
+        search: { type: string, minLength: 1, personal: true, description: "A phone number or a name." }
+        limit: *limit
+        offset: *offset
+    examples:
+      - { title: A member's contacts, input: { member_id: "23423", limit: 100 } }
+      - { title: Who is this number, input: { member_id: "23423", search: "+33100000000" } }
+    call:
+      method: GET
+      path: /api/v1/contacts
+      query: { memberIdRef: member_id, search: search, limit: limit, offset: offset }
+    pagination: *pages
+    output: { items: contacts }
+
+  - name: get_contact
+    class: read
+    description: >-
+      One contact of a member: id, memberIdRef, firstName, lastName,
+      phoneNumbers [{type, phoneNumber}], email, companyName. In French:
+      fiche d'un contact onoff, détail d'un contact.
+    input:
+      type: object
+      additionalProperties: false
+      required: [contact_id, member_id]
+      properties:
+        contact_id: &contact_id { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$", description: "Contact id, from list_contacts." }
+        member_id: *member_id
+    examples:
+      - { title: One contact, input: { contact_id: "1741183200000-a3b7c9d2e4f6-0001", member_id: "23423" } }
+    call:
+      method: GET
+      path: "/api/v1/contacts/{contact_id}"
+      query: { memberIdRef: member_id }
+
+  # --- Statistics -----------------------------------------------------------
+
+  - name: get_statistics
+    class: read
+    description: >-
+      The organization's totals between two dates: generalStats (incoming and
+      outgoing calls, answered, missed, missed while offline, their durations
+      in seconds, SMS sent and received, voicemails received) and
+      callDurationStats (calls under 30 s, over 30 s, 1, 2 and 5 minutes).
+      timezone bounds the dates in that zone. In French: statistiques
+      d'appels onoff, nombre d'appels manqués, volume d'appels et de sms.
+    input:
+      type: object
+      additionalProperties: false
+      required: [start_date, end_date]
+      properties:
+        start_date: *date
+        end_date: *date
+        timezone: { type: string, minLength: 1, maxLength: 64, description: "IANA time zone of the dates, e.g. Europe/Paris." }
+    examples:
+      - { title: November in Paris, input: { start_date: "2026-11-01", end_date: "2026-12-01", timezone: Europe/Paris } }
+    call:
+      method: GET
+      path: /api/v1/statistics
+      query: { startDate: start_date, endDate: end_date, timezone: timezone }
+
+  # --- Acting ---------------------------------------------------------------
+
+  - name: create_contact
+    class: write
+    description: >-
+      Add a contact to one member's contacts: at least one phone number, and a
+      first or a last name. Answers the contact with its id. Look it up first
+      with list_contacts (search) to avoid a duplicate. In French: créer un
+      contact onoff, ajouter un contact au répertoire.
+    input:
+      type: object
+      additionalProperties: false
+      required: [member_id, phone_numbers]
+      anyOf: &a_name
+        - { required: [first_name] }
+        - { required: [last_name] }
+      properties:
+        member_id: *member_id
+        phone_numbers: &phone_numbers
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: "The contact's numbers, with Onoff's keys."
+          items:
+            type: object
+            additionalProperties: false
+            required: [phoneNumber]
+            properties:
+              type: { type: string, minLength: 1, maxLength: 32, description: "mobile, work..." }
+              phoneNumber: { type: string, pattern: "^\\+?[0-9 ().-]{3,32}$", personal: true, description: "E.164 preferred, e.g. +33612345678." }
+        first_name: &first_name { type: string, minLength: 1, maxLength: 128, personal: true }
+        last_name: &last_name { type: string, minLength: 1, maxLength: 128, personal: true }
+        email: &email { type: string, format: email, maxLength: 254, personal: true }
+        company_name: { type: string, minLength: 1, maxLength: 256 }
+    examples:
+      - title: A new contact
+        input: { member_id: "23423", first_name: Jane, last_name: Doe, company_name: Example,
+                 phone_numbers: [{ type: mobile, phoneNumber: "+33600000000" }], email: jane@example.com }
+    call:
+      method: POST
+      path: /api/v1/contacts
+      body: { memberIdRef: member_id, firstName: first_name, lastName: last_name, phoneNumbers: phone_numbers,
+              email: email, companyName: company_name }
+
+  - name: update_contact
+    class: sensitive
+    effect: destroy
+    description: >-
+      Rewrite one contact of a member: its phone numbers become exactly those
+      given (the others are dropped), with a first or a last name. Read it with
+      get_contact first and send back what must stay. company_name left out
+      keeps the stored one, an empty string clears it; whether another field
+      left out is cleared is not documented. In French: modifier un contact
+      onoff, changer le numéro d'un contact.
+    input:
+      type: object
+      additionalProperties: false
+      required: [contact_id, member_id, phone_numbers]
+      anyOf: *a_name
+      properties:
+        contact_id: *contact_id
+        member_id: *member_id
+        phone_numbers: *phone_numbers
+        first_name: *first_name
+        last_name: *last_name
+        email: *email
+        company_name: { type: string, maxLength: 256, description: "Left out: kept; empty: cleared." }
+    examples:
+      - title: New mobile number
+        input: { contact_id: "1741183200000-a3b7c9d2e4f6-0001", member_id: "23423", first_name: Jane,
+                 last_name: Doe, phone_numbers: [{ type: mobile, phoneNumber: "+33600000001" }] }
+    call:
+      method: PUT
+      path: "/api/v1/contacts/{contact_id}"
+      body: { memberIdRef: member_id, firstName: first_name, lastName: last_name, phoneNumbers: phone_numbers,
+              email: email, companyName: company_name }
+    confirm:
+      summary: "Rewrite Onoff contact {contact_id} of member {member_id}: its phone numbers are replaced by those given."
+
+  - name: create_call_tag
+    class: write
+    description: >-
+      Create a call tag for the whole organization: a name and a #RRGGBB
+      colour. Answers callTag with its id. The plan bounds how many tags an
+      organization has: check list_call_tags for an existing one first. In
+      French: créer une étiquette d'appel onoff, nouveau tag d'appel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [tag_name, tag_color]
+      properties:
+        tag_name: &tag_name { type: string, minLength: 1, maxLength: 64 }
+        tag_color: &tag_color { type: string, pattern: "^#[0-9A-Fa-f]{6}$", description: "#RRGGBB, e.g. #FF0000." }
+    examples:
+      - { title: An urgent tag, input: { tag_name: Urgent, tag_color: "#FF0000" } }
+    call:
+      method: POST
+      path: /api/v1/calls/tags
+      body: { tagName: tag_name, tagColor: tag_color }
+
+  - name: update_call_tag
+    class: write
+    description: >-
+      Rename, recolour, hide or show a call tag: name and colour are always
+      sent, so pass the current ones to change only one. Every call that
+      carries the tag shows the change. In French: modifier une étiquette
+      d'appel onoff, masquer un tag d'appel.
+    input:
+      type: object
+      additionalProperties: false
+      required: [tag_id, tag_name, tag_color]
+      properties:
+        tag_id: *tag_id
+        tag_name: *tag_name
+        tag_color: *tag_color
+        hidden: { type: boolean, description: "true hides the tag from the tag picker." }
+    examples:
+      - { title: Hide a tag, input: { tag_id: "1739291105946-42cc876c85d8-0001", tag_name: Urgent, tag_color: "#FF0000", hidden: true } }
+    call:
+      method: PUT
+      path: "/api/v1/calls/tags/{tag_id}"
+      body: { tagName: tag_name, tagColor: tag_color, hidden: hidden }

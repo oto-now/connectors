@@ -35,6 +35,7 @@ BASE = "https://pbx.example.test"
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
 ARGUMENTS_LEFT_OUT = {
     "list_calls": {"recorded_only": "a filter the client applies to the rows after paging, on its own side"},
+    "download_recording": {"max_bytes": "the consumer's own limit: the description bounds the file itself"},
 }
 # Ce que le client envoie quand l'appel ne le donne pas, et que la description ne déclare pas en défaut : l'hôte
 # n'envoie rien pour un argument absent, et le standard ne saute alors aucune ligne.

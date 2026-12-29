@@ -22,7 +22,7 @@ it is the only route the API documents.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from ..params import month as _month
 from ..params import ident as _id
@@ -65,10 +65,12 @@ class _PayrollMixin:
         """
         return self._get(self._company_path("/accounting-v2"), date=_month(date))
 
-    def get_accounting_export(self, date: str) -> Dict[str, Any]:
+    def get_accounting_export(self, date: str, *,
+                              max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """GET /companies/{companyId}/accounting — the accounting journal as a FILE.
 
-        Scope `accounting:read`. Returns `{data: bytes, filename, mimetype}`.
+        Scope `accounting:read`. Returns `{data: bytes, filename, mimetype}`. Above
+        `max_bytes`, `FileTooLarge`.
 
         Args:
             date: the month, AAAAMM.
@@ -76,12 +78,14 @@ class _PayrollMixin:
         m = _month(date)
         return self._get_file(self._company_path("/accounting"),
                               filename=f"payfit-comptabilite-{m}.csv",
-                              mimetype="text/csv", date=m)
+                              mimetype="text/csv", max_bytes=max_bytes, date=m)
 
-    def get_payment_file(self, date: str) -> Dict[str, Any]:
+    def get_payment_file(self, date: str, *,
+                         max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """GET /companies/{companyId}/payment-files — the month's payment file.
 
-        Scope `payment-files:read`. Returns `{data: bytes, filename, mimetype}`.
+        Scope `payment-files:read`. Returns `{data: bytes, filename, mimetype}`. Above
+        `max_bytes`, `FileTooLarge`.
 
         ⚠️ This file carries the **employees' bank details**: it is a transfer
         order meant for a bank, not a management report.
@@ -92,21 +96,25 @@ class _PayrollMixin:
         m = _month(date)
         return self._get_file(self._company_path("/payment-files"),
                               filename=f"payfit-virements-{m}.txt",
-                              mimetype="application/octet-stream", date=m)
+                              mimetype="application/octet-stream",
+                              max_bytes=max_bytes, date=m)
 
     # --- documents ----------------------------------------------------------
 
-    def get_document(self, document_id: str) -> Dict[str, Any]:
+    def get_document(self, document_id: str, *,
+                     max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """GET /companies/{companyId}/documents/{documentId} — a company PDF.
 
         Scope `contracts:payslips:read` or `pension:read` depending on the
-        document. Returns `{data: bytes, filename, mimetype}`. This is the way to
+        document. Returns `{data: bytes, filename, mimetype}`. Above
+        `max_bytes`, `FileTooLarge`. This is the way to
         retrieve the `documentId`s returned by `list_income_tax_documents` and
         `list_auto_enrolment_documents`.
         """
         doc = _id(document_id, "document_id")
         return self._get_file(self._company_path(f"/documents/{doc}"),
-                              filename=f"payfit-{doc}.pdf", mimetype="application/pdf")
+                              filename=f"payfit-{doc}.pdf", mimetype="application/pdf",
+                              max_bytes=max_bytes)
 
     def list_income_tax_documents(self) -> Any:
         """GET /companies/{companyId}/income-taxes-documents — 🇬🇧 only.

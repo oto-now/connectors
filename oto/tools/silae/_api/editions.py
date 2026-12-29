@@ -88,17 +88,19 @@ class _EditionsMixin:
     # --- generic: synchronous, start, status ---
 
     def _generer(self, edition: str, body: dict, numero_dossier: str, filename: str,
-                 mimetype: str) -> dict:
+                 mimetype: str, max_bytes: Optional[int]) -> dict:
         fonction, _ = EDITIONS[edition]
-        rendu = self.call(f"v1/{fonction}", body, numero_dossier=numero_dossier, timeout=180)
-        return self._document(rendu, "document", filename, mimetype)
+        rendu = self.call(f"v1/{fonction}", body, numero_dossier=numero_dossier, timeout=180,
+                          max_bytes=max_bytes)
+        return self._document(rendu, "document", filename, mimetype, max_bytes)
 
     def _lancer(self, edition: str, body: dict, numero_dossier: str) -> Any:
         fonction, _ = EDITIONS[edition]
         return self.call(f"v1/{fonction}Asynchrone", body, numero_dossier=numero_dossier)
 
     def statut_edition(self, edition: str, guid_tache: str,
-                       numero_dossier: Optional[str] = None) -> dict:
+                       numero_dossier: Optional[str] = None, *,
+                       max_bytes: Optional[int] = None) -> dict:
         """Poll an asynchronous report task. Returns `statut`, `progression`,
         `messageErreur`, `dureeExecution` and `document` — the decoded document once
         the task is ETAT_TERMINEE, else None.
@@ -106,6 +108,7 @@ class _EditionsMixin:
         Args:
             edition: "detail_cotisations", "tableau_charges" or "recap_declarations".
             guid_tache: the `guidTache` returned when the task was started.
+            max_bytes: the largest document accepted, `FileTooLarge` above it.
         """
         if edition not in EDITIONS:
             raise ValueError(f"edition: one of {sorted(EDITIONS)}")
@@ -114,7 +117,8 @@ class _EditionsMixin:
         fonction, nom = EDITIONS[edition]
         famille, base = fonction.split("/")
         rendu = self.call(f"v1/{famille}/Statut{base}Asynchrone", method="GET",
-                          params={"guidTache": guid_tache}, numero_dossier=numero_dossier)
+                          params={"guidTache": guid_tache}, numero_dossier=numero_dossier,
+                          max_bytes=max_bytes)
         if not isinstance(rendu, dict):
             raise UpstreamHTTPError(502, {"error": "status response is not an object"},
                                     service="silae")
@@ -122,7 +126,8 @@ class _EditionsMixin:
                                          "dureeExecution")}
         out["document"] = None
         if rendu.get("document"):
-            doc = self._document(rendu, "document", nom, "application/octet-stream")
+            doc = self._document(rendu, "document", nom, "application/octet-stream",
+                                 max_bytes)
             mime, ext = _reconnaitre(doc["data"])
             out["document"] = {**doc, "filename": f"silae-{nom}-{guid_tache[:8]}.{ext}",
                                "mimetype": mime}
@@ -137,13 +142,14 @@ class _EditionsMixin:
         grouper_en_ignorant_codes_ducs: Optional[bool] = None,
         grouper_par: Optional[str] = None,
         detail_par_nature_de_cotisation: Optional[bool] = None,
-        axe_analytique: Optional[str] = None,
+        axe_analytique: Optional[str] = None, max_bytes: Optional[int] = None,
     ) -> dict:
         """The contributions detail report over 12 months at most, as a document.
 
         Booleans are passed as Silae documents them (unset = Silae's default);
         `detail_par_nature_de_cotisation=True` means NO detail by nature, per Silae's
         own description. `grouper_par`: sans_groupement | mensuel | trimestriel.
+        Above `max_bytes`, `FileTooLarge`.
         """
         body = self._corps_detail_cotisations(
             numero_dossier, periode_debut, periode_fin, format, detail_salaries,
@@ -153,7 +159,7 @@ class _EditionsMixin:
         nom = (f"silae-detail-des-cotisations-{numero_dossier}-"
                f"{_mois_txt(periode_debut, 'periode_debut')}_"
                f"{_mois_txt(periode_fin, 'periode_fin')}.{ext}")
-        return self._generer("detail_cotisations", body, numero_dossier, nom, mime)
+        return self._generer("detail_cotisations", body, numero_dossier, nom, mime, max_bytes)
 
     def lancer_edition_detail_cotisations(
         self, numero_dossier: str, *, periode_debut: str, periode_fin: str,
@@ -174,14 +180,16 @@ class _EditionsMixin:
     # --- Tableau des charges ---
 
     def edition_tableau_charges(self, numero_dossier: str, *, periode_debut: str,
-                                periode_fin: str, format: str = "pdf") -> dict:
-        """The charges table report (Silae documents no range limit), as a document."""
+                                periode_fin: str, format: str = "pdf",
+                                max_bytes: Optional[int] = None) -> dict:
+        """The charges table report (Silae documents no range limit), as a document.
+        Above `max_bytes`, `FileTooLarge`."""
         body = self._corps_tableau_charges(numero_dossier, periode_debut, periode_fin, format)
         _, mime, ext = _format(format)
         nom = (f"silae-tableau-des-charges-{numero_dossier}-"
                f"{_mois_txt(periode_debut, 'periode_debut')}_"
                f"{_mois_txt(periode_fin, 'periode_fin')}.{ext}")
-        return self._generer("tableau_charges", body, numero_dossier, nom, mime)
+        return self._generer("tableau_charges", body, numero_dossier, nom, mime, max_bytes)
 
     def lancer_edition_tableau_charges(self, numero_dossier: str, *, periode_debut: str,
                                        periode_fin: str, format: str = "pdf") -> Any:
@@ -191,12 +199,14 @@ class _EditionsMixin:
 
     # --- Récapitulatifs des déclarations (PDF) ---
 
-    def recap_declarations(self, numero_dossier: str, *, periode: str) -> dict:
-        """The summaries of the month's declarations, merged into one PDF."""
+    def recap_declarations(self, numero_dossier: str, *, periode: str,
+                           max_bytes: Optional[int] = None) -> dict:
+        """The summaries of the month's declarations, merged into one PDF. Above
+        `max_bytes`, `FileTooLarge`."""
         nom = f"silae-recap-declarations-{numero_dossier}-{_mois_txt(periode, 'periode')}.pdf"
         return self._generer("recap_declarations",
                              {"periode": periode_date(periode), "numeroDossier": numero_dossier},
-                             numero_dossier, nom, "application/pdf")
+                             numero_dossier, nom, "application/pdf", max_bytes)
 
     def lancer_recap_declarations(self, numero_dossier: str, *, periode: str) -> Any:
         """Start the same retrieval asynchronously → `{"guidTache"}`."""

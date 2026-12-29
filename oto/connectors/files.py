@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import io
 import json
 import re
 import time
@@ -323,7 +324,7 @@ def _read(response: requests.Response, limit: int, deadline: _Deadline, over: st
     if declared.isdigit() and int(declared) > limit:
         response.close()
         raise FileOutputError(over, message)
-    chunks, size = [], 0
+    read = io.BytesIO()
     iterator = response.iter_content(CHUNK)
     broken = timed_out = False
     while True:
@@ -336,16 +337,15 @@ def _read(response: requests.Response, limit: int, deadline: _Deadline, over: st
             timed_out = isinstance(error, requests.Timeout) or any(isinstance(a, ReadTimeoutError) for a in error.args)
             broken = True
             break
-        size += len(chunk)
-        if size > limit:
+        read.write(chunk)
+        if read.tell() > limit:
             response.close()
             raise FileOutputError(over, message)
-        chunks.append(chunk)
     if timed_out:
         raise deadline.exceeded()
     if broken:
         raise FileOutputError("file_download_refused", "the transfer of the file broke off")
-    return b"".join(chunks)
+    return read.getvalue()  # shares the buffer: the file is not held twice
 
 
 def _field(data: Any, path: str, what: str) -> str:

@@ -144,13 +144,15 @@ class FilesClient(GraphBase):
             limit=limit)
 
     def download(self, drive_id: str, *, item_id: Optional[str] = None,
-                 path: Optional[str] = None, format: Optional[str] = None) -> bytes:
+                 path: Optional[str] = None, format: Optional[str] = None,
+                 max_bytes: Optional[int] = None) -> bytes:
         """GET …/content — the file's bytes. `format="pdf"` converts an Office
-        document server-side (refused by Graph for a type it cannot convert)."""
+        document server-side (refused by Graph for a type it cannot convert).
+        Above `max_bytes`, `FileTooLarge` (the converted document counts, not its source)."""
         params = {"format": format} if format else None
-        resp = self._request("GET", f"{self._item_path(drive_id, item_id, path)}/content",
-                             params=params, headers={"Accept": "*/*"})
-        return resp.content
+        return self._file(f"{self._item_path(drive_id, item_id, path)}/content",
+                          path or item_id or "", max_bytes,
+                          params=params, headers={"Accept": "*/*"})
 
     def upload(self, drive_id: str, filename: str, content: bytes, *,
                parent_id: Optional[str] = None, parent_path: Optional[str] = None,

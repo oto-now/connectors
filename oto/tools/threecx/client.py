@@ -43,6 +43,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from ..common.bounded_read import check_max_bytes, load_bounded
 from ..common.integer_id import integer_id
 from ..common import raise_for_upstream
 from ..common.url_guard import assert_public_https_url, pinned_session, refuse_redirect, require_guarded
@@ -156,15 +157,19 @@ class ThreeCXClient:
 
     def _request(self, path: str, *, params: Optional[Dict[str, Any]] = None,
                  accept: str = "application/json", method: str = "GET",
-                 body: Optional[Any] = None) -> requests.Response:
+                 body: Optional[Any] = None,
+                 max_bytes: Optional[int] = None) -> requests.Response:
+        check_max_bytes(max_bytes)
         renewed = False
         while True:
             assert_public_https_url(self.base_url)
             resp = self.session.request(
                 method, f"{self.base_url}/xapi/v1{path}", params=params, json=body,
                 headers={"Authorization": f"Bearer {self._token()}", "Accept": accept},
-                timeout=_HTTP_TIMEOUT, allow_redirects=False)
+                timeout=_HTTP_TIMEOUT, allow_redirects=False,
+                stream=max_bytes is not None)
             refuse_redirect(resp, service="3cx")
+            load_bounded(resp, "recording", max_bytes)
             if resp.status_code == 401 and not renewed:
                 # A cached token can be revoked before its expiry: renew once.
                 auth.invalidate(self._key)
@@ -217,16 +222,17 @@ class ThreeCXClient:
     # recordings
     # ------------------------------------------------------------------
 
-    def download_recording(self, rec_id: int) -> Dict[str, Any]:
+    def download_recording(self, rec_id: int, *,
+                           max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """The audio of a recording, by the `SrcRecId`/`DstRecId` of a
-        call-log row.
+        call-log row. Above `max_bytes`, `FileTooLarge`.
 
         Returns:
             `{"content": bytes, "content_type": str, "filename": str}`.
         """
         rec_id = integer_id(rec_id, "rec_id")
         resp = self._request(f"/Recordings/Pbx.DownloadRecording(recId={rec_id})",
-                             accept="audio/*")
+                             accept="audio/*", max_bytes=max_bytes)
         return {"content": resp.content,
                 "content_type": resp.headers.get("Content-Type") or "audio/x-wav",
                 "filename": _filename(resp, rec_id)}
