@@ -92,6 +92,9 @@ OPEN_ADDRESS_FIELDS: dict[str, tuple[str, ...]] = {
     "send_invitation": ("user.public_picture_url",),
     "get_post": _POST,
     "list_member_posts": _POST,
+    # `post`: a published post carried by its draft (answer 202).
+    "create_post": _POST + ("post.author.public_picture_url",),
+    "comment_post": ("author.public_picture_url",),
     "list_chats": (
         "image_url",
         "public_picture_url",
