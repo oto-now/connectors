@@ -234,6 +234,7 @@
 connector:
   name: fod
   label: France Open Data
+  terms: { url: "https://data.otomata.tech/conditions", checked_on: "2026-12-29" }
   namespace: fod
   version: 3.3.0
   api_version: "france-opendata-service bc0ae82 (routes unversioned)"

@@ -551,6 +551,7 @@ export const connector = defineConnector({
   apiVersion: "v1",
   description: "Read and edit Google Slides presentations in place: read each slide with the object ids and the text of its shapes, tables and speaker notes, replace a text everywhere or on some slides, insert or delete text in a shape, add, duplicate or delete a slide. The comments of a presentation are read and answered with list_comments and reply_comment of google_drive, the presentation id being its Drive file id. A PowerPoint file stored in Drive is not a Google Slides presentation: convert it to one (a new file, a new id), or edit the PowerPoint file and replace the content of the Drive file with update_file_content of google_drive (same id).",
   logoDomain: "slides.new",
+  terms: {"url": "https://policies.google.com/terms", "checkedOn": "2026-12-29"},
   baseUrl: "https://slides.googleapis.com/v1",
   auth: {
     "kind": "oauth2_user",

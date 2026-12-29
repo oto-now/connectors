@@ -105,6 +105,7 @@ connector:
   name: google_search_console
   label: Google Search Console
   logo_domain: search.google.com
+  terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: google_search_console
   version: 2.0.2
   api_version: v1

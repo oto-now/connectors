@@ -4,6 +4,7 @@ connector:
   name: claap
   label: Claap
   logo_domain: claap.io
+  terms: { url: "https://www.claap.io/legal/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: claap
   version: 1.0.3
   api_version: v1

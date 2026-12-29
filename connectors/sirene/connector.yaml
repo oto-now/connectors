@@ -51,6 +51,7 @@ connector:
     an establishment by its SIRET, a legal unit by its SIREN, with legal
     form, activity code (NAF), headcount band, state and address.
   logo_domain: insee.fr
+  terms: { url: "https://portail-api.insee.fr/", checked_on: "2026-12-29" }
   namespace: sirene
   version: 1.0.2
   api_version: "3.11"

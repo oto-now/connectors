@@ -18,6 +18,7 @@ connector:
   name: sellsy
   label: Sellsy
   logo_domain: sellsy.com
+  terms: { url: "https://go.sellsy.com/informations-legales/conditions-generales", checked_on: "2026-12-29" }
   namespace: sellsy
   version: 1.1.0
   api_version: v2

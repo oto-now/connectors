@@ -35,6 +35,7 @@ connector:
   name: klaviyo
   label: Klaviyo
   logo_domain: klaviyo.com
+  terms: { url: "https://www.klaviyo.com/legal/terms-of-service", checked_on: "2026-12-29" }
   namespace: klaviyo
   version: 1.0.2
   api_version: "2026-07-15"

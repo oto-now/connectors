@@ -105,6 +105,7 @@ connector:
   name: amplemarket
   label: Amplemarket
   logo_domain: amplemarket.com
+  terms: { url: "https://www.amplemarket.com/legal/terms", checked_on: "2026-12-29" }
   namespace: amplemarket
   version: 1.0.2
   api_version: v1

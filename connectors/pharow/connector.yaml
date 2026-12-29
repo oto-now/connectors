@@ -83,6 +83,7 @@ connector:
     email, mobile phone) in batches; read the credit balance. Every search and enrichment spends the account's
     Pharow credits.
   logo_domain: pharow.com
+  terms: { url: "https://www.pharow.com/cgu", checked_on: "2026-12-29" }
   namespace: pharow
   version: 1.0.0
   api_version: 1.0.0

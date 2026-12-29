@@ -6,6 +6,7 @@ connector:
   name: mux
   label: Mux
   logo_domain: mux.com
+  terms: { url: "https://www.mux.com/terms", checked_on: "2026-12-29" }
   namespace: mux
   version: 1.0.1
   api_version: video v1

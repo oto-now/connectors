@@ -62,6 +62,7 @@ connector:
   name: skipcall
   label: Skipcall
   logo_domain: skipcall.io
+  terms: { url: "https://skipcall.io/conditions-generales", checked_on: "2026-12-29" }
   namespace: skipcall
   version: 1.0.0
   api_version: public API v1 (OpenAPI read 2026-12)

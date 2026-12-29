@@ -55,6 +55,7 @@ connector:
   name: openai
   label: OpenAI Images
   logo_domain: openai.com
+  terms: { url: "https://openai.com/policies/services-agreement/", checked_on: "2026-12-29" }
   namespace: openai
   version: 2.0.0
   api_version: v1

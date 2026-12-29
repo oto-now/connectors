@@ -12,6 +12,7 @@ connector:
   name: meta_ads
   label: Meta Ads
   logo_domain: meta.com
+  terms: { url: "https://www.facebook.com/legal/self_service_ads_terms", checked_on: "2026-12-29" }
   namespace: meta_ads
   version: 1.1.2
   api_version: v25.0

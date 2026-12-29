@@ -83,6 +83,7 @@ connector:
   name: apollo
   label: Apollo.io
   logo_domain: apollo.io
+  terms: { url: "https://www.apollo.io/terms", checked_on: "2026-12-29" }
   namespace: apollo
   version: 1.2.3
   api_version: v1

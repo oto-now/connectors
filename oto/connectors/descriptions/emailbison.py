@@ -9,6 +9,8 @@ DESCRIPTION = {'connector': {'name': 'emailbison',
                               'reply to an email, mark a reply interested or read, blacklist an address or a '
                               'domain, and register webhooks that wake agents on replies.',
                'logo_domain': 'emailbison.com',
+               'terms': {'url': 'https://emailbison.com/emailbison-terms-of-service-v2.pdf',
+                         'checked_on': '2026-12-29'},
                'namespace': 'emailbison',
                'version': '1.0.3',
                'api_version': '1.0.0',

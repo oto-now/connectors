@@ -60,6 +60,7 @@ connector:
   name: pennylane
   label: Pennylane
   logo_domain: pennylane.com
+  terms: { url: "https://www.pennylane.com/fr/conditions-generales", checked_on: "2026-12-29" }
   namespace: pennylane
   version: 2.4.2
   api_version: v2

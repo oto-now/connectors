@@ -95,6 +95,7 @@ connector:
   name: slack
   label: Slack
   logo_domain: slack.com
+  terms: { url: "https://slack.com/main-services-agreement", checked_on: "2026-12-29" }
   namespace: slack
   version: 2.1.0
   api_version: Web API

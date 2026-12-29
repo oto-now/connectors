@@ -172,6 +172,7 @@ export const connector = defineConnector({
   apiVersion: "v2",
   description: "Zoho Analytics, a business intelligence tool: the workspaces of the account's organization, their views (tables, charts, pivots, summaries, query tables, dashboards), the columns of a view, and the export of a table's rows as JSON, filtered by a criteria.",
   logoDomain: "zoho.com",
+  terms: {"url": "https://www.zoho.com/terms.html", "checkedOn": "2026-12-29"},
   baseUrls: {"setting": "data_center", "values": {"com": "https://analyticsapi.zoho.com/restapi/v2", "eu": "https://analyticsapi.zoho.eu/restapi/v2", "in": "https://analyticsapi.zoho.in/restapi/v2", "au": "https://analyticsapi.zoho.com.au/restapi/v2", "jp": "https://analyticsapi.zoho.jp/restapi/v2", "ca": "https://analyticsapi.zohocloud.ca/restapi/v2", "sa": "https://analyticsapi.zoho.sa/restapi/v2"}},
   auth: {
     "kind": "oauth2_refresh_token",

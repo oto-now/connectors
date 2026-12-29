@@ -43,6 +43,7 @@ connector:
   name: hunter
   label: Hunter.io
   logo_domain: hunter.io
+  terms: { url: "https://hunter.io/terms-of-service", checked_on: "2026-12-29" }
   namespace: hunter
   version: 2.0.0
   api_version: v2

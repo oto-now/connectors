@@ -71,6 +71,7 @@ connector:
   name: seranking
   label: SE Ranking
   logo_domain: seranking.com
+  terms: { url: "https://seranking.com/legal/terms-of-service.html", checked_on: "2026-12-29" }
   namespace: seranking
   version: 1.1.1
   api_version: v1

@@ -940,6 +940,7 @@ export const connector = defineConnector({
   apiVersion: "v1",
   description: "Zoho Desk, a customer support help desk: tickets (list, read, search, create, update), their threads and comments, the contacts and accounts of the customers, the departments and agents, and the Help Center articles.",
   logoDomain: "zoho.com",
+  terms: {"url": "https://www.zoho.com/terms.html", "checkedOn": "2026-12-29"},
   baseUrls: {"setting": "data_center", "values": {"com": "https://desk.zoho.com/api/v1", "eu": "https://desk.zoho.eu/api/v1", "in": "https://desk.zoho.in/api/v1", "au": "https://desk.zoho.com.au/api/v1", "jp": "https://desk.zoho.jp/api/v1", "ca": "https://desk.zohocloud.ca/api/v1", "sa": "https://desk.zoho.sa/api/v1"}},
   auth: {
     "kind": "oauth2_refresh_token",

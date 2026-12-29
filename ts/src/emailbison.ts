@@ -1506,6 +1506,7 @@ export const connector = defineConnector({
   apiVersion: "1.0.0",
   description: "EmailBison, cold email outreach on your own instance: read campaigns and their stats, sequence steps, leads, the master inbox replies and conversation threads, sending accounts, tags and webhooks; create and update leads, tag them, add leads or a lead list to a campaign, pause or resume a campaign, reply to an email, mark a reply interested or read, blacklist an address or a domain, and register webhooks that wake agents on replies.",
   logoDomain: "emailbison.com",
+  terms: {"url": "https://emailbison.com/emailbison-terms-of-service-v2.pdf", "checkedOn": "2026-12-29"},
   baseUrl: "{instance_url}/api",
   auth: {"kind": "bearer", "token": "api_key"},
   credential: [{"name": "api_key", "label": "API token", "secret": true, "holder": "account"}],

@@ -88,6 +88,7 @@ connector:
   name: linkedin_unipile
   label: LinkedIn (Unipile)
   logo_domain: www.linkedin.com
+  terms: { url: "https://www.linkedin.com/legal/user-agreement", checked_on: "2026-12-29" }
   namespace: linkedin_unipile
   version: 1.10.0
   api_version: v2

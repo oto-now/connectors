@@ -12,6 +12,7 @@ DESCRIPTION = {'connector': {'name': 'google_slides',
                               'or edit the PowerPoint file and replace the content of the Drive file with '
                               'update_file_content of google_drive (same id).',
                'logo_domain': 'slides.new',
+               'terms': {'url': 'https://policies.google.com/terms', 'checked_on': '2026-12-29'},
                'namespace': 'google_slides',
                'version': '1.0.2',
                'api_version': 'v1',
