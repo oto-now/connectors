@@ -260,9 +260,9 @@ def _shaped(answer, paths: list[str], items: str | None = None):
     return answer
 
 
-def test_the_description_is_version_1_8_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_9_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.8.0"
+    assert description["connector"]["version"] == "1.9.0"
     check(description, LINKEDIN)
 
 
@@ -432,7 +432,8 @@ def test_open_addresses_are_stripped_description_and_client():
     le client, mêmes chemins ; l'adresse d'un profil, derrière la connexion LinkedIn, reste."""
     functions = _functions()
     stripped = {n for n, f in functions.items() if "strip" in f.get("output", {})}
-    assert stripped == set(open_addresses.OPEN_ADDRESS_FIELDS)
+    # `get_chat` n'a pas de méthode dans le client : lue par `test_a_conversation_read_alone_…`.
+    assert stripped - {"get_chat"} == set(open_addresses.OPEN_ADDRESS_FIELDS)
     for name, paths in open_addresses.OPEN_ADDRESS_FIELDS.items():
         function = functions[name]
         assert tuple(function["output"]["strip"]) == paths, name
@@ -569,6 +570,23 @@ def test_a_text_is_shown_whole_and_bounded():
     assert "{message}" in functions["send_invitation"]["confirm"]["summary"]
     for name in ("create_post", "comment_post"):
         assert "becomes a mention" in functions[name]["confirm"]["summary"], name
+
+
+def test_a_conversation_read_alone_is_the_one_asked_for_and_holds_no_message_nor_picture():
+    """Sans méthode du client : la même adresse que ses messages, sans `/messages`."""
+    function = _functions()["get_chat"]
+    messages = _functions()["list_chat_messages"]
+    assert function["class"] == "read" and function["call"]["method"] == "GET"
+    assert messages["call"]["path"] == function["call"]["path"] + "/messages"
+    assert messages["call"]["path_slashes"] == function["call"]["path_slashes"] == {"chat_id": "encoded"}
+    assert function["input"]["properties"] == {"chat_id": messages["input"]["properties"]["chat_id"]}
+    assert function["expect"] == [{"kind": "same_id", "refusal": "identity_mismatch", "argument": "chat_id",
+                                   "paths": ["id"], "type": {"path": "object", "equals": "Chat"}}]
+    kept = set(function["output"]["projection"])
+    assert {"name", "is_group", "user"} <= kept
+    assert not {"last_message", "participants", "image_url", "public_picture_url"} & kept
+    shaped = _shaped(function["output"]["sample"], function["output"]["strip"], None)
+    assert "media.example.test" not in str(shaped) and shaped["user"]["display_name"] == "Jane Doe"
 
 
 def test_a_send_without_an_answer_is_checked_before_another():

@@ -15,7 +15,7 @@ describe("linkedin_unipile definitions", () => {
   })
 
   it("should serve the reads outside the act side", () => {
-    for (const fn of [linkedinUnipile.getMe, linkedinUnipile.getProfile, linkedinUnipile.listRelations]) expect(fn.act).toBe(false)
+    for (const fn of [linkedinUnipile.getMe, linkedinUnipile.getProfile, linkedinUnipile.listRelations, linkedinUnipile.getChat]) expect(fn.act).toBe(false)
   })
 
   it("should accept an identifier the pattern allows and refuse one it does not", () => {

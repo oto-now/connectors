@@ -374,6 +374,40 @@ export const listChatMessages = defineFunction({
   output: { items: "data", strip: ["sender.public_picture_url", "quoted.sender.public_picture_url", "forwarded.sender.public_picture_url"] },
 })
 
+export const getChat = defineFunction({
+  name: "linkedin_unipile.get_chat",
+  connector: "linkedin_unipile",
+  class: "read",
+  act: false,
+  description: "Get one LinkedIn conversation of the connected account by its id from list_chats: its name, whether it is a group (is_group), and the member on the other side (user), absent from a group. It holds no message: read them with list_chat_messages. In French: avec qui est cette conversation linkedin.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["chat_id"],
+    "properties": {"chat_id": {"type": "string", "minLength": 1, "description": "Id of the conversation, from list_chats."}}
+  },
+  examples: [
+    { title: "Who is in a conversation", input: {"chat_id": "9f8eAbC1dEf2"} },
+  ],
+  refusals: [
+    { code: "chat_not_found", when: 404, message: "No LinkedIn conversation with this id for this account." },
+    { code: "identity_mismatch", when: "the id of the answer is not the one requested", message: "The conversation received is not the one requested: nothing of it is shown. Retry once." },
+  ],
+  expect: [
+    { kind: "same_id", refusal: "identity_mismatch", argument: "chat_id", paths: ["id"], type: {"path": "object", "equals": "Chat"} },
+  ],
+  request: {
+    method: "GET",
+    path: "/chats/{chat_id}",
+    pathParams: ["chat_id"],
+    pathSlashes: {"chat_id": "encoded"},
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { strip: ["user.public_picture_url"], projection: ["object", "id", "name", "is_group", "is_1to1", "is_archived", "is_readonly", "unread_count", "last_message_timestamp", "user"] },
+})
+
 export const sendInvitation = defineFunction({
   name: "linkedin_unipile.send_invitation",
   connector: "linkedin_unipile",
@@ -4132,7 +4166,7 @@ export const connector = defineConnector({
   name: "linkedin_unipile",
   label: "LinkedIn (Unipile)",
   namespace: "linkedin_unipile",
-  version: "1.8.0",
+  version: "1.9.0",
   apiVersion: "v2",
   logoDomain: "www.linkedin.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACqklEQVR42u2bMWzaQBSGf0dBCh3iUDOkyUBaS+mQSDgrQ+Is2RDZyJg1nTywA0M3Bk/NGLplbMQWVYqlSiypFFdqhlZyJYRKl1jELI7E4A4NiFSAzwRk7nz/BPgx/N+9u/eeLQue5yHKWkDExQFEHcDiqAtCoVYCoAEQKffoANAB6F4le+8LQCjUVgAYANKMLLIIoAjgEIBCsgU0hswPKv2Y1UQAWJVGAkBkGIDIqwBpFfCTKktQ5SQAwLDuYFh2NACosoTq0Q5SiXj/tyI20Wi7OD6/oQ7EQlDzVyeZJ+Z7SiXiuDrJQJUldgFUj3amEkMlAFWWhq78sEygKQsCAEhiFrF8GKIFgGHdYRaxFAGw0Wi7vnGNtktVKQy0BY7Pb6YSQy0Aw7Kxf1ofmgmNtov90zp1jVDgTtCwbGy8/xzdVngQBK2mpwJg1uo1U6qchNlycO92AQBmq9P/HAoAr5Ide10o1Ijjy5c/Ubr88cS0tvsGua1V30pTvW5C//Lr2TDmIgM2Xr5ANa9gj7CFTiXiKB5sQtt9De3iFtXrJr0AlLVlGO8yEJdigf8rLsVwlv93n3NSCKG2wsr65OYHdZZXJh7AQgWQ21p9tvmeSgdvoz0M7ckSlLXlaE+Dh9uv6O8DnIcuzN+d/veVeAxpwpWd5BxYnCfjo0qaKkvQc9u+IJR1SreA89CF+qE+spQZlk00ZU5yoM4FAO3iFmarMzbGbHXw8WsTzN0S67W1JBo8G5gB8On7H+JYs+WwByDskTp0ANMcbZnvBGeRLXwLAPzBCAfAAXAAHAAHwAFwABwABxBFCf+/MyQUaky/RORVsgLPAA6AAxgLwGHYr0MCQGcYgO5bBR4rgQn23hv65lWyCukZoAIoM7IdHADlYeZHZgCvAhwABxAZ/QUic+TrYhIotwAAAABJRU5ErkJggg==",
@@ -4163,6 +4197,7 @@ export const connector = defineConnector({
     listMemberPosts,
     listChats,
     listChatMessages,
+    getChat,
     sendInvitation,
     sendMessage,
     startConversation,

@@ -1184,7 +1184,7 @@ def test_linkedin_sends_act_and_reads_do_not():
     # Les sept envois (invitation, message, premier message, recommandation, post, commentaire, réaction) et les douze
     # gestes Recruiter (projets, pipeline, InMail, offres, sessions, vérification d'email) côté action ; les lectures et
     # le choix d'un contrat, une écriture qui reste du côté lecture.
-    assert module.count("  act: true,\n") == 19 and module.count("  act: false,\n") == 39
+    assert module.count("  act: true,\n") == 19 and module.count("  act: false,\n") == 40
 
 
 # --- Règle 10 : le signal de refus du service ----------------------------------------
