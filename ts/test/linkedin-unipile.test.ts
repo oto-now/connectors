@@ -15,7 +15,7 @@ describe("linkedin_unipile definitions", () => {
   })
 
   it("should serve the reads outside the act side", () => {
-    for (const fn of [linkedinUnipile.getMe, linkedinUnipile.getProfile, linkedinUnipile.listRelations]) expect(fn.act).toBe(false)
+    for (const fn of [linkedinUnipile.getMe, linkedinUnipile.getProfile, linkedinUnipile.listRelations, linkedinUnipile.getChat]) expect(fn.act).toBe(false)
   })
 
   it("should accept an identifier the pattern allows and refuse one it does not", () => {
@@ -32,7 +32,7 @@ describe("linkedin_unipile definitions", () => {
   })
 
   it("should confirm the sensitive functions before running them", () => {
-    for (const fn of [linkedinUnipile.sendInvitation, linkedinUnipile.sendMessage]) {
+    for (const fn of [linkedinUnipile.sendInvitation, linkedinUnipile.sendMessage, linkedinUnipile.startConversation, linkedinUnipile.createPost, linkedinUnipile.commentPost, linkedinUnipile.reactPost]) {
       expect(fn.class).toBe("sensitive")
       expect(fn.act).toBe(true)
       expect(fn.confirm?.summary.length).toBeGreaterThan(0)
@@ -106,5 +106,8 @@ describe("linkedin_unipile definitions", () => {
     expect(linkedinUnipile.searchPeople.schema.properties.keywords).toMatchObject({ personal: true })
     expect(linkedinUnipile.searchPeople.schema.properties.advanced_keywords).toMatchObject({ personal: true })
     expect(linkedinUnipile.searchByUrl.schema.properties.url).toMatchObject({ personal: true })
+    expect(linkedinUnipile.startConversation.schema.properties.provider_id).toMatchObject({ personal: true })
+    for (const fn of [linkedinUnipile.sendMessage, linkedinUnipile.startConversation, linkedinUnipile.createPost, linkedinUnipile.commentPost])
+      expect(fn.schema.properties.text).toMatchObject({ personal: true })
   })
 })
