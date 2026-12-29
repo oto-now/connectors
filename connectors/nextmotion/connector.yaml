@@ -45,6 +45,10 @@
 # format keeps first-level keys only (projection) or removes named keys (strip). Reducing
 # the treatment and its provider here would be a deny-list on a care record, letting any
 # field Nextmotion adds reach the agent; the client keeps an allow-list instead.
+# Invoices (schema read 2026-12-29): list_invoices filters by issue day (issued_time__gte /
+# issued_time__lte, clinic time zone); nothing filters invoiced_time. modified_time__gte
+# (UTC) exists on invoices, payments and credit notes. These invoice filters and
+# modified_time__gte are taken from the schema and were not tried against the live API.
 # Credit notes are listed the same way (NextmotionClient.list_credit_notes, client only):
 # a credit note embeds the full patient, and the client keeps of it the id and the name;
 # a credit note line keeps what was credited and its amount, never its label nor details.
@@ -54,7 +58,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 3.2.2
+  version: 3.3.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -5201,10 +5205,12 @@ functions:
 - name: list_invoices
   class: read
   description: >-
-    The API accepts no filter on this list (no date, no patient), and its order is not documented. Each
+    List clinic's invoices, optionally of a period (issued_from, issued_to: issue days, inclusive) or
+    changed since a time (modified_since). The period bears on issued_time, not on invoiced_time. There is no
+    filter by patient, and the order is not documented. Each
     invoice embeds its patient, reduced to id and name; its free texts (title, free text, rebate details,
     line details, sub-price details) and the link to its document are not served. Paginated by limit and offset; the answer is
-    {count, next, previous, data}. In French: lister les factures, factures de la clinique.
+    {count, next, previous, data}. In French: lister les factures, factures de la clinique, factures du mois.
   input:
     type: object
     additionalProperties: false
@@ -5214,6 +5220,24 @@ functions:
         type: string
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         description: Id of the clinic (UUID), from list_clinics.
+      issued_from:
+        type: string
+        format: date
+        description: >-
+          Invoices issued on or after this day (YYYY-MM-DD, clinic time zone), sent as `issued_time__gte`.
+          For a month, the first day: 2026-10-01.
+      issued_to:
+        type: string
+        format: date
+        description: >-
+          Invoices issued on or before this day (YYYY-MM-DD, clinic time zone, inclusive), sent as
+          `issued_time__lte`. For a month, the last day: 2026-10-31.
+      modified_since:
+        type: string
+        format: date-time
+        description: >-
+          Invoices created or modified at or after this time (UTC, 2026-12-01T00:00:00Z), sent as
+          `modified_time__gte`.
       limit:
         type: integer
         minimum: 1
@@ -5228,6 +5252,9 @@ functions:
   examples:
   - title: First page of invoices
     input: {clinic_id: d4331aa8-ec2a-5227-ad64-762a043da25d, limit: 20}
+  - title: Invoices issued in one month
+    input: {clinic_id: d4331aa8-ec2a-5227-ad64-762a043da25d, issued_from: '2026-10-01', issued_to: '2026-10-31',
+      limit: 100}
   refusals:
   - code: non_employee_access_denied
     when: HTTP 403 with error code non_employee_access_denied
@@ -5235,7 +5262,8 @@ functions:
   call:
     method: GET
     path: /v4/clinics/{clinic_id}/invoices
-    query: {limit: limit, offset: offset}
+    query: {issued_time__gte: issued_from, issued_time__lte: issued_to, modified_time__gte: modified_since,
+      limit: limit, offset: offset}
   output:
     strip:
     - data.patient.created_time
@@ -6223,7 +6251,8 @@ functions:
 - name: list_payments
   class: read
   description: >-
-    List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive). Each
+    List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive)
+    or changed since a time (modified_since). Each
     payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer,
     stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its
     patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment),
@@ -6256,6 +6285,12 @@ functions:
         description: >-
           Payments made on or before this day (YYYY-MM-DD, clinic time zone, inclusive), sent as
           `payment_time__lte`. For a month, the last day: 2026-10-31.
+      modified_since:
+        type: string
+        format: date-time
+        description: >-
+          Payments created or modified at or after this time (UTC, 2026-12-01T00:00:00Z), sent as
+          `modified_time__gte`.
       limit:
         type: integer
         minimum: 1
@@ -6280,8 +6315,8 @@ functions:
   call:
     method: GET
     path: /v4/clinics/{clinic_id}/payments
-    query: {invoice: invoice_id, payment_time__gte: paid_from, payment_time__lte: paid_to, limit: limit,
-      offset: offset}
+    query: {invoice: invoice_id, payment_time__gte: paid_from, payment_time__lte: paid_to,
+      modified_time__gte: modified_since, limit: limit, offset: offset}
   output:
     strip:
     - data.invoice.patient.created_time
