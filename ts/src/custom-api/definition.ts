@@ -145,8 +145,41 @@ function asyncJob(connector: string, declared: Json): Json {
   return out
 }
 
-/** La définition d'une fonction, ou `NotGenerated`. */
-export function functionDefinition(connector: string, fn: Json): ConnectorFunction {
+/** Le gabarit du résumé, et le nom de chaque lecture faite avant l'accord, qualifié ; ou les deux temps de l'hôte. */
+function confirm(connector: string, declared: Json): Json {
+  if ("by" in declared) return { by: declared.by }
+  const out: Json = { summary: declared.summary }
+  if ("reads" in declared) out.reads = declared.reads.map((read: Json) => confirmRead(connector, read))
+  return out
+}
+
+/** Un objet, ses clés de premier niveau en camelCase. */
+const camelKeys = (value: Json): Json => Object.fromEntries(Object.entries(value).map(([key, one]) => [camel(key), copy(one)]))
+
+/** Une durée du YAML et ce qu'elle devient, en millisecondes. */
+const DURATIONS: { readonly [key: string]: readonly [string, number] } = { interval_s: ["intervalMs", 1000], after_link_h: ["afterLinkMs", 3_600_000] }
+const inMilliseconds = (value: Json): Json =>
+  Object.fromEntries(Object.entries<any>(value).map(([key, one]) => (DURATIONS[key] ? [DURATIONS[key][0], one * DURATIONS[key][1]] : [camel(key), one])))
+
+/** Les plafonds d'envoi, les durées en millisecondes ; le nom d'une sorte reste le sien. */
+const sendLimits = (declared: Json): Json => ({
+  ...inMilliseconds(declared),
+  kinds: Object.fromEntries(Object.entries<Json>(declared.kinds).map(([kind, limit]) => [kind, inMilliseconds(limit)])),
+})
+
+function confirmRead(connector: string, read: Json): Json {
+  const fields = Object.entries<any>(copy(read)).map(([key, value]) => [camel(key), key === "require" ? value.map(camelKeys) : value])
+  return { ...Object.fromEntries(fields), function: `${connector}.${read.function}` }
+}
+
+/** Ce que l'hôte doit savoir tenir pour servir la fonction, comme la fabrique le pose (`required_of_host`). */
+function requiredOfHost(connector: Json, fn: Json): string[] {
+  const out = "reads" in (fn.confirm ?? {}) ? ["confirm.reads"] : []
+  return "accounts_never_shared" in connector ? [...out, "accountsNeverShared"] : out
+}
+
+/** La définition d'une fonction, ou `NotGenerated` ; `requires`, ce que l'hôte doit tenir. */
+export function functionDefinition(connector: string, fn: Json, requires: readonly string[] = []): ConnectorFunction {
   if ("handwritten" in fn) throw new NotGenerated(`${connector}.${fn.name}: handwritten: the fabrique does not generate it`)
   let schema: Json
   try {
@@ -170,7 +203,10 @@ export function functionDefinition(connector: string, fn: Json): ConnectorFuncti
   if ("pagination" in fn) out.pagination = pagination(fn.pagination)
   if ("output" in fn) out.output = output(fn.output)
   if ("cost" in fn) out.cost = cost(fn.cost)
-  if ("confirm" in fn) out.confirm = "by" in fn.confirm ? { by: fn.confirm.by } : { summary: fn.confirm.summary }
+  if ("send" in fn) out.send = camelKeys(fn.send)
+  if ("sends" in fn) out.sends = fn.sends
+  if ("confirm" in fn) out.confirm = confirm(connector, fn.confirm)
+  if (requires.length > 0) out.requires = [...requires]
   return out
 }
 
@@ -227,6 +263,8 @@ export function toDefinition(doc: Json): Connector {
   if ("account_identity" in connector) out.accountIdentity = copy(connector.account_identity)
   if ("settings" in connector) out.settings = copy(connector.settings)
   if ("modes" in connector) out.modes = copy(connector.modes)
+  if ("accounts_never_shared" in connector) out.accountsNeverShared = connector.accounts_never_shared
+  if ("send_limits" in connector) out.sendLimits = sendLimits(connector.send_limits)
   out.timeoutMs = (connector.timeout_s ?? DEFAULT_TIMEOUT_S) * 1000
   if ("query_arrays" in connector) out.queryArrays = connector.query_arrays
   if ("headers" in connector) out.headers = copy(connector.headers)
@@ -247,6 +285,6 @@ export function toDefinition(doc: Json): Connector {
       out.probe.balance = { path: probe.balance.path, min: probe.balance.min, unit: probe.balance.unit }
   }
   if ("exposure" in doc) out.exposure = copy(doc.exposure)
-  out.functions = doc.functions.map((fn: Json) => functionDefinition(name, fn))
+  out.functions = doc.functions.map((fn: Json) => functionDefinition(name, fn, requiredOfHost(connector, fn)))
   return out
 }

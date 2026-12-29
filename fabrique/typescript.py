@@ -15,9 +15,12 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from .confirm_reads import confirm_fields
+from .sends import limits_fields, send_fields
 from .descriptions import DEFAULT_TIMEOUT_S, PATH_PARAM, Description, act, inline_files, output_file
 from .message import message_spec
 
@@ -165,13 +168,21 @@ def _list(items: list[str], indent: int) -> str:
     return "[\n" + "\n".join(f"{pad}{item}," for item in items) + "\n" + "  " * indent + "]"
 
 
-def function_source(connector: str, function: dict) -> str:
+def required_of_host(connector: dict, function: dict) -> list[str]:
+    """Ce qu'un hôte doit savoir tenir pour servir cette fonction, au-delà des clés de la fonction elle-même : une clé
+    emboîtée dans `confirm`, ou posée sur le connecteur. Un hôte refuse une clé de fonction qu'il ne connaît pas, mais pas
+    celles-là : `requires`, clé de fonction, fait refuser la fonction par un hôte qui ne les tient pas."""
+    return (["confirm.reads"] if "reads" in function.get("confirm", {}) else []) + (
+        ["accountsNeverShared"] if "accounts_never_shared" in connector else [])
+
+
+def function_source(connector: str, function: dict, requires: Sequence[str] = ()) -> str:
     """La définition d'une fonction, exportée sous son nom en camelCase, ou `NotGenerated`."""
-    return f"export const {camel(function['name'])} = {function_definition(connector, function)}\n"
+    return f"export const {camel(function['name'])} = {function_definition(connector, function, requires)}\n"
 
 
-def function_definition(connector: str, function: dict) -> str:
-    """L'expression `defineFunction({...})` d'une fonction, ou `NotGenerated`."""
+def function_definition(connector: str, function: dict, requires: Sequence[str] = ()) -> str:
+    """L'expression `defineFunction({...})` d'une fonction, ou `NotGenerated` ; `requires`, ce que l'hôte doit tenir."""
     if "handwritten" in function:
         raise NotGenerated("handwritten: the fabrique does not generate it")
     qualified = f"{connector}.{function['name']}"
@@ -224,9 +235,23 @@ def function_definition(connector: str, function: dict) -> str:
         entries.append(("output", "{ " + ", ".join(f"{k}: {v}" for k, v in out) + " }"))
     if "cost" in function:
         entries.append(("cost", _cost(function["cost"])))
+    if "send" in function:
+        entries.append(("send", js(send_fields(function["send"]))))
+    if "sends" in function:
+        entries.append(("sends", js(function["sends"])))
     if "confirm" in function:
-        entries.append(("confirm", "{ summary: " + js(function["confirm"]["summary"]) + " }"))
+        entries.append(("confirm", _confirm(connector, function["confirm"])))
+    if requires:
+        entries.append(("requires", js(list(requires))))
     return f"defineFunction({_object(entries, 0)})"
+
+
+def _confirm(connector: str, confirm: dict) -> str:
+    """Le gabarit du résumé et, quand elles sont déclarées, les lectures faites avant l'accord (`confirm_fields`)."""
+    fields = confirm_fields(connector, confirm)
+    if "reads" not in fields:
+        return "{ summary: " + js(fields["summary"]) + " }"
+    return _object([("summary", js(fields["summary"])), ("reads", js_block(fields["reads"], 2))], 1)
 
 
 def _file(file: dict) -> str:
@@ -359,7 +384,7 @@ def connector_module(description: Description, source: str | None = None) -> Mod
         if identifier in RESERVED:
             raise NotGenerated(f"{qualified}: {identifier!r} cannot be an exported name")
         try:
-            blocks.append(function_source(name, function))
+            blocks.append(function_source(name, function, required_of_host(connector, function)))
         except NotGenerated as refusal:
             module.skipped.append(Skipped(qualified, str(refusal)))
             continue
@@ -393,6 +418,10 @@ def connector_module(description: Description, source: str | None = None) -> Mod
         entries.append(("settings", js_block(connector["settings"], 1)))
     if "modes" in connector:
         entries.append(("modes", js(connector["modes"])))
+    if "accounts_never_shared" in connector:
+        entries.append(("accountsNeverShared", js(connector["accounts_never_shared"])))
+    if "send_limits" in connector:
+        entries.append(("sendLimits", js(limits_fields(connector["send_limits"]))))
     entries.append(("timeoutMs", js(connector.get("timeout_s", DEFAULT_TIMEOUT_S) * 1000)))
     if "query_arrays" in connector:
         entries.append(("queryArrays", js(connector["query_arrays"])))

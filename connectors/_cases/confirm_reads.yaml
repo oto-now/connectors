@@ -1,0 +1,503 @@
+# Common cases of the reads made before asking for approval (`confirm.reads`, rule 34 of the fabrique), with the semantics
+# of docs/conception/format-de-description.md ("Lire avant de demander l'accord").
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique checks `connector` and `functions` as a
+# description, checks that each refused `confirm` is refused, then converts them: ts/src/confirm-reads-cases.ts for the
+# host package (`@otomata_tech/connectors/confirm-reads-cases`), whose declaration accepts the connector and refuses each
+# refused case. The Python engine makes no read before approval: it has no case to play.
+#
+# A refused case: `of`, the function whose `confirm` it replaces (and whose class, when `class` is given); `refusal`, the
+# code of rule 34, or `form` when the schema of the format refuses it; `fabrique_only: true`, the host package accepts it,
+# so it is not written in the TypeScript module.
+connector:
+  name: confirm_reads_cases
+  label: Confirm reads cases
+  namespace: confirm_reads_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+functions:
+  - name: send_draft
+    class: sensitive
+    description: Send a draft.
+    input: &draft
+      type: object
+      additionalProperties: false
+      required: [draft_id]
+      properties:
+        draft_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        note: { type: string, personal: true }
+    examples: [{ title: One draft, input: { draft_id: d-1 } }]
+    call: { method: POST, path: "/drafts/{draft_id}/send", body: { note: note } }
+    confirm:
+      summary: "Send draft {draft_id}."
+      reads:
+        - function: get_draft
+          arguments: { draft_id: { argument: draft_id }, format: { value: full } }
+          show: { draft: { kind: mail, path: message.payload, label: Draft } }
+
+  - name: send_message
+    class: sensitive
+    description: Send a message to one person.
+    input:
+      type: object
+      additionalProperties: false
+      required: [chat_id, text]
+      properties:
+        chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        text: { type: string, personal: true, minLength: 1 }
+    examples: [{ title: One message, input: { chat_id: c-1, text: Hello } }]
+    call: { method: POST, path: "/chats/{chat_id}/messages", body: { text: text } }
+    confirm:
+      summary: "Send in conversation {chat_id}: {text}"
+      reads:
+        - function: get_chat
+          arguments: { chat_id: { argument: chat_id } }
+          require:
+            - { path: is_group, equals: false, message: "this conversation is a group, and this function writes to one person only." }
+          show:
+            chat: { kind: value, path: name, label: Conversation, optional: true }
+            user: { kind: value, path: user_id, label: Contact id }
+        - function: get_user
+          arguments: { user_id: { field: user } }
+          show: { person: { kind: value, path: display_name, label: Contact } }
+        - function: list_chats
+          arguments: { user_id: { field: user }, all_pages: { value: false } }
+          show:
+            history: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes", optional: true }
+          not_found: empty
+
+  # A read that shows nothing, for its condition only.
+  - name: close_chat
+    class: sensitive
+    description: Close a conversation.
+    input: &chat
+      type: object
+      additionalProperties: false
+      required: [chat_id]
+      properties:
+        chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
+    examples: &one_chat [{ title: One conversation, input: { chat_id: c-1 } }]
+    call: { method: DELETE, path: "/chats/{chat_id}" }
+    confirm:
+      summary: "Close conversation {chat_id}."
+      reads:
+        - function: get_chat
+          arguments: { chat_id: { argument: chat_id } }
+          require: [{ path: is_group, equals: false, message: "this conversation is a group." }]
+          show: {}
+
+  # Two conditions on one read: not a group, and with the number that the call names.
+  - name: send_to_number
+    class: sensitive
+    description: Answer in a conversation, to the number it is with.
+    input:
+      type: object
+      additionalProperties: false
+      required: [chat_id, to, count, phone, line, text]
+      properties:
+        chat_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        to: { type: string, personal: true, pattern: "^\\+[1-9][0-9]{7,14}$" }
+        phone: { type: string, personal: true, pattern: "^\\+?[0-9]{8,15}$" }
+        line: { type: string, personal: true, pattern: "^\\+[0-9]{8,15}$|^0[0-9]{9}$" }
+        count: { type: integer }
+        note: { type: string, personal: true }
+        text: { type: string, personal: true, minLength: 1 }
+    examples: [{ title: One message, input: { chat_id: c-1, to: "+33612345678", count: 1, phone: "+33612345678", line: "+33612345678", text: Hello } }]
+    call: { method: POST, path: "/chats/{chat_id}/messages", body: { to: to, phone: phone, line: line, text: text, count: count, note: note } }
+    confirm:
+      summary: "Send to {to}: {text}"
+      reads:
+        - function: get_chat
+          arguments: { chat_id: { argument: chat_id } }
+          require:
+            - { path: is_group, equals: false, message: "this conversation is a group." }
+            - { path: contact, same_number_as: to, message: "this conversation is with another number than the one given." }
+          show: { chat: { kind: value, path: name, label: Conversation, optional: true } }
+
+  - name: get_draft
+    class: read
+    description: Get a draft.
+    input:
+      type: object
+      additionalProperties: false
+      required: [draft_id]
+      properties:
+        draft_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        format: { enum: [full, minimal] }
+    examples: [{ title: One draft, input: { draft_id: d-1 } }]
+    call: { method: GET, path: "/drafts/{draft_id}", query: { format: format } }
+
+  - name: get_chat
+    class: read
+    description: Get a conversation.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}" }
+
+  - name: get_user
+    class: read
+    description: Get a person.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: { type: string, personal: true, pattern: "^[a-z0-9-]+$" }
+    examples: [{ title: One person, input: { user_id: u-1 } }]
+    call: { method: GET, path: "/users/{user_id}" }
+    # Counts the call, bills nothing: read before approval all the same.
+    cost: { per: request }
+
+  - name: list_chats
+    class: read
+    description: List the conversations with a person.
+    input:
+      type: object
+      additionalProperties: false
+      required: [user_id]
+      properties:
+        user_id: { type: string, personal: true, pattern: "^[a-z0-9-]+$" }
+        cursor: { type: string }
+    examples: [{ title: One person, input: { user_id: u-1 } }]
+    call: { method: GET, path: "/users/{user_id}/chats", query: { cursor: cursor } }
+    pagination: { kind: cursor, request_param: cursor, next: next, max_pages: 3 }
+    output: { items: data }
+
+  # What a read before approval never is: billed, a write, sent by POST, a file, long, a job submitted.
+  - name: get_billed_chat
+    class: read
+    description: Get a conversation, billed.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/billed/{chat_id}" }
+    cost: { per: request, unit: credits }
+  - name: get_chat_in_units
+    class: read
+    description: Get a conversation, billed in several units.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/billed/{chat_id}/units" }
+    cost: { per: request, units: [{ unit: input_tokens, worst: 10 }] }
+  - name: list_chat_pages
+    class: read
+    description: List the messages of a conversation, counted by page.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}/messages" }
+    cost: { per: page }
+  - name: open_chat
+    class: write
+    description: Open a conversation.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}/open" }
+  - name: query_chat
+    class: read
+    description: Query a conversation.
+    input: *chat
+    examples: *one_chat
+    call: { method: POST, path: "/chats/{chat_id}/query" }
+  - name: export_chat
+    class: read
+    description: Export a conversation as a file.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}/export" }
+    output: { file: { from: base64, path: data, types: { pdf: [application/pdf] }, name: { template: chat.pdf } } }
+  - name: summarize_chat
+    class: read
+    description: Summarize a conversation, in minutes.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}/summary" }
+    timeout_s: 200
+    background: true
+  - name: submit_chat_report
+    class: read
+    description: Submit a report on a conversation.
+    input: *chat
+    examples: *one_chat
+    call: { method: GET, path: "/chats/{chat_id}/report" }
+    async: { collect: get_chat, job_id: { from: id, to: chat_id }, within_s: 3600 }
+
+  # The fields of a list of objects, line by line, and whole texts.
+  - name: cancel_meeting
+    class: sensitive
+    description: Cancel a meeting.
+    input: &meeting
+      type: object
+      additionalProperties: false
+      required: [meeting_id]
+      properties:
+        meeting_id: { type: string, pattern: "^[a-z0-9-]+$" }
+    examples: &one_meeting [{ title: One meeting, input: { meeting_id: m-1 } }]
+    call: { method: DELETE, path: "/meetings/{meeting_id}" }
+    confirm:
+      summary: "Cancel meeting {meeting_id}: its guests are told."
+      reads:
+        - function: get_meeting
+          arguments: { meeting_id: { argument: meeting_id } }
+          show:
+            guests: { kind: rows, path: guests, label: Guests, fields: [person.name, person.address, type], more: "@next.link" }
+            rooms: { kind: rows, path: rooms, label: Rooms, fields: [name], optional: true }
+            invitation: { kind: text, path: body.content, label: Invitation, html: true }
+            note: { kind: text, path: note, label: Note, optional: true }
+
+  - name: get_meeting
+    class: read
+    description: Get a meeting.
+    input: *meeting
+    examples: *one_meeting
+    call: { method: GET, path: "/meetings/{meeting_id}" }
+
+refused:
+  - { name: no_read, of: close_chat, refusal: form, confirm: { summary: S, reads: [] } }
+  - name: four_reads
+    of: close_chat
+    refusal: form
+    confirm:
+      summary: S
+      reads:
+        - &chat_a { function: get_chat, arguments: &from_chat { chat_id: { argument: chat_id } }, show: { a: &name { kind: value, path: name, label: Name } } }
+        - { function: get_chat, arguments: *from_chat, show: { b: *name } }
+        - { function: get_chat, arguments: *from_chat, show: { c: *name } }
+        - { function: get_chat, arguments: *from_chat, show: { d: *name } }
+  - { name: confirm_key_unknown, of: close_chat, refusal: form, confirm: { summary: S, reads: [*chat_a], shown: true } }
+  - name: address_beside_the_function
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: *name }, url: "https://other.example.test" }] }
+  - { name: arguments_missing, of: close_chat, refusal: form, confirm: { summary: S, reads: [{ function: get_chat, show: { a: *name } }] } }
+  - { name: show_missing, of: close_chat, refusal: form, confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat }] } }
+  - name: source_of_two_kinds
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: { chat_id: { argument: chat_id, value: c-1 } }, show: { a: *name } }] }
+  - name: source_empty
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: { chat_id: {} }, show: { a: *name } }] }
+  - name: constant_not_simple
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: { chat_id: { value: [c-1] } }, show: { a: *name } }] }
+  - name: condition_without_message
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: is_group, equals: false }], show: {} }] }
+  - name: condition_equals_null
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: is_group, equals: null, message: M }], show: {} }] }
+  - name: condition_of_two_kinds
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, equals: "1", same_number_as: to, message: M }], show: {} }] }
+  - name: condition_of_no_kind
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, message: M }], show: {} }] }
+  - name: same_number_as_an_unknown_argument
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: person, message: M }], show: {} }] }
+  - name: same_number_as_an_optional_argument
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: note, message: M }], show: {} }] }
+  - name: same_number_as_an_argument_not_a_text
+    of: send_to_number
+    refusal: confirm_read_condition
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: count, message: M }], show: {} }] }
+  - name: same_number_as_a_free_text
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: text, message: M }], show: {} }] }
+  - name: same_number_as_a_pattern_of_something_else
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: chat_id, message: M }], show: {} }] }
+  - name: same_number_as_an_optional_plus
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: phone, message: M }], show: {} }] }
+  - name: same_number_as_a_national_form_too
+    of: send_to_number
+    refusal: confirm_read_condition
+    fabrique_only: true
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: line, message: M }], show: {} }] }
+  - name: same_number_as_a_constant
+    of: send_to_number
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: contact, same_number_as: "+33612345678", message: M }], show: {} }] }
+  - name: field_kind_unknown
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: html, path: name, label: Name } } }] }
+  - name: field_label_blank
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: value, path: name, label: "\ufeff \t" } } }] }
+  - name: field_optional_false
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: value, path: name, label: Name, optional: false } } }] }
+  - name: list_without_its_sentences
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: list, path: name, label: Name, empty: none } } }] }
+  - name: sentences_on_a_value
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: value, path: name, label: Name, empty: none, filled: "yes" } } }] }
+
+  - { name: not_sensitive, of: close_chat, class: write, refusal: confirm_reads_class, confirm: { summary: S, reads: [*chat_a] } }
+  - { name: read_unknown, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: get_nothing, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_billed, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: get_billed_chat, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_billed_in_units, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: get_chat_in_units, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_counted_by_page, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: list_chat_pages, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: require_null, of: close_chat, refusal: form, confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: null, show: { a: *name } }] } }
+  - { name: read_writes, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: open_chat, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_by_post, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: query_chat, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_of_a_file, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: export_chat, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_long, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: summarize_chat, arguments: *from_chat, show: { a: *name } }] } }
+  - { name: read_submits, of: close_chat, refusal: confirm_read_function, confirm: { summary: S, reads: [{ function: submit_chat_report, arguments: *from_chat, show: { a: *name } }] } }
+  - name: argument_the_read_has_not
+    of: close_chat
+    refusal: confirm_read_argument
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: { chat_id: { argument: chat_id }, all_pages: { value: true } }, show: { a: *name } }] }
+  - name: argument_the_function_does_not_require
+    of: send_draft
+    refusal: confirm_read_source
+    confirm: { summary: S, reads: [{ function: get_draft, arguments: { draft_id: { argument: note } }, show: { a: *name } }] }
+  - name: field_read_later
+    of: close_chat
+    refusal: confirm_read_source
+    confirm:
+      summary: S
+      reads:
+        - { function: get_user, arguments: { user_id: { field: user } }, show: { person: *name } }
+        - { function: get_chat, arguments: *from_chat, show: { user: *name } }
+  - name: field_optional
+    of: close_chat
+    refusal: confirm_read_source
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { user: { kind: value, path: user_id, label: Contact id, optional: true } } }
+        - { function: get_user, arguments: { user_id: { field: user } }, show: { person: *name } }
+  - name: field_not_a_value
+    of: close_chat
+    refusal: confirm_read_source
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { user: { kind: mail, path: payload, label: Message } } }
+        - { function: get_user, arguments: { user_id: { field: user } }, show: { person: *name } }
+  - { name: required_argument_missing, of: close_chat, refusal: confirm_read_argument_missing, confirm: { summary: S, reads: [{ function: get_chat, arguments: {}, show: { a: *name } }] } }
+  - { name: nothing_shown_nor_required, of: close_chat, refusal: confirm_read_empty, confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [], show: {} }] } }
+  - { name: field_named_twice, of: close_chat, refusal: confirm_read_field_twice, confirm: { summary: S, reads: [*chat_a, *chat_a] } }
+  - name: not_found_unknown
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: { kind: list, path: members, label: Members, empty: "none", filled: "yes" } }, not_found: true }] }
+  - name: not_found_beside_a_value
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: { a: *name }, not_found: empty }] }
+  - name: not_found_beside_a_condition
+    of: close_chat
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, require: [{ path: is_group, equals: false, message: M }], show: { a: { kind: list, path: members, label: Members, empty: "none", filled: "yes" } }, not_found: empty }] }
+  - name: not_found_first
+    of: close_chat
+    refusal: confirm_read_not_found
+    confirm: { summary: S, reads: [{ function: list_chats, arguments: { user_id: { argument: chat_id } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }] }
+  - name: not_found_after_another_object
+    of: send_message
+    refusal: confirm_read_not_found
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { a: *name } }
+        - { function: list_chats, arguments: { user_id: { argument: text } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }
+  - name: not_found_after_a_read_found_or_not
+    of: send_message
+    refusal: confirm_read_not_found
+    confirm:
+      summary: S
+      reads:
+        - { function: get_chat, arguments: *from_chat, show: { user: { kind: value, path: user_id, label: Contact id } } }
+        - { function: list_chats, arguments: { user_id: { field: user }, cursor: { argument: text } }, show: { h: { kind: list, path: data, label: Earlier conversation, empty: "none", filled: "yes" } }, not_found: empty }
+        - { function: list_chats, arguments: { user_id: { argument: text } }, show: { i: { kind: list, path: data, label: Again, empty: "none", filled: "yes" } }, not_found: empty }
+  - name: not_found_showing_nothing
+    of: close_chat
+    refusal: confirm_read_empty
+    confirm: { summary: S, reads: [{ function: get_chat, arguments: *from_chat, show: {}, not_found: empty }] }
+  - name: rows_without_fields
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests } } }] }
+  - name: rows_with_no_field
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [] } } }] }
+  - name: rows_with_eleven_fields
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [a, b, c, d, e, f, g, h, i, j, k] } } }] }
+  - name: rows_field_named_twice
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name, name] } } }] }
+  - name: rows_field_blank
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name, " "] } } }] }
+  - name: rows_more_not_a_text
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name], more: true } } }] }
+  - name: rows_with_a_sentence
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name], empty: "none" } } }] }
+  - name: fields_on_a_list
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: list, path: guests, label: Guests, empty: "none", filled: "yes", fields: [name] } } }] }
+  - name: html_false
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: text, path: note, label: Note, html: false } } }] }
+  - name: html_on_a_value
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: value, path: note, label: Note, html: true } } }] }
+  - name: more_on_a_text
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: text, path: note, label: Note, more: next } } }] }
+  - name: source_from_a_text
+    of: cancel_meeting
+    refusal: confirm_read_source
+    confirm:
+      summary: S
+      reads:
+        - { function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { note: { kind: text, path: note, label: Note } } }
+        - { function: get_meeting, arguments: { meeting_id: { field: note } }, show: { again: { kind: text, path: note, label: Note } } }
+  - name: not_found_beside_rows
+    of: cancel_meeting
+    refusal: form
+    confirm: { summary: S, reads: [{ function: get_meeting, arguments: { meeting_id: { argument: meeting_id } }, show: { a: { kind: rows, path: guests, label: Guests, fields: [name] } }, not_found: empty }] }

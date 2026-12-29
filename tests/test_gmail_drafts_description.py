@@ -100,6 +100,21 @@ def test_a_draft_is_written_at_level_full_and_sends_nothing():
     assert FUNCTIONS["send_draft"]["class"] == "sensitive" and "confirm" in FUNCTIONS["send_draft"]
 
 
+def test_sending_or_deleting_a_draft_reads_it_whole_first_with_rights_the_caller_has():
+    auth = GMAIL["connector"]["auth"]
+    for name in ("send_draft", "delete_draft"):
+        function = FUNCTIONS[name]
+        [read] = function["confirm"]["reads"]
+        assert read["arguments"] == {"draft_id": {"argument": "draft_id"}, "format": {"value": "full"}}, name
+        assert [(field["kind"], field["path"]) for field in read["show"].values()] == [
+            ("value", "message.id"), ("mail", "message.payload")], name
+        target = FUNCTIONS[read["function"]]
+        assert "full" in target["input"]["properties"]["format"]["enum"]
+        for level in auth["access_levels"].values():
+            if served(function, level["scopes"], auth["scope_implies"]):
+                assert served(target, level["scopes"], auth["scope_implies"]), name
+
+
 def test_the_signature_is_read_with_the_read_scope_and_without_the_relay():
     function = FUNCTIONS["list_send_as"]
     assert function["scopes"] == ["https://www.googleapis.com/auth/gmail.readonly"]

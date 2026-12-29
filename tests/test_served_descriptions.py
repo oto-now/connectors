@@ -44,6 +44,8 @@ def test_a_served_description_keeps_the_call_drops_the_sample_and_serves_its_inp
             assert "sample" not in function.get("output", {}), function["name"]
             assert function["input"] == served_input(source), function["name"]
             kept = {k: v for k, v in source.items() if k not in ("input", "output")}
+            if "reads" in kept.get("confirm", {}):
+                kept["confirm"] = {k: v for k, v in kept["confirm"].items() if k != "reads"}
             assert {k: v for k, v in function.items() if k not in ("input", "output")} == kept, function["name"]
 
 

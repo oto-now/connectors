@@ -615,6 +615,66 @@ export type AsyncJob = {
   readonly noDeadline?: true
 }
 
+/**
+ * Un champ lu avant l'accord, au chemin pointé `path` de la réponse, montré sous `label` : `value`, une valeur simple ou une
+ * liste de valeurs simples ; `mail`, un message de courrier (ses en-têtes et l'arbre de ses parties), montré entier ;
+ * `list`, une liste dont on ne dit que si elle est vide (`empty`) ou non (`filled`) ; `rows`, une liste d'objets, une ligne
+ * par objet, les chemins `fields` lus dans chacun, refusée quand la réponse porte la clé `more` (lue telle quelle, une liste
+ * incomplète) ; `text`, un texte entier, lu comme une page avec `html`. Absent chez le service, il refuse l'appel ;
+ * `optional`, il se dit non donné.
+ */
+export type ConfirmField = { readonly path: string; readonly label: string; readonly optional?: true } & (
+  | { readonly kind: "value" | "mail"; readonly empty?: never; readonly filled?: never }
+  | { readonly kind: "list"; readonly empty: string; readonly filled: string }
+  | { readonly kind: "rows"; readonly fields: readonly string[]; readonly more?: string; readonly empty?: never; readonly filled?: never }
+  | { readonly kind: "text"; readonly html?: true; readonly empty?: never; readonly filled?: never }
+)
+
+/** D'où vient un argument d'une lecture : un argument requis de la fonction, un champ déjà lu, ou une constante. */
+export type ConfirmSource = { readonly argument: string } | { readonly field: string } | { readonly value: string | number | boolean }
+
+/**
+ * Ce qu'une lecture faite avant l'accord exige de sa réponse, au chemin `path`, et la phrase qui refuse l'appel : `equals`, la
+ * valeur exacte, absente comprise dans le refus ; ou `sameNumberAs`, l'argument texte requis de l'appel dont la valeur est le même
+ * numéro de téléphone. Deux numéros lisibles et différents refusent l'appel ; quand l'un des deux ne l'est pas, l'hôte ne
+ * compare pas, le dit en tête du récapitulatif, et l'appel ne court que sur l'accord donné à ce récapitulatif. Jamais les deux.
+ */
+export type ConfirmCondition = { readonly path: string; readonly message: string } & (
+  | { readonly equals: string | number | boolean; readonly sameNumberAs?: never }
+  | { readonly sameNumberAs: string; readonly equals?: never }
+)
+
+/**
+ * Une lecture faite avant de demander l'accord : `function`, une lecture `GET` du même connecteur (son nom qualifié) ; ses
+ * `arguments` ; `require`, ce qu'elle exige de sa réponse ; `show`, ses champs
+ * montrés, nommés une fois par fonction. `notFound: "empty"` : le 404 du service vaut une liste vide, pour une lecture qui ne
+ * montre que des champs `list` et n'exige rien.
+ */
+export type ConfirmRead = {
+  readonly function: string
+  readonly arguments: Readonly<Record<string, ConfirmSource>>
+  readonly require?: readonly ConfirmCondition[]
+  readonly show: Readonly<Record<string, ConfirmField>>
+  readonly notFound?: "empty"
+}
+
+/**
+ * Un envoi à quelqu'un depuis un compte hébergé jamais partagé (règle 36) : `kind`, la sorte dont l'hôte tient les plafonds
+ * (`SendLimits.kinds`) ; `target`, l'argument texte requis qui nomme le destinataire, exigé par `perTargetPerDay` ; `messageId`,
+ * le chemin pointé de l'identifiant du message dans la réponse. Un appel est un envoi.
+ */
+export type Send = { readonly kind: string; readonly target?: string; readonly messageId?: string }
+
+/**
+ * Les plafonds d'une sorte d'envoi, par compte hébergé, sur vingt-quatre heures glissantes : `perDay`, tous destinataires réunis
+ * (0 ferme la sorte) ; `perTargetPerDay`, vers un même destinataire ; `afterLinkMs`, l'attente après chaque branchement du compte.
+ */
+export type SendLimit = { readonly perDay: number; readonly perTargetPerDay?: number; readonly afterLinkMs?: number }
+
+/** Les plafonds d'un connecteur : `intervalMs`, l'écart entre deux envois du compte, toutes sortes réunies ; `kinds`, une entrée
+ * par sorte que nomment ses fonctions. L'hôte peut changer chaque valeur. */
+export type SendLimits = { readonly intervalMs?: number; readonly kinds: { readonly [kind: string]: SendLimit } }
+
 export type ConnectorFunction = {
   /** `<connecteur>.<fonction>`. */
   readonly name: string
@@ -667,12 +727,27 @@ export type ConnectorFunction = {
   readonly pagination?: Pagination
   readonly output?: Output
   readonly cost?: Cost
+  /** Une fonction sensible qui envoie sous plafond : l'hôte compte et liste chaque appel. Jamais avec `sends`. */
+  readonly send?: Send
+  /**
+   * Sans plafond : `true`, la fonction sensible envoie quelque chose à quelqu'un ; `false`, elle n'envoie rien à personne. Sur
+   * un connecteur `accountsNeverShared`, chaque fonction sensible porte `send` ou `sends` (règle 36).
+   */
+  readonly sends?: boolean
   /**
    * La confirmation d'une fonction sensible : le gabarit du résumé que l'hôte remplit, ou `by: "host"`, les deux temps de
    * l'API elle-même (profil hôte seulement, règle 26) : appelée sans le paramètre de query réservé `confirm`, elle répond
    * `202 { status: "needs_confirmation", summary }` sans rien faire ; appelée avec `confirm=true`, elle exécute.
+   * `reads` : ce que l'hôte lit chez le service avant de demander l'accord, une à trois lectures, dans l'ordre (règle 34).
    */
-  readonly confirm?: { readonly summary: string; readonly by?: never } | { readonly by: "host"; readonly summary?: never }
+  readonly confirm?:
+    | { readonly summary: string; readonly reads?: readonly ConfirmRead[]; readonly by?: never }
+    | { readonly by: "host"; readonly summary?: never; readonly reads?: never }
+  /**
+   * Ce que l'hôte doit savoir tenir pour servir la fonction : `confirm.reads` (règle 34), `accountsNeverShared` (règle 35).
+   * Un hôte refuse la fonction s'il ne connaît pas cette clé, ou l'une de ses valeurs. Absente : rien de tel.
+   */
+  readonly requires?: readonly ("confirm.reads" | "accountsNeverShared")[]
 }
 
 /** Où lire le solde d'un compte payant dans la réponse de la sonde, et le seuil sous lequel elle n'est pas saine. */
@@ -734,6 +809,13 @@ export type Connector = ConnectorAccess & {
   readonly baseUrls?: UrlsBySetting
   /** Présente pour un compte rattaché chez un tiers qui héberge les comptes de ses utilisateurs. */
   readonly accountIdentity?: AccountIdentity
+  /**
+   * `true` : chaque compte n'est qu'à sa personne et ne se partage jamais (ni compte d'organisation ou d'équipe, ni règle
+   * de partage) ; chaque accès s'ouvre par chacun pour soi, jamais en `byo_org` (règle 35). Absente : le partage reste ouvert.
+   */
+  readonly accountsNeverShared?: true
+  /** Les plafonds par défaut de ce qu'envoient ses fonctions ; présents si et seulement si l'une porte `send` (règle 36). */
+  readonly sendLimits?: SendLimits
   readonly settings?: readonly Setting[]
   readonly timeoutMs: number
   readonly queryArrays?: "repeat" | "brackets" | "comma"

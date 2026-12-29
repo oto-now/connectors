@@ -233,7 +233,18 @@ pas dire :
    arguments du chemin, chacun `kept` (un chemin, ses segments encodés un par un), `encoded` (un seul segment, pour un service qui
    le documente) ou `refused` (`%` et la barre inverse admis, jamais `/`). Sans
    elle, une valeur qui en porte une est refusée avant l'envoi, comme le vide, `.`, `..`, `%`, une barre oblique
-   inverse et un caractère de contrôle (`oto.tools.common.path_segment`).
+   inverse et un caractère de contrôle (`oto.tools.common.path_segment`) ;
+34. lire avant de demander l'accord (`confirm.reads`, docs/conception/format-de-description.md, proposé le 2026-12-28) :
+   une fonction sensible nomme des lectures `GET` de son connecteur, sans coût facturé, fichier, `background` ni `async`, leur
+   donne tous leurs arguments requis et montre ou exige un champ de chacune ; les codes sont ceux des cas communs
+   (`connectors/_cases/confirm_reads.yaml`, `fabrique/confirm_reads.py`) ;
+35. des comptes jamais partagés (`accounts_never_shared: true`, docs/conception/compte.md, proposé le 2026-12-28) : chaque
+   accès s'ouvre par chaque personne pour elle-même (`byo_user`, ou `platform` avec un consentement `oauth2_user` ou un
+   compte rattaché, `account_identity`), jamais en `byo_org` ;
+36. dire ce qui part (`send`, `sends`, `send_limits`, docs/conception/format-de-description.md, proposé le 2026-12-29) : une
+   fonction sensible dit si elle envoie quelque chose à quelqu'un, toujours sur un connecteur aux comptes jamais partagés ;
+   `send`, plafonné par `send_limits`, ne va qu'avec un compte hébergé jamais partagé, où `sends: true` ne va pas ; les codes
+   sont ceux des cas communs (`connectors/_cases/sends.yaml`, `fabrique/sends.py`).
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -264,6 +275,8 @@ from oto.connectors.rules.checks import (AUTH_REFERENCES, DEFAULT_TIMEOUT_S, FIL
                                          keep_refusal, named_by_argument, strip_refusal)
 
 from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
+from .confirm_reads import check_confirm_reads
+from .sends import check_sends
 from .free_read import check_free_read
 from .message import check_message
 from .logo import LogoError, logo_of
@@ -1100,6 +1113,22 @@ def check_account_identity(data: dict, where: str) -> None:
                 )
 
 
+def check_accounts_never_shared(connector: dict, where: str) -> None:
+    """Règle 35, sur un accès : la marque ne va qu'avec un accès que chaque personne ouvre pour elle-même. Un compte
+    d'organisation ou d'équipe (`byo_org`), ou aucune personne qui l'ouvre, la contredit."""
+    if "accounts_never_shared" not in connector:
+        return
+    modes = connector.get("modes", [])
+    if "byo_org" in modes:
+        raise DescriptionError(f"{where}: accounts_never_shared does not go with the mode byo_org: an account is "
+                               "always one person's own")
+    kind = connector["auth"]["kind"]
+    consent = kind == "oauth2_user" or "account_identity" in connector
+    if kind == "none" or not ("byo_user" in modes or ("platform" in modes and consent)):
+        raise DescriptionError(f"{where}: accounts_never_shared needs an access each person opens for themselves: "
+                               "byo_user, oauth2_user or account_identity")
+
+
 def covered(scopes: list[str], implies: dict[str, list[str]]) -> set[str]:
     """Les droits que couvrent ceux d'un niveau : eux-mêmes et ce qu'ils impliquent (`scope_implies`, clos)."""
     return set(scopes).union(*(implies.get(scope, []) for scope in scopes))
@@ -1250,6 +1279,7 @@ def check_rules(data: dict, where: str) -> None:
     for view, at in views:
         check_auth(view["connector"], at)
         check_account_identity(view, at)
+        check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)
@@ -1269,6 +1299,8 @@ def check_rules(data: dict, where: str) -> None:
         check_output_file(data, function, where)
         check_output_paths(function, where)
         check_personal(function, where)
+        check_confirm_reads(data, function, where)
+    check_sends(data, where)
     names = [function["name"] for function in data["functions"]]
     twice = sorted({n for n in names if names.count(n) > 1})
     if twice:

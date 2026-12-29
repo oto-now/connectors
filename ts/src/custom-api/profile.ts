@@ -252,7 +252,7 @@ function functionProblems(fn: unknown, i: number, auth: string | null): Problem[
     const constants = isObject(call.constants) ? call.constants.headers : undefined
     out.push(...headers(constants, [...at, "call", "constants", "headers"], auth))
   }
-  out.push(...refusedKeys(fn.confirm, ["by"], [...at, "confirm"], "a Custom API's summary is its own template"))
+  out.push(...refusedKeys(fn.confirm, ["by", "reads"], [...at, "confirm"], "a Custom API's summary is its own template"))
   if (!Array.isArray(fn.examples) || fn.examples.length === 0)
     out.push(problem(EXAMPLE_MISSING, dotted([...at, "examples"]), "each action has at least one example, which its input accepts"))
   return out

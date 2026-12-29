@@ -289,6 +289,38 @@ refused:
     base: acme_planning
     changes: [{ path: functions.1.call.message, value: { at: raw, text: note } }]
     codes: [custom_api_key_not_allowed]
+  - name: reads_before_approval
+    base: acme_tickets
+    changes:
+      - path: functions.1.confirm.reads
+        value: [{ function: whoami, arguments: {}, show: { account: { kind: value, path: name, label: Account } } }]
+    codes: [custom_api_key_not_allowed]
+  - name: same_number_before_approval
+    base: acme_tickets
+    changes:
+      - path: functions.1.confirm.reads
+        value: [{ function: whoami, arguments: {}, require: [{ path: phone, same_number_as: ticket_id, message: Another number. }], show: {} }]
+    codes: [custom_api_key_not_allowed]
+  - name: send_limits
+    base: acme_tickets
+    changes: [{ path: connector.send_limits, value: { kinds: { reply: { per_day: 3 } } } }]
+    codes: [custom_api_key_not_allowed]
+  - name: accounts_never_shared
+    base: acme_tickets
+    changes: [{ path: connector.accounts_never_shared, value: true }]
+    codes: [custom_api_key_not_allowed]
+  - name: send
+    base: acme_tickets
+    changes: [{ path: functions.1.send, value: { kind: reply } }]
+    codes: [custom_api_key_not_allowed]
+  - name: sends_something
+    base: acme_tickets
+    changes: [{ path: functions.1.sends, value: true }]
+    codes: [custom_api_key_not_allowed]
+  - name: sends_nothing
+    base: acme_tickets
+    changes: [{ path: functions.1.sends, value: false }]
+    codes: [custom_api_key_not_allowed]
   - name: balance
     base: acme_tickets
     changes: [{ path: connector.probe.balance, value: { path: credits, min: 1, unit: credits } }]

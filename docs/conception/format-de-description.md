@@ -1,7 +1,7 @@
 # Format de description d'un connecteur
 
 - **Statut** : validé par le mainteneur le 29/09/2026
-- **Dernière révision** : 2026-12-14
+- **Dernière révision** : 2026-12-28
 
 ## Résumé
 
@@ -72,6 +72,7 @@ Un connecteur partagé se décrit dans un fichier YAML, `connectors/<nom>/connec
 | `settings` | non | Réglages non secrets d'un compte, voir [compte](compte.md). |
 | `modes` | sauf `accesses` | Qui peut porter un compte : `platform`, `byo_user`, `byo_org`. |
 | `timeout_s` | non (30) | Délai d'un appel, en secondes, de 1 à 300 (le plafond qu'exécute le paquet d'oto 2) ; une fonction peut déclarer le sien. |
+| `send_limits` | si une fonction porte `send`, interdit sinon | Plafonds par défaut de ce qu'envoie un compte hébergé jamais partagé : `interval_s` et `kinds` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
 | `quota` | non | Quota par défaut sur une clé de la plateforme ; n'existe que si `modes` contient `platform` (un seul accès). |
 | `query_arrays` | non | Encodage des listes en query : `repeat`, `brackets`, `comma`. |
 | `headers` | non | En-têtes de toute requête : `{ Notion-Version: "2025-09-03" }`, constants ou gabarits sur un réglage `choice` ou `text` du compte (`{ ZANALYTICS-ORGID: "{org_id}" }`, voir [compte](compte.md)). Jamais un secret ni l'en-tête d'authentification. |
@@ -105,7 +106,9 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 | `async` | non | La fonction soumet un travail relevé plus tard : `collect` (la relève), `job_id` (`from`, `to`), `within_s` ou `no_deadline` ; voir [travaux longs](travaux-longs.md). |
 | `background` | non | `true` : le tiers répond en minutes, l'hôte exécute la fonction en tâche de fond et rend aussitôt un identifiant de travail ; exige un `timeout_s` propre ; voir [travaux longs](travaux-longs.md). |
 | `cost` | non | Ce que coûte un appel : `per` (`request`, `page` ou `item`), `quantity` (ce que coûte une requête, `request` et `page`), `items` et `times` (les listes comptées, `per: item`) ou `weights` (le poids des valeurs que liste chaque élément), `unit`, `settle` (la quantité réelle relue, et `scale`, son facteur vers `unit`) ; ou, sur `per: request` seulement, `units` : plusieurs unités, chacune avec son `unit`, son pire cas `worst` (une borne, ou un argument et son défaut) et son `settle` ; voir [coût et solde](cout-et-solde.md). |
-| `confirm` | si `sensitive` | `summary`, gabarit du résumé montré avant exécution (`Validate invoice {id}: irreversible.`) ; ou `by: host`, les deux temps de l'API elle-même, au [profil hôte](profil-hote.md) seulement (règle 26). |
+| `send` | non, `sensitive` seulement, exclusif de `sends` | La fonction envoie depuis un compte hébergé jamais partagé, sous plafond : `kind`, `target`, `message_id` (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
+| `sends` | si `sensitive` et sans `send`, sur un connecteur `accounts_never_shared` ; facultatif ailleurs | `true` : la fonction sensible envoie quelque chose à quelqu'un, sans plafond ; `false` : elle n'envoie rien à personne (« Dire ce qui part », ci-dessous ; proposé le 2026-12-29). |
+| `confirm` | si `sensitive` | `summary`, gabarit du résumé montré avant exécution (`Validate invoice {id}: irreversible.`) ; ou `by: host`, les deux temps de l'API elle-même, au [profil hôte](profil-hote.md) seulement (règle 26). Avec `summary`, facultatif, `reads` : ce que l'hôte lit chez le service avant de demander l'accord (« Lire avant de demander l'accord », ci-dessous ; proposé le 2026-12-28). |
 
 
 **Formules françaises.** La recherche de fonctions d'un hôte doit marcher en anglais et en français ; l'anglais marche déjà par les descriptions, le français est la première langue ajoutée. La description reste en anglais ; elle peut finir par une phrase `In French: <formules>.` qui ajoute les formulations françaises : ce qu'un utilisateur français dit pour demander la fonction, chacune de deux mots au moins, séparées par des virgules, en minuscules, sans point avant le point final, propres à la fonction (aucune qui réponde à une demande sans rapport). Oto-core les lit comme autant de formulations du résumé (`ranking.ts`, expression `In French: ([^.]*)\.`). Une autre langue aurait sa propre phrase de même forme ; aucune n'est écrite aujourd'hui.
@@ -161,6 +164,60 @@ functions:
     call: { method: GET, path: "/linkedin/company/{identifier}" }
     timeout_s: 60
 ```
+
+**Lire avant de demander l'accord** (`confirm.reads`, proposé le 2026-12-28) : une fonction sensible qui agit sur un contenu déjà rangé chez le service (un brouillon, une conversation, une facture) nomme une à trois lectures de son connecteur. L'hôte les fait dans l'ordre avant de demander l'accord, montre les champs déclarés à la suite du résumé, et les refait avant d'exécuter : une lecture en échec, un champ absent ou une condition non tenue refuse l'appel.
+
+```yaml
+confirm:
+  summary: "Send draft {draft_id}."
+  reads:
+    - function: get_draft                       # une lecture de ce fichier
+      arguments:
+        draft_id: { argument: draft_id }        # un argument requis de la fonction
+        format: { value: full }                 # une constante ; ou { field: <champ déjà lu> }
+      require:                                  # facultatif
+        - { path: is_group, equals: false, message: "this conversation is a group." }
+      show:
+        draft: { kind: mail, path: message.payload, label: Draft }
+```
+
+- `function` : une fonction `read` du même connecteur, appelée par `GET`, sans coût facturé (`cost: { per: request }` seul ne fait que compter l'appel : il est admis ; une unité, `per: page` ou `per: item` ne le sont pas), fichier rendu, `background` ni `async`.
+- `arguments` : tout argument requis de la lecture, et de quoi il vient. `argument`, un argument **requis** de la fonction ; `field`, le nom d'un champ `value` montré par une lecture précédente, jamais `optional` ; `value`, un texte, un nombre ou un booléen.
+- `require` : ce que la réponse doit porter au chemin `path`, une condition par ligne, avec `equals` ou `same_number_as`, exactement l'un des deux (`confirm_read_condition`).
+  - `{ path, equals, message }` : la valeur est exactement `equals` ; sinon, ou absente, l'appel est refusé avec `message`.
+  - `{ path, same_number_as, message }` (proposé le 2026-12-29) : la valeur est le même numéro de téléphone que cet argument de la fonction, requis et `type: string`. Deux numéros lisibles et différents refusent l'appel avec `message`. Si l'un des deux n'est pas un numéro lisible (absent, un identifiant `…@lid`, un texte à lettres), l'hôte ne compare pas et le dit en tête du récapitulatif ; l'appel ne court que sur l'accord donné à ce récapitulatif. Seuls comptent les chiffres d'avant `:` et `@`, `00` valant `+` ; aucun pays n'est deviné : `0612345678` et `33612345678` sont deux numéros. Le schéma de l'argument impose donc la forme internationale : un `pattern` qui commence par `^\+` et n'admet aucune autre forme, `^\+[1-9][0-9]{7,14}$` d'ordinaire ; sa description le dit à l'agent.
+- `show` : les champs montrés, chacun nommé une fois par fonction, au chemin `path`, sous `label`. `value`, une valeur simple ou une liste de valeurs simples ; `list`, une liste dont seul se dit si elle est vide, en deux phrases (`empty`, `filled`) ; `mail`, un message de courrier entier (en-têtes et arbre des parties, la forme de l'API Gmail) ; `rows`, une liste d'objets, une ligne par objet : `fields`, 1 à 10 chemins distincts lus dans chacun, et `more`, facultatif, la clé de premier niveau dont la présence dit la liste incomplète (lue telle quelle, `"@odata.nextLink"`), qui refuse l'appel ; `text`, un texte entier, avec `html: true` pour une page HTML, dont l'hôte rend le texte et les adresses. `optional: true` : un champ que le service ne donne pas toujours. `show: {}` avec un `require` ne fait que contrôler.
+- `not_found: empty` : le service répond 404 quand il n'a rien à lister, et ce statut vaut une liste vide, dite par `empty`. Seulement pour une lecture qui ne montre que des champs `list`, sans `require`, et qui suit une lecture qui a trouvé le même objet, par le même argument de la fonction ou par un champ qu'elle en reprend (`confirm_read_not_found`) : seul, un 404 dirait aussi bien un objet inconnu. Un 404 que la table d'erreurs reconnaît à son corps, ou qui marque le compte, refuse l'appel.
+- La personne qui peut appeler la fonction doit avoir les droits de la lecture ; la règle ne le contrôle pas, le test du connecteur le fait.
+
+Règle 34 de la [fabrique](fabrique.md) ; la sortie TypeScript porte `confirm.reads`, le nom de la lecture qualifié. **Le moteur Python ne fait pas ces lectures** : la description servie en Python n'en porte aucune, elle est celle du même fichier sans `reads`. Le profil [Custom API](custom-api.md) les refuse.
+
+**Dire ce qui part** (`send`, `sends`, `send_limits`, proposé le 2026-12-29) : une fonction sensible dit si elle envoie quelque chose à quelqu'un. Un hôte y lit s'il doit la compter, et s'il peut la servir quand il remplace les noms et les numéros par des jetons.
+
+```yaml
+connector:
+  account_identity: { name: account_id, label: Account, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+  accounts_never_shared: true
+  send_limits:
+    interval_s: 20
+    kinds:
+      reply: { per_day: 50, per_target_per_day: 20 }
+      new_conversation: { per_day: 3, after_link_h: 24 }
+functions:
+  - name: send_message
+    class: sensitive
+    send: { kind: reply, target: chat_id, message_id: data.id }
+  - name: delete_message
+    class: sensitive
+    sends: false
+```
+
+- `send` : la fonction envoie depuis un compte hébergé jamais partagé (`account_identity` et `accounts_never_shared` ensemble) ; un appel est un envoi, sans `pagination` ni `background`. `kind`, la sorte que plafonne `send_limits` ; `target`, l'argument requis, `type: string`, qui nomme le destinataire, exigé quand la sorte a `per_target_per_day` ; `message_id`, le chemin pointé de l'identifiant du message dans la réponse.
+- `sends: true` : elle envoie, sans plafond. Admis partout, sauf sur un compte hébergé jamais partagé, qui demande `send`. `sends: false` : elle n'envoie rien à personne, ce qui exclut `effect: send`. Jamais à côté de `send`.
+- Sur un connecteur `accounts_never_shared`, chaque fonction sensible porte `send` ou `sends`. Ailleurs, ne rien dire est admis. La fabrique ne déduit jamais l'un ni l'autre, pas même d'`effect: send`.
+- `send_limits` : `interval_s`, l'écart entre deux envois du compte, toutes sortes réunies (0 à 3600) ; `kinds`, une entrée par sorte que nomment les fonctions, et aucune autre : `per_day`, exigé (0 à 10 000 ; 0 ferme la sorte), `per_target_per_day` (1 à 10 000), `after_link_h`, les heures d'attente après chaque branchement du compte (0 à 720). Sur vingt-quatre heures glissantes ; l'hôte peut changer chaque valeur.
+
+Règle 36 de la [fabrique](fabrique.md) ; la sortie TypeScript porte `send`, `sends` et `sendLimits` (durées en millisecondes). **L'hôte Python ne plafonne aucun envoi et n'en tient pas la liste** : la description servie en Python ne porte aucune de ces clés. Comme elle porte la même `description` de fonction, celle-ci ne dit jamais qu'un envoi est compté, plafonné ou comparé. Le profil [Custom API](custom-api.md) refuse ces clés.
 
 **La sortie** (`output.items`, `strip`, `keep`, `projection`, `sample`) : ce que l'agent reçoit de la réponse, et ce qu'elle perd avant de l'atteindre, est dit dans [sortie d'une fonction](sortie.md).
 
@@ -219,6 +276,7 @@ Deux gardes de CI :
 - Toute forme neuve s'exécute dans oto-core à partir du commit qui l'écrit ; un paquet antérieur la refuse à la déclaration ou l'ignore. L'épingle de ce dépôt et celle d'oto-core montent donc ensemble ; chaque document de bloc dit le commit qui compte. Pour ce document : `act` (`<connecteur>_act.<fonction>`, `actName` ; un appel sous le nom simple est refusé en nommant le nom servi) et le délai par fonction sont exécutés, relus au commit d26f513 ; un paquet antérieur au délai par fonction applique celui du connecteur.
 - `free_read` (2026-11-25) n'est porté par aucune description ; oto-core ne le lit pas encore (oto-now/oto-core#167). Un paquet antérieur ignore la clé et demande l'accord comme pour toute fonction.
 - Aucune garde du dépôt ne lit le contenu des fichiers à la recherche d'un secret (`tests/test_no_secret_read_guard.py` ne regarde que les lectures d'environnement de la lib).
+- `confirm.reads` (2026-12-28) : un paquet oto-core antérieur à son exécution ignore la clé sans le dire et demande l'accord sur le seul résumé. Une description qui en porte n'est épinglée qu'avec un paquet qui l'exécute.
 
 ## Questions ouvertes
 
@@ -260,3 +318,7 @@ Deux gardes de CI :
 - 2026-12-03 : `call.multipart: related`, un corps multipart/related (la table `body` et ses constantes en JSON, puis un seul fichier, d'un argument requis) ; règle 30 ([fichiers](fichiers.md), « Un corps multipart/related ») — décidé par le mainteneur (source : issue #333).
 - 2026-12-03 : `call.message`, un message construit par l'hôte et posé en base64url dans le corps JSON ; règle 31 ([corps d'une requête](corps-de-requete.md), « Un message construit ») — décidé par le mainteneur (source : issue #333).
 - 2026-12-14 : neuvième mode d'authentification, `oauth2_refresh_token`, le jeton de rafraîchissement que tient le compte avec son propre client ; `prefix` du jeton pour les modes OAuth ; `connector.headers` peut citer un réglage `choice` ou `text` du compte ([compte](compte.md), « Le jeton de rafraîchissement du compte ») — décidé par le superviseur (source : décrire Zoho Analytics, CRM et Desk).
+- 2026-12-28 : `confirm.reads`, lire avant de demander l'accord ; règle 34 ; ignoré par le moteur Python, dont la description servie n'en porte pas — proposé, à valider par le mainteneur (source : oto-core, « Lire avant de demander l'accord »).
+- 2026-12-28 : `not_found: empty` sur une lecture faite avant l'accord, un 404 qui vaut une liste vide ; genres `rows` et `text` — proposé, à valider par le mainteneur.
+- 2026-12-29 : `send`, `sends` et `send_limits`, dire ce qui part ; `require` compare un numéro à un argument (`same_number_as`) ; règle 36 ; absents de la description servie en Python — proposé, à valider par le mainteneur (source : oto-core, « Plafonds d'envoi »).
+- 2026-12-29 : `same_number_as` nomme un argument dont le `pattern` impose la forme internationale ; `sends: false` ne va pas avec `effect: send` — proposé, à valider par le mainteneur.

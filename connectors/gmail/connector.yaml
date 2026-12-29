@@ -14,8 +14,19 @@
 # arguments (call.message, rule 31 of the fabrique): the host composes the
 # RFC 5322 text (MIME, UTF-8, attachments taken from files of the caller) and
 # places it, base64url-encoded, at message.raw. A draft sends nothing: send_draft
-# sends it, after a confirmation. A reply stays in its thread when threadId,
-# In-Reply-To and References are set and the subject matches (Gmail's rule).
+# sends it, after a confirmation. Before asking for it, the host reads the draft
+# (confirm.reads, rule 34) with get_draft, format full, and shows it whole:
+# recipients (Bcc included), subject, attachments, text; delete_draft does the
+# same. It also shows the id of the message in the draft: "the underlying
+# message IDs change every time the message is replaced" (guide "Create and
+# send drafts",
+# https://developers.google.com/workspace/gmail/api/guides/drafts, read on
+# 2026-12-28), so a draft rewritten after it was shown is shown again.
+# drafts.get takes gmail.readonly, which gmail.modify covers: whoever may send
+# may read. trash_message shows its id only: From, Subject and Date are entries
+# of a list of headers, which no path designates by name. A reply stays in its
+# thread when threadId, In-Reply-To and References are set and the subject
+# matches (Gmail's rule).
 # The signature of the mailbox is a setting (sendAs), which Gmail's web page adds
 # and the API leaves to the caller: list_send_as reads it, the agent places it in
 # the draft, and the person sees it there before anything is sent. It takes no
@@ -37,7 +48,7 @@ connector:
   label: Gmail
   logo_domain: mail.google.com
   namespace: gmail
-  version: 2.2.0
+  version: 2.3.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -621,6 +632,12 @@ functions:
     cost: { per: request }
     confirm:
       summary: "Delete draft {draft_id} for good."
+      reads: &whole_draft
+        - function: get_draft
+          arguments: { draft_id: { argument: draft_id }, format: { value: full } }
+          show:
+            message: { kind: value, path: message.id, label: "Message id, new each time the draft is rewritten" }
+            draft: { kind: mail, path: message.payload, label: Draft }
 
   - name: send_draft
     class: sensitive
@@ -649,6 +666,7 @@ functions:
     cost: { per: request }
     confirm:
       summary: "Send draft {draft_id} to its recipients."
+      reads: *whole_draft
 
 exposure:
   mode: per_connector

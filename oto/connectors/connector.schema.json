@@ -55,6 +55,110 @@
       "type": "string",
       "minLength": 1
     },
+    "visible_text": {
+      "description": "A text with at least one character that is not a space, by the definition of String.prototype.trim.",
+      "type": "string",
+      "pattern": "[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
+    },
+    "send_kind": {
+      "description": "A kind of send, as the limits name it: reply, new_conversation.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "confirm_read": {
+      "description": "A read made before asking for approval: a GET function of class read of the same connector, without billed cost, rendered file, background nor async (rule 34).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "arguments", "show"],
+      "properties": {
+        "function": { "description": "The read, by its name in this file.", "$ref": "#/$defs/identifier" },
+        "arguments": {
+          "description": "Each argument of the read, every required one included, and where it comes from: argument, a required argument of the sensitive function; field, a value field of an earlier read, not optional; value, a constant.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "argument": { "type": "string" },
+              "field": { "type": "string" },
+              "value": { "type": ["string", "number", "boolean"] }
+            }
+          }
+        },
+        "require": {
+          "description": "What the answer must hold at path, either equals or same_number_as, never both (rule 34). equals: exactly this value; another one, or none, refuses the call with message. same_number_as: the phone number that this required text argument of the sensitive function names, whose pattern imposes the international form (^\\+…); two readable numbers that differ refuse the call with message; when one side gives no readable number, nothing is compared, the host says so first in the summary, and the call runs only once that summary is approved.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "message"],
+            "properties": {
+              "path": { "$ref": "#/$defs/visible_text" },
+              "equals": { "type": ["string", "number", "boolean"] },
+              "same_number_as": { "$ref": "#/$defs/identifier" },
+              "message": { "$ref": "#/$defs/visible_text" }
+            }
+          }
+        },
+        "show": {
+          "description": "The fields shown, each named once per function. A read shows or requires something (rule 34).",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/confirm_field" }
+        },
+        "not_found": {
+          "description": "empty: the vendor answers 404 when it has nothing to list, and this status is an empty list, said by empty. For a read that shows list fields only and requires nothing.",
+          "const": "empty"
+        }
+      },
+      "if": { "required": ["not_found"] },
+      "then": {
+        "properties": {
+          "require": { "maxItems": 0 },
+          "show": { "additionalProperties": { "properties": { "kind": { "const": "list" } } } }
+        }
+      }
+    },
+    "confirm_field": {
+      "description": "A field shown under label, at path in the answer: value, a simple value or a list of them; list, only whether the list is empty, in two sentences (empty, filled); mail, a whole message (headers, tree of parts); rows, a list of objects, one line each, with the paths of fields read in each object, refused when the answer has the top-level key more (a partial list); text, a whole text, or with html its reading as an HTML page (text, then addresses). Absent from the answer, it refuses the call; optional: it is said not given.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "label"],
+      "properties": {
+        "kind": { "enum": ["value", "list", "mail", "rows", "text"] },
+        "path": { "$ref": "#/$defs/visible_text" },
+        "label": { "$ref": "#/$defs/visible_text" },
+        "optional": { "const": true },
+        "empty": { "$ref": "#/$defs/visible_text" },
+        "filled": { "$ref": "#/$defs/visible_text" },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/visible_text" }
+        },
+        "more": { "$ref": "#/$defs/visible_text" },
+        "html": { "const": true }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "list" } } },
+          "then": { "required": ["empty", "filled"] },
+          "else": { "not": { "anyOf": [{ "required": ["empty"] }, { "required": ["filled"] }] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "rows" } } },
+          "then": { "required": ["fields"] },
+          "else": { "not": { "anyOf": [{ "required": ["fields"] }, { "required": ["more"] }] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "text" } } },
+          "else": { "not": { "required": ["html"] } }
+        }
+      ]
+    },
     "dotted_path": {
       "description": "Dotted path of a value in a JSON response, a list index as a number: credits.remaining, accounts.0.balance. Each segment is non-empty, without space.",
       "type": "string",
@@ -378,6 +482,35 @@
           }
         },
         "modes": { "$ref": "#/$defs/modes" },
+        "accounts_never_shared": {
+          "description": "Every account of this connector belongs to one person and is never shared: no organisation nor team account, no sharing rule. Every access is then opened by each person for themselves, never with the mode byo_org (rule 35). Absent: sharing stays open.",
+          "const": true
+        },
+        "send_limits": {
+          "description": "The default limits of what the functions of this connector send (send) from one hosted account, over a sliding day; the host may change each value. Needs account_identity and accounts_never_shared (rule 36).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kinds"],
+          "properties": {
+            "interval_s": { "description": "Seconds between two sends of the account, all kinds together. Absent: none.", "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kinds": {
+              "description": "One entry for each kind that the functions send (send.kind), and no other.",
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "#/$defs/send_kind" },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["per_day"],
+                "properties": {
+                  "per_day": { "description": "Sends of this kind in twenty-four hours, all recipients together; 0 closes the kind.", "type": "integer", "minimum": 0, "maximum": 10000 },
+                  "per_target_per_day": { "description": "Sends of this kind to the same recipient (send.target) in twenty-four hours.", "type": "integer", "minimum": 1, "maximum": 10000 },
+                  "after_link_h": { "description": "Hours to wait before the first send of this kind, after each connection of the account.", "type": "integer", "minimum": 0, "maximum": 720 }
+                }
+              }
+            }
+          }
+        },
         "timeout_s": { "description": "Timeout of one call, in seconds.", "$ref": "#/$defs/timeout_s", "default": 30 },
         "quota": {
           "description": "Default quota on a platform key. Absent when the connector has no platform key. Shape still to be fixed.",
@@ -1257,6 +1390,21 @@
             }
           ]
         },
+        "send": {
+          "description": "This sensitive function sends something to someone from a hosted account that is never shared: each call is one send, held to the limits of its kind (send_limits) and listed for the person who holds the account (rule 36). Never with sends.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "$ref": "#/$defs/send_kind" },
+            "target": { "description": "The argument that names the recipient: required, type: string. Needed when the kind has per_target_per_day.", "$ref": "#/$defs/identifier" },
+            "message_id": { "description": "Dotted path of the id of the message sent, in the answer.", "type": "string", "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*$" }
+          }
+        },
+        "sends": {
+          "description": "On a sensitive function without send: true, it sends something to someone, without limits; false, it sends nothing to anyone (never with effect: send). With accounts_never_shared, each sensitive function carries send or sends (rule 36).",
+          "type": "boolean"
+        },
         "confirm": {
           "description": "The confirmation of a sensitive function: a summary template the host fills, or by: host, the API's own two steps (host profile only, rule 26): called without the reserved query parameter confirm, the API answers 202 { status: needs_confirmation, summary } and does nothing; called with confirm=true, it runs.",
           "oneOf": [
@@ -1265,7 +1413,14 @@
               "additionalProperties": false,
               "required": ["summary"],
               "properties": {
-                "summary": { "description": "Template shown before execution, with {param} placeholders.", "$ref": "#/$defs/text" }
+                "summary": { "description": "Template shown before execution, with {param} placeholders.", "$ref": "#/$defs/text" },
+                "reads": {
+                  "description": "What the host reads at the vendor before asking for approval, in order, and shows after the summary: one to three reads, of a sensitive function only (rule 34).",
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "items": { "$ref": "#/$defs/confirm_read" }
+                }
               }
             },
             {
