@@ -239,6 +239,7 @@ export function toDefinition(doc: Json): Connector {
   if ("account_identity" in connector) out.accountIdentity = copy(connector.account_identity)
   if ("settings" in connector) out.settings = copy(connector.settings)
   if ("modes" in connector) out.modes = copy(connector.modes)
+  if ("accounts_never_shared" in connector) out.accountsNeverShared = connector.accounts_never_shared
   out.timeoutMs = (connector.timeout_s ?? DEFAULT_TIMEOUT_S) * 1000
   if ("query_arrays" in connector) out.queryArrays = connector.query_arrays
   if ("headers" in connector) out.headers = copy(connector.headers)

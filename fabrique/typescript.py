@@ -402,6 +402,8 @@ def connector_module(description: Description, source: str | None = None) -> Mod
         entries.append(("settings", js_block(connector["settings"], 1)))
     if "modes" in connector:
         entries.append(("modes", js(connector["modes"])))
+    if "accounts_never_shared" in connector:
+        entries.append(("accountsNeverShared", js(connector["accounts_never_shared"])))
     entries.append(("timeoutMs", js(connector.get("timeout_s", DEFAULT_TIMEOUT_S) * 1000)))
     if "query_arrays" in connector:
         entries.append(("queryArrays", js(connector["query_arrays"])))

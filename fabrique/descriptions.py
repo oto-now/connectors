@@ -236,7 +236,10 @@ pas dire :
 34. lire avant de demander l'accord (`confirm.reads`, docs/conception/format-de-description.md, proposé le 2026-12-28) :
    une fonction sensible nomme des lectures `GET` de son connecteur, sans coût facturé, fichier, `background` ni `async`, leur
    donne tous leurs arguments requis et montre ou exige un champ de chacune ; les codes sont ceux des cas communs
-   (`connectors/_cases/confirm_reads.yaml`, `fabrique/confirm_reads.py`).
+   (`connectors/_cases/confirm_reads.yaml`, `fabrique/confirm_reads.py`) ;
+35. des comptes jamais partagés (`accounts_never_shared: true`, docs/conception/compte.md, proposé le 2026-12-28) : chaque
+   accès s'ouvre par chaque personne pour elle-même (`byo_user`, ou `platform` avec un consentement `oauth2_user` ou un
+   compte rattaché, `account_identity`), jamais en `byo_org`.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte.
@@ -1104,6 +1107,22 @@ def check_account_identity(data: dict, where: str) -> None:
                 )
 
 
+def check_accounts_never_shared(connector: dict, where: str) -> None:
+    """Règle 35, sur un accès : la marque ne va qu'avec un accès que chaque personne ouvre pour elle-même. Un compte
+    d'organisation ou d'équipe (`byo_org`), ou aucune personne qui l'ouvre, la contredit."""
+    if "accounts_never_shared" not in connector:
+        return
+    modes = connector.get("modes", [])
+    if "byo_org" in modes:
+        raise DescriptionError(f"{where}: accounts_never_shared does not go with the mode byo_org: an account is "
+                               "always one person's own")
+    kind = connector["auth"]["kind"]
+    consent = kind == "oauth2_user" or "account_identity" in connector
+    if kind == "none" or not ("byo_user" in modes or ("platform" in modes and consent)):
+        raise DescriptionError(f"{where}: accounts_never_shared needs an access each person opens for themselves: "
+                               "byo_user, oauth2_user or account_identity")
+
+
 def covered(scopes: list[str], implies: dict[str, list[str]]) -> set[str]:
     """Les droits que couvrent ceux d'un niveau : eux-mêmes et ce qu'ils impliquent (`scope_implies`, clos)."""
     return set(scopes).union(*(implies.get(scope, []) for scope in scopes))
@@ -1254,6 +1273,7 @@ def check_rules(data: dict, where: str) -> None:
     for view, at in views:
         check_auth(view["connector"], at)
         check_account_identity(view, at)
+        check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)

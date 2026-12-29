@@ -758,6 +758,11 @@ export type Connector = ConnectorAccess & {
   readonly baseUrls?: UrlsBySetting
   /** Présente pour un compte rattaché chez un tiers qui héberge les comptes de ses utilisateurs. */
   readonly accountIdentity?: AccountIdentity
+  /**
+   * `true` : chaque compte n'est qu'à sa personne et ne se partage jamais (ni compte d'organisation ou d'équipe, ni règle
+   * de partage) ; chaque accès s'ouvre par chacun pour soi, jamais en `byo_org` (règle 35). Absente : le partage reste ouvert.
+   */
+  readonly accountsNeverShared?: true
   readonly settings?: readonly Setting[]
   readonly timeoutMs: number
   readonly queryArrays?: "repeat" | "brackets" | "comma"

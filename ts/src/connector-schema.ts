@@ -750,6 +750,10 @@ export const connectorSchema: JsonSchema = {
         "modes": {
           "$ref": "#/$defs/modes"
         },
+        "accounts_never_shared": {
+          "description": "Every account of this connector belongs to one person and is never shared: no organisation nor team account, no sharing rule. Every access is then opened by each person for themselves, never with the mode byo_org (rule 35). Absent: sharing stays open.",
+          "const": true
+        },
         "timeout_s": {
           "description": "Timeout of one call, in seconds.",
           "$ref": "#/$defs/timeout_s",
