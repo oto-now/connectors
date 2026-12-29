@@ -6,6 +6,7 @@ own — it is composed into `SlidesClient`, which builds `slides_service` and
 `drive_service`.
 """
 
+from .....common.partial_write import PartialWriteError, outcome_unknown
 from ..markup import parse_bold_markdown
 
 
@@ -202,8 +203,11 @@ class _LayoutsMixin:
 
         Returns:
             list[str]: the list of objectIds of the created slides
+
+        Raises:
+            PartialWriteError: the slides are created, their text is not written.
         """
-        # Phase 1 — create the slides + placeholderIdMappings
+        # Phase 1 — the slides + placeholderIdMappings
         create_reqs = []
         for idx, (slide_id, layout_id, fills) in enumerate(slides_def):
             if len(slide_id) < 5:
@@ -227,12 +231,7 @@ class _LayoutsMixin:
                 }
             })
 
-        if create_reqs:
-            self.slides_service.presentations().batchUpdate(
-                presentationId=presentation_id, body={'requests': create_reqs}
-            ).execute()
-
-        # Phase 2 — insertText + updateTextStyle
+        # Phase 2 — insertText + updateTextStyle, prepared before anything is written
         fill_reqs = []
         for slide_id, _layout_id, fills in slides_def:
             for (ph_type, ph_index), text in fills.items():
@@ -275,10 +274,26 @@ class _LayoutsMixin:
                         }
                     })
 
-        if fill_reqs:
+        if create_reqs:
             self.slides_service.presentations().batchUpdate(
-                presentationId=presentation_id, body={'requests': fill_reqs}
+                presentationId=presentation_id, body={'requests': create_reqs}
             ).execute()
+
+        if fill_reqs:
+            try:
+                self.slides_service.presentations().batchUpdate(
+                    presentationId=presentation_id, body={'requests': fill_reqs}
+                ).execute()
+            except Exception as e:
+                unconfirmed = outcome_unknown(e)
+                raise PartialWriteError(
+                    "Google Slides: the {slides} slides are created, but their text "
+                    + ("may be missing, no answer came back: read them first. If it is, they "
+                       if unconfirmed else "was refused: none of it is written. They ")
+                    + "keep the ids you gave, which cannot be created twice: delete these "
+                    "slides before calling again, or fill them.",
+                    done={'slides': len(slides_def), 'slide_ids': [s[0] for s in slides_def]},
+                    unconfirmed=unconfirmed) from e
 
         return [slide_id for slide_id, _, _ in slides_def]
 

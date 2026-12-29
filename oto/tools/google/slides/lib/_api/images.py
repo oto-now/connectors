@@ -8,6 +8,7 @@ own — it is composed into `SlidesClient`, which builds `slides_service` and
 
 from pathlib import Path
 
+from .....common.partial_write import PartialWriteError, outcome_unknown
 from .....common.path_segment import path_segment
 
 
@@ -69,6 +70,9 @@ class _ImagesMixin:
 
         Returns:
             str: Publicly accessible URL of the uploaded image
+
+        Raises:
+            PartialWriteError: the file is in Drive, but it was not made public.
         """
         from googleapiclient.http import MediaFileUpload
         import mimetypes
@@ -96,11 +100,20 @@ class _ImagesMixin:
             'type': 'anyone',
             'role': 'reader'
         }
-        self.drive_service.permissions().create(
-            fileId=file['id'],
-            body=permission,
-            supportsAllDrives=True
-        ).execute()
+        try:
+            self.drive_service.permissions().create(
+                fileId=file['id'],
+                body=permission,
+                supportsAllDrives=True
+            ).execute()
+        except Exception as e:
+            unconfirmed = outcome_unknown(e)
+            raise PartialWriteError(
+                "Google Drive: the image is uploaded as file {file_id}, but making it public "
+                + ("is not confirmed, no answer came back: read its permissions first. "
+                   if unconfirmed else "was refused. ")
+                + "Do not upload it again: share this file (anyone, reader), or delete it.",
+                done={'file_id': file['id']}, unconfirmed=unconfirmed) from e
 
         # Return the direct download URL
         file_id = file['id']

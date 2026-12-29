@@ -7,6 +7,7 @@ from oto.tools.amplitude.client import _segment
 from oto.tools.clearbit.client import download_logo
 from oto.tools.cognism.client import CognismClient
 from oto.tools.common import UpstreamHTTPError
+from oto.tools.common.partial_write import PartialWriteError
 from oto.tools.crunchbase.client import CrunchbaseClient
 from oto.tools.gemini.client import GeminiClient
 from oto.tools.gocardless.client import GoCardlessClient
@@ -140,7 +141,7 @@ def test_a_logo_is_asked_for_a_domain_only():
 
 
 @pytest.mark.parametrize("error", [UpstreamHTTPError(429, "slow", service="microsoft", retry_after=3), requests.ConnectionError("cut")])
-def test_an_error_after_the_creation_of_a_draft_says_it_exists_and_keeps_its_code(error):
+def test_an_error_after_the_creation_of_a_draft_says_it_exists_and_keeps_its_cause(error):
     client = _bare(MailClient)
 
     def answer(method, path, **kwargs):
@@ -149,9 +150,9 @@ def test_an_error_after_the_creation_of_a_draft_says_it_exists_and_keeps_its_cod
         raise error
 
     client._json = answer
-    with pytest.raises(type(error), match="A draft was created, not sent, without your text.*Do not call again") as caught:
+    with pytest.raises(PartialWriteError, match="draft AAMk is created, not sent, but your text.*Do not create it again") as caught:
         client.create_reply_draft("AAMk0", body_html="x")
-    assert caught.value is error and getattr(error, "status_code", 429) == 429
+    assert caught.value.__cause__ is error and caught.value.done == {"draft_id": "AAMk"}
 
 
 def test_gemini_takes_a_model_as_its_list_names_it():

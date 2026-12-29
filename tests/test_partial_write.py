@@ -62,6 +62,13 @@ def test_numbers_and_ids_are_kept():
     assert str(error) == "3 a1b2c3d4-0000-1111-2222-333344445555 100.1, 100.2"
 
 
+def test_a_long_base64_id_is_kept_and_a_long_word_is_not():
+    outlook = "AAMkAGI2TG93AAA+/_-" * 7 + "AAA="
+    assert str(PartialWriteError("{id}", done={"id": outlook}, unconfirmed=True)) == outlook
+    for value in ("un-titre-" * 12, "Contrat-de-Marie-Durand-" * 5, "x-2026-" * 15, outlook + "\n"):
+        assert str(PartialWriteError("{v}", done={"v": value}, unconfirmed=True)) == WITHHELD
+
+
 def _litteral(node) -> bool:
     """Une chaîne écrite dans le code : seule, ajoutée à une autre, ou choisie entre deux."""
     if isinstance(node, ast.BinOp):
@@ -90,7 +97,7 @@ def _textes():
 
 def test_every_text_is_written_in_the_code():
     textes = dict(_textes())
-    assert len(textes) >= 6
+    assert len(textes) >= 15
     assert [ou for ou, node in textes.items() if not _litteral(node)] == []
 
 

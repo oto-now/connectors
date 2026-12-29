@@ -28,6 +28,7 @@ import requests
 
 from ..common.credentials import require
 from ..common import raise_for_upstream
+from ..common.partial_write import PartialWriteError, outcome_unknown
 from ..common.path_segment import path_segment
 
 
@@ -129,9 +130,21 @@ class InstagramBusinessClient:
 
     def publish_image(self, image_url: str, caption: Optional[str] = None) -> Dict[str, Any]:
         """Synchronous shortcut: create the image container THEN publish it.
-        Returns the published media `{"id": <media_id>}`."""
+        Returns the published media `{"id": <media_id>}`. A publication that fails
+        raises `PartialWriteError`, with the id of the container."""
         container = self.create_media_container(image_url=image_url, caption=caption)
-        return self.publish_container(container["id"])
+        try:
+            return self.publish_container(container["id"])
+        except Exception as e:
+            unconfirmed = outcome_unknown(e)
+            raise PartialWriteError(
+                "Instagram: container {creation_id} is created, but its publication "
+                + ("is not confirmed: the image may be published. Read the status of the "
+                   "container first, and publish it again only if it is not PUBLISHED. "
+                   if unconfirmed else "was refused: the image is not published. ")
+                + "Do not start over with the image: publish this container, unless it has "
+                "expired or is in error.",
+                done={"creation_id": container["id"]}, unconfirmed=unconfirmed) from e
 
     # --- media reading ------------------------------------------------------
 

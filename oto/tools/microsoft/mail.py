@@ -57,12 +57,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional
 
-import requests
-
 from ..common import UpstreamHTTPError
 from ..common.bounded_read import FileTooLarge, check_max_bytes, read_bounded
 from ..common.credentials import require
 from ..common.path_segment import PathSegmentRefused, path_segment
+from ._draft_cut import not_read_again, without_all_attachments, without_text
 from ._transport import GraphBase, outlook_segment
 
 #: Graph's ceiling for an attachment sent in the body of a request.
@@ -238,21 +237,10 @@ class MailClient(GraphBase):
         """The path of a message to change, in the person's own mailbox."""
         return self._written("/me/messages", message_id, "message_id")
 
-    @staticmethod
-    @contextmanager
-    def _completing(lacks: str) -> Iterator[None]:
-        """An error met while completing the draft Graph just created keeps its class and
-        its code, and says that the draft exists, so that the caller does not create another one."""
-        try:
-            yield
-        except (UpstreamHTTPError, requests.RequestException) as e:
-            e.args = (f"A draft was created, not sent, {lacks}. Do not call again, it would create another draft: "
-                      f"complete this one or delete it in Outlook. {e}",)
-            raise
-
     def _created_draft(self, draft_id: str, lacks: str) -> str:
         """The path of the draft Graph just created, to complete it. A refusal says that
-        the draft exists, so that the caller does not create another one."""
+        the draft exists, so that the caller does not create another one; so does the
+        failure of the read an id with a slash asks for."""
         try:
             return self._written_message(draft_id)
         except PathSegmentRefused:
@@ -260,6 +248,8 @@ class MailClient(GraphBase):
                 f"A draft was created, not sent, {lacks}: its id holds a slash, and Microsoft did not give back the "
                 "draft of this very id. Do not call again, it would create another draft: complete this one or delete "
                 "it in Outlook.") from None
+        except Exception as e:
+            raise not_read_again(draft_id) from e
 
     @staticmethod
     @contextmanager
@@ -419,7 +409,8 @@ class MailClient(GraphBase):
                 anything is written.
 
         Returns the draft as created (its `id` is the one `send_draft` takes, its
-        `webLink` opens it in Outlook on the web).
+        `webLink` opens it in Outlook on the web). An attachment that fails raises
+        `PartialWriteError`: the id of the draft and how many attachments it has.
         """
         files = _attachments(attachments)
         draft = self._json("POST", "/me/messages", json={
@@ -430,9 +421,8 @@ class MailClient(GraphBase):
             "bccRecipients": _recipients(bcc, "bcc"),
         })
         if files:
-            with self._completing("with its text but without all its attachments"):
-                path = self._created_draft(draft["id"], "with its text but without its attachments")
-                self._post_attachments(f"{path}/attachments", files)
+            path = self._created_draft(draft["id"], "with its text but without its attachments")
+            self._post_attachments(f"{path}/attachments", files, draft["id"], created=True)
         return draft
 
     def create_reply_draft(self, message_id: str, *, body_html: str,
@@ -443,18 +433,20 @@ class MailClient(GraphBase):
         by Graph, `body_html` placed above the quoted message; `attachments` as
         `add_attachments` takes them, all checked before anything is written.
 
-        Returns the updated draft."""
+        Returns the updated draft. A failure once the draft exists raises
+        `PartialWriteError`: its id, and what it lacks."""
         files = _attachments(attachments)
         action = "createReplyAll" if reply_all else "createReply"
         draft = self._json("POST", f"{self._written_message(message_id)}/{action}")
         lacks = "without your text nor its attachments" if files else "without your text"
-        with self._completing(lacks):
-            path = self._created_draft(draft["id"], lacks)
+        path = self._created_draft(draft["id"], lacks)
+        text = _above_quote(body_html or "", draft.get("body") or {})
+        try:
             updated = self._json("PATCH", path, json={
-                "body": {"contentType": "HTML",
-                         "content": _above_quote(body_html or "", draft.get("body") or {})}})
-        with self._completing("with your text but without all its attachments"):
-            self._post_attachments(f"{path}/attachments", files)
+                "body": {"contentType": "HTML", "content": text}})
+        except Exception as e:
+            raise without_text(draft["id"], len(files), e) from e
+        self._post_attachments(f"{path}/attachments", files, draft["id"], created=True)
         return updated
 
     def add_attachments(self, message_id: str,
@@ -472,15 +464,27 @@ class MailClient(GraphBase):
                 among the attachments given. All are checked before anything is
                 written.
 
-        Returns the attachments as created."""
+        Returns the attachments as created. Stopped after some of them, raises
+        `PartialWriteError`: how many are added, in the order given."""
         files = _attachments(attachments)
         if not files:
             return []
-        return self._post_attachments(f"{self._written_message(message_id)}/attachments", files)
+        return self._post_attachments(f"{self._written_message(message_id)}/attachments", files,
+                                      message_id)
 
-    def _post_attachments(self, path: str,
-                          files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        return [self._json("POST", path, json=file) for file in files]
+    def _post_attachments(self, path: str, files: List[Dict[str, Any]], draft_id: str, *,
+                          created: bool = False) -> List[Dict[str, Any]]:
+        """`created`: the draft was created by the same call."""
+        added: List[Dict[str, Any]] = []
+        for file in files:
+            try:
+                added.append(self._json("POST", path, json=file))
+            except Exception as e:
+                if not added and not created:
+                    raise
+                raise without_all_attachments(draft_id, len(added), len(files), e,
+                                              created=created) from e
+        return added
 
     def send_draft(self, message_id: str) -> str:
         """POST /me/messages/{id}/send — sends a draft (it moves to Sent Items).

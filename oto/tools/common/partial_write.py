@@ -36,6 +36,8 @@ def outcome_unknown(error: BaseException) -> bool:
 
 
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}\Z")
+#: A long base64 identifier (an Outlook message): a capital and a digit tell it from words.
+_LONG_ID = re.compile(r"(?=[^A-Z]*[A-Z])(?=[^0-9]*[0-9])[A-Za-z0-9+/_-]{40,512}={0,2}\Z")
 #: Stands for a value that is neither a number nor an identifier.
 WITHHELD = "(not shown)"
 
@@ -44,7 +46,8 @@ def _plain(value: Any) -> Any:
     """`value` when it is a number or an identifier (or a list of them), else `WITHHELD`."""
     if isinstance(value, (list, tuple)):
         return [_plain(v) for v in value]
-    if isinstance(value, int) or (isinstance(value, str) and _ID.match(value)):
+    if isinstance(value, int) or (
+            isinstance(value, str) and (_ID.match(value) or _LONG_ID.match(value))):
         return value
     return WITHHELD
 
