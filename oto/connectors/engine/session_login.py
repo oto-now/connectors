@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import collections
 import threading
+import weakref
 from dataclasses import dataclass
 from http.cookiejar import DefaultCookiePolicy
 from typing import Any, Callable, Mapping, Optional
@@ -60,23 +61,39 @@ class Sessions:
         self.refused: set[str] = set()
         #: The failures in a row of a credential, and the instant its pause ends.
         self.pauses: dict[str, tuple[int, float]] = {}
-        self._recent: dict[str, collections.deque] = collections.defaultdict(collections.deque)
-        self._locks: dict[str, threading.Lock] = collections.defaultdict(threading.Lock)
+        self._recent: dict[str, collections.deque] = {}
+        #: The lock of a credential lives as long as a call holds it or waits for it.
+        self._locks: weakref.WeakValueDictionary[str, threading.Lock] = weakref.WeakValueDictionary()
         self._lock = threading.Lock()
 
     def lock(self, credential: str) -> threading.Lock:
         with self._lock:
-            return self._locks[credential]
+            lock = self._locks.get(credential)
+            if lock is None:
+                lock = self._locks[credential] = threading.Lock()
+            return lock
 
     def admit(self, credential: str) -> bool:
         """Counts a sign-in, failures included; false beyond the bound."""
-        recent, now = self._recent[credential], tokens.now()
-        while recent and recent[0] <= now - 60:
-            recent.popleft()
-        if len(recent) >= SIGN_INS_PER_MINUTE:
-            return False
-        recent.append(now)
-        return True
+        now = tokens.now()
+        with self._lock:
+            self._sweep(now)
+            recent = self._recent.setdefault(credential, collections.deque())
+            while recent and recent[0] <= now - 60:
+                recent.popleft()
+            if len(recent) >= SIGN_INS_PER_MINUTE:
+                return False
+            recent.append(now)
+            return True
+
+    def _sweep(self, now: float) -> None:
+        """Drops what no longer serves: the instants over a minute old, and the sessions past their end, cookie included.
+        The refused passwords and the pauses stay: they protect the account at the vendor."""
+        for credential in [name for name, instants in self._recent.items() if instants[-1] <= now - 60]:
+            del self._recent[credential]
+        for key, session in list(self.kept.items()):
+            if session.expires_at <= now and self.kept.get(key) is session:
+                self.kept.pop(key, None)
 
     def pause(self, credential: str) -> None:
         failures = self.pauses.get(credential, (0, 0.0))[0] + 1

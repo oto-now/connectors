@@ -385,6 +385,27 @@ def test_three_sign_ins_a_minute(clock):
     assert len(play(opened(), answer(200, {}))[1]) == 2
 
 
+def test_what_no_longer_serves_is_dropped_and_what_protects_the_account_stays(clock):
+    sessions = session_login.SESSIONS
+    refused, failing = ({**CREDENTIAL, "password": word} for word in ("refused", "failing"))
+    play(opened(), answer(200, {}))
+    play(answer(401), credential=refused)
+    play(answer(500), credential=failing)
+    assert (len(sessions.kept), len(sessions._recent), len(sessions._locks)) == (1, 3, 0)
+    clock[0] += 1800
+    play(opened("SID=two"), answer(200, {}), credential={**CREDENTIAL, "password": "another"})
+    assert [kept.cookie for kept in sessions.kept.values()] == ["SID=two"] and len(sessions._recent) == 1
+    assert len(sessions.refused) == len(sessions.pauses) == 1
+
+
+def test_calls_that_wait_for_a_credential_share_its_lock():
+    sessions = session_login.Sessions()
+    held = sessions.lock("a")
+    assert sessions.lock("a") is held and sessions.lock("b") is not held
+    del held
+    assert len(sessions._locks) == 0
+
+
 CLOSED = pytest.mark.parametrize("closed", [answer(401), answer(200, {"error": "closed"})], ids=["401", "sign"])
 
 
