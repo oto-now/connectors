@@ -55,6 +55,25 @@ def test_generate_image_sends_the_documented_request(description):
                                                    "aspect_ratio": "16:9", "image_size": "2K"}}
 
 
+def test_edit_image_places_the_prompt_before_the_images(description):
+    # The Python engine sends no file in a JSON body: the common cases play the request, here its declaration.
+    call = _function(description, "edit_image")["call"]
+    assert call["body"]["input"] == "images"
+    assert call["inline_files"]["images"] == {
+        "first": {"argument": "prompt", "item": {"type": "text", "text": "{value}"}},
+        "item": {"type": "image", "mime_type": "{type}", "data": "{base64}"},
+        "types": ["image/png", "image/jpeg", "image/webp"],
+        "max_bytes": 14_000_000,
+    }
+
+
+def test_the_two_functions_differ_by_the_images_only(description):
+    generate, edit = _function(description, "generate_image"), _function(description, "edit_image")
+    without = lambda f: {k: v for k, v in f["input"]["properties"].items() if k not in ("prompt", "images")}
+    assert without(generate) == without(edit)
+    assert (generate["output"], generate["call"]["constants"]) == (edit["output"], edit["call"]["constants"])
+
+
 def test_the_image_is_the_last_of_the_output_never_one_of_the_reasoning():
     steps = [{"type": "thought", "signature": "s", "summary": [_image(b"draft")]},
              {"type": "model_output", "content": [{"type": "text", "text": "Here it is."}, _image(PNG)]}]

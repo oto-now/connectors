@@ -20,15 +20,16 @@
 # sends (its path, its query pairs, the headers the arguments set, names in lower case, and its JSON body, each file in
 # standard base64, RFC 4648 section 4, padded, without line breaks) with the transit files it consumes once the third
 # party accepts it (`consumed`, in the order given), or the refusal of the call, before anything is sent and nothing
-# consumed: `file_too_large` (the total of the decoded bytes of the files of one argument beyond its `max_bytes`) or
-# `not_found` (an id that names no file the caller can send).
+# consumed, judged in this order: `not_found` (an id that names no file the caller can send), `file_type_refused` (a file
+# whose type is not one of the argument's `types`) or `file_too_large` (the total of the decoded bytes of the files of
+# one argument beyond its `max_bytes`).
 #
 # A rejected input (`rejected`): arguments the input schema of a case function refuses, so that nothing is sent.
 #
 # A refused function (`refused`): a function, valid against the description schema, that rule 29 refuses with this code,
 # and no other rule. The codes, the same on both sides (ts/src/inline-file-cases.ts), in the order they are judged:
 # inline_file_not_placed, inline_file_multipart, inline_file_method, inline_file_paginated, inline_file_argument_type,
-# inline_file_template, inline_file_max_bytes.
+# inline_file_template, inline_file_first, inline_file_max_bytes.
 connector:
   name: inline_file_cases
   label: Inline file cases
@@ -199,7 +200,61 @@ cases:
       body: { "@odata.type": "#example.fileAttachment", name: terms.pdf, contentType: application/pdf, contentBytes: JVBERi0xLjQgdGVybXMu }
     consumed: []
 
+  # --- A text before the files, in the same list --------------------------------------------------------------------
+  - name: text_before_the_files
+    function: &describe_files
+      name: describe_files
+      class: write
+      description: Ask one question about several documents, the question and the documents in one list.
+      input:
+        type: object
+        additionalProperties: false
+        required: [question, documents]
+        properties:
+          question: { type: string, minLength: 1 }
+          documents:
+            type: array
+            minItems: 1
+            maxItems: 3
+            items: { type: string }
+            description: "Ids of files to send: transit files of yours, or files on a page you can read (from its link /f/<id>)."
+      examples: [{ title: Two documents, input: { question: "What changed?", documents: [t-notes, p-terms] } }]
+      call:
+        method: POST
+        path: /questions
+        body: { input: documents }
+        inline_files:
+          documents:
+            first: { argument: question, item: { type: text, text: "{value}" } }
+            item: { type: document, mime_type: "{type}", data: "{base64}" }
+            types: [text/plain, application/pdf]
+            max_bytes: 40
+    input: { question: "What changed in {name}?", documents: [t-notes, p-terms] }
+    request:
+      path: /questions
+      query: []
+      headers: {}
+      body:
+        input:
+          - { type: text, text: "What changed in {name}?" }
+          - { type: document, mime_type: text/plain, data: TWVldGluZyBub3Rlczogw6k= }
+          - { type: document, mime_type: application/pdf, data: JVBERi0xLjQgdGVybXMu }
+    consumed: [t-notes]
+
+  - name: type_the_third_party_does_not_take
+    function: *describe_files
+    input: { question: "What changed?", documents: [t-notes, t-table] }
+    refusal: file_type_refused
+
+  - name: unknown_file_after_a_text
+    function: *describe_files
+    input: { question: "What changed?", documents: [t-gone] }
+    refusal: not_found
+
 rejected:
+  - name: files_without_the_text
+    function: describe_files
+    input: { documents: [t-notes] }
   - name: too_many_files
     function: create_draft
     input: { subject: Minutes, attachments: [t-report, t-notes, t-table, p-terms] }
@@ -316,6 +371,29 @@ refused:
         body: { document: document }
         inline_files: { document: { item: { name: "copy of {name}", content: "{base64}" } } }
     refusal: inline_file_template
+
+  - name: text_before_a_single_file
+    function:
+      name: describe_file
+      class: write
+      description: Ask one question about one document.
+      input:
+        type: object
+        additionalProperties: false
+        required: [question, document]
+        properties:
+          question: { type: string }
+          document: { type: string }
+      examples: [{ title: One document, input: { question: "What is it?", document: t-report } }]
+      call:
+        method: POST
+        path: /questions
+        body: { input: document }
+        inline_files:
+          document:
+            first: { argument: question, item: { type: text, text: "{value}" } }
+            item: { type: document, data: "{base64}" }
+    refusal: inline_file_first
 
   - name: bound_beyond_25_mib
     function:

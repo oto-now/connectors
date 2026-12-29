@@ -1,8 +1,8 @@
 // Les cas communs du fichier dans un corps JSON (`src/inline-file-cases.ts`, sortis par la fabrique de
 // `connectors/_cases/inline_file.yaml`) : des données que le paquet de l'hôte joue contre son moteur, avec un faux magasin
 // de fichiers. Ici, leur forme : chaque fonction des cas encode un fichier dans son corps, `maxBytes` toujours dit ;
-// chaque cas valide l'entrée et attend une requête ou l'un des deux refus d'un appel ; chaque objet envoyé porte les
-// octets du fichier en base64 standard ; chaque fonction refusée nomme l'un des sept refus de la règle 29.
+// chaque cas valide l'entrée et attend une requête ou l'un des trois refus d'un appel ; chaque objet envoyé porte les
+// octets du fichier en base64 standard ; chaque fonction refusée nomme l'un des huit refus de la règle 29.
 import { Ajv2020 } from "ajv/dist/2020.js"
 import { describe, expect, it } from "vitest"
 import { connectors } from "../src"
@@ -32,16 +32,16 @@ describe("inline file cases", () => {
     expect(connectors.map((c) => c.name)).not.toContain(connector.name)
   })
 
-  it("should name the seven refusals of rule 29 in order, each with a refused function", () => {
+  it("should name the eight refusals of rule 29 in order, each with a refused function", () => {
     expect([...inlineFileRefusals]).toEqual([
       "inline_file_not_placed", "inline_file_multipart", "inline_file_method", "inline_file_paginated",
-      "inline_file_argument_type", "inline_file_template", "inline_file_max_bytes",
+      "inline_file_argument_type", "inline_file_template", "inline_file_first", "inline_file_max_bytes",
     ])
     expect(inlineFileRefusedFunctions.map((r) => r.refusal)).toEqual([...inlineFileRefusals])
   })
 
-  it("should name the two refusals of a call, each with a case", () => {
-    expect([...inlineFileCallRefusals]).toEqual(["file_too_large", "not_found"])
+  it("should name the three refusals of a call, each with a case", () => {
+    expect([...inlineFileCallRefusals]).toEqual(["file_too_large", "file_type_refused", "not_found"])
     expect(new Set(inlineFileCases.flatMap((c) => (c.refusal === undefined ? [] : [c.refusal])))).toEqual(
       new Set(inlineFileCallRefusals),
     )

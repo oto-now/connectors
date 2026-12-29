@@ -226,6 +226,9 @@ export function checkArguments(fn: Json, where: string): void {
   for (const field of MESSAGE_FIELDS)
     if (isObject(call.message) && field in call.message) place(call.message[field], `message ${repr(field)}`)
   const pagination = fn.pagination
+  // Le texte en tête d'une liste de fichiers (`inline_files.<argument>.first`, règle 29) : sa place est cette liste.
+  for (const [files, spec] of Object.entries<Json>(call.inline_files ?? {}))
+    if ("first" in spec) place(spec.first.argument, `first of ${repr(files)}`)
   const unplaced = [...declared].filter((argument) => !placed.has(argument)).sort()
   if (unplaced.length) throw new DescriptionError(`${where}: function ${name}: argument(s) ${unplaced.join(", ")} go nowhere in call`)
   if (truthy(pagination) && !declared.has(pagination.request_param))
@@ -234,10 +237,10 @@ export function checkArguments(fn: Json, where: string): void {
     )
   for (const argument of Object.keys(call.encode || {})) {
     const at = placed.get(argument)
-    if (at === undefined || at === "the path" || at.startsWith("files ") || at.startsWith("message "))
+    if (at === undefined || at === "the path" || at.startsWith("files ") || at.startsWith("message ") || at.startsWith("first of "))
       throw new DescriptionError(
         `${where}: function ${name}: encode names ${repr(argument)}, which is not placed in query, body or headers` +
-          " (a file, or a field of a built message, is never encoded)",
+          " (a file, the text before files, or a field of a built message, is never encoded)",
       )
   }
 }

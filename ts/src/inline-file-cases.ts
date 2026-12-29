@@ -104,6 +104,42 @@ export const addAttachment = defineFunction({
   },
 })
 
+export const describeFiles = defineFunction({
+  name: "inline_file_cases.describe_files",
+  connector: "inline_file_cases",
+  class: "write",
+  act: true,
+  description: "Ask one question about several documents, the question and the documents in one list.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["question", "documents"],
+    "properties": {
+      "question": {"type": "string", "minLength": 1},
+      "documents": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 3,
+        "items": {"type": "string"},
+        "description": "Ids of files to send: transit files of yours, or files on a page you can read (from its link /f/<id>)."
+      }
+    }
+  },
+  examples: [
+    { title: "Two documents", input: {"question": "What changed?", "documents": ["t-notes", "p-terms"]} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/questions",
+    pathParams: [],
+    query: {},
+    body: {"input": "documents"},
+    headers: {},
+    inlineFiles: {"documents": {"item": {"type": "document", "mime_type": "{type}", "data": "{base64}"}, "types": ["text/plain", "application/pdf"], "first": {"argument": "question", "item": {"type": "text", "text": "{value}"}}, "maxBytes": 40}},
+  },
+})
+
 export const connector = defineConnector({
   name: "inline_file_cases",
   label: "Inline file cases",
@@ -122,19 +158,21 @@ export const connector = defineConnector({
     sendMessage,
     createDraft,
     addAttachment,
+    describeFiles,
   ],
 })
 
 /** The refusals of a file encoded in a JSON body (rule 29 of the fabrique), the same on both sides, in the order they are judged. */
-export const inlineFileRefusals = ["inline_file_not_placed", "inline_file_multipart", "inline_file_method", "inline_file_paginated", "inline_file_argument_type", "inline_file_template", "inline_file_max_bytes"] as const
+export const inlineFileRefusals = ["inline_file_not_placed", "inline_file_multipart", "inline_file_method", "inline_file_paginated", "inline_file_argument_type", "inline_file_template", "inline_file_first", "inline_file_max_bytes"] as const
 
 export type InlineFileRefusal = (typeof inlineFileRefusals)[number]
 
 /**
  * The refusals of a call, before anything is sent and nothing consumed, the same on both sides: the total of the decoded
- * bytes of the files of one argument beyond its `maxBytes`, or an id that names no file the caller can send.
+ * bytes of the files of one argument beyond its `maxBytes`, a file whose type is not one of its `types`, or an id that names no file the
+ * caller can send. Judged from the last to the first of that sentence: the id, the type, the total.
  */
-export const inlineFileCallRefusals = ["file_too_large", "not_found"] as const
+export const inlineFileCallRefusals = ["file_too_large", "file_type_refused", "not_found"] as const
 
 export type InlineFileCallRefusal = (typeof inlineFileCallRefusals)[number]
 
@@ -361,6 +399,33 @@ export const refusedMarkerInALongerText = defineFunction({
   },
 })
 
+export const refusedTextBeforeASingleFile = defineFunction({
+  name: "inline_file_cases.describe_file",
+  connector: "inline_file_cases",
+  class: "write",
+  act: true,
+  description: "Ask one question about one document.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["question", "document"],
+    "properties": {"question": {"type": "string"}, "document": {"type": "string"}}
+  },
+  examples: [
+    { title: "One document", input: {"question": "What is it?", "document": "t-report"} },
+  ],
+  refusals: [],
+  request: {
+    method: "POST",
+    path: "/questions",
+    pathParams: [],
+    query: {},
+    body: {"input": "document"},
+    headers: {},
+    inlineFiles: {"document": {"item": {"type": "document", "data": "{base64}"}, "first": {"argument": "question", "item": {"type": "text", "text": "{value}"}}, "maxBytes": 4194304}},
+  },
+})
+
 export const refusedBoundBeyond25Mib = defineFunction({
   name: "inline_file_cases.send_message",
   connector: "inline_file_cases",
@@ -502,10 +567,45 @@ export const inlineFileCases: readonly InlineFileCase[] = [
     },
     consumed: [],
   },
+  {
+    name: "text_before_the_files",
+    function: describeFiles,
+    input: {"question": "What changed in {name}?", "documents": ["t-notes", "p-terms"]},
+    request: {
+      path: "/questions",
+      query: [],
+      headers: {},
+      body: {
+        "input": [
+          {"type": "text", "text": "What changed in {name}?"},
+          {"type": "document", "mime_type": "text/plain", "data": "TWVldGluZyBub3Rlczogw6k="},
+          {"type": "document", "mime_type": "application/pdf", "data": "JVBERi0xLjQgdGVybXMu"}
+        ]
+      },
+    },
+    consumed: ["t-notes"],
+  },
+  {
+    name: "type_the_third_party_does_not_take",
+    function: describeFiles,
+    input: {"question": "What changed?", "documents": ["t-notes", "t-table"]},
+    refusal: "file_type_refused",
+  },
+  {
+    name: "unknown_file_after_a_text",
+    function: describeFiles,
+    input: {"question": "What changed?", "documents": ["t-gone"]},
+    refusal: "not_found",
+  },
 ]
 
 /** The inputs the schema refuses before anything is sent, in the order of the file. */
 export const inlineFileRejectedInputs: readonly InlineFileRejectedInput[] = [
+  {
+    name: "files_without_the_text",
+    function: describeFiles,
+    input: {"documents": ["t-notes"]},
+  },
   {
     name: "too_many_files",
     function: createDraft,
@@ -549,6 +649,11 @@ export const inlineFileRefusedFunctions: readonly InlineFileRefusedFunction[] = 
     name: "marker_in_a_longer_text",
     function: refusedMarkerInALongerText,
     refusal: "inline_file_template",
+  },
+  {
+    name: "text_before_a_single_file",
+    function: refusedTextBeforeASingleFile,
+    refusal: "inline_file_first",
   },
   {
     name: "bound_beyond_25_mib",

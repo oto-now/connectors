@@ -204,7 +204,10 @@ pas dire :
    d'identifiants bornée (`type: array`, `items: {type: string}`, `maxItems`), qu'`encode` ne nomme pas
    (`inline_file_argument_type`) ; le gabarit `item` n'est pas vide, porte `{base64}` exactement une fois, et chacune de
    ses valeurs texte est une constante sans marqueur ou exactement `{name}`, `{type}` ou `{base64}`
-   (`inline_file_template`) ; `max_bytes` va de 1 à 26 214 400 (`inline_file_max_bytes`). Les codes sont ceux des cas
+   (`inline_file_template`) ; l'élément de tête `first`, facultatif, nomme un texte requis, dont c'est la seule place
+   (règle 1), devant une liste de fichiers requise, dans un gabarit qui porte `{value}` exactement une fois
+   (`inline_file_first`) ; `max_bytes` va de 1 à 26 214 400, pour chaque argument et pour leur
+   total (`inline_file_max_bytes`). Les codes sont ceux des cas
    communs (`connectors/_cases/inline_file.yaml`), jugés dans cet ordre. L'argument qui forme le corps entier n'y est pas
    un objet strict (règle 20) : le corps est l'objet que bâtit son gabarit ;
 30. le corps multipart/related (`call.multipart: related`, décidé le 2026-12-03, issue #333) : la table `body` et ses
@@ -522,9 +525,11 @@ def check_async(data: dict, function: dict, where: str) -> None:
 # Les refus de la règle 29, les mêmes des deux côtés (cas communs `connectors/_cases/inline_file.yaml`), dans l'ordre où
 # ils se jugent.
 INLINE_FILE_REFUSALS = ("inline_file_not_placed", "inline_file_multipart", "inline_file_method", "inline_file_paginated",
-                        "inline_file_argument_type", "inline_file_template", "inline_file_max_bytes")
+                        "inline_file_argument_type", "inline_file_template", "inline_file_first", "inline_file_max_bytes")
 # Les marqueurs d'un gabarit : le nom et le type MIME du fichier chez l'hôte, ses octets en base64 standard.
 INLINE_FILE_MARKERS = ("{name}", "{type}", "{base64}")
+# Le marqueur de l'élément de tête (`first`) : le texte de son argument.
+INLINE_FILE_FIRST_MARKER = "{value}"
 # Le plafond du total des octets décodés des fichiers d'un argument, pour un appel (25 Mio), et son défaut (4 Mio).
 INLINE_FILE_MAX_BYTES = 26_214_400
 INLINE_FILE_DEFAULT_MAX_BYTES = 4_194_304
@@ -538,7 +543,8 @@ def inline_files(call: dict) -> dict | None:
     declared = call.get("inline_files")
     if declared is None:
         return None
-    return {argument: {"item": spec["item"], "max_bytes": spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES)}
+    return {argument: {"item": spec["item"], **{key: spec[key] for key in ("types", "first") if key in spec},
+                       "max_bytes": spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES)}
             for argument, spec in declared.items()}
 
 
@@ -551,12 +557,21 @@ def _inline_file_type(schema: dict) -> bool:
             and isinstance(schema.get("maxItems"), int))
 
 
-def _inline_file_template(item: dict) -> bool:
-    """Un gabarit non vide, `{base64}` une fois, chaque texte une constante sans marqueur ou exactement un marqueur."""
-    if not item or list(item.values()).count("{base64}") != 1:
+def _inline_file_template(item: dict, marker: str = "{base64}", markers: tuple[str, ...] = INLINE_FILE_MARKERS) -> bool:
+    """Un gabarit qui porte `marker` une fois, chaque texte une constante sans marqueur ou exactement l'un de `markers`."""
+    if list(item.values()).count(marker) != 1:
         return False
-    return all(not isinstance(value, str) or value in INLINE_FILE_MARKERS or not _MARKER.search(value)
-               for value in item.values())
+    return all(not isinstance(value, str) or value in markers or not _MARKER.search(value) for value in item.values())
+
+
+def _inline_file_first(function: dict, argument: str, first: dict) -> bool:
+    """L'élément de tête : un texte requis, devant une liste de fichiers requise, dans un gabarit qui porte ce texte une fois."""
+    schema = function["input"]
+    properties, required = schema["properties"], schema.get("required", [])
+    text = first["argument"]
+    return ((properties.get(text) or {}).get("type") == "string" and properties[argument].get("type") == "array"
+            and {text, argument} <= set(required)
+            and _inline_file_template(first["item"], INLINE_FILE_FIRST_MARKER, (INLINE_FILE_FIRST_MARKER,)))
 
 
 def inline_file_refusal(function: dict) -> tuple[str, str, str] | None:
@@ -591,8 +606,15 @@ def inline_file_refusal(function: dict) -> tuple[str, str, str] | None:
                     "item must hold {base64} exactly once, and each text is a constant without a marker or exactly "
                     f"one of {', '.join(INLINE_FILE_MARKERS)}")
     for argument, spec in declared.items():
+        if "first" in spec and not _inline_file_first(function, argument, spec["first"]):
+            return ("inline_file_first", argument,
+                    "first needs a required text argument (type: string) before a required list of files, and an item "
+                    f"that holds {INLINE_FILE_FIRST_MARKER} exactly once, each other text a constant without a marker")
+    for argument, spec in declared.items():
         if not 1 <= spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES) <= INLINE_FILE_MAX_BYTES:
             return ("inline_file_max_bytes", argument, f"max_bytes goes from 1 to {INLINE_FILE_MAX_BYTES} (25 MiB)")
+    if sum(spec.get("max_bytes", INLINE_FILE_DEFAULT_MAX_BYTES) for spec in declared.values()) > INLINE_FILE_MAX_BYTES:
+        return ("inline_file_max_bytes", first, f"max_bytes of all the arguments totals {INLINE_FILE_MAX_BYTES} (25 MiB) at most")
     return None
 
 

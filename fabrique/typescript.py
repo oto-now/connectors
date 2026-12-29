@@ -135,7 +135,7 @@ def _request(call: dict) -> str:
         entries.append(("multipart", js(call["multipart"])))
     if "inline_files" in call:
         # Défauts résolus (`inline_files`), dans les noms de la sortie : `max_bytes` en `maxBytes`.
-        resolved = {argument: {"item": spec["item"], "maxBytes": spec["max_bytes"]}
+        resolved = {argument: {**{key: spec[key] for key in ("item", "types", "first") if key in spec}, "maxBytes": spec["max_bytes"]}
                     for argument, spec in inline_files(call).items()}
         entries.append(("inlineFiles", js(resolved)))
     if "message" in call:
