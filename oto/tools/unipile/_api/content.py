@@ -193,7 +193,7 @@ class _ContentMixin:
             body["quoted_post_id"] = self._post_ref(quoted_post_id)
         elif not body["text"]:
             raise UnipileError("Unipile post: empty text", status_code=400)
-        return self._request("POST", self._acct("/posts"), json=body)
+        return without_open_addresses("create_post", self._request("POST", self._acct("/posts"), json=body))
 
     def comment_post(self, post_id: str, text: str,
                      mentions: Optional[Sequence[Any]] = None,
@@ -209,7 +209,7 @@ class _ContentMixin:
         path = f"/posts/{seg(self._post_ref(post_id), 'post_id', slashes='refused')}/comments"
         if comment_id is not None:
             path += f"/{seg(comment_id, 'comment_id', slashes='refused')}"
-        return self._request("POST", self._acct(path), json=body)
+        return without_open_addresses("comment_post", self._request("POST", self._acct(path), json=body))
 
     def react_post(self, post_id: str, value: str = "LIKE") -> dict:
         """React to a post. v2: body `{reaction}`, a `linkedin_*` type
