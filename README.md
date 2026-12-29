@@ -9,7 +9,7 @@ Connector library for [Oto](https://oto.ninja) — pure Python API clients for A
 ```bash
 pip install oto-core              # core (requests, france-opendata)
 pip install "oto-core[google]"    # + Google Workspace (Drive, Docs, Sheets, Gmail, Calendar, Tasks)
-pip install "oto-core[browser]"   # + browser-based scraping (LinkedIn, via o-browser)
+pip install "oto-core[browser]"   # + the o-browser client some connectors drive
 pip install "oto-core[stock]"     # + SIRENE stock queries (DuckDB/parquet)
 ```
 

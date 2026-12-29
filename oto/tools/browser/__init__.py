@@ -1,9 +1,4 @@
-"""
-Browser automation tools.
-
-BrowserClient comes from o-browser package.
-Domain-specific clients (LinkedIn, Pappers...) live here.
-"""
+"""The browser of the `browser` extra (o-browser), and the sites it loads as plugins."""
 
 try:
     from o_browser import BrowserClient
@@ -18,20 +13,4 @@ try:
 except Exception:
     VivaTechClient = None
 
-from .linkedin import LinkedInClient  # noqa: linkedin/ subpackage
-from .pappers import PappersClient
-from .g2 import G2Client
-from .indeed import IndeedClient
-from .google import GoogleSearchClient
-from .sncf import SNCFClient
-
-__all__ = [
-    "BrowserClient",
-    "VivaTechClient",
-    "LinkedInClient",
-    "PappersClient",
-    "G2Client",
-    "IndeedClient",
-    "GoogleSearchClient",
-    "SNCFClient",
-]
+__all__ = ["BrowserClient", "VivaTechClient"]

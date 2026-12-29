@@ -17,8 +17,8 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PKG = ROOT / "oto"
 FORBIDDEN_MODULES = ("oto.config", "oto.secrets", "typer")
-# Seules lectures d'environnement admises : des réglages qui ne sont pas des secrets.
-ALLOWED_ENV = frozenset({"OTO_API_URL", "LINKEDIN_NO_RATE_LIMIT"})
+# Seules lectures d'environnement admises : un réglage qui n'est pas un secret.
+ALLOWED_ENV = frozenset({"OTO_API_URL"})
 DYNAMIC = "<nom calculé>"
 
 
