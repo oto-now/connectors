@@ -73,6 +73,7 @@ import * as slack from "./slack"
 import * as slackUser from "./slack_user"
 import * as threecx from "./threecx"
 import * as typeform from "./typeform"
+import * as whatsappUnipile from "./whatsapp_unipile"
 import * as wttjAts from "./wttj_ats"
 import * as yousign from "./yousign"
 import * as zeendoc from "./zeendoc"
@@ -155,6 +156,7 @@ export { slack }
 export { slackUser }
 export { threecx }
 export { typeform }
+export { whatsappUnipile }
 export { wttjAts }
 export { yousign }
 export { zeendoc }
@@ -240,6 +242,7 @@ export const connectors: readonly Connector[] = [
   slackUser.connector,
   threecx.connector,
   typeform.connector,
+  whatsappUnipile.connector,
   wttjAts.connector,
   yousign.connector,
   zeendoc.connector,

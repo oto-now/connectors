@@ -1,5 +1,5 @@
 // Adaptateur du port `hostedLinks` pour Unipile, écrit à la main (pas généré par la fabrique).
-// Un tiers qui héberge les comptes de ses utilisateurs (ici, la session LinkedIn d'un membre) les connecte par un lien
+// Un tiers qui héberge les comptes de ses utilisateurs (ici, une session LinkedIn ou WhatsApp) les connecte par un lien
 // hébergé : l'hôte demande un lien, la personne s'y connecte, l'hôte retrouve le compte créé dans la liste des comptes,
 // puis sonde sa session. La clé est celle de l'hôte : la lib ne la lit jamais, l'hôte la passe par `apiKey`, appelée à
 // chaque requête. Base fixe, délai fixe, aucune redirection suivie ; une erreur ne porte ni la clé ni le corps reçu.
@@ -19,10 +19,13 @@ export interface HostedLinkProvider {
   release?(id: string): Promise<void>
 }
 
+/** Les fournisseurs branchés par lien hébergé, écrits comme l'API v2 les nomme (`providers` du lien, `provider` d'un compte). */
+export type UnipileHostedProvider = "linkedin" | "whatsapp"
+
 export type UnipileHostedLinksOptions = {
   /** La clé `X-API-KEY` de l'hôte, lue à chaque appel ; jamais gardée ni lue ailleurs par la lib. */
   readonly apiKey: () => string
-  readonly provider: "linkedin"
+  readonly provider: UnipileHostedProvider
   /** Le `fetch` à employer ; celui de l'environnement par défaut. */
   readonly fetch?: typeof fetch
 }
@@ -129,6 +132,24 @@ function holderName(profile: Record<string, unknown>): string | null {
   return fallback?.trim() ?? null
 }
 
+/** Une suite d'au moins six chiffres, séparés ou non : assez pour être un numéro de téléphone dans un nom affiché. */
+const PHONE_LIKE = /\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){5,}/u
+/** Un numéro que rend WhatsApp : des chiffres, avec ou sans mise en forme, et au plus le suffixe d'un numéro (jamais `@lid`). */
+const PHONE_NUMBER = /^\+?[0-9][0-9 ().-]{4,}(?::[0-9]+)?(?:@s\.whatsapp\.net)?$/
+
+/**
+ * Le libellé d'un compte WhatsApp, lu par d'autres que sa personne : le nom qu'elle affiche. WhatsApp met son numéro à la
+ * place d'un nom absent, et dans `public_identifier` : un nom sans lettre, ou qui contient un numéro, est remplacé par les
+ * deux derniers chiffres du numéro. `null` si aucun numéro n'est lisible.
+ */
+function whatsappLabel(profile: Record<string, unknown>): string | null {
+  const texts = (values: unknown[]) => values.filter((v): v is string => typeof v === "string").map((v) => v.trim())
+  const name = texts([profile.display_name, profile.name]).find((n) => /\p{L}/u.test(n) && !PHONE_LIKE.test(n))
+  if (name) return name
+  const number = texts([profile.public_identifier, profile.id, profile.display_name, profile.name]).find((n) => PHONE_NUMBER.test(n))
+  return number ? `WhatsApp ···· ${number.replace(/[:@].*$/, "").replace(/[^0-9]/g, "").slice(-2)}` : null
+}
+
 /** L'adaptateur Unipile du port `hostedLinks`, pour un fournisseur. */
 export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLinkProvider {
   const { apiKey, provider } = options
@@ -206,7 +227,7 @@ export function unipileHostedLinks(options: UnipileHostedLinksOptions): HostedLi
       } catch {
         return { state: "unavailable" }
       }
-      return { state: "alive", label: (profile && holderName(profile)) ?? id }
+      return { state: "alive", label: (profile && (provider === "whatsapp" ? whatsappLabel(profile) : holderName(profile))) ?? id }
     },
 
     // `DELETE /v2/accounts/{id}`, comme `delete_account` du client Python : c'est ce qui libère le compte facturé (une

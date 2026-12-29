@@ -1,20 +1,20 @@
 // L'adaptateur Unipile du port `hostedLinks`, contre un faux `fetch` : corps exact du lien hébergé, lecture de toutes les
 // pages de comptes, filtre du fournisseur, dates normalisées, états de la sonde, et jamais la clé dans une erreur.
 import { describe, expect, it } from "vitest"
-import { normalizeCreatedAt, unipileHostedLinks, UnipileHostedLinkError } from "../src"
+import { normalizeCreatedAt, type UnipileHostedProvider, unipileHostedLinks, UnipileHostedLinkError } from "../src"
 
 const KEY = "sk_test_DO_NOT_LEAK_42"
 
 type Seen = { url: string; init: RequestInit }
 
-function fake(reply: (url: string, init: RequestInit) => Response | Promise<Response>) {
+function fake(reply: (url: string, init: RequestInit) => Response | Promise<Response>, provider: UnipileHostedProvider = "linkedin") {
   const seen: Seen[] = []
   const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     seen.push({ url, init: init ?? {} })
     return reply(url, init ?? {})
   }) as typeof fetch
-  return { seen, links: unipileHostedLinks({ apiKey: () => KEY, provider: "linkedin", fetch: fetcher }) }
+  return { seen, links: unipileHostedLinks({ apiKey: () => KEY, provider, fetch: fetcher }) }
 }
 
 const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
@@ -195,5 +195,60 @@ describe("release", () => {
       await expect(links.release?.(id)).rejects.toMatchObject({ code: "invalid_input" })
     }
     expect(seen).toHaveLength(0)
+  })
+})
+
+describe("whatsapp", () => {
+  it("should ask for a WhatsApp account on a create link, and for none on a reconnect link", async () => {
+    const { seen, links } = fake(() => ok({ object: "HostedAuthLink", link: "https://account.unipile.com/wa" }), "whatsapp")
+    await links.createLink({ requestId: "req-1", kind: "create", returnUrl: "https://app.example/back", expiresAt })
+    await links.createLink({ requestId: "req-2", kind: "reconnect", linkedId: "acc_9", returnUrl: "https://app.example/back", expiresAt })
+    const common = { expires_on: "2026-10-17T12:30:00.000Z", redirect_uri: "https://app.example/back" }
+    expect(seen.map((s) => JSON.parse(String(s.init.body)))).toEqual([{ providers: ["whatsapp"], ...common }, { account_id: "acc_9", ...common }])
+  })
+
+  it("should never list the account of another provider, in either direction", async () => {
+    const reply = () => ok({ data: [
+      { id: "acc_l", provider: "linkedin", created_at: "2026-10-17T12:00:00Z" },
+      { id: "acc_w", provider: "whatsapp", created_at: "2026-10-17T12:00:00Z" },
+      { id: "acc_t", provider: "telegram", created_at: "2026-10-17T12:00:00Z" },
+    ], has_more: false })
+    expect((await fake(reply, "whatsapp").links.listAccounts()).map((a) => a.id)).toEqual(["acc_w"])
+    expect((await fake(reply).links.listAccounts()).map((a) => a.id)).toEqual(["acc_l"])
+  })
+
+  it("should name the account by the displayed name, or by the last two digits of its number, never by the whole number", async () => {
+    const label = async (profile: unknown) => await fake(() => ok(profile), "whatsapp").links.probe("acc_1")
+    const number = "33600000042"
+    for (const [profile, expected] of [
+      [{ display_name: " Jane ", public_identifier: number }, "Jane"],
+      [{ display_name: "Studio 54", public_identifier: number }, "Studio 54"],
+      [{ display_name: "+33 6 00 00 00 42", public_identifier: number }, "WhatsApp ···· 42"],
+      [{ display_name: "Jane 06 00 00 00 42", public_identifier: number }, "WhatsApp ···· 42"],
+      [{ display_name: "Jane (06.00/00_00-42)", public_identifier: number }, "WhatsApp ···· 42"],
+      [{ display_name: "", id: `${number}:12@s.whatsapp.net` }, "WhatsApp ···· 42"],
+      [{ name: "+33 (0)6 00 00 00 42" }, "WhatsApp ···· 42"],
+      [{ display_name: "Jane 0600000042" }, "acc_1"],
+      [{ id: "111111111111142@lid", public_identifier: "111111111111142@lid" }, "acc_1"],
+      [{}, "acc_1"],
+    ] as const) {
+      const said = await label(profile)
+      expect(said).toEqual({ state: "alive", label: expected })
+      expect(JSON.stringify(said)).not.toMatch(/[0-9]{3}/)
+    }
+  })
+
+  it("should never put a phone number in an error", async () => {
+    const body = `{"detail":"33600000042 is not linked"}`
+    for (const run of [
+      () => fake(() => new Response(body, { status: 400 }), "whatsapp").links.createLink({ requestId: "r", kind: "create", returnUrl: "https://a.example", expiresAt }),
+      () => fake(() => new Response(body, { status: 500 }), "whatsapp").links.listAccounts(),
+      () => fake(() => new Response(body, { status: 500 }), "whatsapp").links.release?.("acc_1"),
+      () => fake(() => ok({}), "whatsapp").links.probe("33600000042@s.whatsapp.net"),
+    ]) {
+      const error = await Promise.resolve(run()).catch((e: unknown) => e)
+      expect(error).toBeInstanceOf(UnipileHostedLinkError)
+      expect(`${String(error)} ${JSON.stringify(error)}`).not.toContain("33600000042")
+    }
   })
 })
