@@ -57,7 +57,6 @@ described_by:
 
 without_description:
   # De principe : pas le client d'un service.
-  browser: { category: not_a_service_client, reason: "pas un client : automatisation d'un navigateur local" }
   common: { category: not_a_service_client, reason: "pas un client : utilitaires communs de la lib (credentials, erreurs, débit, garde d'adresse)" }
   http: { category: not_a_service_client, reason: "pas le client d'un service : nœud HTTP générique, l'adresse vient de l'appelant" }
   markdown_lint.py: { category: not_a_service_client, reason: "pas un client : contrôle local de Markdown" }
@@ -66,7 +65,6 @@ without_description:
   # De principe : le format ne sait pas le dire (voir `docs/carte-du-parc.md`).
   # wordpress : l'adresse du site se dit (réglage d'adresse), mais la racine REST se découvre à l'appel.
   boondmanager: { category: not_describable, reason: "jeton signé à chaque requête" }
-  collective: { category: not_describable, reason: "pas d'API publique : piloté par un navigateur" }
   crunchbase: { category: not_describable, reason: "exécuté dans le navigateur de l'hôte, sur une session ouverte par le login d'une personne" }
   gr: { category: not_describable, reason: "deux services enchaînés (registre GEMI, puis VIES sur un résultat unique), réponse recomposée, nouvel essai sur 429" }
   infosec: { category: not_describable, reason: "lectures DNS en nombre (DNS-over-HTTPS), poignée de main TLS par socket, rapport calculé à partir de plusieurs lectures" }
@@ -80,7 +78,6 @@ without_description:
   google/youtube: { category: not_describable, reason: "videos.update remplace une partie entière (une propriété omise est effacée) : lecture, fusion puis écriture ; miniature envoyée en corps binaire ; vidéo en envoi reprenable (session, morceaux, 308, reprise)" }
   # De principe : client d'un service d'oto, pas d'un tiers.
   datastore: { category: oto_service, reason: "client d'un service d'oto (son serveur MCP), pas d'un tiers" }
-  ninja: { category: oto_service, reason: "client d'un service d'oto (son serveur MCP), pas d'un tiers" }
   # En attente, ne fait que décroître : ajouté après la règle du 05/10 sans description.
   luma: { category: not_described_yet, reason: "ajouté le 09/10, après la règle, sans description : pas encore décrit" }
   urbanisme: { category: not_described_yet, reason: "ajouté le 11/10, après la règle, sans description : pas encore décrit (enchaîne trois services publics côté client)" }
@@ -100,7 +97,6 @@ without_description:
   bodacc: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   brightdata: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   clay: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  clearbit: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   cloro: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   cognism: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   dpe: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
@@ -160,7 +156,6 @@ without_description:
   unsplash: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   waalaxy: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   webflow: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  wttj: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zapier: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zerobounce: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/chat: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }

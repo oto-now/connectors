@@ -4,7 +4,6 @@ import pytest
 import requests
 
 from oto.tools.amplitude.client import _segment
-from oto.tools.clearbit.client import download_logo
 from oto.tools.cognism.client import CognismClient
 from oto.tools.common import UpstreamHTTPError
 from oto.tools.crunchbase.client import CrunchbaseClient
@@ -132,11 +131,6 @@ def test_values_the_services_accept_leave_unchanged(sent):
 
 def test_crunchbase_reads_a_name_copied_from_an_address():
     assert _crunchbase("https://www.crunchbase.com/person/h%C3%A9l%C3%A8ne-x?a=1") == _crunchbase("hélène-x")
-
-
-def test_a_logo_is_asked_for_a_domain_only():
-    with pytest.raises(ValueError):
-        download_logo("a.example/../b")
 
 
 @pytest.mark.parametrize("error", [UpstreamHTTPError(429, "slow", service="microsoft", retry_after=3), requests.ConnectionError("cut")])
