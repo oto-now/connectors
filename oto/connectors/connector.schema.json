@@ -487,7 +487,7 @@
           "const": true
         },
         "send_limits": {
-          "description": "The default limits of what the functions of this connector send (send) from one hosted account, over a sliding day; the host may change each value. Needs account_identity and accounts_never_shared (rule 36).",
+          "description": "The default limits of what the functions of this connector send (send) from one hosted account, over a sliding day; the host may change each value. Needs account_identity; each sensitive function then carries send or sends: false (rule 36).",
           "type": "object",
           "additionalProperties": false,
           "required": ["kinds"],
@@ -1391,7 +1391,7 @@
           ]
         },
         "send": {
-          "description": "This sensitive function sends something to someone from a hosted account that is never shared: each call is one send, held to the limits of its kind (send_limits) and listed for the person who holds the account (rule 36). Never with sends.",
+          "description": "This sensitive function sends something to someone from a hosted account, shared or not: each call is one send, held to the limits of its kind (send_limits), counted per account whoever sends, and listed (rule 36). Never with sends.",
           "type": "object",
           "additionalProperties": false,
           "required": ["kind"],
@@ -1402,7 +1402,7 @@
           }
         },
         "sends": {
-          "description": "On a sensitive function without send: true, it sends something to someone, without limits; false, it sends nothing to anyone (never with effect: send). With accounts_never_shared, each sensitive function carries send or sends (rule 36).",
+          "description": "On a sensitive function without send: true, it sends something to someone, without limits; false, it sends nothing to anyone (never with effect: send). With accounts_never_shared, or a hosted account and send_limits, each sensitive function carries send or sends (rule 36).",
           "type": "boolean"
         },
         "confirm": {

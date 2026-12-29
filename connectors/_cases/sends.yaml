@@ -176,6 +176,35 @@ accepted:
         - *reply_unlimited
         - *get
 
+  # The same with limits: one count per account, whoever sends, and each sensitive function says whether it sends.
+  - name: hosted_shared_limited
+    document:
+      connector:
+        name: sends_cases_hosted_shared_limited
+        label: Sends cases, hosted, shared and limited
+        namespace: sends_cases_hosted_shared_limited
+        version: 1.0.0
+        api_version: v1
+        base_url: https://api.example.test/v1/{account_id}
+        auth: { kind: api_key, in: header, name: X-Api-Key, key: api_key }
+        credential:
+          - { name: api_key, label: API key, secret: true, holder: host }
+        account_identity: { name: account_id, label: Account, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+        modes: [platform]
+        send_limits:
+          interval_s: 20
+          kinds:
+            reply: { per_day: 50, per_target_per_day: 20 }
+            new_conversation: { per_day: 3, after_link_h: 24 }
+        errors:
+          - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+      functions:
+        - *reply
+        - *start
+        - *delete
+        - *save
+        - *get
+
 refused:
   # The form.
   - { name: sends_not_a_boolean, base: personal, changes: [{ path: functions.0.sends, value: "no" }], refusal: form }
@@ -193,6 +222,7 @@ refused:
 
   # What a function says.
   - { name: hosted_says_nothing, base: hosted, changes: [{ path: functions.2.sends, remove: true }], refusal: sends_missing }
+  - { name: hosted_shared_limited_says_nothing, base: hosted_shared_limited, changes: [{ path: functions.2.sends, remove: true }], refusal: sends_missing }
   - { name: personal_says_nothing, base: personal, changes: [{ path: functions.0.sends, remove: true }], refusal: sends_missing }
   - { name: sends_beside_send, base: hosted, changes: [{ path: functions.0.sends, value: true }], refusal: sends_with_send }
   - { name: sends_false_beside_send, base: hosted, changes: [{ path: functions.0.sends, value: false }], refusal: sends_with_send }
@@ -202,6 +232,7 @@ refused:
   - { name: hosted_nothing_sent_by_an_effect_send, base: hosted, changes: [{ path: functions.2.effect, value: send }], refusal: sends_effect, fabrique_only: true }
   - { name: shared_nothing_sent_by_an_effect_send, base: shared, changes: [{ path: functions.0.sends, value: false }], refusal: sends_effect, fabrique_only: true }
   - { name: hosted_sends_without_limits, base: hosted, changes: [{ path: functions.2.sends, value: true }], refusal: sends_without_limits }
+  - { name: hosted_shared_limited_sends_without_limits, base: hosted_shared_limited, changes: [{ path: functions.2.sends, value: true }], refusal: sends_without_limits }
   - { name: send_on_a_write, base: hosted, changes: [{ path: functions.3.send, value: { kind: reply } }], refusal: send_class }
   - name: send_in_the_background
     base: hosted
@@ -224,10 +255,10 @@ refused:
     base: personal
     changes: [{ path: functions.0.sends, remove: true }, { path: functions.0.send, value: { kind: reply } }]
     refusal: send_account
-  - name: send_from_accounts_that_can_be_shared
+  - name: send_without_limits_from_accounts_that_can_be_shared
     base: hosted_shared
     changes: [{ path: functions.0.sends, remove: true }, { path: functions.0.send, value: { kind: reply } }]
-    refusal: send_account
+    refusal: send_limits_missing
   - { name: limits_without_a_send, base: shared, changes: [{ path: connector.send_limits, value: { kinds: { reply: { per_day: 3 } } } }], refusal: send_limits_alone }
   - { name: limit_of_a_kind_not_sent, base: hosted, changes: [{ path: connector.send_limits.kinds.invitation, value: { per_day: 3 } }], refusal: send_limits_kind }
   - { name: kind_without_a_limit, base: hosted, changes: [{ path: connector.send_limits.kinds.new_conversation, remove: true }], refusal: send_limits_missing }

@@ -5,11 +5,13 @@ Une fonction sensible porte `send` (elle envoie, sous les plafonds du compte hé
 quelqu'un, sans plafond) ou `sends: false` (elle n'envoie rien à personne). Le schéma tient la forme (clés, bornes, noms) ;
 cette règle, le reste, chaque défaut avec son code, dans l'ordre de `SEND_REFUSALS` pour une même fonction :
 
-- `sends_missing` : une fonction sensible d'un connecteur `accounts_never_shared` ne porte ni `send` ni `sends` ;
+- `sends_missing` : une fonction sensible d'un connecteur `accounts_never_shared`, ou hébergé avec `send_limits`, ne
+  porte ni `send` ni `sends` ;
 - `sends_with_send` : `sends` à côté de `send` ;
 - `sends_class` : `sends` sur une fonction qui n'est pas `sensitive` ;
 - `sends_effect` : `sends: false` à côté d'`effect: send`, qui dit que quelque chose part vers un tiers ;
-- `sends_without_limits` : `sends: true` sur un compte hébergé jamais partagé, où un envoi se plafonne ;
+- `sends_without_limits` : `sends: true` sur un connecteur hébergé avec `send_limits`, ou jamais partagé, où un envoi se
+  plafonne ;
 - `send_class` : `send` sur une fonction qui n'est pas `sensitive` ;
 - `send_call` : `send` avec `pagination` ou `background` ;
 - `send_target_missing` : pas de `target`, alors que la sorte a un plafond par destinataire ;
@@ -17,7 +19,7 @@ cette règle, le reste, chaque défaut avec son code, dans l'ordre de `SEND_REFU
 
 puis, sur le connecteur :
 
-- `send_account` : une fonction porte `send`, sans `account_identity` ni `accounts_never_shared: true` ensemble ;
+- `send_account` : une fonction porte `send`, sans `account_identity` ;
 - `send_limits_alone` : `send_limits`, et aucune fonction ne porte `send` ;
 - `send_limits_kind` : un plafond pour une sorte qu'aucune fonction n'envoie ;
 - `send_limits_missing` : une sorte envoyée n'a pas de plafond.
@@ -60,17 +62,18 @@ def text_argument(function: dict, name: object) -> bool:
 
 
 def _limited(connector: dict) -> bool:
-    """Un compte hébergé chez le service, jamais partagé : ses envois se plafonnent."""
-    return "accounts_never_shared" in connector and "account_identity" in connector
+    """Un compte hébergé chez le service, avec des plafonds ou jamais partagé : ses envois se plafonnent."""
+    return "account_identity" in connector and ("accounts_never_shared" in connector or "send_limits" in connector)
 
 
 def _sends_refusal(connector: dict, function: dict) -> tuple[str, str] | None:
     sensitive = function["class"] == "sensitive"
     asked = "send: { kind, target } with its limits in send_limits" if _limited(connector) else "sends: true"
     if "sends" not in function:
-        if "accounts_never_shared" not in connector or not sensitive or "send" in function:
+        marked = "accounts_never_shared" if "accounts_never_shared" in connector else "send_limits" if _limited(connector) else None
+        if marked is None or not sensitive or "send" in function:
             return None
-        return ("sends_missing", "with accounts_never_shared, each sensitive function says whether it sends: write "
+        return ("sends_missing", f"with {marked}, each sensitive function says whether it sends: write "
                                  f"{asked} if it sends something to someone, or sends: false if it sends nothing to anyone")
     if "send" in function:
         return ("sends_with_send", "send already says that the function sends: drop sends")
@@ -81,7 +84,8 @@ def _sends_refusal(connector: dict, function: dict) -> tuple[str, str] | None:
         return ("sends_effect", "effect: send says that something leaves towards someone, and sends: false that nothing does: "
                                 f"write {asked} if the function sends, or drop effect: send if it sends nothing to anyone")
     if function["sends"] and _limited(connector):
-        return ("sends_without_limits", f"sends: true has no limits: a hosted account that is never shared needs {asked}")
+        return ("sends_without_limits", "sends: true has no limits: a hosted account "
+                                        f"{'that is never shared' if 'accounts_never_shared' in connector else 'with send_limits'} needs {asked}")
     return None
 
 
@@ -113,9 +117,9 @@ def connector_send_refusal(connector: dict, functions: list[dict]) -> tuple[str,
     if not sent:
         return None if "send_limits" not in connector else (
             "send_limits_alone", "no function carries send: write send: { kind } on the functions that send, or drop send_limits")
-    if not _limited(connector):
-        return ("send_account", "send needs account_identity and accounts_never_shared: true, sends being counted for the one "
-                                "person who holds the hosted account: elsewhere, write sends: true instead of send")
+    if "account_identity" not in connector:
+        return ("send_account", "send needs account_identity, sends being counted per hosted account: elsewhere, write "
+                                "sends: true instead of send")
     kinds = connector.get("send_limits", {}).get("kinds", {})
     alone = next((kind for kind in kinds if kind not in sent), None)
     if alone is not None:
