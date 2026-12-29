@@ -15,7 +15,7 @@ from fabrique import confirm_reads_cases, sends_cases
 from fabrique.descriptions import load_all
 
 #: Par connecteur qui porte `accounts_never_shared`, `send` ou `same_number_as` : est-il servi par oto.cx ? `True` : oui, `False` : non.
-SERVED_BY_OTO_CX: dict[str, bool] = {}
+SERVED_BY_OTO_CX: dict[str, bool] = {"linkedin_unipile": True}
 
 HOSTED = sends_cases.load().accepted["hosted"].data
 
