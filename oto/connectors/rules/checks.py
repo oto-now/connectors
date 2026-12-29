@@ -349,7 +349,8 @@ def check_signals(data: dict, where: str) -> None:
 
 
 def check_checks(function: dict, where: str) -> None:
-    """Règle 4 : un contrôle nomme un refus de sa fonction, et `equal_sums` une liste qui a ses deux champs."""
+    """Règle 4 : un contrôle nomme un refus de sa fonction, `equal_sums` une liste qui a ses deux champs,
+    et `same_id` un argument texte requis."""
     name = function["name"]
     refusals = {refusal["code"] for refusal in function.get("refusals", [])}
     for check in function.get("checks", []) + function.get("expect", []):
@@ -366,6 +367,11 @@ def check_checks(function: dict, where: str) -> None:
                     f"{where}: function {name}: equal_sums needs {check['items']!r} to be a list argument whose items "
                     f"declare {', '.join(check['fields'])}"
                 )
+        if check["kind"] == "same_id":
+            argument, schema = check["argument"], function["input"]
+            if argument not in schema.get("required", []) or schema["properties"].get(argument, {}).get("type") != "string":
+                raise DescriptionError(
+                    f"{where}: function {name}: same_id compares {argument!r}, which must be a required text argument")
 
 
 def _plain_read(data: dict, role: str, name: str, where: str) -> None:

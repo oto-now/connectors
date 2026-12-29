@@ -38,6 +38,12 @@ linkedin_unipile:
   - reason: identifiant d'une entreprise
     arguments: [identifier]
     functions: [get_company]
+  - reason: identifiant technique d'un projet de recrutement, d'une étape, d'un vivier ou d'un contrat
+    arguments: [project_id, stage_id, filters.stage_id, filters.channel_id, "contract[]"]
+  - reason: identifiant d'une entreprise
+    arguments: [company_id]
+  - reason: identifiant technique d'une demande de vérification
+    arguments: [challenge_id]
 
 yousign:
   - reason: fuseau horaire

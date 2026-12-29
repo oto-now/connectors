@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import unquote
 
 from ..const import _SCRAPE_TIMEOUT, _sections_param, _slug_from_company_url
@@ -20,6 +20,8 @@ from ...common.path_segment import path_segment as seg
 
 
 # A member profile address: `[https://][xx.|www.]linkedin.com/in/<slug>[/…][?…][#…]`.
+# The `variant` of a member profile, as the Unipile v2 reference lists them.
+PROFILE_VARIANTS = ("linkedin_classic", "linkedin_recruiter", "linkedin_sales_navigator")
 _MEMBER_URL = re.compile(
     r"^(?:https?://)?(?:[a-z0-9-]+\.)*linkedin\.com/in/([^/?#]+)", re.IGNORECASE)
 _ESCAPE = re.compile(r"%[0-9A-F]{2}")
@@ -50,6 +52,20 @@ def _member_path_segment(identifier: str) -> str:
     return seg(in_address, "identifier", slashes="refused")
 
 
+# A member id rather than a slug: a provider id (`ACoA…`, `AE…`) or a numeric id. Slugs are
+# lowercase; these carry capitals after their prefix, or are digits only.
+_MEMBER_ID = re.compile(r"(ACo|AE)[A-Za-z0-9_-]*[A-Z][A-Za-z0-9_-]*|[0-9]+")
+
+
+def _id_format(identifier: str) -> str:
+    """The family of a member id, to compare like with like: provider id (`ACoA…`), product id
+    (`AE…`), numeric — or "" for anything else (a slug)."""
+    if not _MEMBER_ID.fullmatch(identifier):
+        return ""
+    return "num" if identifier.isdigit() else identifier[:3].lower() if identifier.startswith(
+        "ACo") else "ae"
+
+
 def _comparable(identifier: Any) -> str:
     """Identifier reduced for the identity guard: slug of an address, percent
     escapes decoded, Unicode NFC, case-folded, no trailing slash."""
@@ -63,54 +79,99 @@ def _without_accents(identifier: str) -> str:
                    if not unicodedata.combining(c))
 
 
+# Said in the answer when none of its ids is the one requested.
+UNVERIFIED_IDENTITY = (
+    "The answer names this member by none of the ids requested: it may be someone else. Check the name and "
+    "the current job with the person who asks before relying on it, and never send a message on its word alone.")
+
+
+def _ids_of(resp: dict) -> list[str]:
+    """The ids by which an answer names its member or its company, "" for each one absent."""
+    specifics = resp.get("specifics") if isinstance(resp.get("specifics"), dict) else {}
+    return [str(resp.get(k) or "") for k in ("public_identifier", "id", "provider_id", "member_urn")] + [
+        str(specifics.get("member_id") or "")]
+
+
+def _names(requested: str, resp: dict) -> bool:
+    """True if one of the ids of `resp` is the one requested, in any of its forms."""
+    req = _comparable(requested)
+    cands = {_comparable(c) for c in _ids_of(resp)} - {""}
+    return req in cands or _without_accents(req) in {_without_accents(c) for c in cands}
+
+
 class _ProfilesMixin:
     """Member & company profiles, with the #153 anti-mismatch guard."""
 
     @staticmethod
-    def _identity_ok(requested: str, resp: dict, expect_object: str) -> bool:
+    def _identity_ok(requested: str, resp: dict, expect_object: str,
+                     ids_may_differ: bool = False) -> bool:
         """True if `resp` matches both the requested type AND identifier.
         Tolerates slug↔id (compares requested to `public_identifier`, `id`,
-        `provider_id`, `member_urn`), and the forms of one slug: a profile
+        `provider_id`, `member_urn`, `specifics.member_id` — a product's view, Recruiter's, may answer
+        another `id` for the same member), and the forms of one slug: a profile
         address, percent-encoded or not, any case (see `_comparable`),
-        with or without its accents (a slug read under its accent-free form)."""
+        with or without its accents (a slug read under its accent-free form).
+        `ids_may_differ`: the answer may name the member by ids of another family than the one
+        requested (a product's view of a profile requested by id). One of its ids equal to the
+        request: accepted. An id of the SAME family as the request that differs: another member,
+        rejected. No id of that family: only the type can be checked."""
         if not isinstance(resp, dict):
             return False
         obj = resp.get("object")
         if obj and expect_object and obj != expect_object:
             return False  # e.g. requested UserProfile, received CompanyProfile (#148/#149)
-        req = _comparable(requested)
-        cands = {
-            _comparable(resp.get(k, ""))
-            for k in ("public_identifier", "id", "provider_id", "member_urn")
-        }
-        if not any(cands):
+        raw = _ids_of(resp)
+        if not any(_comparable(c) for c in raw):
             return True  # no id to compare → let it through
-        if req in cands:
+        if _names(requested, resp):
             return True
-        return _without_accents(req) in {_without_accents(c) for c in cands}
+        if not ids_may_differ:
+            return False
+        famille = _id_format(_member_slug(requested).strip())
+        return bool(famille) and not any(_id_format(c.strip()) == famille for c in raw if c)
 
-    def get_profile(self, identifier: str, sections: str = "*") -> dict:
+    def get_profile(self, identifier: str, sections: str = "*",
+                    variant: Optional[str] = None) -> dict:
         """Full profile. `identifier` = public identifier (slug, percent-encoded
         or not), profile address (`https://www.linkedin.com/in/<slug>/`) or
-        provider id — see `_member_path_segment`.
+        provider id — see `_member_path_segment`. `variant` = the product the profile is
+        read through (`linkedin_classic`, `linkedin_recruiter`, `linkedin_sales_navigator`);
+        Unipile's default otherwise.
 
         #153 guard: rejects a response that doesn't match the requested member
-        (wrong pairing observed under concurrency) → retryable `UnipileError`."""
+        (wrong pairing observed under concurrency) → retryable `UnipileError`.
+
+        An answer with no id to compare with the one requested is served with
+        `identity_verified: False` and `identity_note`: nothing in it proves it is the
+        requested member, so nobody is written to on its word. Neither key otherwise."""
         params: dict[str, Any] = {}
         secs = _sections_param(sections)
         if secs:
             params["with_sections"] = secs
+        if variant:
+            if variant not in PROFILE_VARIANTS:
+                raise UnipileError(
+                    f"get_profile: variant must be one of {', '.join(PROFILE_VARIANTS)}.")
+            params["variant"] = variant
         data = self._request(
             "GET", self._acct(f"/users/{_member_path_segment(identifier)}"), params=params
         )
-        if not self._identity_ok(identifier, data, "UserProfile"):
+        # Read through a product (Recruiter, Sales Navigator) and requested by id, the answer may
+        # carry that product's id for the member, in a format the reference does not document:
+        # requested by id, the type alone is checked; requested by slug, the slug still is.
+        by_id = bool(variant) and variant != "linkedin_classic" and bool(
+            _MEMBER_ID.fullmatch(_member_slug(identifier).strip()))
+        if not self._identity_ok(identifier, data, "UserProfile", ids_may_differ=by_id):
             got = (data or {}).get("public_identifier") or (data or {}).get("id")
             raise UnipileError(
                 f"Unipile identity_mismatch: requested profile {identifier!r}, "
                 f"received {got!r} (object={(data or {}).get('object')!r}). "
                 "Response rejected — retry."
             )
-        return without_open_addresses("get_profile", data)
+        profile = without_open_addresses("get_profile", data)
+        if isinstance(profile, dict) and not _names(identifier, data):
+            profile = {**profile, "identity_verified": False, "identity_note": UNVERIFIED_IDENTITY}
+        return profile
 
     def _get_company_raw(self, identifier: str) -> dict:
         """Raw company GET + #153 anti-mismatch guard. Raises as is

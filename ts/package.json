@@ -21,6 +21,7 @@
     "./path-segment": "./src/path-segment.ts",
     "./cost-cases": "./src/cost-cases.ts",
     "./file-cases": "./src/file-cases.ts",
+    "./same-id-cases": "./src/same-id-cases.ts",
     "./strip-cases": "./src/strip-cases.ts",
     "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",
