@@ -59,6 +59,8 @@ PERSONAL = {
         "insert_text": {"requests[].insertText.text"},
     },
 }
+# Les mêmes fonctions sur les seuls fichiers choisis, sans la liste des Drive partagés.
+PERSONAL["google_drive_files"] = {name: paths for name, paths in PERSONAL["google_drive"].items() if name != "list_shared_drives"}
 
 
 def _personal_paths(schema: dict, prefix: str = "") -> set[str]:

@@ -45,6 +45,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
 | `google_drive` | Google Drive | 1.4.4 | connexion d'une personne (OAuth) | non | 18 | 8 | 5 | 5 | non | 18 | oui | 0 |
+| `google_drive_files` | Google Drive (selected files) | 1.0.0 | connexion d'une personne (OAuth) | non | 20 | 9 | 4 | 7 | non | 20 | non | 0 |
 | `google_search_console` | Google Search Console | 2.0.2 | compte de service (assertion signée) ou connexion d'une personne (OAuth) | non | 6 | 5 | 1 | 0 | oui | 6 | oui | 0 |
 | `google_sheets` | Google Sheets | 1.1.0 | connexion d'une personne (OAuth) | non | 5 | 2 | 2 | 1 | non | 5 | oui | 0 |
 | `google_slides` | Google Slides | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 1 | 4 | 2 | non | 7 | oui | 0 |
@@ -99,13 +100,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.2 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.1 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.1 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 81** |  |  |  |  | 1869 | 1196 | 411 | 262 |  | 1165 |  | 0 |
+| **total : 82** |  |  |  |  | 1889 | 1205 | 415 | 269 |  | 1185 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 14 | 250 |
+| connexion d'une personne (OAuth) | 15 | 270 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |

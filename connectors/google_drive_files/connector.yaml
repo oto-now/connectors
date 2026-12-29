@@ -1,0 +1,927 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Google Drive API v3 reference: https://developers.google.com/workspace/drive/api/reference/rest/v3
+# The Drive files one signed-in person opened to the application (delegated
+# access, scope drive.file): those they selected in Google's file picker, and
+# those created here. The rest of their Drive is not found (404), and no list or
+# search shows it. google_drive is the connector of the whole Drive, with its
+# two access levels; this one has a single scope, without a read-only variant,
+# hence no levels, and Google asks no security assessment for it.
+# Same functions as google_drive, calls included, minus list_shared_drives:
+# drives.list does not accept drive.file. tests/test_google_drive_files.py
+# compares the two files; only the texts about what the person can see differ.
+# Moving a file has two functions of this connector, tested on their own:
+# move_file is for a folder of a My Drive, move_file_to_shared_drive for one of a
+# shared drive, and get_access and list_shared_drive_access are what they read
+# first (confirm.reads). files.get gives the whole list of permissions in one
+# answer, but for an item of a shared drive, or one the person may not share, it
+# gives none; permissions.list gives those of a shared drive, 100 in a page.
+# owners is given for every item of a My Drive and for none of a shared drive,
+# driveId the reverse: showing it, required, keeps each function to its folders.
+# The scope of each method was checked on 2026-12-28 against the public reference.
+# The access token comes from the person's consent (OAuth 2.0 authorization
+# code), with the OAuth application of the host or of the organization.
+# access_type=offline and prompt=consent bring a refresh token at each consent;
+# Google does not rotate it. Incremental authorization (include_granted_scopes)
+# is not asked for: a consent never inherits a broader scope granted earlier to
+# the same application.
+# The identity is read on Google's OpenID Connect userinfo endpoint, hence the
+# scopes openid and email (sub never changes, an email can).
+# Google withdraws at once every token a person gave to the same Cloud project:
+# https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
+# Selecting files happens in the browser, in Google's own picker, out of this
+# file: the host opens it, with an OAuth client of the same Cloud project.
+# Choices shared with google_drive (supportsAllDrives, fields, the file bodies,
+# the comments) are explained there. Personal data (personal: true) is the same.
+# Values come from the google_drive description and the public reference, not checked by a real call.
+connector:
+  name: google_drive_files
+  label: Google Drive (selected files)
+  logo_domain: drive.google.com
+  terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
+  namespace: google_drive_files
+  version: 1.0.0
+  api_version: v3
+  base_url: https://www.googleapis.com
+  auth:
+    kind: oauth2_user
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    client_auth: body
+    scopes: ["https://www.googleapis.com/auth/drive.file", openid, email]
+    authorize_params: { access_type: offline, prompt: select_account consent }
+    pkce: S256
+    refresh: refresh_token
+    rotates: false
+    expires_in_default: 3600
+    identity:
+      url: https://openidconnect.googleapis.com/v1/userinfo
+      path: email
+      subject: sub
+      scopes: [openid, email]
+    revoke:
+      url: https://oauth2.googleapis.com/revoke
+      token: refresh_token
+      client_auth: none
+      manage_url: https://myaccount.google.com/connections
+  modes: [byo_user]
+  errors:
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Google Drive rejected the request as invalid: check the arguments, and the syntax of a query." }
+    - { status: 401, code: authorization_expired, retryable: false,
+        message: "Google no longer accepts this authorization (expired or revoked): the person must sign in again." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [accessNotConfigured] }, code: api_not_enabled, retryable: false,
+        message: "The Google Drive API is not enabled in the Google Cloud project of the OAuth application this connection uses: enable it in that project (APIs & Services > Library), then retry. The signed-in person cannot fix it." }
+    - { status: 403, body: { path: error.details.0.reason, equals: [SERVICE_DISABLED] }, code: api_not_enabled, retryable: false,
+        message: "The Google Drive API is not enabled in the Google Cloud project of the OAuth application this connection uses: enable it in that project (APIs & Services > Library), then retry. The signed-in person cannot fix it." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [insufficientPermissions] }, code: scope_missing, retryable: false,
+        message: "The consent of the signed-in person does not cover this call (a scope refused or withdrawn): they must connect again and accept every requested access, then retry." }
+    - { status: 403, body: { path: error.details.0.reason, equals: [ACCESS_TOKEN_SCOPE_INSUFFICIENT] }, code: scope_missing, retryable: false,
+        message: "The consent of the signed-in person does not cover this call (a scope refused or withdrawn): they must connect again and accept every requested access, then retry." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [userRateLimitExceeded, rateLimitExceeded, sharingRateLimitExceeded] }, code: rate_limited, retryable: true,
+        message: "Google Drive is throttling these requests (a per-user or per-project rate limit): retry after a delay." }
+    - { status: 403, body: { path: error.errors.0.reason, equals: [dailyLimitExceeded] }, code: quota_exhausted, retryable: false,
+        message: "The daily Google Drive quota of the OAuth application this connection uses is spent: retry tomorrow, or raise the quota in its Google Cloud project." }
+    - { status: 403, code: permission_missing, retryable: false,
+        message: "Google refused the call: the signed-in person cannot open this item, may only view or comment on it and this function edits it, or a policy of their organization forbids it. Its owner must share it with them, with edit rights for a write." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Not opened to this application, or no such item: only the files the person selected, or that this connector created, are found. Check the id, else ask the person to select the file, then retry." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Google Drive is throttling these requests: retry after a delay." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Google Drive is temporarily unavailable: retry later." }
+
+functions:
+  - name: get_about
+    class: read
+    description: >-
+      Get the signed-in person (displayName, emailAddress, permissionId) and the
+      storage quota of their Drive. Every other function acts on their behalf.
+      In French: mon compte google drive, espace de stockage drive, quota du
+      drive.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - title: Who the token acts as
+        input: {}
+    call:
+      method: GET
+      path: /drive/v3/about
+      constants:
+        query: { fields: "user(displayName,emailAddress,permissionId),storageQuota" }
+    cost: { per: request }
+
+  - name: list_files
+    class: read
+    description: >-
+      List or search the files opened to this application, with a Drive query:
+      only those the person selected or that this connector created, never the
+      rest of their Drive. A file that is missing here may exist: ask the
+      person to select it. Trashed items are included unless the query says
+      trashed = false. Children of a folder:
+      '<folder id>' in parents and trashed = false. By name: name contains
+      'report'. Folders only: mimeType = 'application/vnd.google-apps.folder'.
+      corpora user (default) covers My Drive and what is shared with the
+      person; drive with drive_id, one shared drive; allDrives, both: always
+      within the opened files. In French: chercher un fichier, lister les
+      fichiers d'un dossier, retrouver un document drive.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          minLength: 1
+          personal: true
+          description: "Drive query language, e.g. '1AbCdEf' in parents and trashed = false."
+        corpora:
+          enum: [user, drive, allDrives]
+          description: "Bodies of items searched: user (default), drive (needs drive_id) or allDrives."
+        drive_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Shared drive id, the driveId of a file from get_file; with corpora drive."
+        order_by:
+          type: string
+          pattern: "^[A-Za-z_]+( desc)?(,[A-Za-z_]+( desc)?)*$"
+          description: "Sort keys, e.g. modifiedTime desc,name; folder, name, createdTime, modifiedTime, viewedByMeTime…"
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+          description: "Maximum number of items in the page."
+        page_token: &page_token
+          type: string
+          personal: true
+          minLength: 1
+          description: "nextPageToken of the previous page."
+      if: { required: [drive_id] }
+      then: { required: [corpora], properties: { corpora: { const: drive } } }
+    examples:
+      - title: Content of one folder
+        input: { query: "'1AbCdEfGhIjKlMnOpQrStUvWxYz012345' in parents and trashed = false" }
+      - title: Latest reports in one shared drive
+        input: { query: "name contains 'report'", corpora: drive, drive_id: 0AbCdEfGhIjKlUk9PVA, order_by: modifiedTime desc }
+    call:
+      method: GET
+      path: /drive/v3/files
+      query: { q: query, corpora: corpora, driveId: drive_id, orderBy: order_by, pageSize: page_size, pageToken: page_token }
+      constants:
+        query:
+          supportsAllDrives: true
+          includeItemsFromAllDrives: true
+          fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,size,modifiedTime,parents,driveId,trashed,webViewLink)"
+    pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
+    output:
+      items: files
+    cost: { per: page }
+
+  - name: get_file
+    class: read
+    description: >-
+      Get the metadata of one file or folder the person selected or this
+      connector created, by id: name, type, size, dates,
+      owners, parent folder, shared drive, link, and whether it is trashed. In
+      French: détail d'un fichier, infos d'un document drive, lien d'un fichier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: &file_id
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "File or folder id, from list_files or a Drive link (the part after /d/ or folders/); opened only if the person selected it or this connector created it."
+    examples:
+      - title: One file by id
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}"
+      constants:
+        query:
+          supportsAllDrives: true
+          fields: "id,name,mimeType,size,createdTime,modifiedTime,owners(displayName,emailAddress),parents,driveId,trashed,webViewLink"
+    cost: { per: request }
+
+  - name: download_file
+    class: read
+    description: >-
+      Download the content of one binary file (PDF, Word, Excel, PowerPoint,
+      OpenDocument, CSV, text or Markdown, image, ZIP or audio) as a file of
+      yours, kept 24 hours: the answer gives its file id, to pass as is to a
+      function that takes a file. Never the bytes. file_name is the name that
+      get_file gives; when that name has no extension (a scan named "Scan
+      March"), add the one of its mimeType (.pdf for application/pdf). Its
+      extension decides the type, and a content of another type is refused. A Google Docs, Sheets or Slides file
+      has no binary content: convert it with export_file. In French:
+      télécharger un fichier drive, ouvrir un PDF du drive, récupérer une pièce
+      du drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, file_name]
+      properties:
+        file_id: *file_id
+        file_name:
+          type: string
+          personal: true
+          minLength: 1
+          maxLength: 255
+          description: "name of the file, from get_file or list_files; without an extension, add the one of its mimeType (.pdf for application/pdf): the extension decides the type of the file."
+    examples:
+      - title: One PDF
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, file_name: Contract 2026.pdf }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+      - { code: file_not_downloadable, when: 403, body: { path: error.errors.0.reason, equals: [fileNotDownloadable] },
+          message: "This is a Google Docs, Sheets or Slides file: it has no binary content to download; convert it to a format instead." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}"
+      constants:
+        query: { alt: media, supportsAllDrives: true }
+    timeout_s: 120
+    output:
+      file:
+        from: body
+        types:
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+          odt: [application/vnd.oasis.opendocument.text]
+          ods: [application/vnd.oasis.opendocument.spreadsheet]
+          csv: [text/csv, application/vnd.ms-excel, text/comma-separated-values]
+          txt: [text/plain]
+          md: [text/markdown, text/x-markdown, text/plain]
+          png: [image/png]
+          jpg: [image/jpeg]
+          jpeg: [image/jpeg]
+          gif: [image/gif]
+          webp: [image/webp]
+          zip: [application/zip, application/x-zip-compressed]
+          mp3: [audio/mpeg, audio/mp3]
+          wav: [audio/wav, audio/x-wav, audio/wave]
+          m4a: [audio/mp4, audio/x-m4a, audio/m4a]
+          ogg: [audio/ogg]
+        name: { template: "{file_name}" }
+    cost: { per: request }
+
+  - name: export_file
+    class: read
+    description: >-
+      Convert one Google Docs, Sheets or Slides file and get the result as a
+      file of yours, kept 24 hours: the answer gives its file id, to pass as is
+      to a function that takes a file. Never the bytes. mime_type is the format:
+      text/plain or a Word document for a Doc, text/csv (the first sheet) or an
+      Excel workbook for a Sheet, a PowerPoint deck for Slides, PDF for any of
+      them. file_name is the name of the result, with the extension of that
+      format (.txt, .csv, .pdf, .docx, .xlsx, .pptx), e.g. the name get_file
+      gives plus that extension. Drive converts at most 10 MB: a larger result
+      is refused. A binary file is downloaded with download_file instead. In
+      French: exporter un google doc, convertir en PDF, texte d'un document
+      google, exporter une feuille google sheets en CSV.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, mime_type, file_name]
+      properties:
+        file_id: *file_id
+        mime_type:
+          enum:
+            - text/plain
+            - text/csv
+            - application/pdf
+            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+            - application/vnd.openxmlformats-officedocument.presentationml.presentation
+          description: "Format of the result."
+        file_name:
+          type: string
+          personal: true
+          minLength: 1
+          maxLength: 255
+          description: "Name of the result, its extension that of mime_type: .txt, .csv, .pdf, .docx, .xlsx or .pptx."
+    examples:
+      - title: The text of a Doc
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, mime_type: text/plain, file_name: Meeting notes.txt }
+      - title: A Sheet as CSV
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, mime_type: text/csv, file_name: Budget.csv }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+      - { code: export_too_large, when: 403, body: { path: error.errors.0.reason, equals: [exportSizeLimitExceeded] },
+          message: "Google Drive converts at most 10 MB: this file is larger in that format." }
+      - { code: file_not_exportable, when: 403, body: { path: error.errors.0.reason, equals: [fileNotExportable] },
+          message: "Only a Google Docs, Sheets or Slides file converts: download a binary file as it is." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}/export"
+      query: { mimeType: mime_type }
+    timeout_s: 120
+    output:
+      file:
+        from: body
+        types:
+          txt: [text/plain]
+          csv: [text/csv]
+          pdf: [application/pdf]
+          docx: [application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+          xlsx: [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+          pptx: [application/vnd.openxmlformats-officedocument.presentationml.presentation]
+        name: { template: "{file_name}" }
+        max_bytes: 10485760
+    cost: { per: request }
+
+  - name: list_permissions
+    class: read
+    description: >-
+      List who has access to a file or folder: permission id, type (user,
+      group, domain, anyone), role and email address. A permission id is what
+      delete_permission takes. In French: qui a accès au fichier, partages d'un
+      document, droits d'accès d'un dossier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+        page_token: *page_token
+    examples:
+      - title: Access to one file
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}/permissions"
+      query: { pageToken: page_token }
+      constants:
+        query:
+          supportsAllDrives: true
+          fields: "nextPageToken,permissions(id,type,role,emailAddress,domain,displayName)"
+    pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
+    output:
+      items: permissions
+    cost: { per: page }
+
+  - name: get_access
+    class: read
+    description: >-
+      Get who can open one file or folder, in one answer, with its name, type,
+      owners and shared drive. An item of a shared drive comes without
+      permissions: list_shared_drive_access gives them. They are also missing
+      when the signed-in person may not share the item. In French: qui peut
+      ouvrir ce fichier, accès d'un dossier avant un déplacement.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+    examples:
+      - title: Who can open one folder
+        input: { file_id: 1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}"
+      constants:
+        query:
+          supportsAllDrives: true
+          fields: "id,name,mimeType,driveId,owners(displayName,emailAddress),permissions(id,type,role,emailAddress,displayName,expirationTime,view)"
+    cost: { per: request }
+
+  - name: list_shared_drive_access
+    class: read
+    description: >-
+      List who can open one file or folder of a shared drive, the members of the
+      drive included: the first 100, nextPageToken telling there are more, which
+      list_permissions gives page by page. In French: membres d'un drive
+      partagé, qui peut ouvrir un dossier d'un drive partagé.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+    examples:
+      - title: Who can open one folder of a shared drive
+        input: { file_id: 1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}/permissions"
+      constants:
+        query:
+          supportsAllDrives: true
+          pageSize: 100
+          fields: "nextPageToken,permissions(id,type,role,emailAddress,displayName,expirationTime,view)"
+    cost: { per: request }
+
+  - name: create_folder
+    class: write
+    description: >-
+      Create a folder, at the root of My Drive or inside a parent folder opened
+      to this application.
+      Returns its id, name, parent and link. In French: créer un dossier,
+      nouveau dossier drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: &file_name
+          type: string
+          personal: true
+          minLength: 1
+          maxLength: 255
+          description: "Name of the file or folder."
+        parent_ids:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: *file_id
+          description: "The parent folder id, alone in the list; absent, the root of My Drive."
+    examples:
+      - title: A folder inside another
+        input: { name: Contracts 2026, parent_ids: [1AbCdEfGhIjKlMnOpQrStUvWxYz012345] }
+    refusals:
+      - { code: parent_not_found, when: 404, message: "No parent folder with this id is opened to this application: ask the person to select it, or create one with create_folder, then retry." }
+    call:
+      method: POST
+      path: /drive/v3/files
+      body: { name: name, parents: parent_ids }
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,parents,webViewLink" }
+        body: { mimeType: application/vnd.google-apps.folder }
+    cost: { per: request }
+
+  - name: upload_file
+    class: write
+    description: >-
+      Upload a file of yours to Drive, 5 MB at most, at the root of My Drive or
+      inside a parent folder opened to this application, shared drives
+      included. name is the name it gets
+      in Drive. mime_type is optional: absent, Drive keeps the type of the file;
+      a Google type converts it (application/vnd.google-apps.document for a Word
+      or text file, application/vnd.google-apps.spreadsheet for Excel or CSV).
+      A transit file is consumed once Google accepts it; a file on a page
+      stays. Returns its id, name, type, parent and link. In French: déposer un
+      fichier dans le drive, téléverser un document, envoyer un fichier sur
+      google drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file, name]
+      properties:
+        file:
+          type: string
+          format: uuid
+          description: "Id of the file to upload, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          personal: true
+          description: "Name of the file in Drive, extension included, e.g. Signed contract.pdf."
+        parent_ids:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: *file_id
+          description: "The parent folder id, alone in the list; absent, the root of My Drive."
+        mime_type:
+          type: string
+          pattern: "^[a-z]+/[A-Za-z0-9.+-]+$"
+          description: "Type Drive records, e.g. application/pdf; a Google type converts the file. Absent, the type of the file."
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          personal: true
+          description: "Short description of the file, shown in its details in Drive."
+    examples:
+      - title: A PDF inside a folder
+        input: { file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f, name: Signed contract.pdf, parent_ids: [1AbCdEfGhIjKlMnOpQrStUvWxYz012345] }
+      - title: A CSV converted to a Google Sheet
+        input: { file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f, name: Leads 2026, mime_type: application/vnd.google-apps.spreadsheet }
+    refusals:
+      - { code: parent_not_found, when: 404, message: "No parent folder with this id is opened to this application: ask the person to select it, or create one with create_folder, then retry." }
+    call:
+      method: POST
+      path: /upload/drive/v3/files
+      body: { name: name, parents: parent_ids, mimeType: mime_type, description: description }
+      files: { media: file }
+      multipart: related
+      constants:
+        query: { uploadType: multipart, supportsAllDrives: true, fields: "id,name,mimeType,parents,webViewLink" }
+    cost: { per: request }
+
+  - name: update_file_content
+    class: sensitive
+    effect: destroy
+    description: >-
+      Replace the content of an existing file with a file of yours, 5 MB at
+      most: a new version of the same file, which keeps its id, so its link,
+      its name, its folder and its sharing. The new version is kept forever
+      (200 such versions per file at most); the replaced one stays in the
+      file's version history, which Google purges after 30 days. For a file
+      with binary content only (Word, Excel, PDF, image): Google does not
+      refuse a Google Docs, Sheets or Slides file, it replaces the whole
+      document by the file imported, so check the type with get_file first. A
+      transit file is consumed once Google accepts it; a file on a page stays.
+      Returns its id, name, type, version and link. In French: remplacer le
+      contenu d'un fichier, mettre à jour un document sans changer son lien,
+      déposer une nouvelle version.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, file]
+      properties:
+        file_id: *file_id
+        file:
+          type: string
+          format: uuid
+          description: "Id of the new content, 5 MB at most: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+    examples:
+      - title: A new version of a Word document
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, file: 0b3f6c1e-5a2d-4e8f-9c7b-1a2b3c4d5e6f }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: PATCH
+      path: "/upload/drive/v3/files/{file_id}"
+      files: { media: file }
+      multipart: related
+      constants:
+        query: { uploadType: multipart, supportsAllDrives: true, keepRevisionForever: true, fields: "id,name,mimeType,version,modifiedTime,webViewLink" }
+    cost: { per: request }
+    confirm:
+      summary: "Replace the content of file {file_id} with a new version: same id, name and sharing."
+
+  - name: rename_file
+    class: write
+    description: >-
+      Rename a file or folder. Returns its id, new name and link. In French:
+      renommer un fichier, renommer un dossier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, name]
+      properties:
+        file_id: *file_id
+        name: *file_name
+    examples:
+      - title: Rename one file
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, name: Signed contract.pdf }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: PATCH
+      path: "/drive/v3/files/{file_id}"
+      body: { name: name }
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,webViewLink" }
+    cost: { per: request }
+
+  - name: move_file
+    class: sensitive
+    description: >-
+      Move a file or folder from its parent folder to another of a My Drive:
+      remove_parent_id is its current parent, from get_file. The file and the
+      destination folder must be opened to this application. The file takes the
+      access of its new folder: the approval shows who can open both, and says
+      so when Google does not tell. A folder of a shared drive is refused: use
+      move_file_to_shared_drive. Returns its id, name and parents. In French:
+      déplacer un fichier, changer de dossier, ranger un document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, add_parent_id, remove_parent_id]
+      properties:
+        file_id: *file_id
+        add_parent_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Destination folder id, in a My Drive, a folder the person selected or this connector created."
+        remove_parent_id: &current_parent_id
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Current parent folder id, the parents of get_file."
+    examples:
+      - title: Move one file to another folder
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, add_parent_id: 1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210, remove_parent_id: 1QwErTyUiOpAsDfGhJkLzXcVbNm678901 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "The file or one of the two folders is not opened to this application, or does not exist: ask the person to select it, then retry." }
+    confirm:
+      summary: "Move {file_id} from folder {remove_parent_id} to folder {add_parent_id}. Whoever can open the destination folder gets the same access to it, and whoever could open it only through its current folder loses it."
+      reads:
+        - function: get_access
+          arguments: { file_id: { argument: add_parent_id } }
+          require:
+            - { path: mimeType, equals: application/vnd.google-apps.folder, message: "add_parent_id is not a folder." }
+          show:
+            folder: { kind: value, path: name, label: Destination folder }
+            folder_owners: { kind: rows, path: owners, label: Owner of the destination folder, fields: [displayName, emailAddress] }
+            folder_access: { kind: rows, path: permissions, label: "Who can open the destination folder, and will open the file", fields: [type, role, displayName, emailAddress, id, expirationTime, view], optional: true }
+        - function: get_access
+          arguments: { file_id: { argument: file_id } }
+          show:
+            file: { kind: value, path: name, label: File }
+            file_type: { kind: value, path: mimeType, label: Type of the file }
+            file_owners: { kind: rows, path: owners, label: Owner of the file today, fields: [displayName, emailAddress], optional: true }
+            file_access: { kind: rows, path: permissions, label: Who can open the file today, fields: [type, role, displayName, emailAddress, id, expirationTime, view], optional: true }
+    call:
+      method: PATCH
+      path: "/drive/v3/files/{file_id}"
+      query: { addParents: add_parent_id, removeParents: remove_parent_id }
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,parents" }
+    cost: { per: request }
+
+  - name: move_file_to_shared_drive
+    class: sensitive
+    description: >-
+      Move a file or folder from its parent folder to a folder of a shared
+      drive: remove_parent_id is its current parent, from get_file. The file and
+      the destination folder must be opened to this application. The file then
+      belongs to the organization of the shared drive and takes the access of
+      its new folder: the approval shows who can open both. Refused when Google
+      does not give the whole list of the folder, beyond 100 included. Returns
+      its id, name and parents. In French: déplacer un fichier vers un drive
+      partagé, ranger un document dans un disque partagé.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, add_parent_id, remove_parent_id]
+      properties:
+        file_id: *file_id
+        add_parent_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Destination folder id, in a shared drive, a folder the person selected or this connector created."
+        remove_parent_id: *current_parent_id
+    examples:
+      - title: Move one file to a shared drive
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, add_parent_id: 1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210, remove_parent_id: 1QwErTyUiOpAsDfGhJkLzXcVbNm678901 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "The file or one of the two folders is not opened to this application, or does not exist: ask the person to select it, then retry." }
+    confirm:
+      summary: "Move {file_id} from folder {remove_parent_id} to folder {add_parent_id} of a shared drive. It then belongs to the organization of that shared drive, no longer to a person. Whoever can open the destination folder gets the same access to it, and whoever could open it only through its current folder loses it."
+      reads:
+        - function: get_access
+          arguments: { file_id: { argument: add_parent_id } }
+          require:
+            - { path: mimeType, equals: application/vnd.google-apps.folder, message: "add_parent_id is not a folder." }
+          show:
+            folder: { kind: value, path: name, label: Destination folder }
+            shared_drive: { kind: value, path: driveId, label: Shared drive of the destination folder }
+        - function: list_shared_drive_access
+          arguments: { file_id: { argument: add_parent_id } }
+          show:
+            folder_access: { kind: rows, path: permissions, label: "Who can open the destination folder, and will open the file", fields: [type, role, displayName, emailAddress, id, expirationTime, view], more: nextPageToken }
+        - function: get_access
+          arguments: { file_id: { argument: file_id } }
+          show:
+            file: { kind: value, path: name, label: File }
+            file_type: { kind: value, path: mimeType, label: Type of the file }
+            file_owners: { kind: rows, path: owners, label: Owner of the file today, fields: [displayName, emailAddress], optional: true }
+            file_access: { kind: rows, path: permissions, label: Who can open the file today, fields: [type, role, displayName, emailAddress, id, expirationTime, view], optional: true }
+    call:
+      method: PATCH
+      path: "/drive/v3/files/{file_id}"
+      query: { addParents: add_parent_id, removeParents: remove_parent_id }
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,parents" }
+    cost: { per: request }
+
+  - name: trash_file
+    class: sensitive
+    effect: destroy
+    description: >-
+      Move a file or folder to the trash, for every person who has access.
+      Google deletes it for good after 30 days; until then untrash_file brings
+      it back. Only its owner, or a manager of its shared drive, can trash it.
+      In French: mettre à la corbeille, supprimer un fichier drive.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+    examples:
+      - title: Trash one file
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: PATCH
+      path: "/drive/v3/files/{file_id}"
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,trashed" }
+        body: { trashed: true }
+    cost: { per: request }
+    confirm:
+      summary: "Move file {file_id} to the trash, for everyone who has access."
+
+  - name: untrash_file
+    class: write
+    description: >-
+      Take a file or folder out of the trash, back to its folder. In French:
+      restaurer un fichier, sortir de la corbeille.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+    examples:
+      - title: Restore one file
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: PATCH
+      path: "/drive/v3/files/{file_id}"
+      constants:
+        query: { supportsAllDrives: true, fields: "id,name,trashed" }
+        body: { trashed: false }
+    cost: { per: request }
+
+  - name: share_file
+    class: sensitive
+    effect: send
+    description: >-
+      Give one person access to a file or folder, by email address, as reader,
+      commenter or writer. With notify true, Google emails them the link.
+      Returns the permission id. In French: partager un fichier, donner accès à
+      un document, partager un dossier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, email, role, notify]
+      properties:
+        file_id: *file_id
+        email:
+          type: string
+          format: email
+          personal: true
+          description: "Email address of the person."
+        role:
+          enum: [reader, commenter, writer]
+          description: "Access given."
+        notify:
+          type: boolean
+          description: "Email the person a link to the item."
+    examples:
+      - title: Share one file read-only, without email
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, email: jane.doe@acme.example, role: reader, notify: false }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: POST
+      path: "/drive/v3/files/{file_id}/permissions"
+      query: { sendNotificationEmail: notify }
+      body: { emailAddress: email, role: role }
+      constants:
+        query: { supportsAllDrives: true, fields: "id,type,role,emailAddress" }
+        body: { type: user }
+    cost: { per: request }
+    confirm:
+      summary: "Give {email} {role} access to file {file_id} (email sent: {notify})."
+
+  - name: delete_permission
+    class: sensitive
+    effect: destroy
+    description: >-
+      Remove one access to a file or folder, by permission id from
+      list_permissions. The owner's permission cannot be removed. In French:
+      retirer un accès, arrêter de partager un fichier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, permission_id]
+      properties:
+        file_id: *file_id
+        permission_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Permission id, from list_permissions."
+    examples:
+      - title: Remove one access
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, permission_id: "01234567890123456789" }
+    refusals:
+      - { code: permission_not_found, when: 404, message: "No permission with this id on this file, or a file not opened to this application: check with list_permissions, else ask the person to select the file." }
+    call:
+      method: DELETE
+      path: "/drive/v3/files/{file_id}/permissions/{permission_id}"
+      constants:
+        query: { supportsAllDrives: true }
+    cost: { per: request }
+    confirm:
+      summary: "Remove permission {permission_id} from file {file_id}."
+
+  - name: list_comments
+    class: read
+    description: >-
+      List the comments of a file (a Google Doc, Sheet or Slides, or any
+      file): each with its id, content, author name, dates,
+      whether it is resolved, its anchor (quotedFileContent.value, the text it
+      was made on) and its replies (id, content, author name, action resolve or
+      reopen). A comment id is what reply_comment takes. Deleted comments are
+      left out unless include_deleted is true. In French: commentaires d'un
+      document, lire les commentaires d'un google doc, remarques sur un
+      fichier.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id]
+      properties:
+        file_id: *file_id
+        include_deleted:
+          type: boolean
+          default: false
+          description: "true: deleted comments and replies too, without their content."
+        start_modified_time:
+          type: string
+          format: date-time
+          description: "Only comments modified at or after this instant (RFC 3339), e.g. 2026-12-01T00:00:00Z."
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          description: "Maximum number of comments in the page."
+        page_token: *page_token
+    examples:
+      - title: The comments of one document
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345 }
+      - title: Comments changed since the first of the month
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, start_modified_time: "2026-12-01T00:00:00Z", page_size: 100 }
+    refusals:
+      - { code: file_not_found, when: 404, message: "No file with this id is opened to this application: it was not selected by the person, or does not exist. Ask them to select it, then retry." }
+    call:
+      method: GET
+      path: "/drive/v3/files/{file_id}/comments"
+      query: { includeDeleted: include_deleted, startModifiedTime: start_modified_time, pageSize: page_size, pageToken: page_token }
+      constants:
+        query:
+          fields: "nextPageToken,comments(id,content,createdTime,modifiedTime,resolved,deleted,author(displayName,me),quotedFileContent(mimeType,value),anchor,replies(id,content,action,createdTime,modifiedTime,deleted,author(displayName,me)))"
+    pagination: { kind: cursor, request_param: page_token, next: nextPageToken, max_pages: 10 }
+    output:
+      items: comments
+      # Drive already answers only the keys of `fields`; the projection says so to the host, and keeps a
+      # key Google would add to a comment from reaching the agent.
+      projection: [id, content, createdTime, modifiedTime, resolved, deleted, author, quotedFileContent, anchor, replies]
+    cost: { per: page }
+
+  - name: reply_comment
+    class: sensitive
+    effect: send
+    description: >-
+      Reply to a comment of a file, by comment id from list_comments, as the
+      signed-in person: Google notifies the author of the comment, and the
+      reply is visible to everyone who can see the file. With action resolve,
+      the reply also marks the comment resolved. Returns the reply id,
+      content, action and date. In French: répondre à un commentaire, résoudre
+      un commentaire, traiter les remarques d'un document.
+    input:
+      type: object
+      additionalProperties: false
+      required: [file_id, comment_id, content]
+      properties:
+        file_id: *file_id
+        comment_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: "Comment id, from list_comments."
+        content:
+          type: string
+          minLength: 1
+          personal: true
+          description: "Plain text of the reply."
+        action:
+          const: resolve
+          description: "resolve: the reply also marks the comment resolved."
+    examples:
+      - title: Answer and resolve one comment
+        input: { file_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345, comment_id: AAAAexampleCommentId01, content: "Done: the date is now 4 December.", action: resolve }
+    refusals:
+      - { code: comment_not_found, when: 404, message: "No comment with this id on this file, or a file not opened to this application: check with list_comments, else ask the person to select the file." }
+    call:
+      method: POST
+      path: "/drive/v3/files/{file_id}/comments/{comment_id}/replies"
+      body: { content: content, action: action }
+      constants:
+        query: { fields: "id,content,action,createdTime,author(displayName,me)" }
+    cost: { per: request }
+    confirm:
+      summary: "Reply to comment {comment_id} of file {file_id}, which notifies its author, and resolve it if the action says so: {content}"
+
+exposure:
+  mode: per_connector
+  tool: google_drive_files
