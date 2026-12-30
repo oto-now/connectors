@@ -42,9 +42,11 @@ described_by:
   google/calendar: google_calendar
   google/sheets: google_sheets
   # La description microsoft couvre les fichiers (SharePoint, OneDrive) d'une personne connectée : le consentement, ses
-  # droits, le transport commun et la surface fichiers. Courrier, agenda, Teams, OneNote, annuaire et cellules d'un
-  # classeur Excel ne sont pas décrits.
+  # droits, le transport commun et la surface fichiers. Le courrier et l'agenda ont leur description, outlook et
+  # outlook_calendar. Teams, OneNote, annuaire et cellules d'un classeur Excel ne sont pas décrits.
   microsoft/files.py: microsoft
+  microsoft/mail.py: outlook
+  microsoft/calendar.py: outlook_calendar
   microsoft/auth.py: microsoft
   microsoft/scopes.py: microsoft
   microsoft/_transport.py: microsoft

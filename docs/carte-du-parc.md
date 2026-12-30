@@ -76,6 +76,8 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `onoff` | Onoff Business | 1.0.1 | clé | non | 18 | 14 | 3 | 1 | oui | 0 | non | 0 |
 | `openai` | OpenAI Images | 2.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.3 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
+| `outlook` | Outlook mail | 1.0.0 | connexion d'une personne (OAuth) | non | 17 | 9 | 6 | 2 | non | 17 | oui | 0 |
+| `outlook_calendar` | Outlook Calendar | 1.0.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 0 | 4 | non | 9 | oui | 0 |
 | `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
 | `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
 | `pennylane` | Pennylane | 2.4.2 | clé | non | 123 | 78 | 31 | 14 | oui | 123 | non | 0 |
@@ -101,13 +103,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.3 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.2 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.2 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 83** |  |  |  |  | 1892 | 1206 | 417 | 269 |  | 1185 |  | 0 |
+| **total : 85** |  |  |  |  | 1918 | 1220 | 423 | 275 |  | 1211 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 15 | 270 |
+| connexion d'une personne (OAuth) | 17 | 296 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |

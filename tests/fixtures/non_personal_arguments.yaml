@@ -26,6 +26,20 @@ microsoft_app:
   - reason: ordre de tri, un nom de propriété et un sens
     arguments: [orderby]
 
+outlook:
+  - reason: identifiant technique d'un message ou d'une pièce jointe
+    arguments: [message_id, attachment_id]
+  - reason: identifiant d'un dossier, ou son nom standard (inbox, archive)
+    arguments: [folder, destination]
+  - reason: identifiant d'un fichier de l'hôte
+    arguments: [file]
+
+outlook_calendar:
+  - reason: identifiant technique d'un agenda ou d'un événement
+    arguments: [calendar_id, event_id]
+  - reason: fuseau horaire
+    arguments: [start.timeZone, end.timeZone]
+
 microsoft:
   - reason: identifiant technique d'un site, d'une bibliothèque ou d'un élément
     arguments: [site_id, drive_id, item_id]

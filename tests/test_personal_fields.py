@@ -28,7 +28,7 @@ COMBINATORS = ("anyOf", "oneOf", "allOf")
 CLOSED_FORMATS = {"uuid", "date", "date-time", "decimal"}
 #: Ce qu'un motif doit refuser pour fermer un texte : un nom, une adresse, un numéro, un lien, l'identifiant d'un membre.
 FREE_TEXTS = ("Claire Martin", "Martin", "claire.martin@example.com", "+33612345678", "12 rue des Lilas", "claire-martin",
-              "https://www.example.com/claire-martin", "ACoAAB1x2y3")
+              "https://www.example.com/claire-martin", "ACoAAB1x2y3", '"Claire Martin"')
 #: Un argument qui dit une personne sous une forme fermée : une date de naissance, un sexe en liste de valeurs.
 PERSON = re.compile(r"(^|_)(birth|birthday|gender|sex|phone|mobile)(_|$)")
 
