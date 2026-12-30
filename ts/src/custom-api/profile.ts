@@ -70,7 +70,7 @@ export const MAX_BYTES = 256 * 1024
 
 const TOP_KEYS = ["connector", "functions"]
 const CONNECTOR_KEYS = [
-  "name", "label", "namespace", "version", "api_version", "description", "logo_domain", "base_url", "auth", "credential",
+  "name", "label", "namespace", "version", "api_version", "description", "logo_domain", "terms", "base_url", "auth", "credential",
   "modes", "timeout_s", "query_arrays", "headers", "rate_limit", "probe", "errors",
 ]
 const FUNCTION_KEYS = [
