@@ -9,10 +9,13 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                               'use by adults only. Do not include any health data: Google prohibits clinical '
                               'use. The prompt and the images you choose are sent to Google, which may '
                               'process them outside the European Union and keep them for up to 55 days to '
-                              'detect abuse.',
+                              'detect abuse. Editing the photo of an identifiable person needs their '
+                              'consent, both to send it to Google and to edit it. No photo of a minor, no '
+                              'intimate or sexual image, no patient photo, even unnamed or cropped. If you '
+                              'share an edited image, say that it was modified with AI.',
                'terms': {'url': 'https://aistudio.google.com/docs/terms', 'checked_on': '2026-12-29'},
                'namespace': 'gemini',
-               'version': '1.1.0',
+               'version': '1.1.1',
                'api_version': 'v1beta',
                'base_url': 'https://generativelanguage.googleapis.com/v1beta',
                'auth': {'kind': 'api_key', 'in': 'header', 'name': 'x-goog-api-key', 'key': 'api_key'},
