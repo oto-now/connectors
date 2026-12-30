@@ -14,7 +14,8 @@
 # author's type for a comment). Described since 1.1.0, as the client sends them: create_record, merge_records,
 # create_note, create_list, update_list, create_entry, create_comment (in a thread), create_attribute_option,
 # create_attribute_status; create_attribute since 1.0.0 ({"data": definition}); since 1.2.0, update_record,
-# replace_record_values, update_entry and replace_entry_values. Named gaps, kept by the test:
+# replace_record_values, update_entry and replace_entry_values; since 1.4.0, create_task and update_task. Named gaps,
+# kept by the test:
 # - create_list requires api_slug, workspace_access and workspace_member_access, which the client fills when the call
 #   omits them (a slug made from the name, full-access, []): Attio requires all three.
 # - create_entry requires entry_values, which the client fills with {} (Attio requires it).
@@ -33,10 +34,19 @@
 # for entries.update. Replacing is what frees a unique value (a domain, an email address) left on a record to be merged:
 # sensitive, with a confirmation, since the multiselect values it replaces are lost.
 #
+# Tasks, since 1.4.0 (Attio's reference of POST /v2/tasks and PATCH /v2/tasks/{task_id}, read on 2026-12-28). The client
+# takes one assignee_id and one linked_object with its linked_record_id, and wraps each in a list of one object. The
+# format does not wrap: create_task and update_task take Attio's own lists, assignees and linked_records, sent as given.
+# The same request leaves for one assignee and one record; the lists also say none, several, and an assignee by email.
+# - deadline is an instant: the client completes a date alone to midnight UTC, the schema refuses it.
+# - create_task requires deadline, assignees and linked_records, as Attio's reference does (null, [] and [] for none),
+#   where the client leaves out a deadline and a record not given, and reads the first workspace member as the default
+#   assignee (a second request, a person nobody chose).
+# - update_task sends a null deadline, which clears it; the client cannot.
+# - Attio changes neither the content nor its format once the task exists: update_task takes no content.
+# - Attio also links a record by an email address, a domain or another matching attribute: left out, an id says which.
+#
 # Not described, and why (the methods stay in the client):
-# - create_task and update_task: the assignee and the linked record go inside a list ({"assignees": [{...}]}), which
-#   the nested body does not say; the client also completes a date deadline to midnight, and create_task reads the
-#   first workspace member as the default assignee (a second request).
 # - list_threads: the client sends parent_object, parent_record_id and list_id, where Attio reads object, record_id
 #   and list; Attio swallows unknown parameters, then refuses a thread list without a filter (400). Only entry_id is
 #   Attio's name, and it needs list.
@@ -55,7 +65,8 @@
 # the client.
 #
 # Personal data: the record and entry filters (an email, a name, a phone number as a filter value), the values of a
-# record or an entry, the title and content of a note and the content of a comment are personal. Ids are not.
+# record or an entry, the title and content of a note, the content of a comment and of a task are personal, and so are
+# the assignees of a task, the people it is given to, by email or by id. Other ids are not.
 #
 # Pagination. Notes, tasks, records and entries page by limit and offset, which the format does not page: the agent
 # advances offset itself (no total count; a page shorter than limit is the last). Meetings page by cursor
@@ -83,7 +94,7 @@ connector:
   logo_domain: attio.com
   terms: { url: "https://attio.com/legal/services-agreement", checked_on: "2026-12-29" }
   namespace: attio
-  version: 1.3.4
+  version: 1.4.0
   api_version: v2
   base_url: https://api.attio.com/v2
   auth: { kind: bearer, token: api_key }
@@ -443,6 +454,101 @@ functions:
     examples:
       - { title: A task, input: { task_id: 2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e } }
     call: { method: GET, path: "/tasks/{task_id}" }
+    cost: *request
+
+  - name: create_task
+    class: write
+    description: >-
+      Create a task: a plain text, its deadline, the workspace members it is
+      assigned to and the records it is linked to. It starts open. Attio
+      requires all four: pass null for no deadline, [] for nobody or no record.
+      The text cannot be changed afterwards (update_task changes the rest). A
+      second call creates a second task. In French: créer une tâche, ajouter une
+      tâche, assigner une tâche.
+    input:
+      type: object
+      additionalProperties: false
+      required: [content, deadline, assignees, linked_records]
+      properties:
+        content: { type: string, minLength: 1, maxLength: 2000, personal: true, description: "Plain text, at most 2000 characters: no formatting, link nor @mention." }
+        deadline: &task_deadline
+          type: [string, "null"]
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+          description: "The deadline, an ISO 8601 instant with its time and its offset: 2027-01-15T17:00:00Z; a date alone is refused. null: no deadline."
+        assignees: &task_assignees
+          type: array
+          personal: true
+          description: "The workspace members the task is assigned to, each by id (from list_workspace_members) or by email address; [] for nobody."
+          items:
+            anyOf:
+              - type: object
+                additionalProperties: false
+                required: [referenced_actor_type, referenced_actor_id]
+                properties:
+                  referenced_actor_type: { type: string, const: workspace-member }
+                  referenced_actor_id: { type: string, pattern: *uuid, description: "A workspace member id (a UUID)." }
+              - type: object
+                additionalProperties: false
+                required: [workspace_member_email_address]
+                properties:
+                  workspace_member_email_address: { type: string, pattern: "^[^@\\s]+@[^@\\s]+$" }
+        linked_records: &task_records
+          type: array
+          description: "The records the task is about; [] for none."
+          items:
+            type: object
+            additionalProperties: false
+            required: [target_object, target_record_id]
+            properties:
+              target_object: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", description: "The object slug or id of the record: companies, people, deals…" }
+              target_record_id: { type: string, pattern: *uuid, description: "The record id (a UUID)." }
+    examples:
+      - title: A task on a company, with a deadline
+        input:
+          content: Send the signed quote
+          deadline: "2027-01-15T17:00:00Z"
+          assignees: [{ referenced_actor_type: workspace-member, referenced_actor_id: 4d5e6f70-8192-4dae-9f20-3b4c5d6e7f80 }]
+          linked_records: [{ target_object: companies, target_record_id: 0f1e2d3c-4b5a-4968-8776-655443322110 }]
+      - title: A task for a colleague known by email, without deadline nor record
+        input: { content: Prepare the quarterly review, deadline: null, assignees: [{ workspace_member_email_address: ada@example.com }], linked_records: [] }
+    refusals:
+      - { code: linked_object_not_found, when: 404, message: "Attio knows no object under a target_object of linked_records, or this token cannot see it. The task was not created." }
+    call:
+      method: POST
+      path: /tasks
+      body: { data: { content: content, deadline_at: deadline, assignees: assignees, linked_records: linked_records } }
+      constants: { body: { data: { format: plaintext, is_completed: false } } }
+    cost: *request
+
+  - name: update_task
+    class: write
+    description: >-
+      Change a task: complete or reopen it, move or clear its deadline, change
+      its assignees or its linked records. Only what is given changes. assignees
+      and linked_records are whole lists: read the task first (get_task) and
+      send every one to keep. Attio does not change a task's text. In French:
+      modifier une tâche, terminer une tâche, marquer une tâche comme faite,
+      reporter une échéance.
+    input:
+      type: object
+      additionalProperties: false
+      required: [task_id]
+      minProperties: 2
+      properties:
+        task_id: *task_id
+        deadline: *task_deadline
+        is_completed: { type: boolean, description: "true completes the task, false reopens it." }
+        assignees: *task_assignees
+        linked_records: *task_records
+    examples:
+      - { title: Complete a task, input: { task_id: 2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e, is_completed: true } }
+      - { title: Clear a deadline, input: { task_id: 2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e, deadline: null } }
+    refusals:
+      - { code: task_or_object_not_found, when: 404, message: "Attio knows no task with this id, or no object under a target_object of linked_records, or this token cannot see it. Nothing was changed." }
+    call:
+      method: PATCH
+      path: "/tasks/{task_id}"
+      body: { data: { deadline_at: deadline, is_completed: is_completed, assignees: assignees, linked_records: linked_records } }
     cost: *request
 
   - name: delete_task
