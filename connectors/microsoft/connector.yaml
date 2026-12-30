@@ -7,18 +7,17 @@
 # code, delegated scopes), with the OAuth application of the host or of the
 # organization; work and school accounts only (organizations endpoint). Entra
 # rotates the refresh token: each refresh returns the one to keep.
-# Two access levels: read (Files.Read.All, Sites.Read.All) and full
-# (Files.ReadWrite.All, Sites.ReadWrite.All, which cover the read scopes).
-# Every function below reads: both levels serve them all. Each declares its scopes (Sites.Read.All for a site,
-# Files.Read.All for a drive or an item, User.Read for get_me), checked on 2026-10-16 against the Microsoft Graph
-# reference. The values come from the Python clients and the public references, not checked by a real call.
+# One read-only scope, Sites.Read.All, no access level: every function below reads, and Microsoft Graph accepts
+# Sites.Read.All for a site, a drive, an item and its content alike (checked on 2026-12-28 against the reference of
+# each method). A write scope would be asked for nothing. get_me needs User.Read.
+# The values come from the Python clients and the public references, not checked by a real call.
 connector:
   name: microsoft
   label: Microsoft 365 (SharePoint, OneDrive)
   logo_domain: www.microsoft.com
   terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: microsoft
-  version: 3.2.6
+  version: 4.0.0
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0
   auth:
@@ -26,14 +25,7 @@ connector:
     authorize_url: https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize
     token_url: https://login.microsoftonline.com/organizations/oauth2/v2.0/token
     client_auth: body
-    access_levels:
-      read:
-        scopes: [offline_access, User.Read, "https://graph.microsoft.com/Files.Read.All", "https://graph.microsoft.com/Sites.Read.All"]
-      full:
-        scopes: [offline_access, User.Read, "https://graph.microsoft.com/Files.ReadWrite.All", "https://graph.microsoft.com/Sites.ReadWrite.All"]
-    scope_implies:
-      "https://graph.microsoft.com/Files.ReadWrite.All": ["https://graph.microsoft.com/Files.Read.All"]
-      "https://graph.microsoft.com/Sites.ReadWrite.All": ["https://graph.microsoft.com/Sites.Read.All"]
+    scopes: [offline_access, User.Read, "https://graph.microsoft.com/Sites.Read.All"]
     authorize_params: { prompt: select_account, response_mode: query }
     refresh: refresh_token
     rotates: true
@@ -58,7 +50,6 @@ connector:
 functions:
   - name: search_sites
     class: read
-    scopes: ["https://graph.microsoft.com/Sites.Read.All"]
     description: >-
       Search the SharePoint sites whose name or description matches a query.
       Only the sites the signed-in person can open are returned. In French:
@@ -88,7 +79,6 @@ functions:
 
   - name: get_site
     class: read
-    scopes: ["https://graph.microsoft.com/Sites.Read.All"]
     description: >-
       Get one SharePoint site by its composite id
       ({hostname},{site-collection-id},{web-id}), as returned by search_sites.
@@ -113,7 +103,6 @@ functions:
 
   - name: get_site_by_path
     class: read
-    scopes: ["https://graph.microsoft.com/Sites.Read.All"]
     description: >-
       Get one SharePoint site by the host name and server-relative path read
       in its URL: https://acme.sharepoint.com/sites/Marketing gives hostname
@@ -143,7 +132,6 @@ functions:
 
   - name: list_site_drives
     class: read
-    scopes: ["https://graph.microsoft.com/Sites.Read.All"]
     description: >-
       List the document libraries of a SharePoint site. A library is a drive:
       its id is the drive_id of the item functions. In French: bibliothèques de
@@ -174,7 +162,6 @@ functions:
 
   - name: get_me
     class: read
-    scopes: [User.Read]
     description: >-
       Get the signed-in person: id, displayName, mail and userPrincipalName.
       Every other function acts on their behalf and sees what they see.
@@ -188,7 +175,6 @@ functions:
 
   - name: get_my_drive
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       Get the OneDrive of the signed-in person. Its id is the drive_id of the
       item functions. In French: mon onedrive, mon espace onedrive.
@@ -201,7 +187,6 @@ functions:
 
   - name: get_user_drive
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       Get the OneDrive of a colleague, by user id or userPrincipalName (usually
       the work email), if they shared it with the signed-in person. Its id is
@@ -227,7 +212,6 @@ functions:
 
   - name: get_item
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       Get the metadata of one file or folder of a drive by its item id.
       In French: détail d'un fichier, métadonnées d'un dossier.
@@ -254,7 +238,6 @@ functions:
 
   - name: get_item_by_path
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       Get the metadata of one file or folder of a drive by its path from the
       drive root, e.g. Contracts/2026/nda.docx. In French: fichier par son
@@ -280,7 +263,6 @@ functions:
 
   - name: list_root_children
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       List the files and folders at the root of a drive. In French: fichiers à
       la racine, contenu de la racine du drive.
@@ -309,7 +291,6 @@ functions:
 
   - name: list_children
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       List the files and folders inside one folder of a drive, by the folder's
       item id. In French: contenu d'un dossier, lister les fichiers d'un
@@ -337,7 +318,6 @@ functions:
 
   - name: list_children_by_path
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       List the files and folders inside one folder of a drive, by the folder's
       path from the drive root, e.g. Contracts/2026. In French: contenu d'un
@@ -366,7 +346,6 @@ functions:
 
   - name: search_items
     class: read
-    scopes: ["https://graph.microsoft.com/Files.Read.All"]
     description: >-
       Search the files of a whole drive by name, metadata and content. Results
       come from the SharePoint index, not a live scan: a file added seconds ago

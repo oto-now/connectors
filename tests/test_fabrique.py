@@ -890,15 +890,12 @@ def test_sheets_identity_is_read_at_an_address_and_levels_split_reads():
     assert all(served(f, levels["full"]["scopes"], implies) for f in functions)
 
 
-def test_microsoft_levels_serve_every_function_at_read():
-    """Les treize fonctions de `microsoft` sont des lectures : le niveau `read` les sert toutes, avec les droits *.Read.All."""
-    description = check(_load(MICROSOFT), MICROSOFT)
-    auth = description.data["connector"]["auth"]
-    assert "scopes" not in auth
-    read = auth["access_levels"]["read"]["scopes"]
-    assert not any("ReadWrite" in scope for scope in read)
-    assert all(served(f, read, auth["scope_implies"]) for f in description.data["functions"])
-
+def test_microsoft_reads_with_one_scope_and_no_level():
+    """Les fonctions de `microsoft` sont des lectures : un seul droit, en lecture, sans niveau ni droit par fonction."""
+    data = check(_load(MICROSOFT), MICROSOFT).data
+    auth = data["connector"]["auth"]
+    assert "access_levels" not in auth and not any("ReadWrite" in scope for scope in auth["scopes"])
+    assert all(f["class"] == "read" and "scopes" not in f for f in data["functions"])
 
 
 # --- Niveaux d'accès d'un compte de service (règle 7) ---------------------------------
@@ -1686,6 +1683,7 @@ def test_only_the_declared_files_are_carried():
                        "google_drive.export_file": "body", "google_drive_files.download_file": "body",
                        "google_drive_files.export_file": "body", "mistral.transcribe": "json",
                        "gemini.edit_image": "base64", "gemini.generate_image": "base64", "openai.edit_image": "base64", "openai.generate_image": "base64",
+                       "outlook.get_attachment": "base64",
                        "slack.download_file": "url", "slack_user.download_file": "url",
                        "threecx.download_recording": "body", "zeendoc.download_document": "body",
                        "zeendoc.get_document_text": "body"}

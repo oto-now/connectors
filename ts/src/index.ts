@@ -57,6 +57,8 @@ import * as notion from "./notion"
 import * as onoff from "./onoff"
 import * as openai from "./openai"
 import * as origami from "./origami"
+import * as outlook from "./outlook"
+import * as outlookCalendar from "./outlook_calendar"
 import * as pappers from "./pappers"
 import * as pastel from "./pastel"
 import * as pennylane from "./pennylane"
@@ -142,6 +144,8 @@ export { notion }
 export { onoff }
 export { openai }
 export { origami }
+export { outlook }
+export { outlookCalendar }
 export { pappers }
 export { pastel }
 export { pennylane }
@@ -230,6 +234,8 @@ export const connectors: readonly Connector[] = [
   onoff.connector,
   openai.connector,
   origami.connector,
+  outlook.connector,
+  outlookCalendar.connector,
   pappers.connector,
   pastel.connector,
   pennylane.connector,
