@@ -89,7 +89,7 @@ Les champs du compte (`auth`, `credential`, `accesses`, `settings`, `account_ide
 - `url` : `https`, un nom de domaine en minuscules et en lettres latines simples (ni adresse IP, ni `xn--`), sans identifiants, port, fragment ni paramètre de suivi (`utm_…`, `gclid`, `fbclid`, `msclkid`), 300 caractères au plus. `checked_on` : une date entre guillemets, qui existe et n'est pas à venir.
 - `terms: { none: open_data }` : des données publiques librement réutilisables, sans conditions de service. `terms: { none: no_terms }` : l'éditeur n'en publie pas, et c'est établi.
 - `terms: { none: not_found }` : une adresse introuvable, refusée à la lecture ou ambiguë. Cela ne dit pas que l'éditeur n'a pas de conditions : l'hôte montre son texte sans lien. `connectors/terms_pending.yaml` nomme le connecteur avec la raison. La liste ne fait que décroître (`fabrique/commits.py`) : un connecteur nouveau dit ses conditions.
-- Une définition [Custom API](custom-api.md) n'en porte pas : l'organisation est elle-même cliente du service.
+- Une définition [Custom API](custom-api.md) peut en porter, sous la même forme ; `not_found` y est admis sans liste. L'hôte décide s'il l'exige, et contrôle lui-même ce que le schéma ne dit pas (paramètres de suivi, date réelle).
 - Écrire ou corriger une adresse ne change aucune fonction : la version du connecteur ne monte pas, le commit porte une dispense par connecteur (`Version-dispense: <connecteur> — terms seul, aucune fonction ne change`), comme pour `logo_domain`.
 
 ### Le bloc `functions`

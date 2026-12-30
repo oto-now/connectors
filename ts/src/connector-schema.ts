@@ -888,7 +888,7 @@ export const connectorSchema: JsonSchema = {
           "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(?![\\s\\S])"
         },
         "terms": {
-          "description": "The terms of use of the service, which a host shows before an account is connected (rule 38): url, the page that binds a business customer, with checked_on, the day it was opened and read; or none, open_data (public data free to reuse, without terms of service), no_terms (the publisher has none) or not_found (the page is still to be found: only a connector connectors/terms_pending.yaml names). Required of a shared connector; a definition of an organisation has none.",
+          "description": "The terms of use of the service, which a host shows before an account is connected (rule 38): url, the page that binds a business customer, with checked_on, the day it was opened and read; or none, open_data (public data free to reuse, without terms of service), no_terms (the publisher has none) or not_found (the page is still to be found: for a shared connector, only one connectors/terms_pending.yaml names). Required of a shared connector; optional in a definition of an organisation.",
           "$ref": "#/$defs/terms"
         },
         "namespace": {

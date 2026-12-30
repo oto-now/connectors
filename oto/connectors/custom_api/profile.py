@@ -68,6 +68,7 @@ CONNECTOR_KEYS = (
     "api_version",
     "description",
     "logo_domain",
+    "terms",
     "base_url",
     "auth",
     "credential",

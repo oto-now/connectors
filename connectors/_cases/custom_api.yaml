@@ -24,6 +24,7 @@ valid:
         label: Acme Planning
         description: Shifts of the teams of an organisation, read and planned.
         logo_domain: acme-planning.test
+        terms: { url: "https://www.acme-planning.test/terms", checked_on: "2026-12-30" }
         namespace: custom_acme_planning
         version: 1.0.3
         api_version: v2
@@ -315,10 +316,18 @@ refused:
     base: acme_tickets
     changes: [{ path: connector.send_limits, value: { kinds: { reply: { per_day: 3 } } } }]
     codes: [custom_api_key_not_allowed]
-  - name: terms
+  - name: terms_without_the_day_read
     base: acme_tickets
-    changes: [{ path: connector.terms, value: { none: no_terms } }]
-    codes: [custom_api_key_not_allowed]
+    changes: [{ path: connector.terms, value: { url: "https://www.acme-tickets.test/terms" } }]
+    codes: [custom_api_schema_invalid]
+  - name: terms_not_https
+    base: acme_tickets
+    changes: [{ path: connector.terms, value: { url: "http://www.acme-tickets.test/terms", checked_on: "2026-12-30" } }]
+    codes: [custom_api_schema_invalid]
+  - name: terms_of_an_unknown_kind
+    base: acme_tickets
+    changes: [{ path: connector.terms, value: { none: unknown } }]
+    codes: [custom_api_schema_invalid]
   - name: accounts_never_shared
     base: acme_tickets
     changes: [{ path: connector.accounts_never_shared, value: true }]

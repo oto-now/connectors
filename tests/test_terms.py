@@ -119,5 +119,5 @@ def test_the_host_cases_leave_out_what_only_the_fabrique_refuses():
     assert all(f'"{code}"' in source for code in REFUSALS if code != "terms_date_future")
 
 
-def test_a_custom_api_does_not_admit_terms():
-    assert "terms" not in CONNECTOR_KEYS
+def test_a_custom_api_admits_terms():
+    assert "terms" in CONNECTOR_KEYS
