@@ -79,10 +79,10 @@ DESCRIPTION = {'connector': {'name': 'openai',
                                'answer is a PNG file of yours, kept 24 hours: pass its id as is to a '
                                'function that takes a file; never a link nor bytes. Billed by OpenAI in '
                                'tokens, more for a higher quality and a larger size: the model, quality and '
-                               'size decide the price. quality xhigh and max exist on the gpt-image-2.5 '
-                               'models only. background transparent gives a PNG with alpha. A prompt refused '
-                               "by OpenAI's safety system answers 400. Takes up to three minutes. In French: "
-                               "générer une image, créer une illustration, image à partir d'un texte.",
+                               'size decide the price. background transparent gives a PNG with alpha. A '
+                               "prompt refused by OpenAI's safety system answers 400. Takes up to three "
+                               'minutes. In French: générer une image, créer une illustration, image à '
+                               "partir d'un texte.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['prompt', 'model'],
@@ -111,8 +111,8 @@ DESCRIPTION = {'connector': {'name': 'openai',
                                                               'high',
                                                               'xhigh',
                                                               'max'],
-                                                     'description': 'Without it, auto. xhigh and max on the '
-                                                                    'gpt-image-2.5 models only.'},
+                                                     'description': 'Without it, auto. From low to max, the '
+                                                                    'price rises.'},
                                          'background': {'type': 'string',
                                                         'enum': ['auto', 'opaque', 'transparent'],
                                                         'description': 'Without it, auto.'},
@@ -201,8 +201,8 @@ DESCRIPTION = {'connector': {'name': 'openai',
                                                               'high',
                                                               'xhigh',
                                                               'max'],
-                                                     'description': 'Without it, auto. xhigh and max on the '
-                                                                    'gpt-image-2.5 models only.'},
+                                                     'description': 'Without it, auto. From low to max, the '
+                                                                    'price rises.'},
                                          'background': {'type': 'string',
                                                         'enum': ['auto', 'opaque', 'transparent'],
                                                         'description': 'Without it, auto.'}}},

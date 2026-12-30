@@ -27,7 +27,7 @@ export const generateImage = defineFunction({
   connector: "openai",
   class: "write",
   act: true,
-  description: "Generate one image from a text prompt with an OpenAI GPT image model. The answer is a PNG file of yours, kept 24 hours: pass its id as is to a function that takes a file; never a link nor bytes. Billed by OpenAI in tokens, more for a higher quality and a larger size: the model, quality and size decide the price. quality xhigh and max exist on the gpt-image-2.5 models only. background transparent gives a PNG with alpha. A prompt refused by OpenAI's safety system answers 400. Takes up to three minutes. In French: générer une image, créer une illustration, image à partir d'un texte.",
+  description: "Generate one image from a text prompt with an OpenAI GPT image model. The answer is a PNG file of yours, kept 24 hours: pass its id as is to a function that takes a file; never a link nor bytes. Billed by OpenAI in tokens, more for a higher quality and a larger size: the model, quality and size decide the price. background transparent gives a PNG with alpha. A prompt refused by OpenAI's safety system answers 400. Takes up to three minutes. In French: générer une image, créer une illustration, image à partir d'un texte.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -54,7 +54,7 @@ export const generateImage = defineFunction({
       "quality": {
         "type": "string",
         "enum": ["auto", "low", "medium", "high", "xhigh", "max"],
-        "description": "Without it, auto. xhigh and max on the gpt-image-2.5 models only."
+        "description": "Without it, auto. From low to max, the price rises."
       },
       "background": {"type": "string", "enum": ["auto", "opaque", "transparent"], "description": "Without it, auto."},
       "moderation": {
@@ -126,7 +126,7 @@ export const editImage = defineFunction({
       "quality": {
         "type": "string",
         "enum": ["auto", "low", "medium", "high", "xhigh", "max"],
-        "description": "Without it, auto. xhigh and max on the gpt-image-2.5 models only."
+        "description": "Without it, auto. From low to max, the price rises."
       },
       "background": {"type": "string", "enum": ["auto", "opaque", "transparent"], "description": "Without it, auto."}
     }
