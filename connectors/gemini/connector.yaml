@@ -58,9 +58,10 @@ connector:
     send it to Google and to edit it. No photo of a minor, no intimate or
     sexual image, no patient photo, even unnamed or cropped. If you share an
     edited image, say that it was modified with AI.
+    If other people use this key, pass these rules on to them.
   terms: { url: "https://aistudio.google.com/docs/terms", checked_on: "2026-12-29" }
   namespace: gemini
-  version: 1.1.1
+  version: 1.1.2
   api_version: v1beta
   base_url: https://generativelanguage.googleapis.com/v1beta
   auth: { kind: api_key, in: header, name: x-goog-api-key, key: api_key }
