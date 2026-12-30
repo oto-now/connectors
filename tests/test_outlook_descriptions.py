@@ -1,4 +1,4 @@
-"""Les descriptions `outlook` et `outlook_calendar` : ce qui part, joué par le moteur Python
+"""Les descriptions `outlook` et `outlook_calendar`, et les droits de `microsoft` : ce qui part, joué par le moteur Python
 contre un faux tiers, sans réseau.
 
 Figés ici : les niveaux et ce qu'ils servent, les classes et les effets, la donnée personnelle, les en-têtes d'identifiants
@@ -16,7 +16,7 @@ from oto.connectors import descriptions, engine
 
 GRAPH = "https://graph.microsoft.com/"
 BASE = f"{GRAPH}v1.0"
-SOURCE = {name: load(CONNECTORS / name / "connector.yaml").data for name in ("outlook", "outlook_calendar")}
+SOURCE = {name: load(CONNECTORS / name / "connector.yaml").data for name in ("microsoft", "outlook", "outlook_calendar")}
 FUNCTIONS = {name: {f["name"]: f for f in data["functions"]} for name, data in SOURCE.items()}
 
 CLASSES = {
@@ -74,6 +74,12 @@ def test_the_read_level_serves_the_reads_and_asks_for_no_write(name):
     functions = FUNCTIONS[name].values()
     assert {f["name"] for f in functions if served(f, read, auth["scope_implies"])} == CLASSES[name]["read"]
     assert all(served(f, full, auth["scope_implies"]) for f in functions)
+
+
+def test_microsoft_asks_for_one_read_scope_and_only_reads():
+    auth = SOURCE["microsoft"]["connector"]["auth"]
+    assert auth["scopes"] == ["offline_access", "User.Read", f"{GRAPH}Sites.Read.All"] and "access_levels" not in auth
+    assert all(f["class"] == "read" and f["call"]["method"] == "GET" for f in FUNCTIONS["microsoft"].values())
 
 
 def test_every_call_about_a_message_or_an_event_asks_for_immutable_ids():
