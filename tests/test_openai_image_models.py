@@ -42,3 +42,7 @@ def test_le_client_a_pour_defaut_un_modele_date_de_la_liste():
     model = OpenAIImageClient(api_key="k").model
     assert DATED.search(model)
     assert all(model in f["input"]["properties"]["model"]["enum"] for f in _functions())
+
+
+def test_une_image_se_fait_en_tache_de_fond_sous_son_propre_delai():
+    assert {(f["background"], f["timeout_s"]) for f in _functions()} == {(True, 180)}

@@ -74,7 +74,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `nextmotion` | Nextmotion | 3.2.2 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |
 | `notion` | Notion | 1.1.2 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
 | `onoff` | Onoff Business | 1.0.1 | clé | non | 18 | 14 | 3 | 1 | oui | 0 | non | 0 |
-| `openai` | OpenAI Images | 2.0.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
+| `openai` | OpenAI Images | 2.1.0 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.3 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
 | `outlook` | Outlook mail | 1.0.0 | connexion d'une personne (OAuth) | non | 17 | 9 | 6 | 2 | non | 17 | oui | 0 |
 | `outlook_calendar` | Outlook Calendar | 1.0.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 0 | 4 | non | 9 | oui | 0 |
