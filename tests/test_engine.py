@@ -452,3 +452,44 @@ def test_serper_signs_with_its_key_header():
                      credential={"api_key": KEY})
     parts = sent(vendor.requests[0], description["connector"]["base_url"])
     assert parts["headers"]["x-api-key"] == KEY and "authorization" not in parts["headers"]
+
+
+@pytest.mark.parametrize("country, area", [("US", {"state": "OR"}), ("CA", {"province": "ON,BC"}),
+                                            ("GB", {"region": "ENG,SCT"})])
+def test_thejobsapi_account_search_stops_at_one_page(country, area):
+    args = {"country": country, **area, "q": "python", "title": "analyst", "employment_type": "FULL_TIME",
+            "limit": 2, "cursor": "start"}
+    page = {"jobs": [{"id": 3}], "next_cursor": "more"}
+    result, vendor = play(descriptions.load("thejobsapi"), "search_jobs", args, answer(200, page),
+                          credential={"api_key": KEY})
+    request, = vendor.requests
+    parts = sent(request, "https://api.thejobsapi.com")
+    assert parts["path"] == "/v1/jobs" and parts["headers"]["authorization"] == f"Bearer {KEY}"
+    assert dict(parts["query"]) == {**args, "limit": "2"}
+    assert result == page
+
+
+@pytest.mark.parametrize("quota", ["job", "request"])
+def test_thejobsapi_exhausted_allowance_is_not_a_temporary_rate_limit(quota, _no_wait):
+    with pytest.raises(engine.Refused) as raised:
+        play(descriptions.load("thejobsapi"), "search_jobs", {"country": "US", "limit": 1},
+             *[answer(429, {"quota_exceeded": quota})] * 3)
+    assert raised.value.marks_account == "quota_exhausted" and not raised.value.retryable
+
+
+@pytest.mark.parametrize("status, mark, retryable", [(401, "credential_rejected", False), (429, None, True)])
+def test_thejobsapi_distinguishes_refused_key_and_rate_limit(status, mark, retryable):
+    with pytest.raises(engine.Refused) as raised:
+        play(descriptions.load("thejobsapi"), "search_jobs", {"country": "US", "limit": 1},
+             answer(status, {}, headers={"retry-after": "60"}))
+    assert (raised.value.marks_account, raised.value.retryable) == (mark, retryable)
+
+
+@pytest.mark.parametrize("status, retryable", [(502, True), (503, True), (504, False)])
+def test_thejobsapi_search_errors(status, retryable, _no_wait):
+    with pytest.raises(engine.Refused) as raised:
+        play(descriptions.load("thejobsapi"), "search_jobs", {"country": "US", "limit": 1},
+             *[answer(status, {})] * 3)
+    assert raised.value.retryable is retryable
+    if status == 504:
+        assert "Narrow the filters" in str(raised.value)

@@ -73,6 +73,7 @@ import * as sivan from "./sivan"
 import * as skipcall from "./skipcall"
 import * as slack from "./slack"
 import * as slackUser from "./slack_user"
+import * as thejobsapi from "./thejobsapi"
 import * as threecx from "./threecx"
 import * as typeform from "./typeform"
 import * as whatsappUnipile from "./whatsapp_unipile"
@@ -158,6 +159,7 @@ export { sivan }
 export { skipcall }
 export { slack }
 export { slackUser }
+export { thejobsapi }
 export { threecx }
 export { typeform }
 export { whatsappUnipile }
@@ -246,6 +248,7 @@ export const connectors: readonly Connector[] = [
   skipcall.connector,
   slack.connector,
   slackUser.connector,
+  thejobsapi.connector,
   threecx.connector,
   typeform.connector,
   whatsappUnipile.connector,
