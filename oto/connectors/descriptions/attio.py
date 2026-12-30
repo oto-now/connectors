@@ -6,7 +6,7 @@ DESCRIPTION = {'connector': {'name': 'attio',
                'logo': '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',
                'terms': {'url': 'https://attio.com/legal/services-agreement', 'checked_on': '2026-12-29'},
                'namespace': 'attio',
-               'version': '1.3.4',
+               'version': '1.4.0',
                'api_version': 'v2',
                'base_url': 'https://api.attio.com/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -486,6 +486,199 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'examples': [{'title': 'A task',
                               'input': {'task_id': '2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e'}}],
                 'call': {'method': 'GET', 'path': '/tasks/{task_id}'},
+                'cost': {'per': 'request'}},
+               {'name': 'create_task',
+                'class': 'write',
+                'description': 'Create a task: a plain text, its deadline, the workspace members it is '
+                               'assigned to and the records it is linked to. It starts open. Attio requires '
+                               'all four: pass null for no deadline, [] for nobody or no record. The text '
+                               'cannot be changed afterwards (update_task changes the rest). A second call '
+                               'creates a second task. In French: créer une tâche, ajouter une tâche, '
+                               'assigner une tâche.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['content', 'deadline', 'assignees', 'linked_records'],
+                          'properties': {'content': {'type': 'string',
+                                                     'minLength': 1,
+                                                     'maxLength': 2000,
+                                                     'personal': True,
+                                                     'description': 'Plain text, at most 2000 characters: no '
+                                                                    'formatting, link nor @mention.'},
+                                         'deadline': {'type': ['string', 'null'],
+                                                      'pattern': '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$',
+                                                      'description': 'The deadline, an ISO 8601 instant with '
+                                                                     'its time and its offset: '
+                                                                     '2027-01-15T17:00:00Z; a date alone is '
+                                                                     'refused. null: no deadline.'},
+                                         'assignees': {'type': 'array',
+                                                       'personal': True,
+                                                       'description': 'The workspace members the task is '
+                                                                      'assigned to, each by id (from '
+                                                                      'list_workspace_members) or by email '
+                                                                      'address; [] for nobody.',
+                                                       'items': {'anyOf': [{'type': 'object',
+                                                                            'additionalProperties': False,
+                                                                            'required': ['referenced_actor_type',
+                                                                                         'referenced_actor_id'],
+                                                                            'properties': {'referenced_actor_type': {'type': 'string',
+                                                                                                                     'const': 'workspace-member'},
+                                                                                           'referenced_actor_id': {'type': 'string',
+                                                                                                                   'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                                                                                                                   'description': 'A '
+                                                                                                                                  'workspace '
+                                                                                                                                  'member '
+                                                                                                                                  'id '
+                                                                                                                                  '(a '
+                                                                                                                                  'UUID).'}}},
+                                                                           {'type': 'object',
+                                                                            'additionalProperties': False,
+                                                                            'required': ['workspace_member_email_address'],
+                                                                            'properties': {'workspace_member_email_address': {'type': 'string',
+                                                                                                                              'pattern': '^[^@\\s]+@[^@\\s]+$'}}}]}},
+                                         'linked_records': {'type': 'array',
+                                                            'description': 'The records the task is about; '
+                                                                           '[] for none.',
+                                                            'items': {'type': 'object',
+                                                                      'additionalProperties': False,
+                                                                      'required': ['target_object',
+                                                                                   'target_record_id'],
+                                                                      'properties': {'target_object': {'type': 'string',
+                                                                                                       'pattern': '^[A-Za-z0-9_-]{1,64}$',
+                                                                                                       'description': 'The '
+                                                                                                                      'object '
+                                                                                                                      'slug '
+                                                                                                                      'or '
+                                                                                                                      'id '
+                                                                                                                      'of '
+                                                                                                                      'the '
+                                                                                                                      'record: '
+                                                                                                                      'companies, '
+                                                                                                                      'people, '
+                                                                                                                      'deals…'},
+                                                                                     'target_record_id': {'type': 'string',
+                                                                                                          'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                                                                                                          'description': 'The '
+                                                                                                                         'record '
+                                                                                                                         'id '
+                                                                                                                         '(a '
+                                                                                                                         'UUID).'}}}}}},
+                'examples': [{'title': 'A task on a company, with a deadline',
+                              'input': {'content': 'Send the signed quote',
+                                        'deadline': '2027-01-15T17:00:00Z',
+                                        'assignees': [{'referenced_actor_type': 'workspace-member',
+                                                       'referenced_actor_id': '4d5e6f70-8192-4dae-9f20-3b4c5d6e7f80'}],
+                                        'linked_records': [{'target_object': 'companies',
+                                                            'target_record_id': '0f1e2d3c-4b5a-4968-8776-655443322110'}]}},
+                             {'title': 'A task for a colleague known by email, without deadline nor record',
+                              'input': {'content': 'Prepare the quarterly review',
+                                        'deadline': None,
+                                        'assignees': [{'workspace_member_email_address': 'ada@example.com'}],
+                                        'linked_records': []}}],
+                'refusals': [{'code': 'linked_object_not_found',
+                              'when': 404,
+                              'message': 'Attio knows no object under a target_object of linked_records, or '
+                                         'this token cannot see it. The task was not created.'}],
+                'call': {'method': 'POST',
+                         'path': '/tasks',
+                         'body': {'data': {'content': 'content',
+                                           'deadline_at': 'deadline',
+                                           'assignees': 'assignees',
+                                           'linked_records': 'linked_records'}},
+                         'constants': {'body': {'data': {'format': 'plaintext', 'is_completed': False}}}},
+                'cost': {'per': 'request'}},
+               {'name': 'update_task',
+                'class': 'write',
+                'description': 'Change a task: complete or reopen it, move or clear its deadline, change its '
+                               'assignees or its linked records. Only what is given changes. assignees and '
+                               'linked_records are whole lists: read the task first (get_task) and send '
+                               "every one to keep. Attio does not change a task's text. In French: modifier "
+                               'une tâche, terminer une tâche, marquer une tâche comme faite, reporter une '
+                               'échéance.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['task_id'],
+                          'minProperties': 2,
+                          'properties': {'task_id': {'type': 'string',
+                                                     'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                                                     'description': 'A task id (a UUID), from list_tasks.'},
+                                         'deadline': {'type': ['string', 'null'],
+                                                      'pattern': '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$',
+                                                      'description': 'The deadline, an ISO 8601 instant with '
+                                                                     'its time and its offset: '
+                                                                     '2027-01-15T17:00:00Z; a date alone is '
+                                                                     'refused. null: no deadline.'},
+                                         'is_completed': {'type': 'boolean',
+                                                          'description': 'true completes the task, false '
+                                                                         'reopens it.'},
+                                         'assignees': {'type': 'array',
+                                                       'personal': True,
+                                                       'description': 'The workspace members the task is '
+                                                                      'assigned to, each by id (from '
+                                                                      'list_workspace_members) or by email '
+                                                                      'address; [] for nobody.',
+                                                       'items': {'anyOf': [{'type': 'object',
+                                                                            'additionalProperties': False,
+                                                                            'required': ['referenced_actor_type',
+                                                                                         'referenced_actor_id'],
+                                                                            'properties': {'referenced_actor_type': {'type': 'string',
+                                                                                                                     'const': 'workspace-member'},
+                                                                                           'referenced_actor_id': {'type': 'string',
+                                                                                                                   'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                                                                                                                   'description': 'A '
+                                                                                                                                  'workspace '
+                                                                                                                                  'member '
+                                                                                                                                  'id '
+                                                                                                                                  '(a '
+                                                                                                                                  'UUID).'}}},
+                                                                           {'type': 'object',
+                                                                            'additionalProperties': False,
+                                                                            'required': ['workspace_member_email_address'],
+                                                                            'properties': {'workspace_member_email_address': {'type': 'string',
+                                                                                                                              'pattern': '^[^@\\s]+@[^@\\s]+$'}}}]}},
+                                         'linked_records': {'type': 'array',
+                                                            'description': 'The records the task is about; '
+                                                                           '[] for none.',
+                                                            'items': {'type': 'object',
+                                                                      'additionalProperties': False,
+                                                                      'required': ['target_object',
+                                                                                   'target_record_id'],
+                                                                      'properties': {'target_object': {'type': 'string',
+                                                                                                       'pattern': '^[A-Za-z0-9_-]{1,64}$',
+                                                                                                       'description': 'The '
+                                                                                                                      'object '
+                                                                                                                      'slug '
+                                                                                                                      'or '
+                                                                                                                      'id '
+                                                                                                                      'of '
+                                                                                                                      'the '
+                                                                                                                      'record: '
+                                                                                                                      'companies, '
+                                                                                                                      'people, '
+                                                                                                                      'deals…'},
+                                                                                     'target_record_id': {'type': 'string',
+                                                                                                          'pattern': '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                                                                                                          'description': 'The '
+                                                                                                                         'record '
+                                                                                                                         'id '
+                                                                                                                         '(a '
+                                                                                                                         'UUID).'}}}}}},
+                'examples': [{'title': 'Complete a task',
+                              'input': {'task_id': '2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e',
+                                        'is_completed': True}},
+                             {'title': 'Clear a deadline',
+                              'input': {'task_id': '2b3c4d5e-6f70-4b8c-9d0e-1f2a3b4c5d6e',
+                                        'deadline': None}}],
+                'refusals': [{'code': 'task_or_object_not_found',
+                              'when': 404,
+                              'message': 'Attio knows no task with this id, or no object under a '
+                                         'target_object of linked_records, or this token cannot see it. '
+                                         'Nothing was changed.'}],
+                'call': {'method': 'PATCH',
+                         'path': '/tasks/{task_id}',
+                         'body': {'data': {'deadline_at': 'deadline',
+                                           'is_completed': 'is_completed',
+                                           'assignees': 'assignees',
+                                           'linked_records': 'linked_records'}}},
                 'cost': {'per': 'request'}},
                {'name': 'delete_task',
                 'class': 'sensitive',

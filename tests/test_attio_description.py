@@ -1,4 +1,4 @@
-"""La description `attio` 1.3.0 : celle du client existant (`oto.tools.attio`), ses écritures comprises.
+"""La description `attio` 1.4.0 : celle du client existant (`oto.tools.attio`), ses écritures comprises.
 
 Le client range ses méthodes par ressource (`client.notes.list`, `client.attributes.options`…) : chaque fonction est
 une méthode, nommée de son verbe et de sa ressource (`FUNCTIONS`), avec les arguments que la méthode nomme ; les clés
@@ -11,9 +11,11 @@ dans `{"data": {...}}`, est un corps emboîté : la constante du corps, puis cha
   le mainteneur) : `records.update` et `entries.update`, dont l'argument `overwrite_multiselect` choisit le verbe (PATCH
   ajoute aux valeurs d'une multisélection, PUT les remplace), sont chacune une fonction par verbe, l'argument fixé par
   la fonction et jamais pris ; le client est appelé avec la valeur qui correspond à la fonction ;
-- les méthodes laissées au client (`LEFT_OUT`) : les tâches
-  (l'assigné et la fiche liée dans une liste, l'échéance complétée, l'assigné par défaut lu par une seconde requête),
-  et `threads.list`, dont le client envoie des noms de paramètres qu'Attio ne lit pas ;
+- la méthode laissée au client (`LEFT_OUT`) : `threads.list`, dont le client envoie des noms de paramètres qu'Attio ne
+  lit pas ;
+- les tâches (`WRAPPED`) : le client prend un assigné et une fiche, qu'il emballe chacun dans une liste ; la fonction
+  prend les listes d'Attio. Un appel que le client ne sait pas dire (aucun, plusieurs, un courriel, une échéance
+  effacée : `_beyond_the_client`) est jugé par le moteur (`tests/test_attio_tasks.py`) ;
 - l'argument `query` de `records.search`, que le client récrit en filtre sur le nom, et les ancres d'un commentaire
   autres que son fil, envoyées sous des noms que la référence d'Attio refuse (`ARGUMENTS_LEFT_OUT`) ;
 - les arguments que le client prend en `**kwargs` (`KEYWORDS`) : les valeurs d'une fiche, les champs d'une liste ;
@@ -54,6 +56,7 @@ FUNCTIONS = {
     "search_records": ("records", "search"), "delete_record": ("records", "delete"),
     "list_notes": ("notes", "list"), "get_note": ("notes", "get"), "delete_note": ("notes", "delete"),
     "list_tasks": ("tasks", "list"), "get_task": ("tasks", "get"), "delete_task": ("tasks", "delete"),
+    "create_task": ("tasks", "create"), "update_task": ("tasks", "update"),
     "list_lists": ("lists", "list"), "get_list": ("lists", "get"), "list_list_views": ("lists", "views"),
     "query_entries": ("entries", "query"), "get_entry": ("entries", "get"), "delete_entry": ("entries", "delete"),
     "list_workspace_members": ("workspace_members", "list"), "get_workspace_member": ("workspace_members", "get"),
@@ -84,12 +87,11 @@ BY_VERB = {
     "update_entry": ("PATCH", {"overwrite_multiselect": False}),
     "replace_entry_values": ("PUT", {"overwrite_multiselect": True}),
 }
-_IN_A_LIST = "the assignee and the linked record go inside a list, which the nested body does not say"
+# Les listes d'Attio que prend une tâche, et les arguments du client qu'il emballe dans une liste d'un objet.
+WRAPPED = {"assignees": {"assignee_id"}, "linked_records": {"linked_object", "linked_record_id"}}
+TASK_WRITES = {"create_task", "update_task"}
 # Les méthodes laissées au client, et pourquoi.
 LEFT_OUT = {
-    "create_task": (("tasks", "create"), _IN_A_LIST + "; a date deadline completed to midnight; a second request "
-                                          "(the first workspace member, the default assignee)"),
-    "update_task": (("tasks", "update"), _IN_A_LIST + "; a date deadline completed to midnight"),
     "list_threads": (("threads", "list"), "the client sends parent_object, parent_record_id and list_id where Attio "
                                           "reads object, record_id and list: swallowed, then an unfiltered thread list "
                                           "is refused"),
@@ -118,6 +120,8 @@ REQUIRED_HERE = {
     "create_list": {"api_slug", "workspace_access", "workspace_member_access"},
     "create_entry": {"entry_values"},
     "create_comment": {"thread_id"},
+    # Attio les exige, `null` et `[]` compris ; le client les omet, ou lit le premier membre de l'espace.
+    "create_task": {"deadline", "assignees", "linked_records"},
 }
 # Ce que le client pose quand l'appel ne le donne pas : défauts du client, non déclarés (l'hôte n'envoie rien).
 CLIENT_FILLS = {
@@ -129,7 +133,8 @@ POST_READS = {"list_records", "search_records", "query_entries"}
 CLASSES = {
     "read": {n for n in FUNCTIONS if n.split("_")[0] in ("list", "get", "search", "query")},
     "write": {"create_attribute", "create_record", "create_note", "create_list", "update_list", "create_entry",
-              "create_comment", "create_attribute_option", "create_attribute_status", "update_record", "update_entry"},
+              "create_comment", "create_attribute_option", "create_attribute_status", "update_record", "update_entry",
+              "create_task", "update_task"},
     "sensitive": {"delete_record", "delete_note", "delete_task", "delete_entry", "delete_comment", "merge_records",
                   "replace_record_values", "replace_entry_values"},
 }
@@ -143,7 +148,8 @@ ADDRESSES = {
 PERSONAL = {"search_records": ["filters"], "query_entries": ["filter"], "create_record": ["values"],
             "create_note": ["content", "title"], "create_entry": ["entry_values"], "create_comment": ["content"],
             "update_record": ["values"], "replace_record_values": ["values"],
-            "update_entry": ["entry_values"], "replace_entry_values": ["entry_values"]}
+            "update_entry": ["entry_values"], "replace_entry_values": ["entry_values"],
+            "create_task": ["assignees", "content"], "update_task": ["assignees"]}
 UUID = "0f1e2d3c-4b5a-4968-8776-655443322110"
 VALUES = {
     "object": "companies", "record_id": UUID, "limit": 20, "offset": 40,
@@ -162,11 +168,14 @@ VALUES = {
     "workspace_access": "read-and-write",
     "workspace_member_access": [{"workspace_member_id": UUID, "level": "read-only"}],
     "entry_values": {"stage": "Lead"}, "author_id": UUID,
+    "deadline": "2027-01-15T17:00:00Z", "is_completed": True,
+    "assignees": [{"referenced_actor_type": "workspace-member", "referenced_actor_id": UUID}],
+    "linked_records": [{"target_object": "companies", "target_record_id": UUID}],
 }
 VALUES_OF = {"list_tasks": {"sort": "created_at:desc", "limit": 100}, "list_meetings": {"sort": "start_desc"},
              "create_attribute_option": {"title": "Reseller"}}
 # Le moins qu'accepte une fonction au-delà de ses arguments exigés : une liste change au moins une valeur.
-FEWEST = {"update_list": {"name": "Pipeline 2027"}}
+FEWEST = {"update_list": {"name": "Pipeline 2027"}, "update_task": {"is_completed": False}}
 # Plus étroit que le client, qui laisse passer : motifs d'identifiant, listes fermées, bornes, paires.
 NARROWER = {
     "get_record": [{"object": "companies", "record_id": "r1"}],
@@ -194,6 +203,10 @@ NARROWER = {
     **{name: [{"list_id_or_slug": "sales_pipeline", "entry_id": UUID, "entry_values": {}}]
        for name in ("update_entry", "replace_entry_values")},
     "create_attribute_status": [{"target": "objects", "identifier": "deals", "attribute": "stage", "title": ""}],
+    # Une date seule, que le client complète à minuit ; un texte au-delà de la borne d'Attio.
+    "update_task": [{"task_id": UUID, "deadline": "2027-01-15"}],
+    "create_task": [{"content": "x" * 2001, "deadline": VALUES["deadline"], "assignees": VALUES["assignees"],
+                     "linked_records": []}],
 }
 # Ce que le client refuse lui-même (ValueError avant tout envoi), et que le schéma refuse aussi.
 CLIENT_REFUSES = {
@@ -203,6 +216,8 @@ CLIENT_REFUSES = {
     "list_meetings": [{"limit": 201}, {"sort": "start"}],
     # Un fil vide n'est pas une ancre : le client n'en a alors aucune.
     "create_comment": [{"content": "x", "author_id": UUID, "thread_id": ""}],
+    # Rien à changer.
+    "update_task": [{"task_id": UUID}],
 }
 
 
@@ -239,6 +254,26 @@ def _parameters(name: str) -> dict[str, inspect.Parameter]:
             if p != "self" and v.kind is not inspect.Parameter.VAR_KEYWORD}
 
 
+def _beyond_the_client(name: str, arguments: dict) -> bool:
+    """Une tâche que le client ne sait pas dire : une échéance effacée, une liste d'autre chose qu'un membre désigné par
+    son identifiant ou une fiche."""
+    if name not in TASK_WRITES:
+        return False
+    return (arguments.get("deadline", "") is None
+            or any(len(arguments[a]) != 1 for a in WRAPPED if a in arguments)
+            or any("referenced_actor_id" not in one for one in arguments.get("assignees", [])))
+
+
+def _unwrapped(given: dict) -> dict:
+    """Les arguments du client pour ceux de la fonction : l'élément unique de chaque liste, sorti de sa liste."""
+    given = dict(given)
+    for one in given.pop("assignees", []):
+        given["assignee_id"] = one["referenced_actor_id"]
+    for one in given.pop("linked_records", []):
+        given.update(linked_object=one["target_object"], linked_record_id=one["target_record_id"])
+    return given
+
+
 def _call_the_client(name: str, arguments: dict, answer=None) -> tuple[dict, object]:
     """Ce que le client envoie pour un appel de la fonction, sans réseau, et ce qu'il rend."""
     sent = []
@@ -255,6 +290,8 @@ def _call_the_client(name: str, arguments: dict, answer=None) -> tuple[dict, obj
     target = AttioResource(client, given.pop("object")) if resource == "records" else getattr(client, resource)
     if name in SPREAD:
         given.update(given.pop(SPREAD[name]))
+    if name in TASK_WRITES:
+        given = _unwrapped(given)
     given.update(BY_VERB.get(name, (None, {}))[1])
     with mock.patch.object(attio_client.requests, "request", request):
         returned = getattr(target, method)(**given)
@@ -335,9 +372,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_3_4_and_passes_the_fabrique():
+def test_the_description_is_version_1_4_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.3.4"
+    assert description["connector"]["version"] == "1.4.0"
     check(description, ATTIO)
 
 
@@ -372,9 +409,12 @@ def test_the_connector_says_what_the_client_does():
 def test_each_function_takes_the_arguments_its_client_method_names():
     for name, function in _functions().items():
         parameters = _parameters(name)
+        if name in TASK_WRITES:
+            assert set().union(*WRAPPED.values()) <= set(parameters), name
+            parameters = {p: v for p, v in parameters.items() if p not in set().union(*WRAPPED.values())}
         left_out = set(ARGUMENTS_LEFT_OUT.get(name, {})) | set(BY_VERB.get(name, (None, {}))[1])
         spread = {SPREAD[name]} if name in SPREAD else set()
-        properties = set(function["input"]["properties"])
+        properties = set(function["input"]["properties"]) - (set(WRAPPED) if name in TASK_WRITES else set())
         assert properties == ((set(parameters) - left_out) | ARGUMENTS_ADDED.get(name, set()) | spread
                               | KEYWORDS.get(name, set())), name
         without_default = {p for p, v in parameters.items() if v.default is inspect.Parameter.empty} - left_out
@@ -414,6 +454,10 @@ def test_each_write_body_is_the_clients_under_data():
         "update_record": {"data": {"values": {"name": "Acme", "domains": ["acme.example"]}}},
         "replace_record_values": {"data": {"values": {"name": "Acme", "domains": ["acme.example"]}}},
         "update_entry": {"data": {"entry_values": {"stage": "Lead"}}},
+        "create_task": {"data": {"content": "Budget agreed.", "format": "plaintext", "is_completed": False,
+                                 "deadline_at": "2027-01-15T17:00:00Z",
+                                 "assignees": [{"referenced_actor_type": "workspace-member", "referenced_actor_id": UUID}],
+                                 "linked_records": [{"target_object": "companies", "target_record_id": UUID}]}},
         "replace_entry_values": {"data": {"entry_values": {"stage": "Lead"}}},
     }
     for name, body in expected.items():
@@ -434,6 +478,8 @@ def test_each_example_sends_what_the_client_sends_for_it():
     for name, function in _functions().items():
         for example in function["examples"]:
             jsonschema.validate(example["input"], function["input"])
+            if _beyond_the_client(name, example["input"]):
+                continue
             sent, _ = _call_the_client(name, example["input"])
             assert _client_view(sent) == _described(name, function, example["input"]), (name, example["title"])
 
@@ -493,8 +539,8 @@ def test_only_the_meetings_page_by_cursor_and_each_call_costs_one_request():
 
 def test_the_personal_arguments_are_named():
     """Un filtre, les valeurs d'une fiche ou d'une entrée portent un courriel, un nom ou un numéro ; le titre et le
-    texte d'une note, le texte d'un commentaire parlent de personnes : donnée personnelle. Aucun autre argument, ni un
-    identifiant."""
+    texte d'une note, le texte d'un commentaire ou d'une tâche parlent de personnes, les assignés d'une tâche en
+    désignent : donnée personnelle. Aucun autre argument, ni un autre identifiant."""
     for name, function in _functions().items():
         properties = function["input"]["properties"]
         assert sorted(a for a, s in properties.items() if s.get("personal") is True) == PERSONAL.get(name, []), name
@@ -532,7 +578,8 @@ def test_the_401_marks_the_account_and_429_and_5xx_are_retried_as_oto_1_says():
     assert not [e for e in errors if "body" in e]
     assert {e["code"] for e in errors if e["retryable"]} == {"rate_limited", "upstream_unavailable"}
     assert next(e for e in errors if e["code"] == "upstream_unavailable")["status"] == [500, 502, 503, 504]
-    assert not [f for f in _functions().values() if "refusals" in f]
+    assert {n: [(r["code"], r["when"]) for r in f["refusals"]] for n, f in _functions().items() if "refusals" in f} == {
+        "create_task": [("linked_object_not_found", 404)], "update_task": [("task_or_object_not_found", 404)]}
     transport = inspect.getsource(AttioClient._request)
     assert "UpstreamHTTPError.from_response" in transport
 
