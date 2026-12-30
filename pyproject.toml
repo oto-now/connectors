@@ -29,13 +29,11 @@ dependencies = [
 [project.optional-dependencies]
 google = ["google-auth>=2.0.0", "google-auth-oauthlib>=1.0.0", "google-api-python-client>=2.0.0", "markdown>=3.8.1"]  # markdown : CVE-2025-69534
 anthropic = ["anthropic>=0.40.0"]
-# pyarrow floor >=23.0.1 : CVE-2023-47248 + CVE-2024-52338 (RCE on untrusted
-# Parquet/IPC) + GHSA-rgxp-2hwp-jwgg (use-after-free reading pre-buffered IPC).
 # `duckdb` est le moteur de lecture des parquets (bilans INPI, stock SIRENE,
 # BOAMP) : sans lui, `oto fr get`/`fr bilans` échouent — et l'extra qui prétend
 # couvrir ce besoin ne l'embarquait pas, si bien que le remède conseillé à
 # l'utilisateur ne réparait rien.
-stock = ["duckdb>=1.0", "pyarrow>=23.0.1", "pandas>=1.5.0"]
+stock = ["duckdb>=1.0", "pandas>=1.5.0"]
 anonymize = ["faker>=20.0.0"]
 # `planity` : le seul client ASYNCHRONE de la lib — l'amont l'impose, et ni son
 # transport ni sa boucle n'existent dans `requests`, le socle du reste. Deux libs
