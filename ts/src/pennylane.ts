@@ -2079,6 +2079,203 @@ export const listSupplierInvoiceLines = defineFunction({
   cost: { per: "request" },
 })
 
+export const uploadFile = defineFunction({
+  name: "pennylane.upload_file",
+  connector: "pennylane",
+  class: "write",
+  act: true,
+  description: "Upload a receipt or an invoice file to Pennylane, before import_supplier_invoice records the invoice it belongs to. On its own it records nothing in the accounting, and the file is not put in the document store (DMS). file is the id of a transit file of yours, or of a file on a page you can read: PDF, PNG, JPEG, TIFF, BMP or GIF, 100 MB at most, sent as is. A transit file is consumed once Pennylane accepts it; a page file stays. Returns the id to pass as file_attachment_id: keep it, the API can neither list nor delete an uploaded file. Upload only the receipt the person asked for, and only once. Scope file_attachments:all. In French: envoyer un justificatif, déposer une facture fournisseur en pdf, téléverser un reçu.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["file"],
+    "properties": {
+      "file": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Id of the file to upload: a transit file of yours, or a file on a page you can read (from its link /f/<id>)."
+      },
+      "filename": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "personal": true,
+        "description": "Name of the file in Pennylane; the file's own name without it."
+      }
+    }
+  },
+  examples: [
+    { title: "A receipt under its own name", input: {"file": "0f8fad5b-d9cb-469f-a165-70867728950e"} },
+    { title: "The same file under another name", input: {"file": "0f8fad5b-d9cb-469f-a165-70867728950e", "filename": "FA-2026-118.pdf"} },
+  ],
+  refusals: [
+    { code: "file_rejected", when: 422, message: "Pennylane refused this file: check its type (PDF, PNG, JPEG, TIFF, BMP or GIF), its size (100 MB at most) and its name. Nothing was uploaded." },
+  ],
+  request: {
+    method: "POST",
+    path: "/file_attachments",
+    pathParams: [],
+    query: {},
+    body: {"filename": "filename"},
+    headers: {},
+    files: {"file": "file"},
+  },
+  timeoutMs: 300000,
+  output: { strip: ["url"] },
+  cost: { per: "request" },
+})
+
+export const importSupplierInvoice = defineFunction({
+  name: "pennylane.import_supplier_invoice",
+  connector: "pennylane",
+  class: "sensitive",
+  act: true,
+  description: "Record a supplier invoice from a file sent with upload_file. Pennylane reads nothing from the file: give every field as read on the document, never guessed. The API cannot delete the invoice, only correct it (update_supplier_invoice). First find the supplier (list_suppliers, create_supplier) and check the invoice is not there yet (list_supplier_invoices on supplier_id: compare number, date, amount): the same invoice from another file may be accepted twice. Amount before tax: invoice level only, never on a line. When the import fails, the file stays uploaded: never upload it again, reuse file_attachment_id; after a timeout or a server error the invoice may exist, look for it first. Scopes supplier_invoices:all and suppliers:readonly. In French: importer une facture fournisseur, saisir une facture d'achat, enregistrer un justificatif d'achat.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "file_attachment_id",
+      "supplier_id",
+      "label",
+      "date",
+      "deadline",
+      "currency",
+      "currency_amount_before_tax",
+      "currency_amount",
+      "currency_tax",
+      "invoice_lines"
+    ],
+    "properties": {
+      "file_attachment_id": {"type": "integer", "minimum": 1, "description": "Id returned by upload_file."},
+      "supplier_id": {"type": "integer", "minimum": 1, "description": "From list_suppliers or create_supplier."},
+      "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "personal": true,
+        "description": "Label of the accounting entry. Start it with the supplier's name as written on the record of supplier_id, then the invoice number: the person reads it before accepting."
+      },
+      "invoice_number": {
+        "type": "string",
+        "minLength": 1,
+        "personal": true,
+        "description": "The supplier's invoice number, as printed."
+      },
+      "date": {"type": "string", "format": "date", "description": "Invoice date, YYYY-MM-DD."},
+      "deadline": {
+        "type": "string",
+        "format": "date",
+        "description": "Payment deadline, YYYY-MM-DD; the invoice date when it is already paid."
+      },
+      "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, e.g. EUR."},
+      "currency_amount_before_tax": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+        "description": "Decimal amount as a string, e.g. \"700.00\"."
+      },
+      "currency_amount": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+        "description": "Total with tax, as a string (\"120.00\")."
+      },
+      "currency_tax": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+        "description": "Total tax, as a string (\"20.00\")."
+      },
+      "invoice_lines": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["currency_amount", "currency_tax", "vat_rate"],
+          "properties": {
+            "currency_amount": {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "description": "Line total with tax, as a string."
+            },
+            "currency_tax": {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "description": "Tax of the line, as a string."
+            },
+            "vat_rate": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
+            },
+            "ledger_account_id": {"type": "integer", "minimum": 1, "description": "Expense account, from list_ledger_accounts."},
+            "imputation_dates": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["start_date", "end_date"],
+              "properties": {
+                "start_date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
+                "end_date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."}
+              },
+              "description": "Period the expense is spread over."
+            },
+            "ledger_entry_line": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label"],
+              "properties": {"label": {"type": "string", "minLength": 1, "maxLength": 255, "personal": true}},
+              "description": "Label of the ledger entry line."
+            }
+          }
+        },
+        "description": "One line per VAT rate or expense account. No intracom_200 code exists: for an intra-EU acquisition at 20%, ask the user which code applies, never guess."
+      },
+      "external_reference": {
+        "type": "string",
+        "minLength": 1,
+        "personal": true,
+        "description": "Your own unique value, to trace the source; look it up before importing again."
+      },
+      "import_as_incomplete": {
+        "type": "boolean",
+        "description": "true marks the invoice as incomplete, to be completed in Pennylane; false without it."
+      }
+    }
+  },
+  examples: [
+    { title: "An invoice with one line at 20% VAT", input: {"file_attachment_id": 7001, "supplier_id": 4001, "label": "Office Supplies SARL FA-2026-118", "invoice_number": "FA-2026-118", "date": "2026-10-06", "deadline": "2026-11-05", "currency": "EUR", "currency_amount_before_tax": "100.00", "currency_amount": "120.00", "currency_tax": "20.00", "invoice_lines": [{"currency_amount": "120.00", "currency_tax": "20.00", "vat_rate": "FR_200", "ledger_account_id": 4101}]} },
+  ],
+  refusals: [
+    { code: "import_invalid", when: 400, message: "Pennylane rejected the import as invalid: no invoice was recorded. The file is still uploaded: fix the arguments and call again with the same file_attachment_id, do not upload the file again." },
+    { code: "import_key_rejected", when: 401, message: "Pennylane refused the key: no invoice was recorded. The file is still uploaded: once the key is fixed, call again with the same file_attachment_id, do not upload the file again." },
+    { code: "import_not_allowed", when: 403, message: "Pennylane refused access: no invoice was recorded, the key lacks the scope supplier_invoices:all. The file is still uploaded: once the key has the scope, call again with the same file_attachment_id, do not upload the file again." },
+    { code: "import_target_not_found", when: 404, message: "No such uploaded file, supplier or ledger account in this Pennylane company: no invoice was recorded. Check the ids and that the file was uploaded with the key of this company; if it was, do not upload it again." },
+    { code: "file_not_ready_or_already_exists", when: 409, message: "No invoice was recorded: either the uploaded file is not ready yet, call again in a few seconds with the same file_attachment_id, or an invoice already carries this external_reference, look for it. Do not upload the file again." },
+    { code: "import_rejected", when: 422, message: "Pennylane rejected the content: no invoice was recorded by this call. The values fail its checks, or this file was already imported: look for the invoice among the supplier's before anything else. The file is still uploaded: do not upload it again." },
+    { code: "import_rate_limited", when: 429, message: "Pennylane request rate exceeded: no invoice was recorded. The file is still uploaded: call again later with the same file_attachment_id, do not upload the file again." },
+  ],
+  request: {
+    method: "POST",
+    path: "/supplier_invoices/import",
+    pathParams: [],
+    query: {},
+    body: {"file_attachment_id": "file_attachment_id", "supplier_id": "supplier_id", "label": "label", "invoice_number": "invoice_number", "date": "date", "deadline": "deadline", "currency": "currency", "currency_amount_before_tax": "currency_amount_before_tax", "currency_amount": "currency_amount", "currency_tax": "currency_tax", "invoice_lines": "invoice_lines", "external_reference": "external_reference", "import_as_incomplete": "import_as_incomplete"},
+    headers: {},
+  },
+  output: { strip: ["public_file_url", "source_file_url"] },
+  cost: { per: "request" },
+  confirm: {
+    summary: "Record supplier invoice \"{label}\" in Pennylane, on supplier {supplier_id}: number {invoice_number}, dated {date}, {currency_amount} {currency} with tax ({currency_tax} of tax), due {deadline}. The API cannot delete it.",
+    reads: [
+      {
+        "function": "pennylane.get_supplier",
+        "arguments": {"supplier_id": {"argument": "supplier_id"}},
+        "show": {"supplier": {"kind": "value", "path": "name", "label": "Supplier in Pennylane"}}
+      }
+    ],
+  },
+  requires: ["confirm.reads"],
+})
+
 export const updateSupplierInvoice = defineFunction({
   name: "pennylane.update_supplier_invoice",
   connector: "pennylane",
@@ -5606,7 +5803,7 @@ export const connector = defineConnector({
   name: "pennylane",
   label: "Pennylane",
   namespace: "pennylane",
-  version: "2.4.2",
+  version: "2.5.0",
   apiVersion: "v2",
   logoDomain: "pennylane.com",
   logo: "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",
@@ -5667,6 +5864,8 @@ export const connector = defineConnector({
     listSupplierInvoices,
     getSupplierInvoice,
     listSupplierInvoiceLines,
+    uploadFile,
+    importSupplierInvoice,
     updateSupplierInvoice,
     validateSupplierInvoice,
     listLedgerEntries,

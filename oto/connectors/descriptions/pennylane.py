@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'pennylane',
                'terms': {'url': 'https://www.pennylane.com/fr/conditions-generales',
                          'checked_on': '2026-12-29'},
                'namespace': 'pennylane',
-               'version': '2.4.2',
+               'version': '2.5.0',
                'api_version': 'v2',
                'base_url': 'https://app.pennylane.com/api/external/v2',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -2764,6 +2764,299 @@ DESCRIPTION = {'connector': {'name': 'pennylane',
                                'max_pages': 10},
                 'output': {'items': 'items'},
                 'cost': {'per': 'request'}},
+               {'name': 'upload_file',
+                'class': 'write',
+                'description': 'Upload a receipt or an invoice file to Pennylane, before '
+                               'import_supplier_invoice records the invoice it belongs to. On its own it '
+                               'records nothing in the accounting, and the file is not put in the document '
+                               'store (DMS). file is the id of a transit file of yours, or of a file on a '
+                               'page you can read: PDF, PNG, JPEG, TIFF, BMP or GIF, 100 MB at most, sent as '
+                               'is. A transit file is consumed once Pennylane accepts it; a page file stays. '
+                               'Returns the id to pass as file_attachment_id: keep it, the API can neither '
+                               'list nor delete an uploaded file. Upload only the receipt the person asked '
+                               'for, and only once. Scope file_attachments:all. In French: envoyer un '
+                               'justificatif, déposer une facture fournisseur en pdf, téléverser un reçu.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['file'],
+                          'properties': {'file': {'type': 'string',
+                                                  'format': 'uuid',
+                                                  'description': 'Id of the file to upload: a transit file '
+                                                                 'of yours, or a file on a page you can read '
+                                                                 '(from its link /f/<id>).'},
+                                         'filename': {'type': 'string',
+                                                      'minLength': 1,
+                                                      'maxLength': 255,
+                                                      'personal': True,
+                                                      'description': 'Name of the file in Pennylane; the '
+                                                                     "file's own name without it."}}},
+                'examples': [{'title': 'A receipt under its own name',
+                              'input': {'file': '0f8fad5b-d9cb-469f-a165-70867728950e'}},
+                             {'title': 'The same file under another name',
+                              'input': {'file': '0f8fad5b-d9cb-469f-a165-70867728950e',
+                                        'filename': 'FA-2026-118.pdf'}}],
+                'refusals': [{'code': 'file_rejected',
+                              'when': 422,
+                              'message': 'Pennylane refused this file: check its type (PDF, PNG, JPEG, TIFF, '
+                                         'BMP or GIF), its size (100 MB at most) and its name. Nothing was '
+                                         'uploaded.'}],
+                'call': {'method': 'POST',
+                         'path': '/file_attachments',
+                         'body': {'filename': 'filename'},
+                         'files': {'file': 'file'}},
+                'timeout_s': 300,
+                'output': {'strip': ['url']},
+                'cost': {'per': 'request'}},
+               {'name': 'import_supplier_invoice',
+                'class': 'sensitive',
+                'description': 'Record a supplier invoice from a file sent with upload_file. Pennylane reads '
+                               'nothing from the file: give every field as read on the document, never '
+                               'guessed. The API cannot delete the invoice, only correct it '
+                               '(update_supplier_invoice). First find the supplier (list_suppliers, '
+                               'create_supplier) and check the invoice is not there yet '
+                               '(list_supplier_invoices on supplier_id: compare number, date, amount): the '
+                               'same invoice from another file may be accepted twice. Amount before tax: '
+                               'invoice level only, never on a line. When the import fails, the file stays '
+                               'uploaded: never upload it again, reuse file_attachment_id; after a timeout '
+                               'or a server error the invoice may exist, look for it first. Scopes '
+                               'supplier_invoices:all and suppliers:readonly. In French: importer une '
+                               "facture fournisseur, saisir une facture d'achat, enregistrer un justificatif "
+                               "d'achat.",
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['file_attachment_id',
+                                       'supplier_id',
+                                       'label',
+                                       'date',
+                                       'deadline',
+                                       'currency',
+                                       'currency_amount_before_tax',
+                                       'currency_amount',
+                                       'currency_tax',
+                                       'invoice_lines'],
+                          'properties': {'file_attachment_id': {'type': 'integer',
+                                                                'minimum': 1,
+                                                                'description': 'Id returned by upload_file.'},
+                                         'supplier_id': {'type': 'integer',
+                                                         'minimum': 1,
+                                                         'description': 'From list_suppliers or '
+                                                                        'create_supplier.'},
+                                         'label': {'type': 'string',
+                                                   'minLength': 1,
+                                                   'maxLength': 2000,
+                                                   'personal': True,
+                                                   'description': 'Label of the accounting entry. Start it '
+                                                                  "with the supplier's name as written on "
+                                                                  'the record of supplier_id, then the '
+                                                                  'invoice number: the person reads it '
+                                                                  'before accepting.'},
+                                         'invoice_number': {'type': 'string',
+                                                            'minLength': 1,
+                                                            'personal': True,
+                                                            'description': "The supplier's invoice number, "
+                                                                           'as printed.'},
+                                         'date': {'type': 'string',
+                                                  'format': 'date',
+                                                  'description': 'Invoice date, YYYY-MM-DD.'},
+                                         'deadline': {'type': 'string',
+                                                      'format': 'date',
+                                                      'description': 'Payment deadline, YYYY-MM-DD; the '
+                                                                     'invoice date when it is already paid.'},
+                                         'currency': {'type': 'string',
+                                                      'pattern': '^[A-Z]{3}$',
+                                                      'description': 'ISO 4217, e.g. EUR.'},
+                                         'currency_amount_before_tax': {'type': 'string',
+                                                                        'pattern': '^-?[0-9]+(\\.[0-9]+)?$',
+                                                                        'description': 'Decimal amount as a '
+                                                                                       'string, e.g. '
+                                                                                       '"700.00".'},
+                                         'currency_amount': {'type': 'string',
+                                                             'pattern': '^-?[0-9]+(\\.[0-9]+)?$',
+                                                             'description': 'Total with tax, as a string '
+                                                                            '("120.00").'},
+                                         'currency_tax': {'type': 'string',
+                                                          'pattern': '^-?[0-9]+(\\.[0-9]+)?$',
+                                                          'description': 'Total tax, as a string ("20.00").'},
+                                         'invoice_lines': {'type': 'array',
+                                                           'minItems': 1,
+                                                           'items': {'type': 'object',
+                                                                     'additionalProperties': False,
+                                                                     'required': ['currency_amount',
+                                                                                  'currency_tax',
+                                                                                  'vat_rate'],
+                                                                     'properties': {'currency_amount': {'type': 'string',
+                                                                                                        'pattern': '^-?[0-9]+(\\.[0-9]+)?$',
+                                                                                                        'description': 'Line '
+                                                                                                                       'total '
+                                                                                                                       'with '
+                                                                                                                       'tax, '
+                                                                                                                       'as '
+                                                                                                                       'a '
+                                                                                                                       'string.'},
+                                                                                    'currency_tax': {'type': 'string',
+                                                                                                     'pattern': '^-?[0-9]+(\\.[0-9]+)?$',
+                                                                                                     'description': 'Tax '
+                                                                                                                    'of '
+                                                                                                                    'the '
+                                                                                                                    'line, '
+                                                                                                                    'as '
+                                                                                                                    'a '
+                                                                                                                    'string.'},
+                                                                                    'vat_rate': {'type': 'string',
+                                                                                                 'pattern': '^[A-Za-z0-9_]+$',
+                                                                                                 'description': 'Pennylane '
+                                                                                                                'VAT '
+                                                                                                                'code, '
+                                                                                                                'never '
+                                                                                                                'a '
+                                                                                                                'percentage: '
+                                                                                                                'FR_200 '
+                                                                                                                '(20%), '
+                                                                                                                'FR_100 '
+                                                                                                                '(10%), '
+                                                                                                                'FR_55 '
+                                                                                                                '(5.5%), '
+                                                                                                                'FR_21 '
+                                                                                                                '(2.1%), '
+                                                                                                                'exempt. '
+                                                                                                                'Reverse-charge '
+                                                                                                                'codes: '
+                                                                                                                'intracom_21, '
+                                                                                                                'intracom_55, '
+                                                                                                                'intracom_85, '
+                                                                                                                'intracom_100, '
+                                                                                                                'extracom, '
+                                                                                                                'crossborder, '
+                                                                                                                'FR_85_construction, '
+                                                                                                                'FR_100_construction, '
+                                                                                                                'FR_200_construction.'},
+                                                                                    'ledger_account_id': {'type': 'integer',
+                                                                                                          'minimum': 1,
+                                                                                                          'description': 'Expense '
+                                                                                                                         'account, '
+                                                                                                                         'from '
+                                                                                                                         'list_ledger_accounts.'},
+                                                                                    'imputation_dates': {'type': 'object',
+                                                                                                         'additionalProperties': False,
+                                                                                                         'required': ['start_date',
+                                                                                                                      'end_date'],
+                                                                                                         'properties': {'start_date': {'type': 'string',
+                                                                                                                                       'format': 'date',
+                                                                                                                                       'description': 'YYYY-MM-DD.'},
+                                                                                                                        'end_date': {'type': 'string',
+                                                                                                                                     'format': 'date',
+                                                                                                                                     'description': 'YYYY-MM-DD.'}},
+                                                                                                         'description': 'Period '
+                                                                                                                        'the '
+                                                                                                                        'expense '
+                                                                                                                        'is '
+                                                                                                                        'spread '
+                                                                                                                        'over.'},
+                                                                                    'ledger_entry_line': {'type': 'object',
+                                                                                                          'additionalProperties': False,
+                                                                                                          'required': ['label'],
+                                                                                                          'properties': {'label': {'type': 'string',
+                                                                                                                                   'minLength': 1,
+                                                                                                                                   'maxLength': 255,
+                                                                                                                                   'personal': True}},
+                                                                                                          'description': 'Label '
+                                                                                                                         'of '
+                                                                                                                         'the '
+                                                                                                                         'ledger '
+                                                                                                                         'entry '
+                                                                                                                         'line.'}}},
+                                                           'description': 'One line per VAT rate or expense '
+                                                                          'account. No intracom_200 code '
+                                                                          'exists: for an intra-EU '
+                                                                          'acquisition at 20%, ask the user '
+                                                                          'which code applies, never guess.'},
+                                         'external_reference': {'type': 'string',
+                                                                'minLength': 1,
+                                                                'personal': True,
+                                                                'description': 'Your own unique value, to '
+                                                                               'trace the source; look it up '
+                                                                               'before importing again.'},
+                                         'import_as_incomplete': {'type': 'boolean',
+                                                                  'description': 'true marks the invoice as '
+                                                                                 'incomplete, to be '
+                                                                                 'completed in Pennylane; '
+                                                                                 'false without it.'}}},
+                'examples': [{'title': 'An invoice with one line at 20% VAT',
+                              'input': {'file_attachment_id': 7001,
+                                        'supplier_id': 4001,
+                                        'label': 'Office Supplies SARL FA-2026-118',
+                                        'invoice_number': 'FA-2026-118',
+                                        'date': '2026-10-06',
+                                        'deadline': '2026-11-05',
+                                        'currency': 'EUR',
+                                        'currency_amount_before_tax': '100.00',
+                                        'currency_amount': '120.00',
+                                        'currency_tax': '20.00',
+                                        'invoice_lines': [{'currency_amount': '120.00',
+                                                           'currency_tax': '20.00',
+                                                           'vat_rate': 'FR_200',
+                                                           'ledger_account_id': 4101}]}}],
+                'refusals': [{'code': 'import_invalid',
+                              'when': 400,
+                              'message': 'Pennylane rejected the import as invalid: no invoice was recorded. '
+                                         'The file is still uploaded: fix the arguments and call again with '
+                                         'the same file_attachment_id, do not upload the file again.'},
+                             {'code': 'import_key_rejected',
+                              'when': 401,
+                              'message': 'Pennylane refused the key: no invoice was recorded. The file is '
+                                         'still uploaded: once the key is fixed, call again with the same '
+                                         'file_attachment_id, do not upload the file again.'},
+                             {'code': 'import_not_allowed',
+                              'when': 403,
+                              'message': 'Pennylane refused access: no invoice was recorded, the key lacks '
+                                         'the scope supplier_invoices:all. The file is still uploaded: once '
+                                         'the key has the scope, call again with the same '
+                                         'file_attachment_id, do not upload the file again.'},
+                             {'code': 'import_target_not_found',
+                              'when': 404,
+                              'message': 'No such uploaded file, supplier or ledger account in this '
+                                         'Pennylane company: no invoice was recorded. Check the ids and that '
+                                         'the file was uploaded with the key of this company; if it was, do '
+                                         'not upload it again.'},
+                             {'code': 'file_not_ready_or_already_exists',
+                              'when': 409,
+                              'message': 'No invoice was recorded: either the uploaded file is not ready '
+                                         'yet, call again in a few seconds with the same file_attachment_id, '
+                                         'or an invoice already carries this external_reference, look for '
+                                         'it. Do not upload the file again.'},
+                             {'code': 'import_rejected',
+                              'when': 422,
+                              'message': 'Pennylane rejected the content: no invoice was recorded by this '
+                                         'call. The values fail its checks, or this file was already '
+                                         "imported: look for the invoice among the supplier's before "
+                                         'anything else. The file is still uploaded: do not upload it '
+                                         'again.'},
+                             {'code': 'import_rate_limited',
+                              'when': 429,
+                              'message': 'Pennylane request rate exceeded: no invoice was recorded. The file '
+                                         'is still uploaded: call again later with the same '
+                                         'file_attachment_id, do not upload the file again.'}],
+                'call': {'method': 'POST',
+                         'path': '/supplier_invoices/import',
+                         'body': {'file_attachment_id': 'file_attachment_id',
+                                  'supplier_id': 'supplier_id',
+                                  'label': 'label',
+                                  'invoice_number': 'invoice_number',
+                                  'date': 'date',
+                                  'deadline': 'deadline',
+                                  'currency': 'currency',
+                                  'currency_amount_before_tax': 'currency_amount_before_tax',
+                                  'currency_amount': 'currency_amount',
+                                  'currency_tax': 'currency_tax',
+                                  'invoice_lines': 'invoice_lines',
+                                  'external_reference': 'external_reference',
+                                  'import_as_incomplete': 'import_as_incomplete'}},
+                'output': {'strip': ['public_file_url', 'source_file_url']},
+                'cost': {'per': 'request'},
+                'confirm': {'summary': 'Record supplier invoice "{label}" in Pennylane, on supplier '
+                                       '{supplier_id}: number {invoice_number}, dated {date}, '
+                                       '{currency_amount} {currency} with tax ({currency_tax} of tax), due '
+                                       '{deadline}. The API cannot delete it.'}},
                {'name': 'update_supplier_invoice',
                 'class': 'write',
                 'description': 'Correct a supplier invoice not yet validated: label, dates, invoice number, '
