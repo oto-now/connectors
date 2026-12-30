@@ -61,7 +61,7 @@ connector:
     If other people use this key, pass these rules on to them.
   terms: { url: "https://aistudio.google.com/docs/terms", checked_on: "2026-12-29" }
   namespace: gemini
-  version: 1.1.2
+  version: 1.1.3
   api_version: v1beta
   base_url: https://generativelanguage.googleapis.com/v1beta
   auth: { kind: api_key, in: header, name: x-goog-api-key, key: api_key }
@@ -125,15 +125,18 @@ functions:
     class: write
     description: >-
       Generate one image from a text prompt with a Google Gemini image model
-      (Nano Banana). The answer is a PNG file of yours, kept 24 hours: pass its
-      id as is to a function that takes a file; never a link nor bytes. If
-      the model draws several, only the last is kept. Billed by Google, more for a larger size; without billing on the Google project
-      of the key, every call is refused. Every image carries Google's invisible
-      SynthID watermark. No health data in the prompt. Do not imitate a real
-      person to deceive, and do not present the image as a real photo. From text
-      only: to start from images of yours, use edit_image. Takes up to five
-      minutes. In French: générer une image avec gemini, nano banana, créer une
-      illustration.
+      (Nano Banana). The answer is a PNG file of yours, kept 24 hours: pass
+      its id as is to a function that takes a file; never a link nor bytes. If
+      the model draws several, only the last is kept. Billed by Google, more
+      for a larger size; without billing on the Google project of the key,
+      every call is refused. Every image carries Google's invisible SynthID
+      watermark. The prompt is sent to Google, which may process it outside
+      the European Union and keep it for up to 55 days: tell the person before
+      the first call. No health data in the prompt. Do not imitate a real
+      person to deceive, and do not present the image as a real photo. From
+      text only: to start from images of yours, use edit_image. Takes up to
+      five minutes. In French: générer une image avec gemini, nano banana,
+      créer une illustration.
     input:
       type: object
       additionalProperties: false
@@ -197,18 +200,20 @@ functions:
     class: write
     description: >-
       Change an image of yours, or compose one from several, with a Google
-      Gemini image model (Nano Banana). Up to 14 images, 14 MB in all: transit
-      files of yours or files on pages you can read. They are sent to Google;
-      the originals do not change. The answer is a new PNG file of yours, kept
-      24 hours: pass its id as is to a function that takes a file; if the model
-      draws several, only the last is kept. Billed by Google, more for a larger size. No health data: no patient photo, even
-      unnamed or cropped, no medical image, no before/after picture of a
-      treatment. Photo of an identifiable person: only with their consent, both
-      to send it to Google and to edit it. No photo of a minor. No intimate or
-      sexual image. If the edited image is shared, say that it was modified
-      with AI. Do not imitate a real person to deceive, and do not present the
-      image as a real photo. Takes up to five minutes. In French: modifier une
-      image avec gemini, retoucher une photo, nano banana.
+      Gemini image model (Nano Banana). Up to 14 images, 14 MB in all: your
+      transit files or files on pages you can read. The prompt and the images
+      are sent to Google, which may process them outside the European Union
+      and keep them for up to 55 days: tell the person before the first call.
+      The answer is a new PNG file, kept 24 hours: pass its id as is; of
+      several, only the last is kept. Billed by Google, more for a larger
+      size. No health data: no patient photo, even unnamed or cropped, no
+      medical image, no before/after picture of a treatment. Photo of an
+      identifiable person: only with their consent, both to send it to Google
+      and to edit it. No photo of a minor. No intimate or sexual image. If the
+      result is shared, say it was modified with AI. Do not imitate a real
+      person to deceive, nor present the image as a real photo. Takes up to
+      five minutes. In French: modifier une image avec gemini, retoucher une
+      photo, nano banana.
     input:
       type: object
       additionalProperties: false
