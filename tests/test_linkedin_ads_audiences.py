@@ -22,7 +22,7 @@ from oto.tools.linkedin_ads import audiences as aud
 from oto.tools.linkedin_ads import client as mod
 
 BASE = "https://api.linkedin.com/rest"
-COMPTE = "516848833"
+COMPTE = "500000005"
 
 
 class _Reponse:

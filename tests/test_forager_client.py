@@ -130,10 +130,10 @@ def test_lookup_person_work_emails_with_enrichment_flag(capture):
 
 
 def test_submit_personal_email_feedback_required_and_optional_fields(capture):
-    _client().submit_personal_email_feedback("jane@gmail.com", "valid", True, name="Jane Doe")
+    _client().submit_personal_email_feedback("jane-example@example.com", "valid", True, name="Jane Doe")
     assert capture["url"].endswith("/datastorage/feedback/personal_emails/")
     assert capture["kwargs"]["json"] == {
-        "email": "jane@gmail.com",
+        "email": "jane-example@example.com",
         "contact_status": "valid",
         "is_correct_person": True,
         "name": "Jane Doe",

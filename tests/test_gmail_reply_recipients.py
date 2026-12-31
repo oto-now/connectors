@@ -13,7 +13,7 @@ from oto.tools.google.gmail.lib._reply import recipients as _recipients
 
 
 def test_une_seule_adresse():
-    assert _recipients("Julien <j@ex.test>") == "j@ex.test"
+    assert _recipients("Camille <j@ex.test>") == "j@ex.test"
 
 
 def test_plusieurs_adresses_sont_TOUTES_gardees():
@@ -23,8 +23,8 @@ def test_plusieurs_adresses_sont_TOUTES_gardees():
 
 def test_on_ne_se_repond_pas_a_soi_meme():
     """Répondre au message d'un tiers adressé à plusieurs : on sort de la liste."""
-    entete = "moi@otomata.tech, j@ex.test, a@ex.test"
-    assert _recipients(entete, exclude="MOI@otomata.tech") == "j@ex.test, a@ex.test"
+    entete = "moi@example.com, j@ex.test, a@ex.test"
+    assert _recipients(entete, exclude="MOI@example.com") == "j@ex.test, a@ex.test"
 
 
 def test_un_entete_vide_ne_rend_rien():

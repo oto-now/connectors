@@ -138,17 +138,17 @@ def test_redirect_is_refused(client):
 
 @pytest.mark.parametrize("answer, spent", [
     ({"phones": [], "phone_details": [], "phone_status": "not_found"}, 0),
-    ({"phone_details": [{"number": "+33612345678", "type": "mobile"}]}, 30),
+    ({"phone_details": [{"number": "+33639985678", "type": "mobile"}]}, 30),
     ({"phone_details": [{"number": "+12015550123", "type": "fixed_or_mobile"}]}, 30),
-    ({"phone_details": [{"number": "+33145678901", "type": "fixed_line"}]}, 0),
+    ({"phone_details": [{"number": "+33199008901", "type": "fixed_line"}]}, 0),
     ({"phone_details": [{"number": "Contacts not shared", "type": "mobile"}]}, 0),
     # Written without its `+`: still a mobile Pipecorn billed.
-    ({"phone_details": [{"number": "06 12 34 56 78", "type": "mobile"}]}, 30),
+    ({"phone_details": [{"number": "06 39 98 56 78", "type": "mobile"}]}, 30),
     ({"email": "a@b.com", "email_status": "deliverable",
-      "phone_details": [{"number": "+33612345678", "type": "mobile"},
-                        {"number": "+33612345679", "type": "mobile"}]}, 33),
+      "phone_details": [{"number": "+33639985678", "type": "mobile"},
+                        {"number": "+33639985679", "type": "mobile"}]}, 33),
     # A personal email is never asked, hence never counted.
-    ({"email": None, "personal_email": "a@gmail.com"}, 0),
+    ({"email": None, "personal_email": "adresse.fictive@gmail.com"}, 0),
     (None, 0),
     ("oops", 0),
 ])
@@ -157,7 +157,7 @@ def test_credits_spent(answer, spent):
 
 
 def test_found_kinds_says_what_was_found_among_what_was_asked():
-    answer = {"email": "a@b.com", "phone_details": [{"number": "0612345678", "type": "mobile"}]}
+    answer = {"email": "a@b.com", "phone_details": [{"number": "0639985678", "type": "mobile"}]}
     assert found_kinds(answer, ["phone"]) == {"phone": True}
     assert found_kinds(answer, ["email", "phone"]) == {"email": True, "phone": True}
     assert found_kinds({"phone_details": []}, ["email", "phone"]) == {"email": False, "phone": False}
@@ -168,7 +168,7 @@ def test_credits_spent_counts_only_what_was_asked():
     # The sandbox answers every field whatever was asked: a phone-only call that
     # comes back with an email too costs the phone alone.
     answer = {"email": "a@b.com",
-              "phone_details": [{"number": "+33612345678", "type": "mobile"}]}
+              "phone_details": [{"number": "+33639985678", "type": "mobile"}]}
     assert credits_spent(answer, ["phone"]) == 30
     assert credits_spent(answer, ["email"]) == 3
     assert credits_spent(answer) == 33
@@ -211,8 +211,8 @@ def test_result_id_never_reshapes_the_path(client, bad):
 
 def test_credits_spent_reads_an_async_result():
     # `GET /contacts/{id}` lists numbers under `phone`, details under `phone_details`.
-    result = {"status": "finished", "phone": ["+33612345678"],
-              "phone_details": [{"number": "+33612345678", "type": "mobile"}]}
+    result = {"status": "finished", "phone": ["+33639985678"],
+              "phone_details": [{"number": "+33639985678", "type": "mobile"}]}
     assert credits_spent(result, ["phone"]) == 30
 
 
@@ -296,7 +296,7 @@ def test_without_contacts_removes_every_email_and_phone_at_any_depth():
     party's personal email first — none of these lookups is priced for one."""
     answer = {"full_name": "Jane Doe", "personal_email": "jane@example.test",
               "Email": "jane@example.test", "emails": ["jane@example.test"],
-              "mobile_phone": "+33600000000", "phone_numbers": ["+33600000000"],
+              "mobile_phone": "+33639980000", "phone_numbers": ["+33639980000"],
               "positions": [{"title": "VP Sales", "company_domain": "example.test",
                              "work_email": "jane@example.test"}],
               "jobs": [{"job_title": "AE", "hiring_team": [
@@ -325,9 +325,9 @@ def test_a_search_goes_to_leads_search_on_the_database(client):
 
 
 def test_a_search_by_linkedin_id_sends_the_id(client):
-    client.search_people_at_company(name="Leaders", company_linkedin_id="104885158",
+    client.search_people_at_company(name="Leaders", company_linkedin_id="100000002",
                                     seniority_levels=["300", 310])
-    assert _sent(client)[2]["json"] == {"name": "Leaders", "company_linkedin_id": "104885158",
+    assert _sent(client)[2]["json"] == {"name": "Leaders", "company_linkedin_id": "100000002",
                                         "seniority_levels": ["300", "310"], "live": False}
 
 
@@ -365,10 +365,10 @@ def test_a_search_id_or_page_that_could_reshape_the_url_is_refused(client, searc
 
 
 def test_the_preview_goes_to_the_free_preview_on_the_database(client):
-    client.preview_people(included_companies=[104885158], job_titles=["head of sales"], keyword=" saas ")
+    client.preview_people(included_companies=[100000002], job_titles=["head of sales"], keyword=" saas ")
     method, url, kwargs = _sent(client)
     assert (method, url) == ("POST", "https://app.pipecorn.com/api/v2/leads/advanced_search/preview")
-    assert kwargs["json"] == {"job_titles": ["head of sales"], "included_companies": ["104885158"],
+    assert kwargs["json"] == {"job_titles": ["head of sales"], "included_companies": ["100000002"],
                               "keyword": "saas", "live": False}
 
 
@@ -380,7 +380,7 @@ def test_a_preview_without_any_filter_is_refused(client):
 
 def test_a_lead_is_served_without_its_contact_fields():
     lead = {"lead": {"first_name": "Jane", "title": "CEO", "email": "j@example.test", "email_status": "valid",
-                     "phone": ["+33600000000"]}, "company": {"name": "Example"}}
+                     "phone": ["+33639980000"]}, "company": {"name": "Example"}}
     assert without_contacts({"leads": [lead]}) == {
         "leads": [{"lead": {"first_name": "Jane", "title": "CEO"}, "company": {"name": "Example"}}]}
 

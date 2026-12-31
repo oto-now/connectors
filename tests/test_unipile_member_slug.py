@@ -99,9 +99,9 @@ def test_member_activity_resolves_an_encoded_slug_to_its_provider_id():
 
 
 def test_the_company_guard_compares_the_decoded_forms_too():
-    c, sent = _client({"object": "CompanyProfile", "public_identifier": "société-générale-x",
+    c, sent = _client({"object": "CompanyProfile", "public_identifier": "société-éxemple-x",
                        "id": "1234"})
-    assert c.get_company("soci%c3%a9t%c3%a9-g%c3%a9n%c3%a9rale-x")["id"] == "1234"
+    assert c.get_company("soci%c3%a9t%c3%a9-%c3%a9xemple-x")["id"] == "1234"
     assert len(sent) == 1
 
 

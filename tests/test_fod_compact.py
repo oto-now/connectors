@@ -60,7 +60,7 @@ def test_une_fiche_sans_rubrique_rend_une_liste_vide_pas_une_erreur():
 
 
 def test_fiche_icpe_trois_dernieres_inspections_et_troncature_dite():
-    fiche = {"raisonSociale": "ACME", "siret": "81103850400019", "bruit": "x" * 100,
+    fiche = {"raisonSociale": "ACME", "siret": "00000215400019", "bruit": "x" * 100,
              "inspections": [{"dateInspection": f"2026-0{i}-01", "fichierInspection": {"urlFichier": f"u{i}"}}
                              for i in range(1, 6)],
              "rubriques": [_rubrique(str(4000 + i)) for i in range(ICPE_MAX_RUBRIQUES + 1)]}

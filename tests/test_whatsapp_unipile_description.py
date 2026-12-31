@@ -19,7 +19,7 @@ from oto.tools.unipile.client import UnipileClient
 
 WHATSAPP = CONNECTORS / "whatsapp_unipile" / "connector.yaml"
 ACCOUNT = "acc_0"
-NUMBER = "33600000000@s.whatsapp.net"
+NUMBER = "33639980000@s.whatsapp.net"
 PRIVATE = "111111111111111@lid"
 GROUP = "120000000000000001@g.us"
 DESCRIPTION = yaml.safe_load(WHATSAPP.read_text(encoding="utf-8"))
@@ -122,12 +122,12 @@ def test_whatever_can_hold_a_phone_number_or_a_text_is_personal():
 
 
 @pytest.mark.parametrize("user_id, accepted", [
-    (NUMBER, True), (PRIVATE, True), ("33600000000:12@s.whatsapp.net", True),
-    (GROUP, False), ("33600000000", False), ("+33600000000@s.whatsapp.net", False), ("Jane Doe", False),
-    ("33600000000@s.whatsapp.net,33600000001@s.whatsapp.net", False), (f"{NUMBER}/../x", False), ("", False), (f"{NUMBER}\n", False),
+    (NUMBER, True), (PRIVATE, True), ("33639980000:12@s.whatsapp.net", True),
+    (GROUP, False), ("33639980000", False), ("+33639980000@s.whatsapp.net", False), ("Jane Doe", False),
+    ("33639980000@s.whatsapp.net,33639980001@s.whatsapp.net", False), (f"{NUMBER}/../x", False), ("", False), (f"{NUMBER}\n", False),
 ])
 def test_a_new_conversation_goes_to_one_person_never_to_a_group(user_id, accepted):
-    assert _accepts("start_conversation", {"user_id": user_id, "phone_number": "+33600000000", "text": "Hi"}) is accepted
+    assert _accepts("start_conversation", {"user_id": user_id, "phone_number": "+33639980000", "text": "Hi"}) is accepted
 
 
 def test_both_sends_are_confirmed_with_who_and_what():
@@ -148,10 +148,10 @@ def test_who_receives_is_read_before_the_approval():
 
 
 def test_the_compared_number_is_in_international_form_and_does_not_leave():
-    for number in ("33600000000", "0600000000", "0033600000000", "+33 6 00 00 00 00", ""):
+    for number in ("33639980000", "0639980000", "0033639980000", "+33 6 39 98 00 00", ""):
         assert not _accepts("start_conversation", {"user_id": NUMBER, "phone_number": number, "text": "Hi"}), number
     assert not _accepts("start_conversation", {"user_id": NUMBER, "text": "Hi"})
-    assert _described("start_conversation", {"user_id": NUMBER, "phone_number": "+33600000000", "text": "Hi"})[3] == {
+    assert _described("start_conversation", {"user_id": NUMBER, "phone_number": "+33639980000", "text": "Hi"})[3] == {
         "users_ids": NUMBER, "text": "Hi"}
 
 

@@ -139,9 +139,9 @@ VALUES = {
     "label": "Hook", "modality": "account", "field_type": "textarea", "q_keywords": "martin",
     "contact_stage_ids": ["st1"], "contact_label_ids": ["lb1"], "sort_by_field": "contact_created_at",
     "sort_ascending": True, "organization_name": "Example", "title": "CEO", "website_url": "https://example.test",
-    "contact_stage_id": "st1", "present_raw_address": "1 rue de l'Exemple, Paris", "direct_phone": "+33100000000",
-    "corporate_phone": "+33100000001", "mobile_phone": "+33600000000", "home_phone": "+33100000002",
-    "other_phone": "+33100000003", "typed_custom_fields": {"6a0c": "2026-10-21"},
+    "contact_stage_id": "st1", "present_raw_address": "1 rue de l'Exemple, Paris", "direct_phone": "+33199000000",
+    "corporate_phone": "+33199000001", "mobile_phone": "+33639980000", "home_phone": "+33199000002",
+    "other_phone": "+33199000003", "typed_custom_fields": {"6a0c": "2026-10-21"},
     "user_id": "6a3e", "task_type": "call", "due_at": "2026-12-08T09:00:00-06:00", "status": "completed",
     "priority": "high", "note": "Ask how disputes are filed today.", "open_factor_names": ["task_types"],
 }

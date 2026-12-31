@@ -135,15 +135,15 @@ def test_drapeaux_en_minuscules(cli, capture):
 
 
 def test_recherche_d_appels(cli, capture):
-    cli.search_calls(direction="inbound", user_id=456, phone_number="+33100000000")
+    cli.search_calls(direction="inbound", user_id=456, phone_number="+33199000000")
     p = _params(capture)
     assert p == {"direction": "inbound", "user_id": "456",
-                 "phone_number": "+33100000000"}
+                 "phone_number": "+33199000000"}
 
 
 def test_recherche_de_contacts(cli, capture):
-    cli.search_contacts(phone_number="+33100000000", order_by="updated_at")
-    assert _params(capture) == {"phone_number": "+33100000000",
+    cli.search_contacts(phone_number="+33199000000", order_by="updated_at")
+    assert _params(capture) == {"phone_number": "+33199000000",
                                 "order_by": "updated_at"}
 
 

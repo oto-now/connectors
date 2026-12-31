@@ -161,8 +161,8 @@ def test_reponse_sans_horodatage_ni_locuteur():
 # --- vocabulaire → termes-clés --------------------------------------------------
 
 def test_un_terme_a_espace_est_decoupe_et_ses_fragments_courts_ecartes():
-    gardes, ecartes = context_bias_terms(["pompe à chaleur", "Leroy Merlin"])
-    assert gardes == ["pompe", "chaleur", "Leroy", "Merlin"]
+    gardes, ecartes = context_bias_terms(["pompe à chaleur", "Maison Exemple"])
+    assert gardes == ["pompe", "chaleur", "Maison", "Exemple"]
     assert ecartes == ["à"]
 
 

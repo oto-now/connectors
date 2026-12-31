@@ -110,13 +110,13 @@ def test_search_sends_the_keyword_as_q(skipcall):
 
 
 def test_a_creation_names_its_workspace_in_a_header(skipcall):
-    arguments = {"workspace_id": WS, "first_name": "Jane", "last_name": "Doe", "phone_numbers": ["+33600000000"],
+    arguments = {"workspace_id": WS, "first_name": "Jane", "last_name": "Doe", "phone_numbers": ["+33639980000"],
                  "company": "Example", "website": "https://example.com", "allow_phone_calls": False,
                  "custom_fields": {"source": "salon"}}
     _, parts = _one(skipcall, "create_contact", arguments, {"id": CONTACT}, status=201)
     assert (parts["method"], parts["path"]) == ("POST", "/v1/contacts")
     assert parts["headers"]["x-workspace-id"] == WS
-    assert parts["body"] == {"firstName": "Jane", "lastName": "Doe", "phoneNumbers": ["+33600000000"],
+    assert parts["body"] == {"firstName": "Jane", "lastName": "Doe", "phoneNumbers": ["+33639980000"],
                              "company": "Example", "url": "https://example.com", "allowPhoneCalls": False,
                              "customFields": {"source": "salon"}}
 
@@ -141,7 +141,7 @@ def test_an_update_needs_a_field(skipcall):
 
 
 def test_a_bulk_upsert_keeps_skipcall_keys(skipcall):
-    rows = [{"firstName": "Jane", "lastName": "Doe", "phoneNumbers": ["+33600000000"], "sequenceId": SEQ},
+    rows = [{"firstName": "Jane", "lastName": "Doe", "phoneNumbers": ["+33639980000"], "sequenceId": SEQ},
             {"id": CONTACT, "role": "CEO"}]
     _, parts = _one(skipcall, "upsert_contacts", {"contacts": rows},
                     {"jobId": "job_1", "status": "PENDING", "statusUrl": "/v1/contacts/bulk/job_1"}, status=202)

@@ -27,10 +27,10 @@ def test_request_carries_default_timeout(monkeypatch):
 
     monkeypatch.setattr(km.requests, "request", fake_request)
     c = km.KasprClient(api_key="k")
-    c.enrich_linkedin("https://www.linkedin.com/in/alexislaporte/")
+    c.enrich_linkedin("https://www.linkedin.com/in/jane-example/")
 
     assert captured["timeout"] == km.KasprClient.TIMEOUT
-    assert captured["json"]["id"] == "alexislaporte"  # URL → slug nu
+    assert captured["json"]["id"] == "jane-example"  # URL → slug nu
 
 
 def test_explicit_timeout_not_overridden(monkeypatch):

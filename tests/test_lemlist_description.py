@@ -312,14 +312,14 @@ VALUES_OF = {
     "create_lead": {"lead": {
         "email": "marie@example.test", "firstName": "Marie", "lastName": "Martin", "companyName": "Example",
         "jobTitle": "Head of Sales", "linkedinUrl": "https://www.example.test/in/marie",
-        "picture": "https://img.example.test/marie.png", "phone": "+33 1 00 00 00 00", "companyDomain": "example.test",
+        "picture": "https://img.example.test/marie.png", "phone": "+33 1 99 00 00 00", "companyDomain": "example.test",
         "icebreaker": "Saw your talk.", "timezone": "Europe/Paris", "contactOwner": "usr_example1",
         "posteRecrute": "un Traffic Manager",
     }},
     "upsert_contact": {"contact": {
         "contactId": "ctc_example1", "email": "marie@example.test", "linkedinUrl": "https://www.example.test/in/marie",
         "linkedinUrlSalesNav": "https://www.example.test/s/marie", "additionalEmails": ["m.martin@example.test"],
-        "firstName": "Marie", "lastName": "Martin", "phone": "+33 1 00 00 00 00", "jobTitle": "Head of Sales",
+        "firstName": "Marie", "lastName": "Martin", "phone": "+33 1 99 00 00 00", "jobTitle": "Head of Sales",
         "jobDescription": "Sales team lead", "picture": "https://img.example.test/marie.png",
         "timezone": "Europe/Paris", "industry": "Software", "languages": "French, English", "location": "Lyon",
         "skills": "Negotiation", "summary": "Ten years in sales.", "tagline": "Sales at Example",

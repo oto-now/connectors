@@ -105,7 +105,7 @@ def test_achat_corps_formulaire(cli, capture):
     assert ("BundleSid", "BU" + "4" * 32) in capture["data"]
     assert ("SmsUrl", "https://h/sms") in capture["data"]
     with pytest.raises(ValueError):
-        cli.buy_number("0612345678")
+        cli.buy_number("0639985678")
 
 
 def test_mise_a_jour_exige_un_champ_et_vide_une_url(cli, capture):
@@ -123,14 +123,14 @@ def test_liberation(cli, capture):
 
 def test_appel_un_seul_document_et_evenements_repetes(cli, capture):
     with pytest.raises(ValueError):
-        cli.create_call("+33600000001", "+33939030001")
-    cli.create_call("+33600000001", "+33939030001", twiml="<Response/>",
+        cli.create_call("+33639980001", "+33939030001")
+    cli.create_call("+33639980001", "+33939030001", twiml="<Response/>",
                     status_callback="https://h/s", status_callback_events=["answered", "completed"])
     data = capture["data"]
     assert [v for k, v in data if k == "StatusCallbackEvent"] == ["answered", "completed"]
-    assert ("Twiml", "<Response/>") in data and ("To", "+33600000001") in data
+    assert ("Twiml", "<Response/>") in data and ("To", "+33639980001") in data
     with pytest.raises(ValueError):
-        cli.create_call("+33600000001", "+33939030001", url="https://h", status_callback_events=["x"])
+        cli.create_call("+33639980001", "+33939030001", url="https://h", status_callback_events=["x"])
 
 
 def test_raccrocher_choisit_le_statut(cli, capture):
@@ -151,24 +151,24 @@ def test_media_d_un_enregistrement_en_octets(cli, capture):
 
 
 def test_sms_expediteur_et_bornes(cli, capture):
-    cli.send_message("+33600000001", body="Salut !", from_="MYSHOP")
+    cli.send_message("+33639980001", body="Salut !", from_="MYSHOP")
     assert ("From", "MYSHOP") in capture["data"] and ("Body", "Salut !") in capture["data"]
-    cli.send_message("+33600000001", media_urls=["https://h/a.png", "https://h/b.png"],
+    cli.send_message("+33639980001", media_urls=["https://h/a.png", "https://h/b.png"],
                      from_="+33939030001")
     assert [v for k, v in capture["data"] if k == "MediaUrl"] == ["https://h/a.png", "https://h/b.png"]
     with pytest.raises(ValueError):
-        cli.send_message("+33600000001", body="x")
+        cli.send_message("+33639980001", body="x")
     with pytest.raises(ValueError):
-        cli.send_message("+33600000001", body="x", from_="+3393", messaging_service_sid="MG" + "5" * 32)
+        cli.send_message("+33639980001", body="x", from_="+3393", messaging_service_sid="MG" + "5" * 32)
     with pytest.raises(ValueError):
-        cli.send_message("+33600000001", body="x", from_="TROP-LONG-NOM")
+        cli.send_message("+33639980001", body="x", from_="TROP-LONG-NOM")
     with pytest.raises(ValueError):
-        cli.send_message("+33600000001", body="x" * 1601, from_="MYSHOP")
+        cli.send_message("+33639980001", body="x" * 1601, from_="MYSHOP")
 
 
 def test_liste_de_messages_et_filtres(cli, capture):
-    cli.list_messages(from_="+33600000001", date_sent_after="2026-11-01", page_size=20)
-    assert capture["params"] == {"From": "+33600000001", "DateSent>": "2026-11-01", "PageSize": 20}
+    cli.list_messages(from_="+33639980001", date_sent_after="2026-11-01", page_size=20)
+    assert capture["params"] == {"From": "+33639980001", "DateSent>": "2026-11-01", "PageSize": 20}
     with pytest.raises(ValueError):
         cli.list_messages(page_size=0)
 
@@ -249,17 +249,17 @@ def test_media_plafonnee(cli, capture):
 
 def test_signature_valeurs_repetees_dans_n_importe_quel_ordre():
     url = "https://hooks.example.test/sms"
-    une = expected_signature("TOKEN", url, [("MediaUrl0", "b"), ("To", "+33600000001"), ("MediaUrl0", "a")])
-    autre = expected_signature("TOKEN", url, {"To": "+33600000001", "MediaUrl0": ["a", "b"]})
+    une = expected_signature("TOKEN", url, [("MediaUrl0", "b"), ("To", "+33639980001"), ("MediaUrl0", "a")])
+    autre = expected_signature("TOKEN", url, {"To": "+33639980001", "MediaUrl0": ["a", "b"]})
     assert une == autre
-    assert valid_signature("TOKEN", url, {"To": "+33600000001", "MediaUrl0": ["b", "a"]}, une)
-    assert not valid_signature("TOKEN", url, {"To": "+33600000001"}, "sïgnature")
+    assert valid_signature("TOKEN", url, {"To": "+33639980001", "MediaUrl0": ["b", "a"]}, une)
+    assert not valid_signature("TOKEN", url, {"To": "+33639980001"}, "sïgnature")
 
 
 def test_mise_en_relation_sans_enregistrement_par_defaut():
-    sans = bridge_twiml("+33600000002", caller_id="+33939030001")
+    sans = bridge_twiml("+33639980002", caller_id="+33939030001")
     assert "record=" not in sans and "recordingStatusCallback" not in sans
-    avec = bridge_twiml("+33600000002", caller_id="+33939030001", record="record-from-answer-dual")
+    avec = bridge_twiml("+33639980002", caller_id="+33939030001", record="record-from-answer-dual")
     assert 'record="record-from-answer-dual"' in avec
 
 
@@ -279,10 +279,10 @@ def test_signature_exemple_de_la_documentation():
 def test_twiml_echappe():
     doc = bridge_twiml('+336"><Hangup/>', caller_id="+33939030001", announce="<b>Bonjour</b>")
     assert "<Hangup/>" not in doc and "&lt;b&gt;" in doc
-    assert "<Dial" in forward_twiml("+33600000001", action="https://h/a")
+    assert "<Dial" in forward_twiml("+33639980001", action="https://h/a")
     assert 'maxLength="60"' in voicemail_twiml(max_length=60)
     with pytest.raises(ValueError):
-        bridge_twiml("+33600000001", caller_id="+33939030001", record="always")
+        bridge_twiml("+33639980001", caller_id="+33939030001", record="always")
 
 
 def test_types_de_numeros_vendus(cli, capture):

@@ -321,7 +321,7 @@ def _client_avec(rtdb, business_ids=("biz-un",)):
 _SALON = {
     "businesses/biz-un/name": "Salon Exemple",
     "businesses/biz-un/slug": "salon-exemple",
-    "businesses/biz-un/phoneNumber": "0100000000",
+    "businesses/biz-un/phoneNumber": "0199000000",
     "businesses/biz-un/db": "fr-00",
     "businesses/biz-un/openingHours": "10:00-19:00",
     "businesses/biz-un/calendars": {

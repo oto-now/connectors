@@ -66,11 +66,11 @@ def cli():
 BASE = "https://app.mailpool.io/v1/api"
 
 MAILBOX = {
-    "id": 5301, "email": "anna@example-outreach.com", "type": "shared",
+    "id": 5301, "email": "anna@example-outreach.example", "type": "shared",
     "status": "active", "password": "p1", "imapHost": "imap.example.net",
     "imapPassword": "p2", "smtpPassword": "p3", "secret": "s1",
-    "admin": {"email": "admin@example-outreach.com", "password": "p4", "secret": "s2"},
-    "domain": {"id": 1201, "domain": "example-outreach.com"},
+    "admin": {"email": "admin@example-outreach.example", "password": "p4", "secret": "s2"},
+    "domain": {"id": 1201, "domain": "example-outreach.example"},
 }
 
 
@@ -124,7 +124,7 @@ def test_no_credential_is_ever_returned(capture, cli, call, body, mailbox_at):
     assert not SECRET_VALUES & set(_values(out))
     assert [k for k in _keys(out) if mp.is_secret_key(k)] == []
     box = mailbox_at(out)
-    assert box["admin"] == {"email": "admin@example-outreach.com"}
+    assert box["admin"] == {"email": "admin@example-outreach.example"}
     assert box["imapHost"] == "imap.example.net"
 
 
@@ -335,11 +335,11 @@ def test_dmarc_and_redirect_bodies(capture, cli):
 
 
 def test_domain_lookups(capture, cli):
-    cli.get_domain_info(" Example-Outreach.com ")
-    assert capture["kwargs"]["params"] == {"domain": "example-outreach.com"}
+    cli.get_domain_info(" Example-Outreach.example ")
+    assert capture["kwargs"]["params"] == {"domain": "example-outreach.example"}
     cli.get_domain_suggestions("example", limit=5)
     assert capture["kwargs"]["params"] == {"domain": "example", "limit": 5, "offset": 0}
-    cli.check_microsoft_365_availability("example-outreach.com")
+    cli.check_microsoft_365_availability("example-outreach.example")
     assert capture["method"] == "POST"
     with pytest.raises(ValueError):
         cli.get_domain_info("nodot")
@@ -364,7 +364,7 @@ def test_reads_are_retried_writes_are_not(capture, cli):
 def test_upstream_error_is_typed(capture, cli):
     capture["responses"].append(_Resp(403, {"message": "not enabled for this workspace"}))
     with pytest.raises(UpstreamHTTPError) as e:
-        cli.check_google_workspace_availability("example-outreach.com")
+        cli.check_google_workspace_availability("example-outreach.example")
     assert e.value.status_code == 403
 
 
@@ -429,11 +429,11 @@ def test_every_attempt_has_a_bounded_timeout(capture, cli):
 SLOTS = {"mailboxes": {"google": 9, "shared": 4, "outlook": 4},
          "slots": {"google": 17, "shared": 10, "outlook": 4}}
 DOMAINS = {"data": [
-    {"id": 38494, "domain": "new-outreach.com", "type": "unassigned", "status": "active"},
-    {"id": 38495, "domain": "pending-outreach.com", "type": "unassigned", "status": "pending"},
-    {"id": 32057, "domain": "old-outreach.com", "type": "google", "status": "active"},
+    {"id": 38494, "domain": "new-outreach.example", "type": "unassigned", "status": "active"},
+    {"id": 38495, "domain": "pending-outreach.example", "type": "unassigned", "status": "pending"},
+    {"id": 32057, "domain": "old-outreach.example", "type": "google", "status": "active"},
 ], "total": 3}
-NEW = {"email": "Anna@new-outreach.com", "firstName": "Anna", "lastName": "Lee",
+NEW = {"email": "Anna@new-outreach.example", "firstName": "Anna", "lastName": "Lee",
        "type": "google", "forwardTo": "anna@example.com"}
 
 
@@ -448,9 +448,9 @@ def test_plan_sends_nothing_and_reports_slots(capture, cli):
     _plan_responses(capture)
     plan = cli.plan_mailboxes([NEW])
     assert [m for m, _ in capture["calls"]] == ["GET", "GET", "GET"]
-    assert plan["mailboxes"][0]["email"] == "anna@new-outreach.com"
+    assert plan["mailboxes"][0]["email"] == "anna@new-outreach.example"
     assert plan["slots"] == {"google": {"free": 8, "used_by_this": 1, "left_after": 7}}
-    assert plan["domains"]["new-outreach.com"] == {"id": 38494, "type": "unassigned",
+    assert plan["domains"]["new-outreach.example"] == {"id": 38494, "type": "unassigned",
                                                    "becomes": "google"}
 
 
@@ -460,11 +460,11 @@ def test_create_posts_the_array_and_strips_credentials(capture, cli):
     out = cli.create_mailboxes([NEW])
     assert capture["calls"][-1] == ("POST", f"{BASE}/mailboxes")
     assert capture["kwargs"]["json"] == [{
-        "email": "anna@new-outreach.com", "firstName": "Anna", "lastName": "Lee",
+        "email": "anna@new-outreach.example", "firstName": "Anna", "lastName": "Lee",
         "type": "google", "forwardTo": "anna@example.com"}]
     keys = set(_keys(out["created"]))
     assert not keys & {"password", "imapPassword", "smtpPassword", "secret"}
-    assert out["created"][0]["admin"] == {"email": "admin@example-outreach.com"}
+    assert out["created"][0]["admin"] == {"email": "admin@example-outreach.example"}
 
 
 def test_create_is_never_retried(capture, cli):
@@ -476,12 +476,12 @@ def test_create_is_never_retried(capture, cli):
 
 
 @pytest.mark.parametrize("mailboxes,existing,needle", [
-    ([dict(NEW, email=f"a{i}@new-outreach.com") for i in range(9)], (), "8 google slot"),
-    ([dict(NEW, email="a@pending-outreach.com")], (), "not active"),
-    ([dict(NEW, email="a@old-outreach.com", type="shared")], (), "google domain"),
-    ([dict(NEW, email="a@elsewhere.com")], (), "not a domain"),
-    ([NEW], ("anna@new-outreach.com",), "already exists"),
-    ([NEW, dict(NEW, email="b@new-outreach.com", type="shared")], (), "one mailbox type"),
+    ([dict(NEW, email=f"a{i}@new-outreach.example") for i in range(9)], (), "8 google slot"),
+    ([dict(NEW, email="a@pending-outreach.example")], (), "not active"),
+    ([dict(NEW, email="a@old-outreach.example", type="shared")], (), "google domain"),
+    ([dict(NEW, email="a@elsewhere.example")], (), "not a domain"),
+    ([NEW], ("anna@new-outreach.example",), "already exists"),
+    ([NEW, dict(NEW, email="b@new-outreach.example", type="shared")], (), "one mailbox type"),
 ])
 def test_plan_refuses_before_sending(capture, cli, mailboxes, existing, needle):
     _plan_responses(capture, existing)
@@ -502,7 +502,7 @@ def test_no_slot_of_a_type_is_refused(capture, cli):
     [], {}, "x", [dict(NEW, type="private")], [dict(NEW, password="x")],
     [dict(NEW, firstName="")], [dict(NEW, email="no-at")], [NEW, NEW],
     [dict(NEW, forwardTo="a@b.com, c@d.com")],
-    [dict(NEW, email=f"a{i}@new-outreach.com") for i in range(51)],
+    [dict(NEW, email=f"a{i}@new-outreach.example") for i in range(51)],
 ])
 def test_create_input_is_checked_offline(capture, cli, bad):
     with pytest.raises(ValueError):
@@ -511,9 +511,9 @@ def test_create_input_is_checked_offline(capture, cli, bad):
 
 
 TWO_DOMAINS = {"data": DOMAINS["data"] + [
-    {"id": 38497, "domain": "other-outreach.com", "type": "unassigned", "status": "active"}],
+    {"id": 38497, "domain": "other-outreach.example", "type": "unassigned", "status": "active"}],
     "total": 4}
-ON_OTHER = dict(NEW, email="anna@other-outreach.com", type="shared")
+ON_OTHER = dict(NEW, email="anna@other-outreach.example", type="shared")
 
 
 def _two_domain_plan(capture):
@@ -529,7 +529,7 @@ def test_create_sends_one_call_per_domain(capture, cli):
     out = cli.create_mailboxes([NEW, ON_OTHER])
     posts = [kw["json"] for kw in capture["all"] if isinstance(kw.get("json"), list)]
     assert [[m["email"] for m in p] for p in posts] == [
-        ["anna@new-outreach.com"], ["anna@other-outreach.com"]]
+        ["anna@new-outreach.example"], ["anna@other-outreach.example"]]
     assert [m["id"] for m in out["created"]] == [1, 2]
 
 
@@ -539,7 +539,7 @@ def test_create_failing_after_a_domain_landed_is_partial(capture, cli):
                              _Resp(400, {"message": "Mailboxes count limit exceeded"})]
     with pytest.raises(mp_pkg.MailpoolCreatePartial) as e:
         cli.create_mailboxes([NEW, ON_OTHER])
-    assert e.value.done == ["new-outreach.com"] and e.value.not_done == ["other-outreach.com"]
+    assert e.value.done == ["new-outreach.example"] and e.value.not_done == ["other-outreach.example"]
     assert [m["id"] for m in e.value.created] == [1]
     assert not set(_keys(e.value.created)) & {"password", "secret"}
 
@@ -551,18 +551,18 @@ def test_a_second_domain_accepted_without_a_list_is_partial(capture, cli):
     capture["responses"] += [_Resp(200, {"emails": [dict(MAILBOX, id=1)]}), _Resp(200, {"ok": True})]
     with pytest.raises(mp_pkg.MailpoolCreatePartial) as e:
         cli.create_mailboxes([NEW, ON_OTHER])
-    assert e.value.done == ["new-outreach.com"] and e.value.not_done == ["other-outreach.com"]
+    assert e.value.done == ["new-outreach.example"] and e.value.not_done == ["other-outreach.example"]
     assert [m["id"] for m in e.value.created] == [1]
     assert isinstance(e.value.cause, RuntimeError)
-    assert "accepted the mailboxes of other-outreach.com" in str(e.value.cause)
-    assert "other-outreach.com" in str(e.value)
+    assert "accepted the mailboxes of other-outreach.example" in str(e.value.cause)
+    assert "other-outreach.example" in str(e.value)
 
 
 # --- exports -----------------------------------------------------------------
 
 BATCH = {"id": 42, "createdAt": "2026-11-08T10:00:00Z", "status": "in_progress",
          "platform": "lemlist", "token": "t1",
-         "exports": [{"id": 101, "mailboxId": 5301, "mailboxEmail": "anna@example-outreach.com",
+         "exports": [{"id": 101, "mailboxId": 5301, "mailboxEmail": "anna@example-outreach.example",
                       "status": "in_progress", "domainType": "shared", "password": "p"}],
          "errors": []}
 
@@ -642,7 +642,7 @@ def test_update_sends_the_four_text_fields_with_the_changes_on_top(capture, cli)
                                          "forwardTo": "replies@example.com"}
     assert out["lastName"] == "Martin"
     assert not SECRET_VALUES & set(_values(out))
-    assert out["admin"] == {"email": "admin@example-outreach.com"}
+    assert out["admin"] == {"email": "admin@example-outreach.example"}
 
 
 def test_changing_the_first_name_alone_also_sends_the_current_signature_and_forward_to(

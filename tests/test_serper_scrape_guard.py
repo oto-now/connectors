@@ -19,11 +19,11 @@ from oto.tools.serper.client import SerperClient
 
 
 @pytest.mark.parametrize("url", [
-    "https://fr.linkedin.com/in/florentletoullec",
-    "https://uk.linkedin.com/in/charlotte-atyeo-6a9b7a19",
-    "https://www.linkedin.com/company/otomata",
+    "https://fr.linkedin.com/in/jane-example",
+    "https://uk.linkedin.com/in/john-example-00000000",
+    "https://www.linkedin.com/company/example",
     "https://linkedin.com/in/x",
-    "https://www.instagram.com/editions_du_parmelan/",
+    "https://www.instagram.com/jane_example/",
 ])
 def test_a_closed_source_is_refused_immediately(url):
     assert SerperClient._refuses_scraping(url) is not None
@@ -41,10 +41,10 @@ def test_the_refusal_prescribes_no_tool():
 
 
 @pytest.mark.parametrize("url", [
-    "https://www.bouchard-mathieux.com/contact",
-    "https://www.pagesjaunes.fr/pros/61376942",
-    "https://www.numilog.com/static/CgsReadzis.html",
-    "https://otomata.tech",
+    "https://www.example.com/contact",
+    "https://www.pagesjaunes.fr/pros/00000000",
+    "https://www.example.org/static/CgsReadzis.html",
+    "https://www.example.org",
 ])
 def test_an_ordinary_site_still_gets_its_attempt(url):
     """Ceux-là ont échoué eux aussi — mais par anti-bot ponctuel, pas par mur de

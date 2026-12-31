@@ -91,6 +91,6 @@ def test_les_TROIS_routes_de_variables_sont_couvertes(url_preparee):
 def test_une_valeur_ACCENTUEE_survit(url_preparee):
     """Le cas que personne ne signale parce qu'il marche — on le garde pour que
     le passage au pourcent ne l'ait pas cassé en chemin."""
-    lm.LemlistClient(api_key="k").update_lead_variables("lea_1", {"v": "Société Générale"})
+    lm.LemlistClient(api_key="k").update_lead_variables("lea_1", {"v": "Société Éxemple"})
     from urllib.parse import unquote
-    assert unquote(url_preparee["url"].split("v=", 1)[1]) == "Société Générale"
+    assert unquote(url_preparee["url"].split("v=", 1)[1]) == "Société Éxemple"
