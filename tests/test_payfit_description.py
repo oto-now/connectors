@@ -1,4 +1,4 @@
-"""La description `payfit` 1.0.0, jouée par le moteur à côté du client (`oto.tools.payfit`), sans réseau.
+"""La description `payfit` 2.0.0, jouée par le moteur à côté du client (`oto.tools.payfit`), sans réseau.
 
 Chaque fonction envoie la requête de la méthode du même nom, arguments absents compris ; les méthodes laissées au client
 sont nommées. Écarts gardés ici : `fr=True` devient une fonction à part (`*_fr`) ; `get_company` part avec une barre
@@ -57,7 +57,7 @@ CASES = [
     ("list_provident_fund_contracts", {}),
     ("create_collaborator", HIRE),
     ("create_collaborator", {
-        **HIRE, "other_name": "Smith", "social_security_number": "0" * 15,
+        **HIRE, "other_name": "Smith",
         "personal_address": {"streetNumber": 1, "addressFirstLine": "Example street", "city": "Example",
                              "postCode": "00000", "country": "FR"},
         "birth_information": {"birthDate": "2000-01-01", "birthCountry": "FR"}, "personal_phone_number": "0000000000",
@@ -206,6 +206,14 @@ def test_an_argument_about_a_person_is_personal():
                 assert schema.get("personal") is True, (name, argument)
 
 
+@pytest.mark.parametrize("absence_type", [
+    "fr_maladie_ordinaire", "fr_maladie_professionnelle", "fr_accident_travail", "fr_maternite", "fr_pathologique",
+    "fr_conjoint_malade_ou_hospitalise", "fr_handicap_enfant", "es_visita_medica", "es_baja_medica", "uk_sick_leave",
+    "fr_ceremonie_enfant_communion_solennelle", "es_huelga"])
+def test_an_absence_that_tells_of_health_religion_or_a_strike_is_never_taken(absence_type):
+    assert list(Draft202012Validator(FUNCTIONS["create_absence"]["input"]).iter_errors({**ABSENCE, "absence_type": absence_type}))
+
+
 @pytest.mark.parametrize("function, arguments", [
     ("get_payroll_status", {"date": "2026-01"}),
     ("get_payroll_status", {"date": "202613"}),
@@ -213,6 +221,7 @@ def test_an_argument_about_a_person_is_personal():
     ("list_contracts", {"limit": 51}),
     ("create_absence", {k: v for k, v in ABSENCE.items() if k != "end_moment"}),
     ("create_collaborator", {**HIRE, "invite_collaborator": True}),
+    ("create_collaborator", {**HIRE, "social_security_number": "0" * 15}),
     ("set_health_insurance", {"contract_id": CONTRACT, "health_insurance_contract_ids": []}),
 ])
 def test_what_payfit_would_refuse_is_refused_before_the_call(function, arguments):

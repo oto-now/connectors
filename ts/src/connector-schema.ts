@@ -813,6 +813,9 @@ export const connectorSchema: JsonSchema = {
               "description": "Anchored regular expression the value must match.",
               "type": "string",
               "pattern": "^\\^.+\\$$"
+            },
+            "read_from": {
+              "$ref": "#/$defs/setting_read"
             }
           }
         },
@@ -837,6 +840,56 @@ export const connectorSchema: JsonSchema = {
           }
         }
       ]
+    },
+    "setting_read": {
+      "description": "Where the host reads this setting, with the key, when the key is entered: nobody types it then. The key goes to this fixed address, in the header auth declares and in the body fields named here, and the value passes the pattern as an entered one. A read that fails refuses the key, and nothing is kept; a key that gives another value than the account's is refused (rule 43).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "url",
+        "path"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "GET",
+            "POST"
+          ]
+        },
+        "url": {
+          "description": "Fixed https address, without placeholder, port, query nor trailing slash. Its host is listed for the connector in fabrique/setting_read.py.",
+          "type": "string",
+          "pattern": "^https://[a-z0-9-]+(\\.[a-z0-9-]+)+(/[A-Za-z0-9._~-]+)*$"
+        },
+        "body": {
+          "description": "JSON body of a POST: a name of the API, and the credential field whose value it takes.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "require": {
+          "description": "What the answer must say for the key to be good: a path, and the exact value there. Anything else is a refused key.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "path": {
+          "description": "Path of the value in the answer: a text, or an integer written as text.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+        }
+      }
     },
     "handwritten": {
       "description": "Code written by hand, referenced from the file. The rest of the entry stays declarative.",

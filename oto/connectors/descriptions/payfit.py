@@ -12,7 +12,7 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                'terms': {'url': 'https://payfit.com/fr/conditions-generales-de-services/',
                          'checked_on': '2026-12-31'},
                'namespace': 'payfit',
-               'version': '1.0.0',
+               'version': '2.0.0',
                'api_version': 'Partner API 1.0',
                'base_url': 'https://partner-api.payfit.com/companies/{company_id}',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -21,11 +21,14 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                                         'only the scopes needed)',
                                'secret': True}],
                'settings': [{'name': 'company_id',
-                             'label': 'Company ID (the company_id PayFit answers when the key is '
-                                      'introspected: PayFit documentation, Authentication via API Key, How '
-                                      'to retrieve your companyId)',
+                             'label': 'Company ID',
                              'type': 'text',
-                             'pattern': '^[A-Za-z0-9_-]{1,64}$'}],
+                             'pattern': '^[A-Za-z0-9_-]{1,64}$',
+                             'read_from': {'method': 'POST',
+                                           'url': 'https://oauth.payfit.com/introspect',
+                                           'body': {'token': 'api_key'},
+                                           'require': {'active': True},
+                                           'path': 'company_id'}}],
                'modes': ['byo_user', 'byo_org'],
                'timeout_s': 60,
                'query_arrays': 'comma',
@@ -643,9 +646,11 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                 'description': 'Create an employee in PayFit: {collaboratorId}. They have no contract yet, '
                                'so they appear neither in list_collaborators nor in the app until '
                                'create_contract. The API can neither change nor delete them afterwards: '
-                               'check with the person that they do not exist already. Give only what the '
-                               'person provided; never invent a value. In French: créer un salarié, ajouter '
-                               'un collaborateur, nouvelle embauche.',
+                               'check with the person that they do not exist already. The address, birth, '
+                               'phone, children and gender are optional: give them only if the person '
+                               'provided them unasked, and never invent a value. The social security number '
+                               'is not taken here: an admin enters it in PayFit. In French: créer un '
+                               'salarié, ajouter un collaborateur, nouvelle embauche.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['first_name', 'last_name', 'personal_email'],
@@ -666,12 +671,6 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                                                         'personal': True,
                                                         'description': 'Usage name in France, second surname '
                                                                        'in Spain, middle name in the UK.'},
-                                         'social_security_number': {'type': 'string',
-                                                                    'pattern': '^([0-9A-Za-z]{12}|[0-9A-Za-z]{14}|[0-9A-Za-z]{15})$',
-                                                                    'personal': True,
-                                                                    'description': 'Without spaces: 15 '
-                                                                                   'characters in France, 14 '
-                                                                                   'in Spain, 12 in the UK.'},
                                          'personal_address': {'type': 'object',
                                                               'additionalProperties': False,
                                                               'required': ['streetNumber',
@@ -748,7 +747,6 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                                   'lastName': 'last_name',
                                   'personalEmail': 'personal_email',
                                   'otherName': 'other_name',
-                                  'socialSecurityNumber': 'social_security_number',
                                   'personalAddress': 'personal_address',
                                   'birthInformation': 'birth_information',
                                   'personalPhoneNumber': 'personal_phone_number',
@@ -796,12 +794,11 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                 'class': 'sensitive',
                 'description': 'Record an absence, ALREADY APPROVED: it goes straight into payroll, with no '
                                'request nor approval step: {id}. Only for an absence the employer has '
-                               'approved. Types in France: fr_conges_payes, fr_rtt, fr_repos, fr_sans_solde, '
-                               'fr_teletravail, fr_ecole, fr_maladie_ordinaire, and family events '
-                               '(fr_mariage_salarie, fr_deces_conjoint...); es_ types in Spain, uk_ in the '
-                               'UK. No work accident, maternity nor paternity leave: they are entered in '
-                               'PayFit. An absence cannot be changed: cancel it, then create another. In '
-                               'French: poser un congé, enregistrer une absence, saisir un arrêt maladie.',
+                               'approved. No absence for health (illness, accident, hospital, medical visit, '
+                               "pregnancy, maternity, a relative's illness), a child's communion or a "
+                               'strike: it is refused here, never put it under another type, an admin enters '
+                               'it in PayFit. An absence cannot be changed: cancel it, then create another. '
+                               'In French: poser un congé, enregistrer une absence, télétravail, RTT.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['contract_id',
@@ -817,10 +814,68 @@ DESCRIPTION = {'connector': {'name': 'payfit',
                                                                         'list_contracts or the contracts of '
                                                                         'list_collaborators.'},
                                          'absence_type': {'type': 'string',
-                                                          'pattern': '^(fr|es|uk)_[a-z0-9_]+$',
+                                                          'enum': ['fr_conges_payes',
+                                                                   'fr_rtt',
+                                                                   'fr_repos',
+                                                                   'fr_sans_solde',
+                                                                   'fr_teletravail',
+                                                                   'fr_ecole',
+                                                                   'fr_mariage_salarie',
+                                                                   'fr_pacs_salarie',
+                                                                   'fr_mariage_enfant',
+                                                                   'fr_mariage_frere_ou_soeur',
+                                                                   'fr_mariage_beau_frere_ou_belle_soeur',
+                                                                   'fr_mariage_ascendant',
+                                                                   'fr_mariage_petit_enfant',
+                                                                   'fr_deces_beau_pere_ou_belle_mere',
+                                                                   'fr_deces_conjoint',
+                                                                   'fr_deces_enfant',
+                                                                   'fr_deces_frere_ou_soeur',
+                                                                   'fr_deces_grand_parent',
+                                                                   'fr_deces_pere_ou_mere',
+                                                                   'fr_deces_beau_frere_ou_belle_soeur',
+                                                                   'fr_deces_gendre_ou_belle_fille',
+                                                                   'fr_deces_petit_enfant',
+                                                                   'fr_demenagement',
+                                                                   'fr_examen_professionnel_formation_continue',
+                                                                   'fr_appel_preparation_defense',
+                                                                   'fr_demarches_adoption',
+                                                                   'es_permiso_por_convenio_no_remunerado',
+                                                                   'es_permiso_parental',
+                                                                   'es_vacaciones',
+                                                                   'es_teletrabajo',
+                                                                   'es_descanso_horas_extras',
+                                                                   'es_descanso_por_festivo_trabajado',
+                                                                   'es_permiso_por_matrimonio',
+                                                                   'es_deber_inexcusable',
+                                                                   'es_adopcion',
+                                                                   'es_mudanza',
+                                                                   'es_permiso_por_examenes',
+                                                                   'es_permiso_por_formacion',
+                                                                   'es_asuntos_propios',
+                                                                   'es_jornada_de_licencia',
+                                                                   'es_permiso_especial_fuerza_mayor',
+                                                                   'es_otro_asunto_personal',
+                                                                   'es_fallecimiento_pariente_de_primer_grado_de_consanguinidad',
+                                                                   'es_fallecimiento_pariente_de_segundo_grado_de_consanguinidad',
+                                                                   'es_permiso_asistencia_a_matrimonio',
+                                                                   'es_fallecimiento_pariente_de_tercer_grado_de_consanguinidad',
+                                                                   'es_otro_asunto_familiar',
+                                                                   'es_permiso_por_horas',
+                                                                   'uk_annual_leave',
+                                                                   'uk_remote',
+                                                                   'uk_unpaid_leave',
+                                                                   'uk_compassionate_leave',
+                                                                   'uk_custom_leave_1',
+                                                                   'uk_custom_leave_2',
+                                                                   'uk_custom_leave_3',
+                                                                   'uk_custom_leave_4',
+                                                                   'uk_custom_leave_5'],
                                                           'personal': True,
-                                                          'description': 'A type PayFit accepts for this '
-                                                                         'company, such as fr_conges_payes.'},
+                                                          'description': 'Types of the country of the '
+                                                                         "company. PayFit's types that tell "
+                                                                         "of someone's health, religion or a "
+                                                                         'strike are left out.'},
                                          'start_date': {'type': 'string',
                                                         'pattern': '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$',
                                                         'description': 'First day, YYYY-MM-DD.'},

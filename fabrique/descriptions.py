@@ -284,6 +284,9 @@ pas dire :
    (`message_forward_files`), deux lectures `GET` du connecteur (`message_forward_read`) et leurs arguments
    (`message_forward_argument`). Les codes sont ceux des cas communs (`connectors/_cases/forward.yaml`), jugés dans cet
    ordre (`fabrique/forward.py`). La fonction n'est servie qu'en TypeScript.
+43. un réglage lu avec la clé (`settings[].read_from`, docs/conception/compte.md, « Un réglage lu avec la clé ») : la clé est
+   saisie et part en en-tête, l'hôte de l'adresse est celui que `READ_HOSTS` liste pour ce connecteur, le corps ne prend que
+   des champs du credential, et un seul réglage se lit (`fabrique/setting_read.py`). Jugée pour chaque accès.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -323,6 +326,7 @@ from .free_read import check_free_read
 from .forward import check_forward
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
+from .setting_read import check_setting_read
 from .login_address import check_login_address
 from .logo import LogoError, logo_of
 from .refusal_text import check_refusal_texts
@@ -1375,6 +1379,7 @@ def check_rules(data: dict, where: str) -> None:
         check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], data["functions"], at)
         check_login_address(view["connector"], at)
+        check_setting_read(view["connector"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)
         check_arguments(function, where)

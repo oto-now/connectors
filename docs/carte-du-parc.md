@@ -80,7 +80,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `outlook_calendar` | Outlook Calendar | 1.0.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 0 | 4 | non | 9 | oui | 0 |
 | `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
 | `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
-| `payfit` | PayFit | 1.0.0 | clé | non | 22 | 16 | 0 | 6 | oui | 22 | non | 0 |
+| `payfit` | PayFit | 2.0.0 | clé | non | 22 | 16 | 0 | 6 | oui | 22 | non | 0 |
 | `pennylane` | Pennylane | 2.5.0 | clé | non | 125 | 78 | 32 | 15 | oui | 125 | non | 0 |
 | `pennylane_firm` | Pennylane (firm) | 1.1.3 | clé | non | 8 | 6 | 1 | 1 | oui | 8 | non | 0 |
 | `pharow` | Pharow | 1.0.0 | clé | non | 8 | 3 | 5 | 0 | oui, avec solde | 7 | non | 0 |

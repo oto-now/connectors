@@ -65,6 +65,11 @@ def js_block(value: Any, indent: int) -> str:
     return "[\n" + ",\n".join(rows) + "\n" + "  " * indent + "]"
 
 
+def setting_fields(setting: dict) -> dict:
+    """Un réglage tel que le type `Setting` le porte : `read_from` devient `readFrom`."""
+    return {"readFrom" if key == "read_from" else key: value for key, value in setting.items()}
+
+
 @dataclass
 class Skipped:
     function: str
@@ -433,7 +438,7 @@ def connector_module(description: Description, source: str | None = None) -> Mod
     if "account_identity" in connector:
         entries.append(("accountIdentity", js(connector["account_identity"])))
     if "settings" in connector:
-        entries.append(("settings", js_block(connector["settings"], 1)))
+        entries.append(("settings", js_block([setting_fields(setting) for setting in connector["settings"]], 1)))
     if "modes" in connector:
         entries.append(("modes", js(connector["modes"])))
     if "accounts_never_shared" in connector:

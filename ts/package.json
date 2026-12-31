@@ -32,6 +32,7 @@
     "./session-login-cases": "./src/session-login-cases.ts",
     "./text-encoding-cases": "./src/text-encoding-cases.ts",
     "./setting-host-cases": "./src/setting-host-cases.ts",
+    "./setting-read-cases": "./src/setting-read-cases.ts",
     "./terms-cases": "./src/terms-cases.ts",
     "./error-cases": "./src/error-cases.ts",
     "./body-cases": "./src/body-cases.ts",
