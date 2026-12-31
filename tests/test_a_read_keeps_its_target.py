@@ -120,11 +120,11 @@ def test_salesforce_sends_the_next_records_address_as_given(url):
 def test_values_the_services_accept_leave_unchanged(sent):
     LuccaClient("k", "acme").get_user(12)
     GoCardlessClient("k").get_payment("PM000123")
-    GrClient().vat("094014201")
+    GrClient().vat("000000002")
     CognismClient("k").opt_out_by_email(" ada+a/b@example.test ")
     CognismClient("k").opt_out_by_id("YWJj/ZA+=")
     assert [url.split("/", 3)[3].split("?")[0] for url in sent] == [
-        "api/v3/users/12", "payments/PM000123", "taxation_customs/vies/rest-api/ms/EL/vat/094014201",
+        "api/v3/users/12", "payments/PM000123", "taxation_customs/vies/rest-api/ms/EL/vat/000000002",
         sent[3].split("/", 3)[3], sent[4].split("/", 3)[3]]
     assert sent[3].endswith("contact/optOut/email/ada%2Ba%2Fb@example.test")
     assert sent[4].endswith("contact/optOut/id/YWJj%2FZA%2B%3D")

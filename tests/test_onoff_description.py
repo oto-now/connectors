@@ -26,13 +26,13 @@ from oto.tools.onoff.client import OnoffClient
 
 ONOFF = CONNECTORS / "onoff" / "connector.yaml"
 
-PHONE = [{"type": "mobile", "phoneNumber": "+33600000000"}, {"phoneNumber": "+33100000000"}]
+PHONE = [{"type": "mobile", "phoneNumber": "+33639980000"}, {"phoneNumber": "+33199000000"}]
 VALUES = {
     "member_id": "1741183200000-f6e4d2c9b7a3-0002", "number_id": "1715772600000-b9c1d3e5f7a2-0001",
     "call_id": "1715772600000-b9c1d3e5f7a2-0009", "tag_id": "1739291105946-42cc876c85d8-0001",
     "thread_id": "1741183200000-c1d2e3f4a5b6-0003", "contact_id": "1741183200000-a3b7c9d2e4f6-0001",
     "limit": 50, "offset": "1715772601000-c2e4f6a8b1d3-0002", "status": "USED", "country_code": "FR",
-    "start_date": "2026-11-01", "end_date": "2026-11-30", "timezone": "Europe/Paris", "search": "+33600000000",
+    "start_date": "2026-11-01", "end_date": "2026-11-30", "timezone": "Europe/Paris", "search": "+33639980000",
     "phone_numbers": PHONE, "first_name": "Jane", "last_name": "Doe", "email": "jane@example.com",
     "company_name": "Example", "tag_name": "Urgent", "tag_color": "#FF0000", "hidden": True,
 }

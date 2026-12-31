@@ -46,8 +46,8 @@ def test_mask_preserve_email():
 
 def test_mask_preserve_phone_keeps_country_and_last_two():
     f = FieldFilter(rules=[{"fields": ["tel"], "action": "mask", "preserve": "phone"}])
-    assert f.apply({"tel": "+33 6 12 34 56 21"})["tel"] == "+33 •••• 21"
-    assert f.apply({"tel": "0612345621"})["tel"] == "•••• 21"
+    assert f.apply({"tel": "+33 6 39 98 56 21"})["tel"] == "+33 •••• 21"
+    assert f.apply({"tel": "0639985621"})["tel"] == "•••• 21"
 
 
 def test_mask_preserve_iban():

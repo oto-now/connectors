@@ -269,21 +269,21 @@ def _company_stub(known_slug, search_hits):
 
 
 def test_get_company_falls_back_to_canonical_slug():
-    # "mooniz" (marque) en 404 → search → public_identifier "mooniz1" → 200 (#176).
+    # "acmeco" (marque) en 404 → search → public_identifier "acmeco1" → 200 (#176).
     c = _client()
-    c._request = _company_stub("mooniz1", [{"public_identifier": "mooniz1"}])
-    out = c.get_company("mooniz")
-    assert out["public_identifier"] == "mooniz1"
+    c._request = _company_stub("acmeco1", [{"public_identifier": "acmeco1"}])
+    out = c.get_company("acmeco")
+    assert out["public_identifier"] == "acmeco1"
 
 
 def test_get_company_fallback_via_profile_url():
     # Candidat sans public_identifier → slug dérivé de l'URL /company/<slug>.
     c = _client()
     c._request = _company_stub(
-        "mooniz1",
-        [{"public_profile_url": "https://www.linkedin.com/company/mooniz1/"}],
+        "acmeco1",
+        [{"public_profile_url": "https://www.linkedin.com/company/acmeco1/"}],
     )
-    assert c.get_company("mooniz")["public_identifier"] == "mooniz1"
+    assert c.get_company("acmeco")["public_identifier"] == "acmeco1"
 
 
 def test_get_company_404_lists_candidates_when_retry_fails():
@@ -297,7 +297,7 @@ def test_get_company_404_lists_candidates_when_retry_fails():
 
     c._request = fake
     with pytest.raises(UnipileError) as e:
-        c.get_company("mooniz")
+        c.get_company("acmeco")
     assert e.value.status_code == 404
     assert "other-co" in str(e.value)
 
@@ -327,7 +327,7 @@ def test_get_company_resolve_false_disables_fallback():
 
     c._request = fake
     with pytest.raises(UnipileError):
-        c.get_company("mooniz", resolve=False)
+        c.get_company("acmeco", resolve=False)
     assert not any("search" in p for p in calls)
 
 
@@ -678,10 +678,10 @@ def test_send_new_chat_plain_shape_for_a_provider_without_inbox():
     rec = []
     c = _client(canned={}, recorder=rec)
     c.provider = "WHATSAPP"
-    c.send_message("hi", attendee_id="33600000000@s.whatsapp.net")
+    c.send_message("hi", attendee_id="33639980000@s.whatsapp.net")
     assert [r[1] for r in rec] == ["/acc/chats/send"]
     # même corps que la forme inbox : seule la route change.
-    assert rec[0][3] == {"users_ids": ["33600000000@s.whatsapp.net"], "text": "hi"}
+    assert rec[0][3] == {"users_ids": ["33639980000@s.whatsapp.net"], "text": "hi"}
 
 
 def test_send_new_chat_heals_on_501():

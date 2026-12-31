@@ -172,7 +172,7 @@ def test_list_calls_answers_no_recording_address(capture, cli):
 def test_log_call_answers_no_recording_address_but_sends_the_given_one(capture, cli):
     given = "https://files.example.test/c-1.mp3"
     capture["responses"] = [_Resp(201, {"id": "c-1", "duration": 120, "recording_url": given})]
-    answer = cli.log_call("tsk_1", "usr_1", "+33100000000", "+33600000000", 120, True, True, recording_url=given)
+    answer = cli.log_call("tsk_1", "usr_1", "+33199000000", "+33639980000", 120, True, True, recording_url=given)
     assert answer == {"id": "c-1", "duration": 120}
     assert capture["kwargs"]["json"]["recording_url"] == given
 

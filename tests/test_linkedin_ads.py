@@ -99,16 +99,16 @@ def test_account_search_without_criteria_returns_all_and_test_is_a_scalar(li):
 
 
 def test_campaign_group_search_matches_the_documented_sample(li):
-    li.search_campaign_groups("506223315", statuses=["ACTIVE", "DRAFT"])
-    assert _url(li) == (f"{BASE}/adAccounts/506223315/adCampaignGroups?q=search"
+    li.search_campaign_groups("500000004", statuses=["ACTIVE", "DRAFT"])
+    assert _url(li) == (f"{BASE}/adAccounts/500000004/adCampaignGroups?q=search"
                         "&search=(status:(values:List(ACTIVE,DRAFT)))")
 
 
 def test_campaign_search_encodes_group_urns_inside_the_list(li):
-    li.search_campaigns(506333826, statuses=["ACTIVE"], types=["SPONSORED_UPDATES"],
+    li.search_campaigns(500000003, statuses=["ACTIVE"], types=["SPONSORED_UPDATES"],
                         campaign_group_ids=["urn:li:sponsoredCampaignGroup:42", 43])
     assert _url(li) == (
-        f"{BASE}/adAccounts/506333826/adCampaigns?q=search&search=("
+        f"{BASE}/adAccounts/500000003/adCampaigns?q=search&search=("
         "status:(values:List(ACTIVE)),"
         "campaignGroup:(values:List(urn%3Ali%3AsponsoredCampaignGroup%3A42,"
         "urn%3Ali%3AsponsoredCampaignGroup%3A43)),"
@@ -123,20 +123,20 @@ def test_a_search_without_status_excludes_deleted_entities(li):
 
 
 def test_creative_search_matches_the_documented_sample_and_is_a_finder(li):
-    li.search_creatives("520866471", campaign_ids=[360035215],
+    li.search_creatives("500000002", campaign_ids=[300000001],
                         intended_statuses=["ARCHIVED", "CANCELED"])
     appel = li.session.appels[-1]
     assert appel["url"] == (
-        f"{BASE}/adAccounts/520866471/creatives?q=criteria"
-        "&campaigns=List(urn%3Ali%3AsponsoredCampaign%3A360035215)"
+        f"{BASE}/adAccounts/500000002/creatives?q=criteria"
+        "&campaigns=List(urn%3Ali%3AsponsoredCampaign%3A300000001)"
         "&intendedStatuses=List(ARCHIVED,CANCELED)")
     assert appel["headers"] == {"X-RestLi-Method": "FINDER"}
 
 
 def test_a_creative_urn_goes_encoded_in_the_path(li):
-    li.get_creative(520866471, "urn:li:sponsoredCreative:120491345")
-    assert _url(li) == (f"{BASE}/adAccounts/520866471/creatives/"
-                        "urn%3Ali%3AsponsoredCreative%3A120491345")
+    li.get_creative(500000002, "urn:li:sponsoredCreative:100000001")
+    assert _url(li) == (f"{BASE}/adAccounts/500000002/creatives/"
+                        "urn%3Ali%3AsponsoredCreative%3A100000001")
 
 
 def test_entity_reads(li):
@@ -152,7 +152,7 @@ def test_entity_reads(li):
 
 def test_analytics_one_pivot_matches_the_documented_sample(li):
     li.get_analytics(["MEMBER_COMPANY"], "2024-05-28", "2024-09-30",
-                     time_granularity="DAILY", account_ids=[502840441],
+                     time_granularity="DAILY", account_ids=[500000001],
                      fields=["externalWebsiteConversions", "impressions",
                              "landingPageClicks", "reactions", "shares",
                              "costInLocalCurrency"])
@@ -160,7 +160,7 @@ def test_analytics_one_pivot_matches_the_documented_sample(li):
     assert url == (
         f"{BASE}/adAnalytics?q=analytics&pivot=MEMBER_COMPANY&timeGranularity=DAILY"
         "&dateRange=(start:(year:2024,month:5,day:28),end:(year:2024,month:9,day:30))"
-        "&accounts=List(urn%3Ali%3AsponsoredAccount%3A502840441)"
+        "&accounts=List(urn%3Ali%3AsponsoredAccount%3A500000001)"
         "&fields=dateRange,pivotValues,externalWebsiteConversions,impressions,"
         "landingPageClicks,reactions,shares,costInLocalCurrency")
 
@@ -175,10 +175,10 @@ def test_requests_sends_the_url_unchanged(li):
     `( ) , :` nor decode the `%3A` of a URN."""
     import requests
 
-    li.search_campaigns(506333826, statuses=["ACTIVE"], campaign_group_ids=[42])
-    li.get_creative(520866471, 120491345)
+    li.search_campaigns(500000003, statuses=["ACTIVE"], campaign_group_ids=[42])
+    li.get_creative(500000002, 100000001)
     li.get_analytics(["MEMBER_COMPANY"], "2024-05-28", "2024-09-30",
-                     account_ids=[502840441])
+                     account_ids=[500000001])
     for appel in li.session.appels:
         assert requests.Request("GET", appel["url"]).prepare().url == appel["url"]
 

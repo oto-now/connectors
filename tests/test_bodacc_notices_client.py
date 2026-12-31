@@ -29,7 +29,7 @@ class _Resp:
 _COLLECTIVE = {
     "id": "A1", "dateparution": "2026-10-09", "familleavis": "collective",
     "familleavis_lib": "Procédures collectives", "typeavis": "annonce",
-    "registre": ["811 038 504", "811038504"], "commercant": "ACME",
+    "registre": ["000 002 154", "000002154"], "commercant": "ACME",
     "ville": "Paris", "cp": "75001", "numerodepartement": "75",
     "tribunal": "TAE de Paris", "url_complete": "https://example.invalid/A1",
     "jugement": json.dumps({"nature": "Jugement d'ouverture", "date": "2026-09-23",
@@ -46,20 +46,20 @@ _DPC = {
 _VENTE = {
     # Une vente : le registre porte le cédant ET l'acquéreur (80 ventes sur 100 mesurées
     # le 09/10/2026), et `commercant` concatène les deux noms.
-    "id": "B3", "familleavis": "vente", "registre": ["109223321", "109 223 321",
-                                                     "799641303", "799 641 303"],
-    "commercant": "HANUMAAN, FORMIDABLE", "region_nom_officiel": "Provence-Alpes-Côte d'Azur",
+    "id": "B3", "familleavis": "vente", "registre": ["000001073", "000 001 073",
+                                                     "000002121", "000 002 121"],
+    "commercant": "ALPHA-FICTIF, BETA-FICTIF", "region_nom_officiel": "Provence-Alpes-Côte d'Azur",
     "acte": json.dumps({"vente": {"categorieVente": "Achat d'un fonds"}}),
     "listepersonnes": json.dumps({"personne": {
-        "typePersonne": "pm", "denomination": "HANUMAAN",
-        "numeroImmatriculation": {"numeroIdentification": "109 223 321"},
+        "typePersonne": "pm", "denomination": "ALPHA-FICTIF",
+        "numeroImmatriculation": {"numeroIdentification": "000 001 073"},
         "formeJuridique": "Société par actions simplifiée",
         "capital": {"montantCapital": "5000.00", "devise": "EUR"},
-        "adresseSiegeSocial": {"numeroVoie": "30", "typeVoie": "Rue", "nomVoie": "Pertinax",
+        "adresseSiegeSocial": {"numeroVoie": "30", "typeVoie": "Rue", "nomVoie": "de l'Exemple",
                                "codePostal": "06000", "ville": "Nice"}}}),
     "listeprecedentproprietaire": json.dumps({"personne": {
-        "typePersonne": "pm", "denomination": "FORMIDABLE",
-        "numeroImmatriculation": {"numeroIdentification": "799 641 303"}}}),
+        "typePersonne": "pm", "denomination": "BETA-FICTIF",
+        "numeroImmatriculation": {"numeroIdentification": "000 002 121"}}}),
     "listeetablissements": json.dumps({"etablissement": [{"activite": "boulangerie"}]}),
 }
 
@@ -67,12 +67,12 @@ _COLLECTIVE_PP = {
     # Une procédure collective d'une personne physique : l'activité est dans
     # `listepersonnes.personne`, jamais dans `listeetablissements` (vide, 100/100).
     "id": "D4", "familleavis": "collective", "registre": None,
-    "commercant": "DAVID, Alexandre (EI)",
+    "commercant": "EXEMPLE, Camille (EI)",
     "listepersonnes": json.dumps({"personne": {
-        "typePersonne": "pp", "nom": "DAVID", "prenom": "Alexandre",
+        "typePersonne": "pp", "nom": "EXEMPLE", "prenom": "Camille",
         "activite": "Travaux de maçonnerie générale",
-        "adressePP": {"numeroVoie": "30", "typeVoie": "rue", "nomVoie": "d'Ourscamp",
-                      "codePostal": "02290", "ville": "Saint-Christophe-à-Berry"}}}),
+        "adressePP": {"numeroVoie": "30", "typeVoie": "rue", "nomVoie": "des Essais",
+                      "codePostal": "02290", "ville": "Exempleville-sur-Essai"}}}),
     "listeetablissements": None,
 }
 
@@ -93,12 +93,12 @@ def test_where_compose_tous_les_filtres():
     clause = BodaccNoticesClient.where(
         q="liquidation", famille="collective", departement="2a",
         date_from="2026-10-01", date_to="2026-10-09", commercant="ACME",
-        ville="Lyon", tribunal="Paris", type_avis="annonce", siren="811 038 504")
+        ville="Lyon", tribunal="Paris", type_avis="annonce", siren="000 002 154")
     assert clause == (
         'search("liquidation") AND familleavis="collective" AND numerodepartement="2A" '
         'AND dateparution>="2026-10-01" AND dateparution<="2026-10-09" '
         'AND search(commercant, "ACME") AND search(ville, "Lyon") '
-        'AND search(tribunal, "Paris") AND typeavis="annonce" AND registre="811038504"')
+        'AND search(tribunal, "Paris") AND typeavis="annonce" AND registre="000002154"')
 
 
 def test_where_sans_filtre_rend_none():
@@ -150,8 +150,8 @@ def test_search_aplatit_et_pagine(api):
                               "where": 'familleavis="collective"'}
     assert out["total_count"] == 3 and out["next_offset"] == 2
     first, second = out["notices"]
-    assert first["siren"] == "811038504"
-    assert first["parties"] == [{"siren": "811038504", "role": "indeterminee"}]
+    assert first["siren"] == "000002154"
+    assert first["parties"] == [{"siren": "000002154", "role": "indeterminee"}]
     assert first["jugement_nature"] == "Jugement d'ouverture"
     assert first["resume"] == "Liquidation judiciaire."
     assert second["date_cloture"] == "2025-12-31"
@@ -167,14 +167,14 @@ def test_une_vente_ne_choisit_pas_un_siren_au_hasard(api):
     api["body"] = {"total_count": 1, "results": [_VENTE]}
     line = BodaccNoticesClient().search()["notices"][0]
     assert line["siren"] is None                       # deux parties : jamais l'une au hasard
-    assert line["parties"] == [{"siren": "109223321", "role": "titulaire"},
-                               {"siren": "799641303", "role": "ancien_proprietaire"}]
+    assert line["parties"] == [{"siren": "000001073", "role": "titulaire"},
+                               {"siren": "000002121", "role": "ancien_proprietaire"}]
     assert line["resume"] == "Achat d'un fonds"
     assert line["activite"] == "boulangerie"           # l'établissement, faute de personne.activite
-    assert line["denomination"] == "HANUMAAN"
+    assert line["denomination"] == "ALPHA-FICTIF"
     assert line["forme_juridique"] == "Société par actions simplifiée"
     assert line["capital"] == "5000.00"
-    assert line["adresse_siege"] == "30 Rue Pertinax 06000 Nice"
+    assert line["adresse_siege"] == "30 Rue de l'Exemple 06000 Nice"
     assert line["region"] == "Provence-Alpes-Côte d'Azur"
 
 
@@ -182,14 +182,14 @@ def test_un_siren_du_registre_hors_de_tout_bloc_est_indetermine(api):
     rec = dict(_VENTE, listeprecedentproprietaire=None)
     api["body"] = {"total_count": 1, "results": [rec]}
     line = BodaccNoticesClient().search()["notices"][0]
-    assert line["parties"][1] == {"siren": "799641303", "role": "indeterminee"}
+    assert line["parties"][1] == {"siren": "000002121", "role": "indeterminee"}
 
 
 def test_l_activite_vient_de_la_personne_pas_de_l_etablissement(api):
     api["body"] = {"total_count": 1, "results": [_COLLECTIVE_PP]}
     line = BodaccNoticesClient().search()["notices"][0]
     assert line["activite"] == "Travaux de maçonnerie générale"
-    assert line["adresse_siege"] == "30 rue d'Ourscamp 02290 Saint-Christophe-à-Berry"
+    assert line["adresse_siege"] == "30 rue des Essais 02290 Exempleville-sur-Essai"
     assert line["siren"] is None and line["parties"] == []
 
 

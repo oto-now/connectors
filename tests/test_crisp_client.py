@@ -210,10 +210,10 @@ def test_a_note_and_a_message_differ_only_by_their_type(cli, sent):
 
 def test_only_the_fields_given_are_sent_and_no_empty_person(cli, sent):
     cli.update_person("p1", email="jane@example.test")
-    cli.update_person("p1", phone="+33600000000")
+    cli.update_person("p1", phone="+33639980000")
     cli.update_conversation_meta("session_1", nickname="Jane Doe")
     assert [c["json"] for c in sent["calls"]] == [
-        {"email": "jane@example.test"}, {"person": {"phone": "+33600000000"}}, {"nickname": "Jane Doe"}]
+        {"email": "jane@example.test"}, {"person": {"phone": "+33639980000"}}, {"nickname": "Jane Doe"}]
     assert all(c["method"] == "PATCH" for c in sent["calls"])
 
 

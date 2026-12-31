@@ -23,7 +23,7 @@ SIRENE = CONNECTORS / "sirene" / "connector.yaml"
 
 LEFT_TO_THE_CLIENT = {"get_headquarters", "get_establishments", "search", "search_siret"}
 PROBE_ONLY = {"get_service_status"}
-VALUES = {"siret": "55203253400646", "siren": "552032534"}
+VALUES = {"siret": "00000167700646", "siren": "000001677"}
 
 
 def _description() -> dict:

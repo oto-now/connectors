@@ -48,7 +48,7 @@ def test_carte_par_luhn():
 
 
 def test_email_et_telephone():
-    out = _one("Écrire à jean.dupont@exemple.fr ou au 06 12 34 56 78 / +33 6 12 34 56 78",
+    out = _one("Écrire à jean.dupont@exemple.fr ou au 06 39 98 56 78 / +33 6 39 98 56 78",
                "email", "phone")
     assert "jean.dupont" not in out and "06 12" not in out and "+33" not in out
     assert out.count("[PHONE-") == 2

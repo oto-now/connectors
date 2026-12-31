@@ -32,7 +32,7 @@ def _client_and_calls(payload=None):
 
 
 @pytest.mark.parametrize("kwargs, why", [
-    ({"first_name": "Ninon", "org_name": "Faure", "domain": "faure.fr"},
+    ({"first_name": "Ninon", "org_name": "Exemple", "domain": "exemple.example"},
      "prénom + société : l'appel qui fabriquait des fiches fantômes"),
     ({"name": "Ninon"}, "un seul mot ne fait pas un nom complet"),
     ({"first_name": "Ninon"}, "prénom seul"),
@@ -53,8 +53,8 @@ def test_weak_identifier_is_refused_before_spending_a_credit(kwargs, why):
     {"person_id": "abc"},                                  # id de search_people
     {"email": "a@b.co"},
     {"linkedin_url": "https://linkedin.com/in/x"},
-    {"first_name": "Jan", "last_name": "Ellsberger"},      # nom COMPLET
-    {"name": "Jan Ellsberger"},
+    {"first_name": "Jan", "last_name": "Exemple"},      # nom COMPLET
+    {"name": "Jan Exemple"},
 ])
 def test_strong_identifier_goes_through(kwargs):
     client, calls, patcher = _client_and_calls()
@@ -135,7 +135,7 @@ def test_empty_record_is_flagged_as_a_stub():
 
 
 def test_real_record_is_not_flagged():
-    real = {"person": {"id": "p1", "first_name": "Jan", "last_name": "Ellsberger",
+    real = {"person": {"id": "p1", "first_name": "Jan", "last_name": "Exemple",
                        "title": "CTO", "email": "jan@etsi.org",
                        "linkedin_url": "https://linkedin.com/in/jan"}}
     client, calls, patcher = _client_and_calls(real)
@@ -547,7 +547,7 @@ def test_bulk_match_names_the_weak_entry_by_index_and_sends_nothing():
         with pytest.raises(ValueError) as e:
             client.bulk_match_people([
                 {"id": "p1"},
-                {"first_name": "Ninon", "organization_name": "Faure"},
+                {"first_name": "Ninon", "organization_name": "Exemple"},
             ])
         assert not calls, "aucun crédit ne doit partir pour le lot entier"
         assert "details[1]" in str(e.value)

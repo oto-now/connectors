@@ -17,7 +17,7 @@ class _Resp:
         return self._body
 
 
-_MATCH = {"co_name": "ACME A.E.", "title": "ACME", "arGemi": 123456789000, "afm": "094014201",
+_MATCH = {"co_name": "ACME A.E.", "title": "ACME", "arGemi": 123456789000, "afm": "000000002",
           "companyStatusId": 3, "companyStatus": "Active", "type": "AE"}
 
 
@@ -47,11 +47,11 @@ def _auto(matches):
 def test_a_single_match_is_normalised_and_enriched_by_vies(api):
     api["routes"] = [(_AUTO, _auto([_MATCH])),
                      (_VIES, _Resp(200, {"isValid": True, "address": "ODOS 1\nATHINA"}))]
-    out = GrClient().lookup("EL094014201")
-    assert api["calls"][0] == _AUTO + "094014201", "the EL prefix is stripped for the search"
-    assert out["count"] == 1 and out["query"] == "EL094014201"
+    out = GrClient().lookup("EL000000002")
+    assert api["calls"][0] == _AUTO + "000000002", "the EL prefix is stripped for the search"
+    assert out["count"] == 1 and out["query"] == "EL000000002"
     row = out["results"][0]
-    assert (row["name"], row["gemi"], row["vat"], row["active"]) == ("ACME A.E.", "123456789000", "EL094014201", True)
+    assert (row["name"], row["gemi"], row["vat"], row["active"]) == ("ACME A.E.", "123456789000", "EL000000002", True)
     assert (row["address"], row["vat_valid"]) == ("ODOS 1 ATHINA", True)
 
 

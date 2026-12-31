@@ -32,9 +32,9 @@ def test_submit_bulk_payload(monkeypatch):
     monkeypatch.setattr(fe.requests, "post", fake_post)
     c = fe.FullenrichClient(api_key="k")
     eid = c.submit([
-        {"first_name": "Mathias", "last_name": "Mimouna",
-         "linkedin_slug": "mathias-mimouna-240b1212b", "company_name": "Acme"},
-        {"first_name": "Carole", "last_name": "Rosenberger", "domain": "acme.fr"},
+        {"first_name": "Jane", "last_name": "Example",
+         "linkedin_slug": "jane-example-000000000", "company_name": "Acme"},
+        {"first_name": "Carole", "last_name": "Exemple", "domain": "acme.fr"},
     ])
 
     assert eid == "abc123"
@@ -42,8 +42,8 @@ def test_submit_bulk_payload(monkeypatch):
     assert captured["timeout"] == 30
     data = captured["json"]["data"]
     assert len(data) == 2
-    assert data[0]["linkedin_url"] == "https://www.linkedin.com/in/mathias-mimouna-240b1212b/"
-    assert data[0]["custom"] == {"slug": "mathias-mimouna-240b1212b"}
+    assert data[0]["linkedin_url"] == "https://www.linkedin.com/in/jane-example-000000000/"
+    assert data[0]["custom"] == {"slug": "jane-example-000000000"}
     assert data[0]["company_name"] == "Acme"
     assert data[0]["enrich_fields"] == fe.DEFAULT_ENRICH_FIELDS
     assert "linkedin_url" not in data[1]
@@ -82,7 +82,7 @@ def test_fetch_finished_reports_the_credits_fullenrich_deducted(monkeypatch):
     depuis les valeurs trouvées (le barème est celui de FullEnrich)."""
     body = {"status": "FINISHED", "cost": {"credits": 14},
             "data": [{"custom": {"slug": "a-b"},
-                      "contact_info": {"phones": [{"number": "+33600000000"}],
+                      "contact_info": {"phones": [{"number": "+33639980000"}],
                                        "work_emails": [{"email": "a@b.fr"}]}}]}
     monkeypatch.setattr(fe.requests, "get",
                         lambda url, headers=None, timeout=None: _Resp(200, body))
@@ -112,13 +112,13 @@ def test_fetch_finished_parses_profiles(monkeypatch):
         "status": "FINISHED",
         "data": [
             {
-                "custom": {"slug": "mathias-mimouna-240b1212b"},
-                "profile": {"first_name": "Mathias", "last_name": "Mimouna",
+                "custom": {"slug": "jane-example-000000000"},
+                "profile": {"first_name": "Jane", "last_name": "Example",
                             "location": {"city": "Paris", "country": "France"}},
-                "contact_info": {"phones": [{"number": "+33600000000"}],
+                "contact_info": {"phones": [{"number": "+33639980000"}],
                                  "work_emails": [{"email": "m@acme.fr"}]},
             },
-            {"custom": {"slug": "carole-rosenberger-82a8ba27a"}, "contact_info": {}},
+            {"custom": {"slug": "carole-exemple-000000000"}, "contact_info": {}},
         ],
     }
     monkeypatch.setattr(fe.requests, "get",
@@ -126,9 +126,9 @@ def test_fetch_finished_parses_profiles(monkeypatch):
     out = FullenrichClientFixture().fetch("abc123")
     assert out["status"] == "FINISHED"
     p0, p1 = out["profiles"]
-    assert p0.found and p0.phones == ["+33600000000"] and p0.linkedin_slug == "mathias-mimouna-240b1212b"
+    assert p0.found and p0.phones == ["+33639980000"] and p0.linkedin_slug == "jane-example-000000000"
     assert p0.location == "Paris, France"
-    assert not p1.found and p1.linkedin_slug == "carole-rosenberger-82a8ba27a"
+    assert not p1.found and p1.linkedin_slug == "carole-exemple-000000000"
 
 
 def test_fetch_credits_insufficient(monkeypatch):

@@ -38,13 +38,13 @@ def test_search_and_enrich_sends_api_key_header_and_body(c, monkeypatch):
 
     monkeypatch.setattr(lusha_client.requests, "request", fake_request)
 
-    c.search_and_enrich([{"email": "orit.shilvock@lusha.com"}])
+    c.search_and_enrich([{"email": "jane.exemple@example.com"}])
 
     assert captured["method"] == "POST"
     assert captured["url"] == "https://api.lusha.com/v3/contacts/search-and-enrich"
     assert captured["headers"]["api_key"] == "lusha-key-123"
     assert "Authorization" not in captured["headers"]  # pas de scheme Bearer
-    assert captured["json"] == {"contacts": [{"email": "orit.shilvock@lusha.com"}]}
+    assert captured["json"] == {"contacts": [{"email": "jane.exemple@example.com"}]}
 
 
 def test_reveal_and_options_are_omitted_when_not_given(c, monkeypatch):
@@ -70,7 +70,7 @@ def test_reveal_and_include_partial_profiles_are_forwarded(c, monkeypatch):
 
 
 def test_returns_parsed_response_body(c, monkeypatch):
-    payload = {"requestId": "r1", "results": [{"id": "1", "firstName": "Orit"}],
+    payload = {"requestId": "r1", "results": [{"id": "1", "firstName": "Jane"}],
                "billing": {"creditsCharged": 3, "resultsReturned": 1}}
     monkeypatch.setattr(lusha_client.requests, "request",
                         lambda *a, **k: _Resp(payload))

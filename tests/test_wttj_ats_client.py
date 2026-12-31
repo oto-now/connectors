@@ -115,12 +115,12 @@ def test_candidats_d_une_offre(calls, client):
 
 def test_creation_d_un_candidat(calls, client):
     client.create_candidate("org-ref", "JOB_1", 12, "a@b.c", "Ada", "Lovelace",
-                            phone="0600000000", subtitle=None)
+                            phone="0639980000", subtitle=None)
     c = calls[0]
     assert (c["method"], c["url"]) == ("POST", f"{BASE_URL}/candidates")
     assert c["json"] == {"organization_reference": "org-ref", "job_reference": "JOB_1",
                          "job_stage_id": 12, "email": "a@b.c", "firstname": "Ada",
-                         "lastname": "Lovelace", "phone": "0600000000"}
+                         "lastname": "Lovelace", "phone": "0639980000"}
 
 
 def test_deplacer_un_candidat_est_un_put_du_stage(calls, client):

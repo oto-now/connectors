@@ -18,7 +18,7 @@ from oto.tools.common.errors import UpstreamHTTPError
 from oto.tools.onoff import client as oc
 from oto.tools.onoff.client import OnoffClient, OnoffUnreadable
 
-PHONE = [{"type": "mobile", "phoneNumber": "+33600000000"}]
+PHONE = [{"type": "mobile", "phoneNumber": "+33639980000"}]
 
 
 class _Resp:

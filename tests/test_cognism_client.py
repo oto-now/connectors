@@ -60,7 +60,7 @@ def c():
 # --- auth / headers -----------------------------------------------------------
 
 def test_bearer_auth_header(c, calls):
-    c.search_contacts({"firstName": "Stjepan"})
+    c.search_contacts({"firstName": "Jane"})
     assert calls[0]["headers"]["Authorization"] == "Bearer test-key"
     assert calls[0]["headers"]["Content-Type"] == "application/json"
 
@@ -68,7 +68,7 @@ def test_bearer_auth_header(c, calls):
 # --- search_contacts : contrat HTTP + shape (fixture Postman) -----------------
 
 def test_search_contacts_endpoint_and_query_params(c, calls):
-    c.search_contacts({"firstName": "Stjepan"}, index_size=25, last_returned_key=None)
+    c.search_contacts({"firstName": "Jane"}, index_size=25, last_returned_key=None)
     call = calls[0]
     assert call["method"] == "POST"
     assert call["url"] == f"{BASE}/contact/search"
@@ -78,8 +78,8 @@ def test_search_contacts_endpoint_and_query_params(c, calls):
 def test_search_contacts_body_matches_postman_fixture(c, calls):
     # Corps exact de l'exemple "Search Contacts" de la collection Postman Cognism.
     filters = {
-        "firstName": "Stjepan",
-        "lastName": "Buljat",
+        "firstName": "Jane",
+        "lastName": "Exemple",
         "jobTitles": ["Chief Innovation Officer"],
         "excludeJobTitles": ["CEO"],
         "regions": ["EMEA"],
@@ -160,11 +160,11 @@ def test_redeem_accounts_requires_exactly_one_of_ids_or_redeem_ids(c):
 # --- enrich : au moins un champ d'identité --------------------------------------
 
 def test_enrich_contact_body_matches_postman_fixture(c, calls):
-    c.enrich_contact(email="stjepan.buljat@cognism.com")
+    c.enrich_contact(email="jane.exemple@example.com")
     call = calls[0]
     assert call["method"] == "POST"
     assert call["url"] == f"{BASE}/contact/enrich"
-    assert call["json"] == {"email": "stjepan.buljat@cognism.com"}
+    assert call["json"] == {"email": "jane.exemple@example.com"}
 
 
 def test_enrich_contact_requires_at_least_one_field(c):
@@ -198,12 +198,12 @@ def test_enrich_account_maps_all_named_fields(c, calls):
 
 def test_enrich_contact_maps_all_named_fields(c, calls):
     c.enrich_contact(
-        first_name="Stjepan", last_name="Buljat", job_title="CIO",
+        first_name="Jane", last_name="Exemple", job_title="CIO",
         account_name="Cognism", account_website="cognism.com",
         anchor_fields=["email"], min_match_score=40,
     )
     assert calls[0]["json"] == {
-        "firstName": "Stjepan", "lastName": "Buljat", "jobTitle": "CIO",
+        "firstName": "Jane", "lastName": "Exemple", "jobTitle": "CIO",
         "accountName": "Cognism", "accountWebsite": "cognism.com",
         "anchorFields": ["email"], "minMatchScore": 40,
     }
@@ -290,7 +290,7 @@ def test_validate_enum_filters_rejects_invalid_values(filters, bad_field):
 
 
 def test_validate_enum_filters_ignores_absent_fields():
-    validate_enum_filters({"firstName": "Stjepan"})  # aucun champ fermé présent
+    validate_enum_filters({"firstName": "Jane"})  # aucun champ fermé présent
     validate_enum_filters(None)
     validate_enum_filters({})
 
