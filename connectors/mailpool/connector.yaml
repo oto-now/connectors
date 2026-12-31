@@ -30,7 +30,7 @@ connector:
   logo_domain: mailpool.ai
   terms: { url: "https://mailpool.ai/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: mailpool
-  version: 2.0.3
+  version: 2.0.4
   api_version: v1
   base_url: https://app.mailpool.io/v1/api
   auth:
@@ -215,7 +215,7 @@ functions:
         domain: &domain { type: string, minLength: 3, description: "Domain name, such as example.com." }
     examples:
       - title: Availability of one name
-        input: { domain: "example-outreach.com" }
+        input: { domain: "outreach.example" }
     call: { method: GET, path: /domains/info, query: { domain: domain } }
     output:
       schema:
@@ -268,7 +268,7 @@ functions:
         domain: *domain
     examples:
       - title: Google Workspace check
-        input: { domain: "example-outreach.com" }
+        input: { domain: "outreach.example" }
     call: { method: POST, path: /domains/google-workspace-availability, body: { domain: domain } }
     output: { schema: &availability_out { type: object, additionalProperties: false, properties: { isAvailable: { type: boolean } } } }
     cost: { per: request }
@@ -287,7 +287,7 @@ functions:
         domain: *domain
     examples:
       - title: Microsoft 365 check
-        input: { domain: "example-outreach.com" }
+        input: { domain: "outreach.example" }
     call: { method: POST, path: /domains/microsoft-365-availability, body: { domain: domain } }
     output: { schema: *availability_out }
     cost: { per: request }
