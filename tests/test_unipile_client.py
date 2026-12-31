@@ -470,7 +470,23 @@ def test_list_invitations_upstream_cursor_wins():
     le nôtre."""
     c = _client(canned={"data": [{"id": "a"}], "next_cursor": "REAL"})
     out = c.list_invitations(direction="sent", limit=1)
-    assert out["next_cursor"] == "REAL" and out["cursor"] == "REAL"
+    assert out["next_cursor"] == "cur:REAL" and out["cursor"] == "cur:REAL"
+
+
+def test_list_invitations_upstream_cursor_reads_next_page():
+    """Le curseur d'Unipile repart avec `limit` seul : ni `type` ni `offset`."""
+    uid = "3f2b1c9a-5d4e-4f70-8a61-9b0c2d3e4f50"
+    rec = []
+    c = _client(canned={"data": [{"id": "a"}], "next_cursor": uid}, recorder=rec)
+    first = c.list_invitations(direction="sent", limit=10)
+    c.list_invitations(direction="sent", limit=10, cursor=first["next_cursor"])
+    assert rec[1][2] == {"cursor": uid, "limit": 10}
+
+
+def test_list_invitations_cursor_walk_ends_without_offset_cursor():
+    c = _client(canned={"data": [{"id": "a"}]})
+    out = c.list_invitations(cursor="cur:abc")
+    assert "next_cursor" not in out and "cursor" not in out
 
 
 def test_list_invitations_amont_qui_ignore_offset_coupe_au_2e_appel():
@@ -1079,6 +1095,8 @@ def test_invite_to_follow_company_relays_the_batch_through_the_proxy():
 @pytest.mark.parametrize("company_id,provider_id", [
     ("otomata", "ACoAAB1x2y3"),          # a slug, not the numeric id
     ("123)(x", "ACoAAB1x2y3"),           # would break out of the unescaped urn
+    ("\u00b2", "ACoAAB1x2y3"),             # a digit that is not ASCII
+    ("\u0661\u0662\u0663", "ACoAAB1x2y3"),
     ("12345", "marie-dupont"),           # a slug, not the provider id
     ("12345", "ACoAA1,urn:li:x"),        # would smuggle a second urn
 ])
