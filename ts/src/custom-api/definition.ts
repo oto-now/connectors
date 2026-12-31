@@ -242,6 +242,12 @@ function credential(declared: Json[] | undefined): Json[] {
   }))
 }
 
+/** Un réglage du compte ; `read_from`, la lecture avec la clé, prend son nom TypeScript. */
+function setting(declared: Json): Json {
+  const { read_from, ...out } = copy(declared)
+  return read_from === undefined ? out : { ...out, readFrom: read_from }
+}
+
 /** La définition d'un connecteur, telle que la fabrique l'exporte sous `connector` dans `ts/src/<nom>.ts`. */
 export function toDefinition(doc: Json): Connector {
   const connector = doc.connector
@@ -274,7 +280,7 @@ export function toDefinition(doc: Json): Connector {
     out.credential = credential(connector.credential)
   }
   if ("account_identity" in connector) out.accountIdentity = copy(connector.account_identity)
-  if ("settings" in connector) out.settings = copy(connector.settings)
+  if ("settings" in connector) out.settings = connector.settings.map(setting)
   if ("modes" in connector) out.modes = copy(connector.modes)
   if ("accounts_never_shared" in connector) out.accountsNeverShared = connector.accounts_never_shared
   if ("send_limits" in connector) out.sendLimits = sendLimits(connector.send_limits)

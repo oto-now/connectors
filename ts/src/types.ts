@@ -52,11 +52,29 @@ export type AccountIdentity = { readonly name: string; readonly label: string; r
  * porte que des lettres, des chiffres, `-` et `_`. `host`, sur un réglage `url` : l'expression ancrée que l'hôte entier
  * satisfait ; la valeur n'est alors que `https://` et cet hôte, en ASCII minuscule, sans identifiants, port, chemin, query
  * ni fragment. L'hôte DOIT la contrôler à la saisie et à chaque lecture (`setting-host-cases.ts`).
+ *
+ * `readFrom`, sur un réglage `text` : personne ne le saisit, l'hôte le lit auprès du service quand la clé est saisie
+ * (`SettingRead`). Un hôte qui ne fait pas cette lecture DOIT refuser la déclaration, jamais faire saisir la valeur.
  */
 export type Setting =
   | { readonly name: string; readonly label: string; readonly type: "choice"; readonly choices: readonly string[]; readonly default?: string }
-  | { readonly name: string; readonly label: string; readonly type: "text"; readonly pattern: string }
+  | { readonly name: string; readonly label: string; readonly type: "text"; readonly pattern: string; readonly readFrom?: SettingRead }
   | { readonly name: string; readonly label: string; readonly type: "url"; readonly host?: string }
+
+/**
+ * Où lire un réglage avec la clé. L'hôte envoie une seule requête, à l'adresse fixe `url`, sans suivre de redirection : la clé
+ * dans l'en-tête que dit `auth`, et dans le corps JSON les champs du credential que nomme `body` (nom côté API → champ).
+ * `require` : chemin → valeur exacte, sans quoi la clé est refusée. `path` : la valeur, un texte ou un entier sûr écrit en
+ * texte, contrôlée comme une saisie. Un échec refuse la clé et rien n'est gardé ; une clé qui donne une autre valeur que
+ * celle du compte est refusée. Ni la clé ni la réponse ne vont dans un refus ou un journal (`setting-read-cases.ts`).
+ */
+export type SettingRead = {
+  readonly method: "GET" | "POST"
+  readonly url: string
+  readonly body?: { readonly [apiName: string]: string }
+  readonly require?: { readonly [path: string]: string | boolean }
+  readonly path: string
+}
 
 /** Une adresse par valeur d'un réglage `choice` : chaque valeur a la sienne. */
 export type UrlsBySetting = { readonly setting: string; readonly values: { readonly [choice: string]: string } }

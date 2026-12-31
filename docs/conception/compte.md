@@ -29,6 +29,34 @@ Un compte garde tous les champs que déclare `credential` (les secrets chiffrés
 
 Un réglage n'est cité que par une adresse, un en-tête du connecteur ou un paramètre de query d'une fonction (`call.query_settings`), et tout réglage est cité. `base_url`, `token_url`, `authorize_url`, `identity.url` et `revoke.url` sont des gabarits : `https://{domain}.example.net` (domaine d'un tenant), `{server}/xapi/v1`, sans `/` final. Un réglage `url` (ou une valeur de `from_token`) ne se cite qu'en tête, à la place du schéma et de l'hôte ; un autre réglage, qu'après `https://`. `base_urls` et `token_urls` donnent une adresse à chaque valeur d'un `choice` (`{ setting: region, values: { us: …, eu: … } }`), quand les hôtes ne se déduisent pas l'un de l'autre. Un en-tête du connecteur (`connector.headers`) cite un réglage `choice` ou `text` de la même façon, n'importe où dans sa valeur, jamais un réglage `url` : `{ ZANALYTICS-ORGID: "{org_id}" }`, l'en-tête qui choisit l'organisation d'un compte ; l'exécution le résout sur les réglages du compte, comme une adresse, et une valeur qui ne porte que lettres, chiffres, `-` et `_` ne casse jamais un en-tête. Les en-têtes constants d'une fonction (`call.constants.headers`) ne citent rien. En query, une fonction associe un paramètre, sous son nom côté API, au nom d'un réglage `choice` ou `text`, sans gabarit : `query_settings: { userId: user_id }`, l'identifiant de compte qu'une API exige à chaque appel, à côté du jeton ; l'exécution envoie la valeur du compte à chaque requête, chaque page comprise, après les constantes et avant les arguments ; l'agent ne la donne pas, et un réglage sans valeur refuse l'appel avant tout envoi (règle 39 de la [fabrique](fabrique.md)). C'est une clé à part, non un gabarit dans `constants.query` : un hôte qui ne la connaît pas refuse la fonction, au lieu d'envoyer le gabarit tel quel. Un nom n'est déclaré qu'une fois parmi `credential`, `settings` et `from_token`. L'exécution garde ces adresses : `https` seul, jamais un hôte qui résout vers une adresse interne, aucune redirection suivie ; une valeur `text` ou `choice` ne porte que lettres, chiffres, `-` et `_`.
 
+### Un réglage lu avec la clé
+
+Proposé le 2026-12-31 après relecture de sécurité, à valider par le mainteneur. Une API met parfois dans chaque adresse un identifiant que son application n'affiche nulle part, et qu'elle rend à qui présente la clé. `read_from`, sur un réglage `text`, dit où le lire : personne ne le saisit, et l'agent ne le donne jamais.
+
+```yaml
+settings:
+  - name: company_id
+    label: Company ID
+    type: text
+    pattern: "^[A-Za-z0-9_-]{1,64}$"
+    read_from:
+      method: POST                                # ou GET, sans corps
+      url: https://oauth.payfit.com/introspect    # fixe, sans gabarit
+      body: { token: api_key }                    # nom côté API → champ du credential
+      require: { active: true }                   # sans cette valeur exacte, la clé est refusée
+      path: company_id
+```
+
+- **Où va la clé** : dans l'en-tête que dit `auth`, et dans les champs du corps que nomme `body` ; jamais dans l'adresse. L'hôte peut différer de celui de l'API : la fabrique tient la liste fermée des hôtes, un par connecteur (`READ_HOSTS`, règle 43). Ni l'hôte qui exécute, ni une organisation ne change l'adresse.
+- **Pour une clé saisie seulement** : `bearer`, `basic`, `api_key` en en-tête, sans `holder: host` ni `account_identity`. Une définition Custom API n'a pas de réglages, donc pas de lecture.
+- **Quand** : à la saisie de la clé, une seule requête, sans redirection suivie ni nouvel essai, avant toute écriture et hors de la transaction qui range la clé. La valeur, un texte ou un entier sûr écrit en texte, passe le contrôle d'une saisie. Un échec, une clé inactive ou une valeur mal formée refusent la clé ; rien n'est gardé, et l'ancienne clé reste.
+- **Une clé d'une autre société** : refusée. Les partages et les droits tiennent au compte ; l'accepter ouvrirait les données d'une autre société aux personnes déjà autorisées. L'hôte compare à la valeur du compte au moment d'écrire, sous verrou, et la garde quand la clé est effacée. Le refus dit de créer un autre compte, et, si la première clé était la mauvaise, de supprimer celui-ci.
+- **Ce qui ne sort pas** : ni la clé ni la réponse ne vont dans un refus, un journal ou un log.
+- **Un hôte qui ne fait pas cette lecture** refuse la déclaration, au lieu de faire saisir la valeur.
+- **Le moteur Python** porte la déclaration sans l'exécuter, exprès : son consommateur donne le réglage, et un client écrit à la main peut faire la lecture lui-même (celui de PayFit la fait). `tests/test_setting_read.py` le montre.
+
+Cas communs : `connectors/_cases/setting_read.yaml`, la requête envoyée et le sort de chaque réponse (`key_refused`, `service_unavailable`, `setting_unreadable`).
+
 ### Les modes d'authentification
 
 `auth.kind`, chaque secret nommant un champ de `credential`, jamais une valeur :
@@ -156,6 +184,8 @@ La sortie TypeScript la porte (`accountsNeverShared`) ; la sortie Python ne la p
 - **L'adresse de jeton lue dans la clé (`token_uri`)** : écarté le 2026-11-06. Un texte saisi désignerait la destination d'une assertion signée ; `token_url` est fixé par la description, et une clé qui en dit un autre est refusée.
 - **Le compte de service comme une variante d'`oauth2_client_credentials`** : écarté le 2026-11-06. Il n'a ni identifiant ni secret de client, et sa requête porte une assertion signée de la clé du compte ; un mode à part garde chaque branche du schéma fermée.
 
+- **Lire l'identifiant à chaque appel, plutôt qu'à la saisie de la clé** : écarté le 2026-12-31. La clé partirait sans cesse vers un second hôte, et un compte pourrait changer de société sans que personne ne le voie.
+
 ## Sécurité et confidentialité
 
 - Le fichier ne porte aucun secret : il nomme les champs du credential (`secret: true`) et `auth` y renvoie par leur nom ; un réglage n'est jamais un secret. Le secret est fourni par le consommateur à chaque appel ; la lib n'en lit aucun (garde `tests/test_no_secret_read_guard.py`).
@@ -260,3 +290,4 @@ auth:
 - 2026-12-28 : `closed_page`, le texte qui dit la page d'une session fermée dans les 300 premiers octets d'une réponse HTML — demandé à la relecture de `session_login`.
 - 2026-12-28 : `google_drive_files` 1.0.0, les seuls fichiers que la personne ouvre à l'application (`drive.file`), à côté de `google_drive` et de ses deux niveaux : un droit sans variante en lecture seule, qui sert moins de fonctions, fait un second connecteur ; un essai compare leurs fonctions communes — décidé par le responsable des connecteurs.
 - 2026-12-31 : `host` sur un réglage `url`, `identity.url` et `revoke.url` en tête de ce réglage, `identity.organization` et la règle 41, pour l'adresse de connexion d'un `oauth2_user` ; `salesforce` 1.2.0 s'en sert (ferme « une adresse d'identité qui suive l'hôte du compte ») ; refusés aux définitions Custom API — conception acceptée après relecture de sécurité.
+- 2026-12-31 : `read_from` sur un réglage `text`, lu auprès du service quand la clé est saisie (« Un réglage lu avec la clé », règle 43) ; `payfit` 2.0.0 s'en sert ; porté sans être exécuté par le moteur Python — proposé, à valider par le mainteneur.
