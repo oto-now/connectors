@@ -62,7 +62,7 @@ from ..common.bounded_read import FileTooLarge, check_max_bytes, read_bounded
 from ..common.credentials import require
 from ..common.path_segment import PathSegmentRefused, path_segment
 from ._draft_cut import not_read_again, without_all_attachments, without_text
-from ._transport import GraphBase, outlook_segment
+from ._transport import GraphBase, named_refusal, outlook_segment
 
 #: Graph's ceiling for an attachment sent in the body of a request.
 MAX_INLINE_ATTACHMENT = 3 * 1024 * 1024
@@ -142,8 +142,8 @@ def _upstream_error(resp: Any) -> UpstreamHTTPError:
             detail = {k: error[k] for k in ("code", "message") if isinstance(error.get(k), str)}
     except (ValueError, AttributeError, StopIteration):
         pass
-    return UpstreamHTTPError.from_response(resp, service="microsoft",
-                                           body={"error": detail} if detail else None)
+    return named_refusal(UpstreamHTTPError.from_response(
+        resp, service="microsoft", body={"error": detail} if detail else None))
 
 
 def _recipients(addresses: Iterable[str], name: str) -> List[Dict[str, Any]]:

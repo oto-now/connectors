@@ -8,6 +8,7 @@ members written).
 client per surface spends the access token."""
 
 from . import auth, scopes
+from ._transport import MailboxBusy
 from .auth import Grant, MicrosoftAuthError, MicrosoftGrantExpired
 from .calendar import CalendarClient
 from .directory import DirectoryClient
@@ -19,6 +20,6 @@ from .powerbi import PowerBIClient
 from .teams import TeamsClient, image_refs
 from .workbook import WorkbookClient
 
-__all__ = ["auth", "scopes", "FilesClient", "MailClient", "MailboxAccessError", "AttachmentContent",
+__all__ = ["auth", "scopes", "FilesClient", "MailClient", "MailboxAccessError", "MailboxBusy", "AttachmentContent",
            "AttachmentTooLarge", "UnsupportedAttachment", "CalendarClient", "TeamsClient", "image_refs",
            "OneNoteClient", "PowerBIClient", "DirectoryClient", "WorkbookClient", "Grant", "MicrosoftAuthError", "MicrosoftGrantExpired"]

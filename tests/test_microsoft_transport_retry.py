@@ -1,6 +1,6 @@
 """Transport Graph commun : une lecture (GET) qui reçoit 502, 503 ou 504 est
-renvoyée une seule fois, après une courte pause ; une écriture ne l'est jamais ; le
-429 reste remonté tel quel. La pause est remplacée par un enregistreur."""
+renvoyée une seule fois, après une courte pause ; sur un 429, deux fois au plus ; une
+écriture ne l'est jamais. La pause est remplacée par un enregistreur."""
 import json
 
 import pytest
@@ -68,6 +68,7 @@ class _Recording(requests.Session):
 def waits(monkeypatch):
     slept = []
     monkeypatch.setattr(_transport, "_sleep", slept.append)
+    monkeypatch.setattr(_transport, "_random", lambda: 0.0)
     return slept
 
 
@@ -115,13 +116,66 @@ def test_autres_statuts_non_reessayes(waits, status):
     assert len(session.seen) == 1 and waits == []
 
 
-def test_429_inchange_remonte_avec_son_delai(waits):
-    client, session = _client(_Answer(429, {"error": {"code": "TooManyRequests"}},
-                                      headers={"Retry-After": "3"}))
+def _throttled(headers=None, message="Application is over its MailboxConcurrency limit."):
+    return _Answer(429, {"error": {"code": "ApplicationThrottled", "message": message}},
+                   headers=headers)
+
+
+def test_429_attend_le_delai_donne_puis_relit(waits, monkeypatch):
+    monkeypatch.setattr(_transport, "_random", lambda: 0.5)
+    first = _throttled({"Retry-After": "3"})
+    client, session = _client(first, _throttled(), _Answer(payload={"id": "u1"}))
+    assert client.get_me() == {"id": "u1"}
+    assert waits == [3.5, 1.5] and first.closed  # délai donné, sinon défaut ; part au hasard
+    assert session.seen[0] == session.seen[1] == session.seen[2]
+
+
+def test_429_persistant_dit_de_lire_un_par_un(waits):
+    client, session = _client(*[_throttled({"Retry-After": "1"}) for _ in range(3)])
+    with pytest.raises(_transport.MailboxBusy, match="one item at a time") as e:
+        client.get_me()
+    assert e.value.status_code == 429 and e.value.retry_after == 1.0
+    assert len(session.seen) == 3 and waits == [1.0, 1.0]
+
+
+def test_429_d_un_autre_motif_garde_son_erreur(waits):
+    client, session = _client(*[_throttled(message="Too many requests") for _ in range(3)])
     with pytest.raises(UpstreamHTTPError) as e:
         client.get_me()
-    assert e.value.status_code == 429 and e.value.retry_after == 3.0
+    assert type(e.value) is UpstreamHTTPError and len(session.seen) == 3
+
+
+def test_429_au_delai_trop_long_remonte_sans_attendre(waits):
+    client, session = _client(_throttled({"Retry-After": "11"}))
+    with pytest.raises(_transport.MailboxBusy) as e:
+        client.get_me()
+    assert e.value.retry_after == 11.0 and len(session.seen) == 1 and waits == []
+
+
+@pytest.mark.parametrize("method", ["POST", "PATCH", "PUT", "DELETE"])
+def test_429_une_ecriture_n_est_jamais_renvoyee(waits, method):
+    refused = _throttled({"Retry-After": "1"})
+    refused.request = requests.Request(method, f"{G}/me/messages")
+    client, session = _client(refused)
+    with pytest.raises(UpstreamHTTPError) as e:
+        client._json(method, "/me/messages", json={"subject": "x"})
+    assert type(e.value) is UpstreamHTTPError and e.value.status_code == 429
     assert len(session.seen) == 1 and waits == []
+
+
+def test_piece_jointe_429_attend_puis_se_lit(waits):
+    meta = _Answer(payload={"@odata.type": "#microsoft.graph.fileAttachment",
+                            "name": "scan.pdf", "contentType": "application/pdf", "size": 4})
+    refused = _throttled({"Retry-After": "2"})
+    client, session = _client(meta, refused, _Answer(chunks=[b"%PDF"]), cls=MailClient)
+    assert client.get_attachment_content("m", "a", max_bytes=10).content == b"%PDF"
+    assert waits == [2.0] and refused.closed and refused.read == 0
+
+
+def test_piece_jointe_429_persistant_dit_de_lire_un_par_un(waits):
+    client, _ = _client(*[_throttled() for _ in range(3)], cls=MailClient)
+    with pytest.raises(_transport.MailboxBusy, match="attachments included"):
+        client.get_attachment_content("m", "a", max_bytes=10)
 
 
 def test_retry_after_court_respecte(waits):

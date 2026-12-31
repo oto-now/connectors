@@ -29,6 +29,9 @@ class _Resp:
             raise ValueError("not json")
         return self._payload
 
+    def close(self):
+        pass
+
 
 class _Seen(list):
     """The captured calls, plus `responses`: queued replies, served in order."""

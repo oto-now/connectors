@@ -31,7 +31,7 @@ connector:
   logo_domain: outlook.office.com
   terms: { url: "https://www.microsoft.com/licensing/terms/", checked_on: "2026-12-29" }
   namespace: outlook
-  version: 1.0.0
+  version: 1.0.1
   api_version: v1.0
   base_url: https://graph.microsoft.com/v1.0
   auth:
@@ -60,6 +60,8 @@ connector:
         message: "Microsoft refused the call: the consent of the signed-in person does not cover it (a write under a read-only consent), or they have no right on this object. It does not mean the object is absent." }
     - { status: 404, code: not_found, retryable: false,
         message: "Microsoft Graph object not found, or the signed-in person has no Exchange Online mailbox: check the id." }
+    - { status: 429, body: { path: error.message, contains: [MailboxConcurrency] }, code: rate_limited, retryable: true,
+        message: "Too many requests at the same time on this mailbox: make one call at a time, attachments included, each after the answer of the previous one." }
     - { status: 429, code: rate_limited, retryable: true,
         message: "Microsoft Graph is throttling these requests: wait a few minutes, then retry." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,

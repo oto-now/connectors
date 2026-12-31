@@ -4,7 +4,7 @@ import pytest
 from microsoft_fake import G, _Resp, calls  # noqa: F401
 from oto.tools.common import UpstreamHTTPError
 from oto.tools.common.path_segment import PathSegmentRefused
-from oto.tools.microsoft import CalendarClient, MailClient
+from oto.tools.microsoft import CalendarClient, MailClient, _transport
 
 ID, PATH = "AAMk/x+y==", "AAMk%2Fx%2By%3D%3D"
 FILE = {"name": "a.txt", "content_type": "text/plain", "content_bytes": b"x"}
@@ -56,11 +56,13 @@ def test_any_other_answer_writes_nothing(calls, call, answer):  # noqa: F811
 
 @pytest.mark.parametrize("status", [401, 403, 429, 500])
 @pytest.mark.parametrize("call", [w[0] for w in WRITES])
-def test_an_error_of_the_read_is_the_one_of_the_call(calls, call, status):  # noqa: F811
-    calls.responses.append(_Resp({"error": {"code": "x", "message": "y"}}, status_code=status))
+def test_an_error_of_the_read_is_the_one_of_the_call(calls, call, status, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(_transport, "_sleep", lambda s: None)
+    reads = 3 if status == 429 else 1  # a throttled read is retried twice, never the write
+    calls.responses.extend([_Resp({"error": {"code": "x", "message": "y"}}, status_code=status)] * reads)
     with pytest.raises(UpstreamHTTPError):
         call(ID)
-    assert [c["method"] for c in calls] == ["GET"]
+    assert [c["method"] for c in calls] == ["GET"] * reads
 
 
 @pytest.mark.parametrize("value", ["", " ", ".", "..", "a/../b", "../a", "a//b/..", "a%2Fb", "a/b%2Fc", "a%252Fb", "a/%2e%2e", "a/b\\..", True, None])
