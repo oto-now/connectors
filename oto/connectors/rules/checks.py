@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from .body import (PATH_PARAM, PLACES, argument_table, body_argument, body_argument_refusal, body_list_refusal,
-                   body_table_refusal, first_arguments, message_arguments)
+                   body_table_refusal, first_arguments, forward_arguments, message_arguments)
 
 # L'argument qui peut finir le gabarit du nom d'un fichier rendu (règle 17) : sa place est ce nom, pas la requête.
 FILE_NAME_ARGUMENT = "file_name"
@@ -81,6 +81,10 @@ def check_arguments(function: dict, where: str) -> None:
             place(argument, f"{kind} {api_name!r}")
     for field, argument in message_arguments(call).items():
         place(argument, f"message {field!r}")
+    # Un argument que seules les lectures d'un transfert nomment (`call.message.forward`, règle 42) : sa place est ces lectures.
+    for argument in forward_arguments(call):
+        if argument not in placed:
+            place(argument, "message forward")
     for files, argument in first_arguments(call).items():
         place(argument, f"first of {files!r}")
     if named_by_argument(function):

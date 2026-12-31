@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from fabrique.descriptions import CONNECTORS, DescriptionError, check, check_rules, load_all
+from fabrique.forward import typescript_only
 from fabrique.served import NOT_HELD
 from fabrique.typescript import served_input
 from oto.connectors import descriptions, serve
@@ -40,8 +41,9 @@ def test_a_served_description_keeps_the_call_drops_the_sample_and_serves_its_inp
         logo = {} if described.logo is None else {"logo": described.logo}
         connector = {k: v for k, v in described.data["connector"].items() if k not in NOT_HELD["connector"]}
         assert served["connector"] == {**connector, **logo}
-        assert [f["name"] for f in served["functions"]] == [f["name"] for f in described.data["functions"]]
-        for function, source in zip(served["functions"], described.data["functions"]):
+        sources = [f for f in described.data["functions"] if not typescript_only(f)]
+        assert [f["name"] for f in served["functions"]] == [f["name"] for f in sources]
+        for function, source in zip(served["functions"], sources):
             assert function["call"] == source["call"], function["name"]
             assert "sample" not in function.get("output", {}), function["name"]
             assert function["input"] == served_input(source), function["name"]

@@ -278,6 +278,12 @@ pas dire :
    connexion d'un consentement ») : le réglage déclare `host`, toutes les adresses où vont le secret, le code ou un jeton
    commencent par lui, l'identité déclare `subject` et `organization`, et une valeur de `from_token` ne vient en tête de
    `base_url` que bornée par lui (`fabrique/login_address.py`). Jugée pour chaque accès, après la règle 6.
+42. transférer un message (`call.message.forward`, docs/conception/corps-de-requete.md, « Transférer un message ») : un
+   brouillon seulement (`message_forward_sends`), `to` requis (`message_forward_to`), jamais une réponse
+   (`message_forward_reply`), les textes et les pièces bornés ensemble (`message_forward_bound`), de 1 à 20 pièces
+   (`message_forward_files`), deux lectures `GET` du connecteur (`message_forward_read`) et leurs arguments
+   (`message_forward_argument`). Les codes sont ceux des cas communs (`connectors/_cases/forward.yaml`), jugés dans cet
+   ordre (`fabrique/forward.py`). La fonction n'est servie qu'en TypeScript.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -314,6 +320,7 @@ from oto.connectors.custom_api.profile import PREFIX as CUSTOM_API_PREFIX
 from .confirm_reads import check_confirm_reads
 from .sends import check_sends
 from .free_read import check_free_read
+from .forward import check_forward
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
 from .login_address import check_login_address
@@ -1384,6 +1391,7 @@ def check_rules(data: dict, where: str) -> None:
         check_inline_files(function, where)
         check_multipart(function, where)
         check_message(function, where)
+        check_forward(data, function, where)
         check_output_file(data, function, where)
         check_output_paths(function, where)
         check_personal(function, where)

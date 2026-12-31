@@ -117,7 +117,7 @@ def _object(entries: list[tuple[str, str]], indent: int) -> str:
     return "{\n" + body + "\n" + "  " * indent + "}"
 
 
-def _request(call: dict) -> str:
+def _request(connector: str, call: dict) -> str:
     """La requête : `body` est une table (nom côté API → argument, ou → table emboîtée, règle 22), recopiée telle quelle,
     ou le nom de l'argument qui forme le corps entier (règle 20), recopié tel quel en texte ; un hôte qui n'attend
     qu'une table plate refuse l'une et l'autre à la déclaration, au lieu d'envoyer un corps faux."""
@@ -146,7 +146,7 @@ def _request(call: dict) -> str:
     if "message" in call:
         # Défauts résolus (`message_spec`), dans les noms de la sortie : `in_reply_to` en `inReplyTo`, `max_bytes` en
         # `maxBytes`.
-        entries.append(("message", js({camel(key): value for key, value in message_spec(call).items()})))
+        entries.append(("message", js({camel(key): value for key, value in message_spec(connector, call).items()})))
     if "constants" in call:
         entries.append(("constants", js(call["constants"])))
     if "encode" in call:
@@ -222,7 +222,7 @@ def function_definition(connector: str, function: dict, requires: Sequence[str] 
         entries.append(("checks", _list([_check(c) for c in function["checks"]], 1)))
     if "expect" in function:
         entries.append(("expect", _list([_check(c) for c in function["expect"]], 1)))
-    entries.append(("request", _request(function["call"])))
+    entries.append(("request", _request(connector, function["call"])))
     if "timeout_s" in function:
         entries.append(("timeoutMs", js(function["timeout_s"] * 1000)))
     if function.get("background") is True:

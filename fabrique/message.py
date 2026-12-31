@@ -23,6 +23,8 @@ from __future__ import annotations
 from oto.connectors.rules.body import MESSAGE_FIELDS, body_argument, message_arguments
 from oto.connectors.rules.checks import DescriptionError
 
+from .forward import forward_fields
+
 RULE = 31
 
 MESSAGE_REFUSALS = ("message_body_form", "message_place", "message_method", "message_paginated", "message_argument_type",
@@ -38,15 +40,18 @@ MESSAGE_MAX_BYTES = 26_214_400
 MESSAGE_DEFAULT_MAX_BYTES = 4_194_304
 
 
-def message_spec(call: dict) -> dict | None:
+def message_spec(connector: str, call: dict) -> dict | None:
     """Le message construit d'une requête, défauts résolus (`max_bytes` de 4 Mio, avec des pièces jointes seulement),
-    dans l'ordre des champs : la forme que porte la sortie TypeScript, pour que l'hôte n'ait aucun défaut à connaître."""
+    dans l'ordre des champs, puis le transfert (règle 42) : la forme que porte la sortie TypeScript, pour que l'hôte n'ait
+    aucun défaut à connaître."""
     message = call.get("message")
     if message is None:
         return None
     spec = {"at": message["at"], **message_arguments(call)}
     if "attachments" in message:
         spec["max_bytes"] = message.get("max_bytes", MESSAGE_DEFAULT_MAX_BYTES)
+    if "forward" in message:
+        spec["forward"] = forward_fields(connector, message["forward"])
     return spec
 
 

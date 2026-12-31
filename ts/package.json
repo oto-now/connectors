@@ -41,6 +41,7 @@
     "./inline-file-cases": "./src/inline-file-cases.ts",
     "./multipart-related-cases": "./src/multipart-related-cases.ts",
     "./message-cases": "./src/message-cases.ts",
+    "./forward-cases": "./src/forward-cases.ts",
     "./query-settings-cases": "./src/query-settings-cases.ts",
     "./custom-api": "./src/custom-api/index.ts"
   },

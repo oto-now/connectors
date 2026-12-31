@@ -73,14 +73,15 @@ function inlineFiles(declared: Json): Json {
 }
 
 /** Le message construit, défauts résolus (`maxBytes` avec des pièces jointes), comme `message_spec` côté fabrique. */
-function message(declared: Json): Json {
+function message(connector: string, declared: Json): Json {
   const out: Json = { at: declared.at }
   for (const field of MESSAGE_FIELDS) if (field in declared) out[camel(field)] = declared[field]
   if ("attachments" in declared) out.maxBytes = declared.max_bytes ?? MESSAGE_MAX_BYTES
+  if ("forward" in declared) out.forward = Object.fromEntries(Object.entries<Json>(copy(declared.forward)).map(([kind, read]) => [kind, { ...read, function: `${connector}.${read.function}` }]))
   return out
 }
 
-function request(call: Json): Json {
+function request(connector: string, call: Json): Json {
   const out: Json = {
     method: call.method,
     path: call.path,
@@ -95,7 +96,7 @@ function request(call: Json): Json {
   if ("files" in call) out.files = copy(call.files)
   if ("multipart" in call) out.multipart = call.multipart
   if ("inline_files" in call) out.inlineFiles = inlineFiles(call.inline_files)
-  if ("message" in call) out.message = message(call.message)
+  if ("message" in call) out.message = message(connector, call.message)
   for (const key of ["constants", "encode"]) if (key in call) out[key] = copy(call[key])
   return out
 }
@@ -204,7 +205,7 @@ export function functionDefinition(connector: string, fn: Json, requires: readon
   out.refusals = (fn.refusals ?? []).map((r: Json) => ({ code: r.code, when: copy(r.when), message: r.message, ...signal(r) }))
   if ("checks" in fn) out.checks = copy(fn.checks)
   if ("expect" in fn) out.expect = copy(fn.expect)
-  out.request = request(fn.call)
+  out.request = request(connector, fn.call)
   if ("timeout_s" in fn) out.timeoutMs = fn.timeout_s * 1000
   if (fn.background === true) out.background = true
   if ("async" in fn) out.async = asyncJob(connector, fn.async)

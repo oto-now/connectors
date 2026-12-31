@@ -6,7 +6,7 @@ import pathlib
 from dataclasses import dataclass
 
 from . import (auth_cases, background_cases, body_cases, carte, cases, confirm_reads_cases, error_cases, file_cases,
-               inline_file_cases, jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases,
+               forward_cases, inline_file_cases, jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases,
                nested_body_cases, python, query_settings_cases, refresh_token_cases, same_id_cases, sends_cases, served,
                session_login_cases, setting_host_cases, strip_cases, terms_cases, text_encoding_cases)
 from .descriptions import CONNECTORS, REPO, SCHEMA_PATH, load_all
@@ -32,7 +32,7 @@ class Result:
 def generate(root: pathlib.Path = CONNECTORS) -> Result:
     """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, clés gardées d'un objet
     embarqué, authentification, compte de service, jeton de rafraîchissement, connexion par session, texte à encodage de repli, conditions du service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
-    en liste, fichier dans un corps JSON, corps multipart/related, message construit, lectures avant l'accord, ce
+    en liste, fichier dans un corps JSON, corps multipart/related, message construit, transfert, lectures avant l'accord, ce
     qu'une fonction dit envoyer, même identifiant, hôte d'un réglage), contrôlés d'abord : un seul fautif, et rien n'est généré."""
     descriptions = load_all(root)
     modules = [connector_module(description) for description in descriptions]
@@ -72,6 +72,8 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
         multipart_related_cases.load(root / multipart_related_cases.CASES.relative_to(CONNECTORS)))
     files[message_cases.OUTPUT_NAME] = message_cases.typescript_source(
         message_cases.load(root / message_cases.CASES.relative_to(CONNECTORS)))
+    files[forward_cases.OUTPUT_NAME] = forward_cases.typescript_source(
+        forward_cases.load(root / forward_cases.CASES.relative_to(CONNECTORS)))
     files[confirm_reads_cases.OUTPUT_NAME] = confirm_reads_cases.typescript_source(
         confirm_reads_cases.load(root / confirm_reads_cases.CASES.relative_to(CONNECTORS)))
     files[sends_cases.OUTPUT_NAME] = sends_cases.typescript_source(

@@ -1,7 +1,8 @@
 """La carte du parc : `docs/carte-du-parc.md`, une ligne par connecteur décrit, générée des descriptions contrôlées.
 
 Elle dit, pour chaque connecteur, son type (la règle de `kind`), ses fonctions par classe, sa sonde, ses coûts
-déclarés, ses niveaux d'accès et ses fonctions non générées (celles que `python -m fabrique` nomme). Aucun second
+déclarés, ses niveaux d'accès et ses fonctions non générées (celles que `python -m fabrique` nomme). Elle nomme aussi les
+fonctions servies en TypeScript seulement (`typescript_only`), absentes de la sortie Python. Aucun second
 parseur : elle lit les descriptions que `load_all` a validées et les modules que la fabrique a produits.
 `python -m fabrique --check` échoue quand le fichier commité ne les suit plus.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 from oto.connectors.engine.accesses import merged
 
 from .descriptions import REPO, Description
+from .forward import typescript_only
 from .typescript import Module
 
 OUTPUT = REPO / "docs" / "carte-du-parc.md"
@@ -77,6 +79,11 @@ HEADER = ["connecteur", "libellé", "version", "type", "clé de la plateforme", 
 ALIGN = ["---", "---", "---", "---", "---", "---:", "---:", "---:", "---:", "---", "---:", "---", "---:"]
 
 
+def typescript_names(descriptions: list[Description]) -> list[str]:
+    """Les fonctions servies en TypeScript seulement, qualifiées, par ordre alphabétique."""
+    return sorted(f"{d.name}.{f['name']}" for d in descriptions for f in d.data["functions"] if typescript_only(f))
+
+
 def markdown_source(descriptions: list[Description], modules: list[Module]) -> str:
     skipped = {m.connector: len(m.skipped) for m in modules}
     rows = []
@@ -139,6 +146,12 @@ def markdown_source(descriptions: list[Description], modules: list[Module]) -> s
         _row(["type", "connecteurs", "fonctions"]),
         "| --- | ---: | ---: |",
         *(_row([k, n, f]) for k, (n, f) in by_kind.items()),
+        "",
+        "## Servies en TypeScript seulement",
+        "",
+        "Absentes de la sortie Python, dont le client ne sait pas les faire (`fabrique/forward.py`) :",
+        "",
+        *(f"- `{name}`" for name in typescript_names(descriptions)),
         "",
     ]
     return "\n".join(lines)

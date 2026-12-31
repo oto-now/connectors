@@ -169,6 +169,32 @@ call:
 - La fabrique refuse ce qui précède avec ces codes, dans cet ordre (règle 31, [fabrique](fabrique.md)) ; les cas communs (`connectors/_cases/message.yaml`, sortis en `ts/src/message-cases.ts`) disent, sur des appels simulés avec un faux magasin de fichiers et des frontières injectées, le message exact (ses lignes), la requête envoyée, les fichiers consommés, les refus d'un appel, jugés dans cet ordre (`message_header_control`, `message_address`, `not_found`, `file_too_large`) et une fonction refusée par code. Le paquet `email` de Python relit chaque message attendu (en-têtes décodés, un destinataire par entrée, son nom et son addr-spec, texte, HTML, noms et octets des pièces jointes), un lecteur qui ne doit rien à la référence des tests.
 - **Sortie TypeScript** : `RequestSpec.message` (`BuiltMessage` : `at`, chaque champ en camelCase, `maxBytes` toujours dit avec `attachments`). Un paquet d'hôte antérieur ne lit pas la clé : il enverrait le corps sans message, que le tiers refuse. L'épingle de ce dépôt dont une description s'en sert monte avec celle d'oto-core.
 
+### Transférer un message
+
+*Proposé le 2026-12-31 (issue #173), à valider par le mainteneur.* Un brouillon peut reprendre un message du compte, avec son contenu et ses pièces, sans que l'agent recopie rien : `call.message.forward` nomme deux lectures du même connecteur, que l'hôte fait lui-même, sur le compte de l'appel, avant de composer.
+
+```yaml
+message:
+  # … at, to, cc, bcc, subject, text, html, attachments, max_bytes
+  forward:
+    message:
+      function: get_message
+      arguments: { message_id: { argument: message_id }, format: { value: full } }
+      mail: payload
+    files:
+      function: get_attachment
+      arguments: { message_id: { argument: message_id }, attachment_id: { part: body.attachmentId }, file_name: { value: attachment.pdf } }
+      max: 20
+```
+
+- **`message`** : la lecture qui rend l'original en arbre de parties (`mimeType`, `filename`, `headers`, `body`, `parts`), au chemin `mail`, la forme de `kind: mail` de `confirm.reads`. **`files`** : celle qui rend les octets d'une pièce, encodés dans sa réponse (`output.file`, `base64` ou `base64url`), `max` au plus, de 1 à 20. Le fichier ne se range nulle part : seuls ses octets servent.
+- **Leurs arguments** viennent d'un argument requis de la fonction (`argument`), d'une constante (`value`) ou, pour `files` seulement, d'un champ de la partie (`part`). Un argument que seules ces lectures nomment a sa place en elles (règle 1).
+- **Un brouillon, jamais un envoi** : la fonction est `write`, sans `send` ni `sends` (`message_forward_sends`) ; l'envoi du brouillon garde sa confirmation. `to` est requis (`message_forward_to`) : ni destinataire, ni copie cachée, ni adresse de réponse de l'original n'est repris. Ni `in_reply_to` ni `references` (`message_forward_reply`).
+- **Tout ou rien** : l'hôte refuse l'appel, rien n'étant écrit, quand l'original ou une pièce ne se lit pas entier (`forward_unreadable`), quand une lecture est refusée (`forward_read_failed`), ou quand les textes composés, les pièces de l'original et celles de l'appelant dépassent ensemble `max_bytes` (`forward_too_large` ; `attachments` est donc exigé, `message_forward_bound`).
+- **Servie en TypeScript seulement**, règle générale du format, jugée sur la déclaration et non sur le connecteur (`fabrique/forward.py`, `typescript_only`) : aucun client Python ne transfère. La fonction est absente des descriptions servies en Python et de `declared.py`, si bien qu'aucun outil n'y échoue à l'appel ; la carte du parc la nomme (« Servies en TypeScript seulement »).
+- La fabrique refuse ce qui précède avec ces codes (règle 42, avec `message_forward_files`, `message_forward_read` et `message_forward_argument`), les mêmes qu'oto-core à la déclaration. Les cas communs (`connectors/_cases/forward.yaml`, sortis en `ts/src/forward-cases.ts`) disent les chemins lus, le message exact, les refus d'un appel et une fonction refusée par code. Le profil Custom API n'admet aucun message construit, donc aucun transfert.
+- **Sortie TypeScript** : `BuiltMessage.forward` (`ForwardedMessage`), le nom de chaque lecture qualifié. Un oto-core antérieur refuse la fonction à la déclaration : l'épingle monte avec lui.
+
 ## Décisions et alternatives écartées
 
 - **Un corps en liste dit par une forme de `body`** (`body: [ { … } ]`, une table dans une liste) : écarté le 2026-11-11. Il aurait fallu doubler chaque forme (table, emboîtée, argument entier) et ses contrôles ; le drapeau les garde toutes, et une table dans une liste laisserait croire qu'une liste de plusieurs tables se dit.
@@ -197,7 +223,7 @@ call:
 
 ## Questions ouvertes
 
-- Le message construit : un nom d'adresse non ASCII entre guillemets qui porte lui-même des guillemets échappés (ses guillemets de bout seuls sont retirés) ; un message sans brouillon (`messages.send`), sensible, à décrire quand un agent en aura besoin ; le transfert d'un message avec ses pièces jointes (#173).
+- Le message construit : un nom d'adresse non ASCII entre guillemets qui porte lui-même des guillemets échappés (ses guillemets de bout seuls sont retirés) ; un message sans brouillon (`messages.send`), sensible, à décrire quand un agent en aura besoin.
 - Un corps qui est un tableau nu de plusieurs éléments ou de valeurs simples (les membres d'une liste, les catégories d'une écriture comptable), un corps en formulaire (`meta_ads`, les groupes d'utilisateurs de `slack`). Le tableau d'un seul objet se dit par `body_list`.
 - Un argument emballé dans une liste d'objets (`filterGroups: [{filters}]`), un argument scalaire emballé en liste d'un élément, deux arguments fusionnés en une liste, un argument dans une liste (l'assigné d'une tâche) ; un argument envoyé à deux places (chemin et query) ; un objet formé depuis un argument (`entity: {id}` depuis un identifiant nu) ; une valeur dérivée (une échéance complétée à minuit) ; un second appel ; un corps qui est un dictionnaire auquel le client ajoute l'identifiant.
 - Un attribut à choix multiple (une liste de textes) parmi des clés libres à valeur simple, que la règle 20 refuse ; une liste d'enregistrements dont chacun porte un `attributes: {type}` que pose le client.
@@ -215,3 +241,4 @@ call:
 - 2026-12-02 : renvoi au fichier dans un corps JSON (`call.inline_files`) ; l'argument du corps entier qui porte un fichier échappe à l'objet strict de la règle 20 — décidé par le mainteneur (source : issue #327).
 - 2026-12-03 : le message construit : `call.message`, un courriel RFC 5322 composé par l'hôte à partir d'une liste fermée de champs, pièces jointes comprises, posé en base64url au chemin `at` du corps ; règle 31 de la fabrique, sortie TypeScript `RequestSpec.message`, cas communs `connectors/_cases/message.yaml` ; premiers usages `gmail.create_draft` et `update_draft` — décidé par le mainteneur (source : issue #333).
 - 2026-12-03 : relu en revue de PR le 03/12/2026, une entrée d'adresse reste un seul destinataire : un nom ASCII qui porte un caractère spécial de la RFC 5322 s'écrit cité, `\` et `"` échappés ; une addr-spec qui porte un blanc, `,`, `;`, `<`, `>` ou `"` refuse l'appel (`message_address`) ; cinq choix validés par le mainteneur le 03/12/2026 (base64url sans remplissage, addr-spec UTF-8 telle quelle, liste vide, pas de `name=`, 5 Mo pour Gmail, à éprouver par un vrai brouillon avant de servir) — décidé par le mainteneur (source : issue #333).
+- 2026-12-31 : transférer un message (`call.message.forward`) : deux lectures du connecteur faites par l'hôte, un brouillon seulement, servi en TypeScript seulement ; règle 42 de la fabrique et cas communs `connectors/_cases/forward.yaml` — proposé, à valider par le mainteneur (source : issue #173).

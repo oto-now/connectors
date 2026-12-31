@@ -225,6 +225,9 @@ export function checkArguments(fn: Json, where: string): void {
   // Les champs d'un message construit (`call.message`, règle 31) : leur place est le message.
   for (const field of MESSAGE_FIELDS)
     if (isObject(call.message) && field in call.message) place(call.message[field], `message ${repr(field)}`)
+  // Un argument que seules les lectures d'un transfert nomment (`call.message.forward`, règle 42) : sa place est ces lectures.
+  for (const read of Object.values<Json>((isObject(call.message) && call.message.forward) || {}))
+    for (const source of Object.values<Json>(read.arguments)) if ("argument" in source && !placed.has(source.argument)) place(source.argument, "message forward")
   const pagination = fn.pagination
   // Le texte en tête d'une liste de fichiers (`inline_files.<argument>.first`, règle 29) : sa place est cette liste.
   for (const [files, spec] of Object.entries<Json>(call.inline_files ?? {}))
