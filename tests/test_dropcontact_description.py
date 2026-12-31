@@ -116,9 +116,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_0_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.1"
+    assert description["connector"]["version"] == "1.0.2"
     check(description, DROPCONTACT)
 
 
@@ -213,7 +213,7 @@ def test_every_field_that_names_a_person_is_personal():
         assert not any(s.get("personal") for s in function["input"]["properties"].values()), name
     items = functions["submit"]["input"]["properties"]["contacts"]["items"]
     personal = {p for p, s in items["properties"].items() if s.get("personal")}
-    assert personal == PERSONAL_FIELDS
+    assert PERSONAL_FIELDS <= personal
     assert items["properties"]["custom_fields"]["additionalProperties"] == {"type": "string", "personal": True}
 
 

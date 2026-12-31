@@ -46,7 +46,7 @@ connector:
   logo_domain: dropcontact.com
   terms: { url: "https://www.dropcontact.com/terms", checked_on: "2026-12-29" }
   namespace: dropcontact
-  version: 1.0.1
+  version: 1.0.2
   api_version: v1
   base_url: https://api.dropcontact.com/v1
   auth: { kind: api_key, in: header, name: X-Access-Token, key: api_key }
@@ -109,13 +109,13 @@ functions:
               full_name: { type: string, minLength: 1, personal: true }
               phone: { type: string, minLength: 1, personal: true }
               linkedin: { type: string, minLength: 1, personal: true, description: "The person's LinkedIn profile URL." }
-              company: { type: string, minLength: 1 }
-              website: { type: string, minLength: 1, description: "The company website." }
-              num_siren: { type: string, minLength: 1, description: "The company's SIREN number." }
-              siret: { type: string, minLength: 1 }
-              company_linkedin: { type: string, minLength: 1, description: "The company's LinkedIn page URL." }
-              country: { type: string, minLength: 2, description: "A country code, e.g. FR." }
-              job: { type: string, minLength: 1, description: "The person's job title." }
+              company: { type: string, minLength: 1, personal: true }
+              website: { type: string, minLength: 1, description: "The company website.", personal: true }
+              num_siren: { type: string, minLength: 1, description: "The company's SIREN number.", personal: true }
+              siret: { type: string, minLength: 1, personal: true }
+              company_linkedin: { type: string, minLength: 1, description: "The company's LinkedIn page URL.", personal: true }
+              country: { type: string, minLength: 2, description: "A country code, e.g. FR.", personal: true }
+              job: { type: string, minLength: 1, description: "The person's job title.", personal: true }
               custom_fields:
                 type: object
                 additionalProperties: { type: string, personal: true }

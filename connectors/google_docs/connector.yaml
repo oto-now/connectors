@@ -73,7 +73,7 @@ connector:
   logo_domain: docs.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: google_docs
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://docs.googleapis.com/v1
   auth:
@@ -329,6 +329,7 @@ functions:
                 required: [uri]
                 properties:
                   uri:
+                    personal: true
                     type: string
                     pattern: "^https?://[^\\s]+$"
                     maxLength: 2048

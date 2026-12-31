@@ -107,7 +107,7 @@ connector:
   logo_domain: brevo.com
   terms: { url: "https://www.brevo.com/legal/termsofuse/", checked_on: "2026-12-29" }
   namespace: brevo
-  version: 2.1.4
+  version: 2.1.5
   api_version: v3
   base_url: https://api.brevo.com/v3
   auth: { kind: api_key, in: header, name: api-key, key: api_key }
@@ -632,7 +632,7 @@ functions:
       additionalProperties: false
       required: [name, folder_id]
       properties:
-        name: { type: string, minLength: 1, description: "List name." }
+        name: { type: string, minLength: 1, description: "List name.", personal: true }
         folder_id: { type: integer, minimum: 1, description: "Folder id." }
     examples:
       - { title: A newsletter list, input: { name: Newsletter, folder_id: 1 } }
@@ -654,7 +654,7 @@ functions:
       required: [list_id]
       properties:
         list_id: *list_id
-        name: { type: string, minLength: 1, description: "New name." }
+        name: { type: string, minLength: 1, description: "New name.", personal: true }
         folder_id: { type: integer, minimum: 1, description: "Folder to move it to." }
     examples:
       - { title: Rename a list, input: { list_id: 3, name: Customers } }
@@ -1098,7 +1098,7 @@ functions:
         subject: { type: string, minLength: 1, personal: true }
         sender: *sender
         html_content: { type: string, minLength: 1, personal: true }
-        html_url: { type: string, minLength: 1, description: "Address of the HTML body, instead of html_content." }
+        html_url: { type: string, minLength: 1, description: "Address of the HTML body, instead of html_content.", personal: true }
         reply_to: &reply_to_email { type: string, minLength: 1, personal: true, description: "Reply-to email." }
         to_field: { type: string, minLength: 1, description: "The To field, e.g. {{contact.FIRSTNAME}}.", personal: true }
         tag: { type: string, minLength: 1 }
@@ -1136,7 +1136,7 @@ functions:
         subject: { type: string, minLength: 1, personal: true }
         sender: *sender
         html_content: { type: string, minLength: 1, personal: true }
-        html_url: { type: string, minLength: 1 }
+        html_url: { type: string, minLength: 1, personal: true }
         reply_to: *reply_to_email
         to_field: { type: string, minLength: 1, personal: true }
         tag: { type: string, minLength: 1 }
@@ -1228,11 +1228,11 @@ functions:
       additionalProperties: false
       required: [name, sender]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         sender: *sender
         subject: { type: string, minLength: 1, personal: true }
         html_content: { type: string, minLength: 1, personal: true }
-        html_url: { type: string, minLength: 1 }
+        html_url: { type: string, minLength: 1, personal: true }
         template_id: { type: integer, minimum: 1, description: "An active template whose content is copied." }
         recipients: &recipients
           type: object
@@ -1287,7 +1287,7 @@ functions:
             subject: { type: string, minLength: 1, personal: true }
             previewText: { type: string, minLength: 1, personal: true }
             htmlContent: { type: string, minLength: 1, personal: true }
-            htmlUrl: { type: string, minLength: 1 }
+            htmlUrl: { type: string, minLength: 1, personal: true }
             sender: *sender
             recipients: *recipients
             replyTo: *reply_to_email
@@ -1386,7 +1386,7 @@ functions:
         deal_stage: { type: string, minLength: 1, description: "Stage id." }
         pipeline: { type: string, minLength: 1, description: "Pipeline id." }
         linked_companies_ids: { type: string, minLength: 1, description: "A company id." }
-        linked_contacts_ids: { type: string, minLength: 1, description: "A contact id." }
+        linked_contacts_ids: { type: string, minLength: 1, description: "A contact id.", personal: true }
         sort: *sort
         sort_by: &sort_by { type: string, minLength: 1, description: "Field to sort by." }
         modified_since: *modified_since
@@ -1414,7 +1414,7 @@ functions:
       additionalProperties: false
       required: [object_id]
       properties:
-        object_id: &object_id { type: string, minLength: 1, description: "Id of the CRM object." }
+        object_id: &object_id { type: string, minLength: 1, description: "Id of the CRM object.", personal: true }
     examples:
       - { title: A deal, input: { object_id: 0000000000000000000000d1 } }
     call: { method: GET, path: "/crm/deals/{object_id}" }
@@ -1501,8 +1501,8 @@ functions:
         object_id: *object_id
         link_contact_ids: *contact_ids
         unlink_contact_ids: *contact_ids
-        link_ids: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Company ids to link." }
-        unlink_ids: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Company ids to unlink." }
+        link_ids: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Company ids to link." }
+        unlink_ids: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Company ids to unlink." }
     examples:
       - { title: Link a contact and a company, input: { object_id: 0000000000000000000000d1, link_contact_ids: [12], link_ids: [0000000000000000000000c1] } }
     call:
@@ -1528,7 +1528,7 @@ functions:
       properties:
         limit: *crm_limit
         page: { type: integer, minimum: 1, description: "Page number, from 1." }
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         owner: { type: string, minLength: 1, personal: true, description: "Owner: an account email." }
         sort: *sort
         sort_by: *sort_by
@@ -1636,8 +1636,8 @@ functions:
         object_id: *object_id
         link_contact_ids: *contact_ids
         unlink_contact_ids: *contact_ids
-        link_ids: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Deal ids to link." }
-        unlink_ids: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Deal ids to unlink." }
+        link_ids: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Deal ids to link." }
+        unlink_ids: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Deal ids to unlink." }
     examples:
       - { title: Link a deal, input: { object_id: 0000000000000000000000c1, link_ids: [0000000000000000000000d1] } }
     call:
@@ -1667,7 +1667,7 @@ functions:
         status: { type: string, enum: [done, undone] }
         date: { type: string, enum: [overdue, today, tomorrow, week] }
         assign_to: { type: string, minLength: 1, personal: true, description: "Assignee: an account email or id." }
-        contacts: { type: string, minLength: 1, description: "A contact id." }
+        contacts: { type: string, minLength: 1, description: "A contact id.", personal: true }
         deals: { type: string, minLength: 1, description: "A deal id." }
         companies: { type: string, minLength: 1, description: "A company id." }
         sort: *sort
@@ -1782,7 +1782,7 @@ functions:
         limit: *crm_limit
         offset: *offset
         entity: { type: string, enum: [companies, deals, contacts] }
-        entity_ids: { type: string, minLength: 1, description: "Ids of that entity, comma separated." }
+        entity_ids: { type: string, minLength: 1, description: "Ids of that entity, comma separated.", personal: true }
         date_from: { type: integer, minimum: 0, description: "Timestamp in milliseconds." }
         date_to: { type: integer, minimum: 0, description: "Timestamp in milliseconds." }
         sort: *sort

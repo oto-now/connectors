@@ -37,7 +37,7 @@ connector:
   logo_domain: klaviyo.com
   terms: { url: "https://www.klaviyo.com/legal/terms-of-service", checked_on: "2026-12-29" }
   namespace: klaviyo
-  version: 1.0.4
+  version: 1.0.5
   api_version: "2026-07-15"
   base_url: https://a.klaviyo.com/api
   auth:
@@ -1181,7 +1181,7 @@ functions:
               additionalProperties: false
               required: [profiles]
               properties:
-                custom_source: { type: string, minLength: 1, description: "Where the consent was gathered, stored on the consent record." }
+                custom_source: { type: string, minLength: 1, description: "Where the consent was gathered, stored on the consent record.", personal: true }
                 historical_import: { type: boolean, default: false }
                 profiles:
                   type: object

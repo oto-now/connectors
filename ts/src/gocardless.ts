@@ -20,7 +20,8 @@ export const listCreditors = defineFunction({
       "after": {
         "type": "string",
         "pattern": "^[0-9A-Za-z]{2,40}$",
-        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page."
+        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page.",
+        "personal": true
       },
       "before": {
         "type": "string",
@@ -84,7 +85,8 @@ export const listPayments = defineFunction({
       "after": {
         "type": "string",
         "pattern": "^[0-9A-Za-z]{2,40}$",
-        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page."
+        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page.",
+        "personal": true
       },
       "before": {
         "type": "string",
@@ -242,7 +244,8 @@ export const listEvents = defineFunction({
       "after": {
         "type": "string",
         "pattern": "^[0-9A-Za-z]{2,40}$",
-        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page."
+        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page.",
+        "personal": true
       },
       "before": {
         "type": "string",
@@ -298,7 +301,8 @@ export const listPayouts = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 140,
-        "description": "The exact label carried on the bank statement."
+        "description": "The exact label carried on the bank statement.",
+        "personal": true
       },
       "created_gt": {
         "type": "string",
@@ -313,7 +317,8 @@ export const listPayouts = defineFunction({
       "after": {
         "type": "string",
         "pattern": "^[0-9A-Za-z]{2,40}$",
-        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page."
+        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page.",
+        "personal": true
       },
       "before": {
         "type": "string",
@@ -396,7 +401,8 @@ export const listPayoutItems = defineFunction({
       "after": {
         "type": "string",
         "pattern": "^[0-9A-Za-z]{2,40}$",
-        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page."
+        "description": "Cursor: meta.cursors.after of the previous page (the id of its last item); the next, older page.",
+        "personal": true
       },
       "before": {
         "type": "string",
@@ -434,7 +440,7 @@ export const connector = defineConnector({
   name: "gocardless",
   label: "GoCardless",
   namespace: "gocardless",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "2015-07-06",
   description: "GoCardless, direct debit collection (SEPA, Bacs and others): the merchant accounts, the payments and their status, mandates, customers, the event timeline (the reason a payment failed), and the bank payouts with their lines, one per payment, failure, chargeback, refund or fee. Read only.",
   logoDomain: "gocardless.com",

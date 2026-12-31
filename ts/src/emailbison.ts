@@ -92,13 +92,13 @@ export const listCampaigns = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1, "description": "A search term."},
+      "search": {"type": "string", "minLength": 1, "description": "A search term.", "personal": true},
       "status": {
         "type": "string",
         "enum": ["draft", "launching", "active", "stopped", "completed", "paused", "failed", "queued", "archived"]
       },
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -243,7 +243,7 @@ export const listCampaignLeads = defineFunction({
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "excluded_tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "without_tags": {"type": "integer", "enum": [0, 1], "description": "1 for yes, 0 for no."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -285,7 +285,7 @@ export const listCampaignSenderEmails = defineFunction({
     "required": ["campaign_id"],
     "properties": {
       "campaign_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -332,7 +332,7 @@ export const listCampaignScheduledEmails = defineFunction({
         "enum": ["scheduled", "sent", "failed", "paused", "stopped", "bounced", "unsubscribed"]
       },
       "scheduled_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "YYYY-MM-DD."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -388,7 +388,7 @@ export const listLeads = defineFunction({
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "excluded_tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "without_tags": {"type": "integer", "enum": [0, 1], "description": "1 for yes, 0 for no."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -574,7 +574,7 @@ export const listReplies = defineFunction({
       "sender_email_id": {"type": "integer", "minimum": 1},
       "lead_id": {"type": "integer", "minimum": 1},
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -676,7 +676,7 @@ export const listSenderEmails = defineFunction({
       "tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "excluded_tag_ids": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "integer", "minimum": 1}},
       "without_tags": {"type": "integer", "enum": [0, 1], "description": "1 for yes, 0 for no."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -795,8 +795,8 @@ export const createLead = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "personal": true},
       "last_name": {"type": "string", "personal": true},
       "email": {"type": "string", "pattern": "^\\S+@\\S+$", "personal": true},
-      "title": {"type": "string"},
-      "company": {"type": "string"},
+      "title": {"type": "string", "personal": true},
+      "company": {"type": "string", "personal": true},
       "notes": {"type": "string", "personal": true},
       "custom_variables": {
         "type": "array",
@@ -849,8 +849,8 @@ export const createLeads = defineFunction({
             "first_name": {"type": "string", "minLength": 1, "personal": true},
             "last_name": {"type": "string", "personal": true},
             "email": {"type": "string", "pattern": "^\\S+@\\S+$", "personal": true},
-            "title": {"type": "string"},
-            "company": {"type": "string"},
+            "title": {"type": "string", "personal": true},
+            "company": {"type": "string", "personal": true},
             "notes": {"type": "string", "personal": true},
             "custom_variables": {
               "type": "array",
@@ -904,8 +904,8 @@ export const updateLead = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "personal": true},
       "last_name": {"type": "string", "personal": true},
       "email": {"type": "string", "pattern": "^\\S+@\\S+$", "personal": true},
-      "title": {"type": "string"},
-      "company": {"type": "string"},
+      "title": {"type": "string", "personal": true},
+      "company": {"type": "string", "personal": true},
       "notes": {"type": "string", "personal": true},
       "custom_variables": {
         "type": "array",
@@ -947,7 +947,7 @@ export const createTag = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["name"],
-    "properties": {"name": {"type": "string", "minLength": 1}}
+    "properties": {"name": {"type": "string", "minLength": 1, "personal": true}}
   },
   examples: [
     { title: "A tag", input: {"name": "Hot lead"} },
@@ -1421,7 +1421,7 @@ export const createWebhook = defineFunction({
     "additionalProperties": false,
     "required": ["name", "url", "events"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "url": {"type": "string", "pattern": "^https://\\S+$", "personal": true},
       "events": {
         "type": "array",
@@ -1502,7 +1502,7 @@ export const connector = defineConnector({
   name: "emailbison",
   label: "EmailBison",
   namespace: "emailbison",
-  version: "1.0.4",
+  version: "1.0.5",
   apiVersion: "1.0.0",
   description: "EmailBison, cold email outreach on your own instance: read campaigns and their stats, sequence steps, leads, the master inbox replies and conversation threads, sending accounts, tags and webhooks; create and update leads, tag them, add leads or a lead list to a campaign, pause or resume a campaign, reply to an email, mark a reply interested or read, blacklist an address or a domain, and register webhooks that wake agents on replies.",
   logoDomain: "emailbison.com",

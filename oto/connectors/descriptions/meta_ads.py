@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                'terms': {'url': 'https://www.facebook.com/legal/self_service_ads_terms',
                          'checked_on': '2026-12-29'},
                'namespace': 'meta_ads',
-               'version': '1.1.2',
+               'version': '1.1.3',
                'api_version': 'v25.0',
                'base_url': 'https://graph.facebook.com/v25.0',
                'auth': {'kind': 'bearer', 'token': 'access_token'},
@@ -58,7 +58,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                                               'description': 'JSON list of statuses, e.g. '
                                                                              '["ACTIVE"], ["PAUSED"], '
                                                                              '["ARCHIVED"].'},
-                                         'filtering': {'type': 'string',
+                                         'filtering': {'personal': True,
+                                                       'type': 'string',
                                                        'contentMediaType': 'application/json',
                                                        'description': 'JSON list of Graph filters, e.g. '
                                                                       '[{"field": "campaign.id", "operator": '
@@ -68,7 +69,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                          'after': {'type': 'string',
                                                    'minLength': 1,
                                                    'description': 'Cursor paging.cursors.after of the '
-                                                                  'previous page.'}}},
+                                                                  'previous page.',
+                                                   'personal': True}}},
                 'examples': [{'title': 'Active campaigns of an ad account',
                               'input': {'ad_account_id': 'act_1234567890',
                                         'effective_status': '["ACTIVE"]'}}],
@@ -106,7 +108,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                                               'description': 'JSON list of statuses, e.g. '
                                                                              '["ACTIVE"], ["PAUSED"], '
                                                                              '["ARCHIVED"].'},
-                                         'filtering': {'type': 'string',
+                                         'filtering': {'personal': True,
+                                                       'type': 'string',
                                                        'contentMediaType': 'application/json',
                                                        'description': 'JSON list of Graph filters, e.g. '
                                                                       '[{"field": "campaign.id", "operator": '
@@ -116,7 +119,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                          'after': {'type': 'string',
                                                    'minLength': 1,
                                                    'description': 'Cursor paging.cursors.after of the '
-                                                                  'previous page.'}}},
+                                                                  'previous page.',
+                                                   'personal': True}}},
                 'examples': [{'title': 'Ad sets of one campaign',
                               'input': {'ad_account_id': 'act_1234567890',
                                         'filtering': '[{"field":"campaign.id","operator":"EQUAL","value":"120200000000001"}]'}}],
@@ -154,7 +158,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                                               'description': 'JSON list of statuses, e.g. '
                                                                              '["ACTIVE"], ["PAUSED"], '
                                                                              '["ARCHIVED"].'},
-                                         'filtering': {'type': 'string',
+                                         'filtering': {'personal': True,
+                                                       'type': 'string',
                                                        'contentMediaType': 'application/json',
                                                        'description': 'JSON list of Graph filters, e.g. '
                                                                       '[{"field": "campaign.id", "operator": '
@@ -164,7 +169,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                          'after': {'type': 'string',
                                                    'minLength': 1,
                                                    'description': 'Cursor paging.cursors.after of the '
-                                                                  'previous page.'}}},
+                                                                  'previous page.',
+                                                   'personal': True}}},
                 'examples': [{'title': 'Paused ads of an ad account',
                               'input': {'ad_account_id': 'act_1234567890',
                                         'effective_status': '["PAUSED"]',
@@ -253,7 +259,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                                                         'description': 'JSON list, e.g. '
                                                                                        '["7d_click", '
                                                                                        '"1d_view"].'},
-                                         'filtering': {'type': 'string',
+                                         'filtering': {'personal': True,
+                                                       'type': 'string',
                                                        'contentMediaType': 'application/json',
                                                        'description': 'JSON list of Graph filters, e.g. '
                                                                       '[{"field": "campaign.id", "operator": '
@@ -266,7 +273,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                          'after': {'type': 'string',
                                                    'minLength': 1,
                                                    'description': 'Cursor paging.cursors.after of the '
-                                                                  'previous page.'}}},
+                                                                  'previous page.',
+                                                   'personal': True}}},
                 'examples': [{'title': 'Daily spend of a campaign over the last 7 days',
                               'input': {'object_id': '120200000000001',
                                         'date_preset': 'last_7d',
@@ -350,7 +358,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                                                                        '["7d_click","1d_view"], '
                                                                                        'the synchronous '
                                                                                        'default.'},
-                                         'filtering': {'type': 'string',
+                                         'filtering': {'personal': True,
+                                                       'type': 'string',
                                                        'contentMediaType': 'application/json',
                                                        'description': 'JSON list of Graph filters, e.g. '
                                                                       '[{"field": "campaign.id", "operator": '
@@ -420,7 +429,8 @@ DESCRIPTION = {'connector': {'name': 'meta_ads',
                                          'after': {'type': 'string',
                                                    'minLength': 1,
                                                    'description': 'Cursor paging.cursors.after of the '
-                                                                  'previous page.'}}},
+                                                                  'previous page.',
+                                                   'personal': True}}},
                 'examples': [{'title': 'First page of a completed report',
                               'input': {'report_run_id': '6000000000001', 'limit': 100}}],
                 'refusals': [{'code': 'rate_limited',

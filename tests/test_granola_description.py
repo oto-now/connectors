@@ -162,9 +162,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_4_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.3"
+    assert description["connector"]["version"] == "1.0.4"
     check(description, GRANOLA)
 
 
@@ -257,12 +257,13 @@ def test_the_lists_page_by_cursor_and_each_call_costs_one_request():
         assert function["output"] == {"items": items}, name
 
 
-def test_only_the_address_that_receives_the_events_is_marked():
-    """Ni filtre par personne ni courriel : seule l'adresse où partent les événements est retenue."""
+def test_only_the_address_of_the_events_and_the_cursors_are_marked():
+    """Ni filtre par personne ni courriel : seuls l'adresse des événements et les curseurs sont marqués."""
     marked = {name: {argument for argument, schema in function["input"]["properties"].items()
                      if '"personal": true' in json.dumps(schema)} for name, function in _functions().items()}
     assert {name: arguments for name, arguments in marked.items() if arguments} == {
-        "create_webhook_endpoint": {"url"}, "update_webhook_endpoint": {"url"}}
+        "create_webhook_endpoint": {"url"}, "update_webhook_endpoint": {"url"},
+        "list_notes": {"cursor"}, "list_folders": {"cursor"}, "get_transcript": {"cursor"}}
 
 
 def test_no_webhook_answer_gives_the_signing_secret_description_and_client():

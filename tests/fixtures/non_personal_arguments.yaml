@@ -1,5 +1,5 @@
 # Les arguments laissés visibles alors que leur forme admet un texte : la liste des « non personnels », relue par
-# `tests/test_personal_fields.py`. Tout autre argument au texte libre de ces connecteurs porte `personal: true`.
+# `tests/test_personal_fields.py`. Tout autre argument au texte libre, dans tout le catalogue, porte `personal: true`.
 #
 # <connecteur>:
 #   - reason: ce qui fait que la valeur ne dit rien d'une personne
@@ -100,8 +100,6 @@ affinity:
   - reason: identifiant technique d'un champ
     arguments: [field_id, "field_ids[]"]
 
-aircall: []
-
 claap:
   - reason: identifiant technique d'un canal, d'une vue ou d'un enregistrement
     arguments: [channel_id, view_id, recording_id]
@@ -116,8 +114,6 @@ mailpool:
   - reason: domaine d'envoi, ou adresse où il renvoie
     arguments: [domain, url]
 
-openai: []
-
 pennylane:
   - reason: code analytique, numéro de compte ou numéro de pièce comptable
     arguments: [analytical_code, number, piece_number]
@@ -125,8 +121,6 @@ pennylane:
     arguments: [unit, "invoice_lines[].unit", "invoice_lines.create[].unit", "invoice_lines.update[].unit"]
   - reason: code d'un taux de TVA
     arguments: [vat_rate, "invoice_lines[].vat_rate", "invoice_lines.create[].vat_rate", "invoice_lines.update[].vat_rate"]
-
-pennylane_firm: []
 
 skipcall:
   - reason: identifiant technique d'un travail ou d'une tâche
@@ -137,3 +131,458 @@ skipcall:
     arguments: [query, search]
   - reason: champ de tri
     arguments: [sort.orderBy]
+
+amplemarket:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [account_id, company_id, crm_account_id, disposition_id, "ids[]", job_opening_id, lead_list_id,
+      "leads[].routing.salesforce_account_id", mailbox_id, phone_number_id, request_id, sequence_id, task_id,
+      validation_id]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: ["companies[].domain", "companies[].linkedin_url", company_domain, domain, "domains[].domain",
+      "leads[].company_domain", linkedin_url]
+  - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"
+    arguments: ["company_investors[]", "company_shares_investors_with[]", "headcount_growth.growth_rates[]",
+      "job_openings.titles[]", "news.categories[]"]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [role, sequence_key, status, type]
+  - reason: date, ou borne d'une période
+    arguments: [start_date_from, start_date_to]
+
+amplitude:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [chart_id, cohort_id, request_id]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [event_type, formula, group_by]
+
+apollo:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [account_id, "attachment_ids[]", "contact_label_ids[]", contact_stage_id, "contact_stage_ids[]",
+      conversation_id, "details[].id", "emailer_campaign_ids[]", emailer_schedule_id, emailer_template_id,
+      "exclude_sequence_ids[]", folder_id, "ids[]", in_response_to_emailer_message_id, message_id, org_id,
+      "org_ids[]", "organization_ids[]", outreach_task_id, sequence_id, "sequence_ids[]", "tag_ids[]",
+      "tracker_ids[]"]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: ["details[].domain", domain, "domains[]"]
+  - reason: date, ou borne d'une période
+    arguments: [due_at]
+  - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"
+    arguments: ["keywords[]", "locations[]", "organization_locations[]", "technologies[]"]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [label, "label_names[]"]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [surface]
+
+attio:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [attribute, identifier, "linked_records[].target_object", list_id_or_slug, object, object_id_or_slug,
+      parent_object, "sort[].attribute", "sort[].field", "sort[].path", "sorts[].attribute", "sorts[].field",
+      "sorts[].path"]
+  - reason: réglage technique, sans texte écrit pour quelqu'un
+    arguments: [definition.config, definition.relationship]
+  - reason: date, ou borne d'une période
+    arguments: [ends_from, starts_before]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [list_id]
+
+brevo:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [companies, deal_stage, deals, linked_companies_ids, message_id, "payload.companiesIds[]",
+      "payload.companyIds[]", "payload.dealIds[]", "payload.dealsIds[]", "payload.linkedCompaniesIds[]",
+      "payload.linkedDealsIds[]", payload.taskTypeId, pipeline, type, uuid]
+  - reason: date, ou borne d'une période
+    arguments: [contact_filter.createdSince, contact_filter.modifiedSince, created_since, end_date, modified_since,
+      payload.date, scheduled_at, start_date]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [domain]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["export_attributes[]", sort_by]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [fields.name, fields.tag, fields.utmCampaign, new_list.listName, tag, tags, "tags[]", template_name]
+  - reason: adresse IP dédiée à l'envoi
+    arguments: [ip]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [statistics, status]
+
+companies_house:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: ["category[]", "company_status[]", company_subtype, "company_type[]", restrictions]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [transaction_id]
+
+crisp:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [filter_inbox_id, inbox_id, session_id]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [locale]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [sort_field]
+  - reason: chemin d'un article du centre d'aide public
+    arguments: [sub_path, tree_path]
+
+dataforseo:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: ["exclude_targets[]", target, target1, target2, "targets.*", "targets[]", "targets[].domain", url]
+  - reason: mot-clé, ou filtre d'une mesure de référencement
+    arguments: [filters, keyword, "keywords[]", "targets[].keyword", "technologies[]"]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [language_name, location_name, model_name]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["order_by[]"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [place_id, task_id]
+
+demodesk:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: ["attendee_domains[]"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: ["group_ids[]", meeting_id]
+
+dropcontact:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [request_id]
+
+elevenlabs:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [voice_id]
+
+emailbison:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["custom_variables[].name", "leads[].custom_variables[].name"]
+
+fillout:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [form_id, submission_id, "submissions[].questions[].id", webhook_id]
+
+fod:
+  - reason: code ou libellé d'un référentiel public
+    arguments: [categorie, code, descripteur, geometry.coordinates, juridiction, nature, num, pays, polluant,
+      region_libelle, secteur, selector, statut_juridique, type_annuaire, zone]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [decision_id]
+
+folk:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [activity_type, custom_field_name, entity_type, object_type, "subscribed_events[].filter.objectType",
+      "subscribed_events[].filter.path[]", type]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: ["add_options[].label", "options[].label", "update_options[].label"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [groups, interaction_id, "remove_options[]", "subscribed_events[].filter.groupId",
+      "update_options[].id"]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [config.currency, recurrence_rule]
+
+gmail:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: ["add_label_ids[]", attachment_id, draft_id, "label_ids[]", message_id, "remove_label_ids[]",
+      thread_id]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["metadata_headers[]"]
+
+gocardless:
+  - reason: date, ou borne d'une période
+    arguments: [before]
+
+google_calendar:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [end.timeZone, start.timeZone]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [event_id]
+
+google_docs:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [document_id, required_revision_id]
+
+google_drive:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [add_parent_id, comment_id, drive_id, file_id, "parent_ids[]", remove_parent_id]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [order_by]
+
+google_drive_files:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [add_parent_id, comment_id, drive_id, file_id, "parent_ids[]", remove_parent_id]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [order_by]
+
+google_search_console:
+  - reason: mot-clé, ou filtre d'une mesure de référencement
+    arguments: ["dimension_filter_groups[].filters[].expression"]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [feedpath, inspection_url, sitemap_index]
+
+google_sheets:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [spreadsheet_id]
+
+google_slides:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [presentation_id, "requests[].createSlide.objectId",
+      "requests[].createSlide.slideLayoutReference.layoutId", "requests[].deleteObject.objectId",
+      "requests[].deleteText.objectId", "requests[].duplicateObject.objectId", "requests[].insertText.objectId",
+      "requests[].replaceAllText.pageObjectIds[]", required_revision_id]
+
+granola:
+  - reason: date, ou borne d'une période
+    arguments: [created_after, created_before, updated_after]
+
+heyreach:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["account_lead_pairs[].lead.customUserFields[].name", "leads[].customUserFields[].name"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [conversation_id]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [keyword, name, webhook_name]
+
+hubspot:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["additional_properties[]", "associations[]", "filter_groups[].filters[].propertyName", object_type,
+      "properties[]", property_name, "sorts[].propertyName", to_object_type]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [list_name, name, query]
+
+hunter:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [domain]
+
+instantly:
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: ["campaign_schedule.schedules[].name", name]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [data_fields]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [job_id]
+
+jefacture:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [status_query]
+  - reason: date, ou borne d'une période
+    arguments: [updated_since]
+
+klaviyo:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [campaign_id, data.attributes.conversion_metric_id, data.attributes.metric_id,
+      data.relationships.list.data.id, flow_id, list_id, metric_id, segment_id]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [data.attributes.metric.data.attributes.name]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["data.attributes.return_fields[]", data.attributes.sort]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [data.attributes.timezone]
+
+lemlist:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [activity_id, alert_id, call_id, campaign_id, "campaign_ids[]", company.companyId, company.crmId,
+      company_id, data.campaignId, data.replyToActivityId, draft_id, email_account_id, export_id, filter_id,
+      "filters[].filterId", hook_id, "ids[]", label_id, "label_ids[]", list_id, persona_id, reply_to_activity_id,
+      schedule_id, send_user_mailbox_id, send_user_whatsapp_account_id, "senders[].channels[].id", sequence_id,
+      step.campaignId, step_id, user_mailbox_id, watch_list_id, zap_id]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [company.domain, company.linkedinUrl, company.linkedinUrlSalesNav, company.picture, company_domain,
+      company_linkedin_url, company_salesnav_url]
+  - reason: date, ou borne d'une période
+    arguments: [company.foundedOn, due_date, end_date, max_date, min_date, received_at_from, received_at_to,
+      start_date]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [crm, crm_sync_status, emoji, field_rejection_reason, filter_type, find_phone, priority, segment_type,
+      state, status, type, version]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [data.name, label_name, name]
+  - reason: réglage technique, sans texte écrit pour quelqu'un
+    arguments: ["data.onLinkClicked.specificLinks[]", "data.scopeEntities[]", data.stopOnLinkClickedFilter,
+      "scope_entities[]"]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["fields[]", sort_by]
+
+linear:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [comment_id, cycle_id, issue_id, label_id, "label_ids[]", parent_id, project_id, state_id, status_id,
+      team_id, "team_ids[]", webhook_id]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: ["resource_types[]"]
+
+malibou:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [establishment_id]
+
+meta_ads:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [action_attribution_windows, breakdowns, fields, sort]
+  - reason: date, ou borne d'une période
+    arguments: [date_preset, time_range]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [effective_status]
+
+metricool:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [facebook_data.type, gmb_data.type, instagram_data.type, linkedin_data.type, metric, scope, subject,
+      tiktok_data.privacyOption, timezone, twitter_data.replySettings, twitter_data.type, youtube_data.category,
+      youtube_data.privacy, youtube_data.type]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [pinterest_data.boardId, youtube_data.playlistId]
+
+mistral:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [language]
+
+modjo:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [account.crm, deal.crm]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [account.crmId, crm_activity_id, deal.crmId]
+
+mux:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [asset_id, upload_id]
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [cors_origin]
+
+notion:
+  - reason: réglage technique, sans texte écrit pour quelqu'un
+    arguments: [configuration, cover, icon, "sorts[]"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [discussion_id]
+  - reason: nom d'une vue
+    arguments: [name]
+
+onoff:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [call_id, number_id, tag_id, thread_id]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [tag_name]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [timezone]
+
+origami:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [agent_id, campaign_id, run_id, sequence_id, table_id, workspace_id]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [channel, status]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["filters[].column", "match_columns[]", sort.column]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [name, search]
+
+pappers:
+  - reason: code ou libellé d'un référentiel public
+    arguments: ["code_naf[]"]
+
+pastel:
+  - reason: réglage technique, sans texte écrit pour quelqu'un
+    arguments: [fallback_selector, selector]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [link_id]
+
+payfit:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: ["health_insurance_contract_ids[]", "provident_fund_contract_ids[]"]
+
+pharow:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [company_linkedin_url, company_url]
+  - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"
+    arguments: [exclude_keyword, include_keyword]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: ["items[].pharow_company_id", pharow_company_id]
+
+pipecorn:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: ["companies[].domain", "companies[].linkedin_url"]
+  - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"
+    arguments: ["excluded_industries[]", "excluded_job_title_keywords[]", "excluded_job_titles[]",
+      "excluded_locations[]", "included_industries[]", "included_locations[]", "job_title_keywords[]", "job_titles[]"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [idempotency_key]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [phone_country_codes, "phone_country_codes[]"]
+
+qonto:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [attachment_id, bank_account_id, "bank_account_ids[]", "beneficiary_ids[]", client_id,
+      client_invoice_id, statement_id, supplier_invoice_id, transaction_id]
+  - reason: date, ou borne d'une période
+    arguments: [created_at_from, created_at_to, due_date_from, due_date_to, emitted_at_from, emitted_at_to,
+      processed_at_from, scheduled_date_from, scheduled_date_to, settled_at_from, settled_at_to, updated_at_from,
+      updated_at_to]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: ["operation_type[]"]
+
+salesforce:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [data.AccountId]
+  - reason: date, ou borne d'une période
+    arguments: [data.CloseDate]
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [data.StageName]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [external_id_field, fields, sobject]
+
+sellsy:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["fields[]"]
+
+seranking:
+  - reason: domaine ou page publique d'une société, d'un site
+    arguments: [domain, target]
+  - reason: mot-clé, ou filtre d'une mesure de référencement
+    arguments: [keyword, "keywords[]"]
+  - reason: nom d'un audit de site
+    arguments: [search, title]
+
+serper:
+  - reason: identifiant public d'un lieu
+    arguments: [cid, fid]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [place_id, topic_id]
+  - reason: date, ou borne d'une période
+    arguments: [tbs]
+
+sivan:
+  - reason: date, ou borne d'une période
+    arguments: [end, start]
+
+slack:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [channel, file_id, usergroup]
+  - reason: nom d'un émoji
+    arguments: [name]
+
+slack_user:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [file_id]
+  - reason: nom d'un émoji
+    arguments: [name]
+
+thejobsapi:
+  - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"
+    arguments: [city, employment_type, province, q, region, state, title]
+
+typeform:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["answered_fields[]", "fields[]", "fields[].ref", "hidden[]"]
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: ["excluded_response_ids[]", "fields[].id", form_id, "included_response_ids[]", theme.href,
+      workspace.href, workspace_id]
+  - reason: date, ou borne d'une période
+    arguments: [since, until]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [tag]
+
+zohoanalytics:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: ["config.selectedColumns[]"]
+
+zohocrm:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [fields, module]
+
+zohodesk:
+  - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
+    arguments: [channel, data.category, data.channel, data.classification, data.language, data.priority, data.status,
+      data.subCategory, data.type, priority, status]
+  - reason: date, ou borne d'une période
+    arguments: [data.dueDate]
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [fields]
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [tag]

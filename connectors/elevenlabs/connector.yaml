@@ -11,7 +11,7 @@ connector:
   logo_domain: elevenlabs.io
   terms: { url: "https://elevenlabs.io/terms-of-use-eu", checked_on: "2026-12-29" }
   namespace: elevenlabs
-  version: 1.0.4
+  version: 1.0.5
   api_version: v1 (voices on v2)
   base_url: https://api.elevenlabs.io
   auth:
@@ -76,7 +76,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: { type: string, minLength: 1, description: "Words matched against the name, description, labels and category." }
+        search: { type: string, minLength: 1, description: "Words matched against the name, description, labels and category.", personal: true }
         voice_type:
           type: string
           enum: [personal, community, default, workspace, non-default]
@@ -85,7 +85,7 @@ functions:
           type: string
           enum: [premade, cloned, generated, professional]
         page_size: { type: integer, minimum: 1, maximum: 100, default: 10 }
-        next_page_token: { type: string, minLength: 1, description: "From the previous page's answer." }
+        next_page_token: { type: string, minLength: 1, description: "From the previous page's answer.", personal: true }
     examples:
       - title: Warm default voices
         input: { search: warm, voice_type: default, page_size: 20 }

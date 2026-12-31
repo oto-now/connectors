@@ -665,7 +665,7 @@ export const createList = defineFunction({
     "additionalProperties": false,
     "required": ["name", "folder_id"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "description": "List name."},
+      "name": {"type": "string", "minLength": 1, "description": "List name.", "personal": true},
       "folder_id": {"type": "integer", "minimum": 1, "description": "Folder id."}
     }
   },
@@ -696,7 +696,7 @@ export const updateList = defineFunction({
     "required": ["list_id"],
     "properties": {
       "list_id": {"type": "integer", "minimum": 1, "description": "List id."},
-      "name": {"type": "string", "minLength": 1, "description": "New name."},
+      "name": {"type": "string", "minLength": 1, "description": "New name.", "personal": true},
       "folder_id": {"type": "integer", "minimum": 1, "description": "Folder to move it to."}
     }
   },
@@ -1381,7 +1381,12 @@ export const createTemplate = defineFunction({
         "description": "A verified sender: its email (and a name), or its id."
       },
       "html_content": {"type": "string", "minLength": 1, "personal": true},
-      "html_url": {"type": "string", "minLength": 1, "description": "Address of the HTML body, instead of html_content."},
+      "html_url": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Address of the HTML body, instead of html_content.",
+        "personal": true
+      },
       "reply_to": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
       "to_field": {
         "type": "string",
@@ -1440,7 +1445,7 @@ export const updateTemplate = defineFunction({
         "description": "A verified sender: its email (and a name), or its id."
       },
       "html_content": {"type": "string", "minLength": 1, "personal": true},
-      "html_url": {"type": "string", "minLength": 1},
+      "html_url": {"type": "string", "minLength": 1, "personal": true},
       "reply_to": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
       "to_field": {"type": "string", "minLength": 1, "personal": true},
       "tag": {"type": "string", "minLength": 1},
@@ -1545,7 +1550,7 @@ export const createCampaign = defineFunction({
     "additionalProperties": false,
     "required": ["name", "sender"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "sender": {
         "type": "object",
         "additionalProperties": false,
@@ -1559,7 +1564,7 @@ export const createCampaign = defineFunction({
       },
       "subject": {"type": "string", "minLength": 1, "personal": true},
       "html_content": {"type": "string", "minLength": 1, "personal": true},
-      "html_url": {"type": "string", "minLength": 1},
+      "html_url": {"type": "string", "minLength": 1, "personal": true},
       "template_id": {"type": "integer", "minimum": 1, "description": "An active template whose content is copied."},
       "recipients": {
         "type": "object",
@@ -1619,7 +1624,7 @@ export const updateCampaign = defineFunction({
           "subject": {"type": "string", "minLength": 1, "personal": true},
           "previewText": {"type": "string", "minLength": 1, "personal": true},
           "htmlContent": {"type": "string", "minLength": 1, "personal": true},
-          "htmlUrl": {"type": "string", "minLength": 1},
+          "htmlUrl": {"type": "string", "minLength": 1, "personal": true},
           "sender": {
             "type": "object",
             "additionalProperties": false,
@@ -1782,7 +1787,7 @@ export const crmListDeals = defineFunction({
       "deal_stage": {"type": "string", "minLength": 1, "description": "Stage id."},
       "pipeline": {"type": "string", "minLength": 1, "description": "Pipeline id."},
       "linked_companies_ids": {"type": "string", "minLength": 1, "description": "A company id."},
-      "linked_contacts_ids": {"type": "string", "minLength": 1, "description": "A contact id."},
+      "linked_contacts_ids": {"type": "string", "minLength": 1, "description": "A contact id.", "personal": true},
       "sort": {"type": "string", "enum": ["asc", "desc"], "description": "Order of creation, desc by default."},
       "sort_by": {"type": "string", "minLength": 1, "description": "Field to sort by."},
       "modified_since": {
@@ -1823,7 +1828,9 @@ export const crmGetDeal = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["object_id"],
-    "properties": {"object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."}}
+    "properties": {
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true}
+    }
   },
   examples: [
     { title: "A deal", input: {"object_id": "0000000000000000000000d1"} },
@@ -1896,7 +1903,7 @@ export const crmUpdateDeal = defineFunction({
     "additionalProperties": false,
     "required": ["object_id", "payload"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "payload": {
         "type": "object",
         "additionalProperties": false,
@@ -1942,19 +1949,19 @@ export const crmLinkDeal = defineFunction({
     "additionalProperties": false,
     "required": ["object_id"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "link_contact_ids": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
       "unlink_contact_ids": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
       "link_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Company ids to link."
       },
       "unlink_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Company ids to unlink."
       }
     }
@@ -1986,7 +1993,7 @@ export const crmListCompanies = defineFunction({
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "description": "Page size, 50 by default."},
       "page": {"type": "integer", "minimum": 1, "description": "Page number, from 1."},
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "owner": {"type": "string", "minLength": 1, "personal": true, "description": "Owner: an account email."},
       "sort": {"type": "string", "enum": ["asc", "desc"], "description": "Order of creation, desc by default."},
       "sort_by": {"type": "string", "minLength": 1, "description": "Field to sort by."},
@@ -2027,7 +2034,9 @@ export const crmGetCompany = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["object_id"],
-    "properties": {"object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."}}
+    "properties": {
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true}
+    }
   },
   examples: [
     { title: "A company", input: {"object_id": "0000000000000000000000c1"} },
@@ -2101,7 +2110,7 @@ export const crmUpdateCompany = defineFunction({
     "additionalProperties": false,
     "required": ["object_id", "payload"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "payload": {
         "type": "object",
         "additionalProperties": false,
@@ -2148,19 +2157,19 @@ export const crmLinkCompany = defineFunction({
     "additionalProperties": false,
     "required": ["object_id"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "link_contact_ids": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
       "unlink_contact_ids": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
       "link_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Deal ids to link."
       },
       "unlink_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Deal ids to unlink."
       }
     }
@@ -2196,7 +2205,7 @@ export const crmListTasks = defineFunction({
       "status": {"type": "string", "enum": ["done", "undone"]},
       "date": {"type": "string", "enum": ["overdue", "today", "tomorrow", "week"]},
       "assign_to": {"type": "string", "minLength": 1, "personal": true, "description": "Assignee: an account email or id."},
-      "contacts": {"type": "string", "minLength": 1, "description": "A contact id."},
+      "contacts": {"type": "string", "minLength": 1, "description": "A contact id.", "personal": true},
       "deals": {"type": "string", "minLength": 1, "description": "A deal id."},
       "companies": {"type": "string", "minLength": 1, "description": "A company id."},
       "sort": {"type": "string", "enum": ["asc", "desc"], "description": "Order of creation, desc by default."},
@@ -2228,7 +2237,9 @@ export const crmGetTask = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["object_id"],
-    "properties": {"object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."}}
+    "properties": {
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true}
+    }
   },
   examples: [
     { title: "A task", input: {"object_id": "0000000000000000000000a1"} },
@@ -2311,7 +2322,7 @@ export const crmUpdateTask = defineFunction({
     "additionalProperties": false,
     "required": ["object_id", "payload"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "payload": {
         "type": "object",
         "additionalProperties": false,
@@ -2369,7 +2380,12 @@ export const crmListNotes = defineFunction({
       "limit": {"type": "integer", "minimum": 1, "description": "Page size, 50 by default."},
       "offset": {"type": "integer", "minimum": 0, "description": "Index of the first record, 0 by default."},
       "entity": {"type": "string", "enum": ["companies", "deals", "contacts"]},
-      "entity_ids": {"type": "string", "minLength": 1, "description": "Ids of that entity, comma separated."},
+      "entity_ids": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ids of that entity, comma separated.",
+        "personal": true
+      },
       "date_from": {"type": "integer", "minimum": 0, "description": "Timestamp in milliseconds."},
       "date_to": {"type": "integer", "minimum": 0, "description": "Timestamp in milliseconds."},
       "sort": {"type": "string", "enum": ["asc", "desc"], "description": "Order of creation, desc by default."}
@@ -2400,7 +2416,9 @@ export const crmGetNote = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["object_id"],
-    "properties": {"object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."}}
+    "properties": {
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true}
+    }
   },
   examples: [
     { title: "A note", input: {"object_id": "0000000000000000000000b1"} },
@@ -2467,7 +2485,7 @@ export const crmUpdateNote = defineFunction({
     "additionalProperties": false,
     "required": ["object_id", "payload"],
     "properties": {
-      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object."},
+      "object_id": {"type": "string", "minLength": 1, "description": "Id of the CRM object.", "personal": true},
       "payload": {
         "type": "object",
         "additionalProperties": false,
@@ -2571,7 +2589,7 @@ export const connector = defineConnector({
   name: "brevo",
   label: "Brevo",
   namespace: "brevo",
-  version: "2.1.4",
+  version: "2.1.5",
   apiVersion: "v3",
   description: "Brevo (ex Sendinblue), email marketing and transactional email: contacts and their attributes, contact lists and folders, segments, newsletters and email campaigns with their statistics, transactional emails and their events, templates, senders, the remaining email and SMS credits of the account, and the Brevo CRM (deals, companies, tasks, notes). En français : emailing, newsletter, listes de diffusion, listes de contacts, abonnés, désabonnés, campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.",
   logoDomain: "brevo.com",

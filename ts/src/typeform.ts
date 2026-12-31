@@ -11,7 +11,12 @@ export const listWorkspaces = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1, "description": "Only workspaces containing this text."},
+      "search": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Only workspaces containing this text.",
+        "personal": true
+      },
       "page": {"type": "integer", "minimum": 1, "description": "Page number, from 1."},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 200, "default": 10}
     }
@@ -41,7 +46,7 @@ export const listForms = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1, "description": "Only forms containing this text."},
+      "search": {"type": "string", "minLength": 1, "description": "Only forms containing this text.", "personal": true},
       "workspace_id": {"type": "string", "minLength": 1, "description": "Only the forms of this workspace."},
       "sort_by": {"type": "string", "enum": ["created_at", "last_updated_at"]},
       "order_by": {"type": "string", "enum": ["asc", "desc"]},
@@ -130,12 +135,14 @@ export const listResponses = defineFunction({
       "after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor: responses after this response token (exclusive)."
+        "description": "Cursor: responses after this response token (exclusive).",
+        "personal": true
       },
       "before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor: responses before this response token (exclusive)."
+        "description": "Cursor: responses before this response token (exclusive).",
+        "personal": true
       },
       "included_response_ids": {
         "type": "array",
@@ -164,7 +171,8 @@ export const listResponses = defineFunction({
       "query": {
         "type": "string",
         "minLength": 1,
-        "description": "Exact phrase searched in answers, hidden fields and variables."
+        "description": "Exact phrase searched in answers, hidden fields and variables.",
+        "personal": true
       },
       "fields": {
         "type": "array",
@@ -209,12 +217,13 @@ export const createForm = defineFunction({
     "additionalProperties": false,
     "required": ["title"],
     "properties": {
-      "title": {"type": "string", "minLength": 1, "description": "Form title."},
+      "title": {"type": "string", "minLength": 1, "description": "Form title.", "personal": true},
       "type": {
         "enum": ["quiz", "classification", "score", "branching", "classification_branching", "score_branching"],
         "description": "Form type; quiz upstream by default."
       },
       "settings": {
+        "personal": true,
         "type": "object",
         "description": "Form settings: is_public (true by default upstream), language, progress_bar, show_progress_bar, autosave_progress, meta {title, description, allow_indexing}..."
       },
@@ -235,9 +244,9 @@ export const createForm = defineFunction({
         "items": {"type": "string", "minLength": 1},
         "description": "Names of hidden fields, filled from the form URL."
       },
-      "variables": {"type": "object", "description": "Score and price variables: {score: 0, price: 0}."},
-      "welcome_screens": {"type": "array", "items": {"type": "object", "required": ["title"]}},
-      "thankyou_screens": {"type": "array", "items": {"type": "object", "required": ["title"]}},
+      "variables": {"type": "object", "description": "Score and price variables: {score: 0, price: 0}.", "personal": true},
+      "welcome_screens": {"type": "array", "items": {"type": "object", "required": ["title"], "personal": true}},
+      "thankyou_screens": {"type": "array", "items": {"type": "object", "required": ["title"], "personal": true}},
       "fields": {
         "type": "array",
         "items": {
@@ -246,7 +255,7 @@ export const createForm = defineFunction({
           "properties": {
             "id": {"type": "string", "minLength": 1, "description": "Kept on replace_form for an existing field."},
             "ref": {"type": "string", "minLength": 1},
-            "title": {"type": "string", "minLength": 1},
+            "title": {"type": "string", "minLength": 1, "personal": true},
             "type": {
               "enum": [
                 "calendly",
@@ -278,13 +287,13 @@ export const createForm = defineFunction({
                 "yes_no"
               ]
             },
-            "properties": {"type": "object"},
-            "validations": {"type": "object"}
+            "properties": {"type": "object", "personal": true},
+            "validations": {"type": "object", "personal": true}
           }
         },
         "description": "Questions, in order."
       },
-      "logic": {"type": "array", "items": {"type": "object"}, "description": "Logic jumps."}
+      "logic": {"type": "array", "items": {"type": "object", "personal": true}, "description": "Logic jumps."}
     }
   },
   examples: [
@@ -321,12 +330,13 @@ export const replaceForm = defineFunction({
         "not": {"enum": [".", ".."]},
         "description": "The form id, last segment of its public URL (u6nXL7 in .../to/u6nXL7)."
       },
-      "title": {"type": "string", "minLength": 1, "description": "Form title."},
+      "title": {"type": "string", "minLength": 1, "description": "Form title.", "personal": true},
       "type": {
         "enum": ["quiz", "classification", "score", "branching", "classification_branching", "score_branching"],
         "description": "Form type; quiz upstream by default."
       },
       "settings": {
+        "personal": true,
         "type": "object",
         "description": "Form settings: is_public (true by default upstream), language, progress_bar, show_progress_bar, autosave_progress, meta {title, description, allow_indexing}..."
       },
@@ -347,9 +357,9 @@ export const replaceForm = defineFunction({
         "items": {"type": "string", "minLength": 1},
         "description": "Names of hidden fields, filled from the form URL."
       },
-      "variables": {"type": "object", "description": "Score and price variables: {score: 0, price: 0}."},
-      "welcome_screens": {"type": "array", "items": {"type": "object", "required": ["title"]}},
-      "thankyou_screens": {"type": "array", "items": {"type": "object", "required": ["title"]}},
+      "variables": {"type": "object", "description": "Score and price variables: {score: 0, price: 0}.", "personal": true},
+      "welcome_screens": {"type": "array", "items": {"type": "object", "required": ["title"], "personal": true}},
+      "thankyou_screens": {"type": "array", "items": {"type": "object", "required": ["title"], "personal": true}},
       "fields": {
         "type": "array",
         "items": {
@@ -358,7 +368,7 @@ export const replaceForm = defineFunction({
           "properties": {
             "id": {"type": "string", "minLength": 1, "description": "Kept on replace_form for an existing field."},
             "ref": {"type": "string", "minLength": 1},
-            "title": {"type": "string", "minLength": 1},
+            "title": {"type": "string", "minLength": 1, "personal": true},
             "type": {
               "enum": [
                 "calendly",
@@ -390,13 +400,13 @@ export const replaceForm = defineFunction({
                 "yes_no"
               ]
             },
-            "properties": {"type": "object"},
-            "validations": {"type": "object"}
+            "properties": {"type": "object", "personal": true},
+            "validations": {"type": "object", "personal": true}
           }
         },
         "description": "Questions, in order."
       },
-      "logic": {"type": "array", "items": {"type": "object"}, "description": "Logic jumps."}
+      "logic": {"type": "array", "items": {"type": "object", "personal": true}, "description": "Logic jumps."}
     }
   },
   examples: [
@@ -696,7 +706,7 @@ export const connector = defineConnector({
   name: "typeform",
   label: "Typeform",
   namespace: "typeform",
-  version: "1.2.4",
+  version: "1.2.5",
   apiVersion: "Create API, Responses API and Webhooks API (unversioned)",
   logoDomain: "typeform.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFDklEQVR42u2aTWyURRjHfzPvO9MP2nVjgSK0NeGrQdGWgtHEYPTEAcFA5AAeDPFAYmL8CsYaE+jFcNObnjAxERNJNDFGvElIDdCzUKCUtoQaaind2N3t7vsx42HZlSItu+22HjqTzGWz874zv+eZZ+b5P68I8qFlGTfJMm8OgAPgADgADoAD4AA4AA6AA+AAOAAOwHJs/nwHGmOwtiAlCCGQsjyW1tpSX0gTCIQUCCGWFoC1FoGgplbP+D3MR1jsrBOy1mKMwfd9fOVVzYJhPiI2MZ43v2eKShQhay2+7yGE4MLvF7nafxWA9i3tvPDi81gLURT9B4IxBqUU0hNMZ3OMDI0wemuUO+N3yGSymDiGcixpLUopGhKNNDevpu3JNlraWpCeIAyignEq9Ai/ksVLKZn6e4pj3T2cO3sOExsAPM9j5ys7Of7ZMRoaVmDMvxMxxlBTq5kYn+Dbb76j92wvo7dGyU3niI3BGlOp7yOFxPM9GhsbWb9xPa++tpu9+/cCEMdxRRDK9gBrLbpGcay7h9OnTtO8pnlGDBi7PcaBg6/Tc+I4+VyAlLKw+BrN5Uv9fPx+N8M3hqmvr0dphZRyQfvXWkscx+TzeXLTOXbt3kXPieNorbGmfE8oC0DRilf7Bzh88DBKKYw1cN9IKSVhGPL1qZO0P7WZfC7A9z3SU2kOH3qL4aFhkskkURQtOADOOMakxPM8xm6P8cabh/ikp7tkgKodg8UJ952/SDaTLdB9YA1CCLKZLH0X+oBCLPB8jzM//8r1gUGSySRhGFZ18UXjRFFE08omfvnpDIMDQ+gaXfZ7ygJQdKehwaE5XUtIwY3rQyXLWAvne8+jlE8cx4t2lhfjUzqdpu9CH0IUwFT9IpSaTCGkfChday1SSFKTk4Xo6vtMZ6YZvfUnSqmqW34WSzFyY3jxboJRFPGo0FK0tJSSbDZLeipd9n5ckBdgkVIweXdyhtf+b1dhIQRBPv/Qe8EiEUAgyOVyyzsXqHSruWzQAXAAHAAHwAFwABwAB8ABWITkxPM8hBRLsxJReKfWevEAlJPVFRMfayy1dXXU1daVnZsvVCa31pJ4LLF4ABoaGzGzKK9CFCbQmEiU0uIVDStoWtlEHMVLkhFaY1nX2lJRUlSRJNba1jKnimuMobWtpaQd+Mpj67NPEwTBkmgCukbT2dVRfT2g+LCu57ajtJr1f77y2bZj232SmGXPvj3U1dcRhuG8ixePcn2lFalUiq4dXXR0dRAGUXVFUSklYRDRub2Dzq4OUpMptNZIKZFSorUmlUrRua2Tzu2dhEGE7/sE+ZDNWzbx3tF3yaQzZDIZhBB4nlfqxWdU0u8fb6xhYnyCltYWPvr0aEmOr3pdwBiD0orBgUE+ePtDRoZHSt4QBiGtT7byxZefs2HTBsIgLFnAGoOu1Zz7rZeTX53k2pVrZKezYJlXbcByr7ZoCkJo8vEkL728kyPvHOGJtWsqksQrL40Zi65VjP91hx++/5Grl68AsHlLO/sP7GP1mlUPnUCxrhBHhv5L/Vz+o5+bIzeZvHuXTCZbqOaUp3qhlCKRSLC6eRXrN27gmY6trGtdi7UQ5CuPNaLSr8WNMWitEfJBOMwZ7IwxSClR2q+6FpjPBwgxv0qxmM/n8sVKb+nMv6fLlzOBB8vqC9X+Flpi8+er+M43oi/FcehyAQfAAXAAHAAHwAFwABwAB8ABcAAcAAfAAZiz/QOeIkVY6lOsSgAAAABJRU5ErkJggg==",

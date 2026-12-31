@@ -107,7 +107,7 @@ connector:
   logo_domain: amplemarket.com
   terms: { url: "https://www.amplemarket.com/legal/terms", checked_on: "2026-12-29" }
   namespace: amplemarket
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1
   base_url: https://api.amplemarket.com
   auth:
@@ -177,8 +177,8 @@ functions:
         role: { type: string, description: "Filter by user role." }
         email: { type: string, personal: true, description: "Filter by user email." }
         page_size: &page_size { type: integer, minimum: 1, description: "Results per page." }
-        page_after: &page_after { type: string, minLength: 1, description: "Cursor of the next page: the page[after] value of _links.next.href." }
-        page_before: &page_before { type: string, minLength: 1, description: "Cursor of the previous page: the page[before] value of _links.prev.href." }
+        page_after: &page_after { type: string, minLength: 1, description: "Cursor of the next page: the page[after] value of _links.next.href.", personal: true }
+        page_before: &page_before { type: string, minLength: 1, description: "Cursor of the previous page: the page[before] value of _links.prev.href.", personal: true }
     examples:
       - { title: Find a user by email, input: { email: jane@example.com } }
     call:
@@ -197,7 +197,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: { type: string, description: "Persona name, partial and case-insensitive." }
+        name: { type: string, description: "Persona name, partial and case-insensitive.", personal: true }
         enabled: { type: boolean, description: "Only enabled (true) or disabled (false) personas." }
         page_size: { type: integer, minimum: 1, maximum: 20, description: "Results per page (max 20)." }
         page_after: *page_after
@@ -219,7 +219,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: { type: string, description: "Territory name, partial and case-insensitive." }
+        name: { type: string, description: "Territory name, partial and case-insensitive.", personal: true }
         page_size: { type: integer, minimum: 1, maximum: 20, description: "Results per page (max 20)." }
         page_after: *page_after
     examples:
@@ -242,10 +242,10 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: { type: string, description: "Account name, partial and case-insensitive." }
+        name: { type: string, description: "Account name, partial and case-insensitive.", personal: true }
         domain: { type: string, description: "Exact company domain." }
         owner_email: { type: string, personal: true, description: "Exact email of the account owner." }
-        tags: { type: array, items: { type: string }, description: "Tag names." }
+        tags: { type: array, items: { type: string, personal: true }, description: "Tag names." }
         page_size: { type: integer, minimum: 1, maximum: 50, description: "Results per page (default 10, max 50)." }
         page_after: *page_after
     examples:
@@ -338,7 +338,7 @@ functions:
       additionalProperties: false
       properties:
         person_name: { type: string, personal: true, description: "Person name." }
-        person_titles: &strings { type: array, items: { type: string } }
+        person_titles: &strings { type: array, items: { type: string, personal: true } }
         person_title_exact_match: { type: boolean, description: "Match person_titles exactly instead of loosely." }
         person_keywords: *strings
         person_exclude_keywords: *strings
@@ -600,8 +600,8 @@ functions:
         email: { type: string, personal: true, description: "Email to match." }
         linkedin_url: { type: string, personal: true, description: "LinkedIn profile URL to match." }
         name: { type: string, personal: true, description: "Full name, with company_name or company_domain." }
-        title: { type: string, description: "Job title, to disambiguate a name match." }
-        company_name: { type: string }
+        title: { type: string, description: "Job title, to disambiguate a name match.", personal: true }
+        company_name: { type: string, personal: true }
         company_domain: { type: string }
         reveal_email: { type: boolean, description: "Reveal the email (consumes credits)." }
         reveal_phone_numbers: { type: boolean, description: "Reveal phone numbers (consumes credits)." }
@@ -640,8 +640,8 @@ functions:
               email: { type: string, personal: true }
               linkedin_url: { type: string, personal: true }
               name: { type: string, personal: true }
-              title: { type: string }
-              company_name: { type: string }
+              title: { type: string, personal: true }
+              company_name: { type: string, personal: true }
               company_domain: { type: string }
         reveal_email: { type: boolean, description: "Reveal emails (consumes credits)." }
         reveal_phone_numbers: { type: boolean, description: "Reveal phone numbers (consumes credits)." }
@@ -941,7 +941,7 @@ functions:
       additionalProperties: false
       properties:
         status: { type: string, description: "Lead list status." }
-        owner_id: { type: string, description: "Owner user id." }
+        owner_id: { type: string, description: "Owner user id.", personal: true }
         owner_email: { type: string, personal: true, description: "Owner user email." }
         page_size: *page_size
         page_after: *page_after
@@ -993,7 +993,7 @@ functions:
       additionalProperties: false
       required: [owner, type, shared, leads]
       properties:
-        name: { type: string }
+        name: { type: string, personal: true }
         owner: { type: string, personal: true, description: "Email of the owning user." }
         type: &lead_list_type { enum: [linkedin, email, titles_and_company] }
         shared: { type: boolean, description: "Share the list with the workspace (false: the owner's only)." }
@@ -1015,8 +1015,8 @@ functions:
             properties:
               linkedin_url: { type: string, personal: true }
               email: { type: string, personal: true }
-              title: { type: string }
-              company_name: { type: string }
+              title: { type: string, personal: true }
+              company_name: { type: string, personal: true }
               company_domain: { type: string }
               phone_numbers: { type: array, items: { type: string }, personal: true }
               context: { type: object, personal: true, description: "Free key/value context kept with the lead." }
@@ -1072,8 +1072,8 @@ functions:
       additionalProperties: false
       properties:
         status: { type: string, description: "Sequence status." }
-        name: { type: string, description: "Sequence name, case-insensitive." }
-        created_by_user_id: { type: string }
+        name: { type: string, description: "Sequence name, case-insensitive.", personal: true }
+        created_by_user_id: { type: string, personal: true }
         created_by_user_email: { type: string, personal: true }
         page_size: *page_size
         page_after: *page_after
@@ -1158,7 +1158,7 @@ functions:
       additionalProperties: false
       required: [contact_id]
       properties:
-        contact_id: { type: string, minLength: 1 }
+        contact_id: { type: string, minLength: 1, personal: true }
     examples:
       - { title: One contact, input: { contact_id: ct_1 } }
     call: { method: GET, path: "/contacts/{contact_id}" }
@@ -1221,17 +1221,17 @@ functions:
         email: { type: string, minLength: 3, personal: true }
         first_name: { type: string, personal: true }
         last_name: { type: string, personal: true }
-        title: { type: string }
-        city: { type: string }
-        state: { type: string }
-        country: { type: string }
-        industry: { type: string }
+        title: { type: string, personal: true }
+        city: { type: string, personal: true }
+        state: { type: string, personal: true }
+        country: { type: string, personal: true }
+        industry: { type: string, personal: true }
         linkedin_url: { type: string, personal: true }
         owner_email: { type: string, personal: true, description: "Email of the owning user." }
         account_id: { type: string }
         crm_account_id: { type: string }
         company_domain: { type: string }
-        company_name: { type: string }
+        company_name: { type: string, personal: true }
         phone_numbers:
           type: array
           personal: true
@@ -1265,7 +1265,7 @@ functions:
       additionalProperties: false
       required: [user_id]
       properties:
-        user_id: { type: string, minLength: 1, description: "User id, from list_users." }
+        user_id: { type: string, minLength: 1, description: "User id, from list_users.", personal: true }
         status: { type: string }
         type: { type: string }
         automatic: { type: boolean }
@@ -1362,7 +1362,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        user_id: { type: string }
+        user_id: { type: string, personal: true }
         from_number: { type: string, personal: true, description: "Calling number." }
         to_number: { type: string, personal: true, description: "Called number." }
         direction: { enum: [incoming, outgoing] }
@@ -1409,7 +1409,7 @@ functions:
       required: [task_id, user_id, from_number, to_number, duration, answered, human]
       properties:
         task_id: { type: string, minLength: 1 }
-        user_id: { type: string, minLength: 1 }
+        user_id: { type: string, minLength: 1, personal: true }
         from_number: { type: string, personal: true, description: "Number that placed the call." }
         to_number: { type: string, personal: true, description: "Number that received the call." }
         duration: { type: integer, minimum: 0, description: "Seconds." }
@@ -1581,7 +1581,7 @@ functions:
       required: [phone_number_id, user_id, reason]
       properties:
         phone_number_id: { type: string, minLength: 1 }
-        user_id: { type: string, minLength: 1 }
+        user_id: { type: string, minLength: 1, personal: true }
         reason: { enum: [wrong_number], description: "Why the number is reported: wrong_number, the only value." }
     examples:
       - { title: Flag a wrong number, input: { phone_number_id: ph_1, user_id: usr_1, reason: wrong_number } }

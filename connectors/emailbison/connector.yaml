@@ -81,7 +81,7 @@ connector:
   logo_domain: emailbison.com
   terms: { url: "https://emailbison.com/emailbison-terms-of-service-v2.pdf", checked_on: "2026-12-29" }
   namespace: emailbison
-  version: 1.0.4
+  version: 1.0.5
   api_version: "1.0.0"
   base_url: "{instance_url}/api"
   auth: { kind: bearer, token: api_key }
@@ -181,12 +181,12 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: { type: string, minLength: 1, description: "A search term." }
+        search: { type: string, minLength: 1, description: "A search term.", personal: true }
         status:
           type: string
           enum: [draft, launching, active, stopped, completed, paused, failed, queued, archived]
         tag_ids: *ids
-        cursor: &cursor { type: string, minLength: 1, description: "next_cursor of the previous page." }
+        cursor: &cursor { type: string, minLength: 1, description: "next_cursor of the previous page.", personal: true }
     examples:
       - { title: The active campaigns, input: { status: active } }
       - { title: Campaigns named like a word, input: { search: webinar } }
@@ -680,8 +680,8 @@ functions:
         first_name: { type: string, minLength: 1, personal: true }
         last_name: { type: string, personal: true }
         email: { type: string, pattern: "^\\S+@\\S+$", personal: true }
-        title: { type: string }
-        company: { type: string }
+        title: { type: string, personal: true }
+        company: { type: string, personal: true }
         notes: { type: string, personal: true }
         custom_variables: &custom_variables
           type: array
@@ -743,8 +743,8 @@ functions:
         first_name: { type: string, minLength: 1, personal: true }
         last_name: { type: string, personal: true }
         email: { type: string, pattern: "^\\S+@\\S+$", personal: true }
-        title: { type: string }
-        company: { type: string }
+        title: { type: string, personal: true }
+        company: { type: string, personal: true }
         notes: { type: string, personal: true }
         custom_variables: *custom_variables
     examples:
@@ -767,7 +767,7 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
     examples:
       - { title: A tag, input: { name: Hot lead } }
     call: { method: POST, path: /tags, body: { name: name } }
@@ -1086,7 +1086,7 @@ functions:
       additionalProperties: false
       required: [name, url, events]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         url: { type: string, pattern: "^https://\\S+$", personal: true }
         events:
           type: array

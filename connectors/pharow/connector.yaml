@@ -85,7 +85,7 @@ connector:
   logo_domain: pharow.com
   terms: { url: "https://www.pharow.com/cgu", checked_on: "2026-12-29" }
   namespace: pharow
-  version: 1.0.0
+  version: 1.0.1
   api_version: 1.0.0
   base_url: https://api.pharow.com
   auth:
@@ -154,7 +154,7 @@ functions:
         company_siren: &siren { type: string, pattern: "^\\s*\\d{3}\\s*\\d{3}\\s*\\d{3}(\\s*\\d{5})?\\s*$", description: "SIREN (9 digits) or SIRET of one of its establishments (14 digits)." }
         company_url: &company_url { type: string, minLength: 1, maxLength: 2048, description: "Company website; the main domain (www.example.fr), not a subdomain." }
         company_linkedin_url: &company_linkedin_url { type: string, minLength: 1, maxLength: 2048, description: "URL of the company's LinkedIn page." }
-        company_name: { type: string, minLength: 1, maxLength: 255, description: "Company name, case and accents ignored; every word must be a whole word of the name, in any order." }
+        company_name: { type: string, minLength: 1, maxLength: 255, description: "Company name, case and accents ignored; every word must be a whole word of the name, in any order.", personal: true }
         per_page: &per_page_50 { type: integer, minimum: 1, maximum: 50, description: "Results per page, 1 by default, 50 at most (each result is charged)." }
         page: &page { type: integer, minimum: 1, maximum: 20, description: "Page number, from 1, 20 at most." }
     examples:
@@ -293,7 +293,7 @@ functions:
         company_siren: *siren
         company_url: *company_url
         company_linkedin_url: *company_linkedin_url
-        company_name: { type: string, minLength: 1, maxLength: 255, description: "Company name." }
+        company_name: { type: string, minLength: 1, maxLength: 255, description: "Company name.", personal: true }
         email: { type: string, minLength: 3, maxLength: 255, personal: true, description: "Professional email: only its domain is used, to recognise the company; webmails are ignored." }
         per_page: *per_page_50
         page: *page
@@ -411,7 +411,7 @@ functions:
             additionalProperties: false
             required: [pharow_people_id, pharow_company_id]
             properties:
-              pharow_people_id: { type: string, minLength: 1, maxLength: 64, description: "Pharow id of the person." }
+              pharow_people_id: { type: string, minLength: 1, maxLength: 64, description: "Pharow id of the person.", personal: true }
               pharow_company_id: *company_id
         search_email: { type: boolean, description: "Look for the professional email (+0.2 credit when found)." }
         verify_email: { type: boolean, description: "Double-check the emails found (ZeroBounce), no extra cost; gives the mail provider." }

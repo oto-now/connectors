@@ -8,7 +8,7 @@ connector:
   logo_domain: mux.com
   terms: { url: "https://www.mux.com/terms", checked_on: "2026-12-29" }
   namespace: mux
-  version: 1.0.3
+  version: 1.0.4
   api_version: video v1
   base_url: https://api.mux.com
   auth:
@@ -50,7 +50,7 @@ functions:
       additionalProperties: false
       properties:
         limit: { type: integer, minimum: 1, maximum: 100, default: 25 }
-        cursor: { type: string, minLength: 1, description: "next_cursor of the previous page." }
+        cursor: { type: string, minLength: 1, description: "next_cursor of the previous page.", personal: true }
         upload_id: { type: string, pattern: "^[A-Za-z0-9]{1,128}$" }
     examples:
       - title: The ten latest videos
@@ -121,12 +121,12 @@ functions:
             playback_policy: { type: array, items: { type: string, enum: [public, signed] }, minItems: 1 }
             video_quality: { type: string, enum: [basic, plus, premium] }
             max_resolution_tier: { type: string, enum: [1080p, 1440p, 2160p] }
-            passthrough: { type: string, maxLength: 255 }
+            passthrough: { type: string, maxLength: 255, personal: true }
             meta:
               type: object
               additionalProperties: false
               properties:
-                title: { type: string, maxLength: 512 }
+                title: { type: string, maxLength: 512, personal: true }
         cors_origin: { type: string, minLength: 1, description: "Origin allowed to PUT from a browser, or *." }
         timeout: { type: integer, minimum: 60, maximum: 604800 }
         test: { type: boolean }
@@ -165,12 +165,12 @@ functions:
         playback_policy: { type: array, items: { type: string, enum: [public, signed] }, minItems: 1 }
         video_quality: { type: string, enum: [basic, plus, premium] }
         max_resolution_tier: { type: string, enum: [1080p, 1440p, 2160p] }
-        passthrough: { type: string, maxLength: 255 }
+        passthrough: { type: string, maxLength: 255, personal: true }
         meta:
           type: object
           additionalProperties: false
           properties:
-            title: { type: string, maxLength: 512 }
+            title: { type: string, maxLength: 512, personal: true }
         test: { type: boolean }
     examples:
       - title: A video from a file address

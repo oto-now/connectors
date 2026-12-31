@@ -426,7 +426,8 @@ export const companySearchAgreements = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "Text in the agreement title only, not in its body."
+        "description": "Text in the agreement title only, not in its body.",
+        "personal": true
       },
       "themes": {
         "type": "array",
@@ -744,13 +745,15 @@ export const companySearchEstablishments = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Part of the establishment's usual name, case ignored; rarely filled."
+        "description": "Part of the establishment's usual name, case ignored; rarely filled.",
+        "personal": true
       },
       "enseigne": {
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Part of one of the establishment's signs (enseigne), case ignored: carrefour express."
+        "description": "Part of one of the establishment's signs (enseigne), case ignored: carrefour express.",
+        "personal": true
       },
       "active_only": {
         "type": "boolean",
@@ -2186,7 +2189,8 @@ export const urbanGetZoningRegulation = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 100,
-        "description": "Words to find in the French text: hauteur, emprise au sol, recul."
+        "description": "Words to find in the French text: hauteur, emprise au sol, recul.",
+        "personal": true
       },
       "max_extraits": {"type": "integer", "minimum": 1, "maximum": 50, "default": 8, "description": "Most passages returned."},
       "context_lignes": {
@@ -2898,7 +2902,8 @@ export const lawSearchArticles = defineFunction({
       "query": {
         "type": "string",
         "minLength": 2,
-        "description": "Search words, web-search syntax: \"phrase\", OR, -word."
+        "description": "Search words, web-search syntax: \"phrase\", OR, -word.",
+        "personal": true
       },
       "code": {
         "type": "string",
@@ -2977,7 +2982,8 @@ export const lawSearchCaseLaw = defineFunction({
       "query": {
         "type": "string",
         "minLength": 2,
-        "description": "Search words, web-search syntax: \"phrase\", OR, -word."
+        "description": "Search words, web-search syntax: \"phrase\", OR, -word.",
+        "personal": true
       },
       "fond": {
         "type": "string",
@@ -3078,7 +3084,8 @@ export const lawListCollectiveAgreements = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 100,
-        "description": "Words found in the title, as written, case ignored: spectacle vivant, bureaux d'études. Not a full-text search."
+        "description": "Words found in the title, as written, case ignored: spectacle vivant, bureaux d'études. Not a full-text search.",
+        "personal": true
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}
     }
@@ -3113,7 +3120,8 @@ export const lawSearchCollectiveAgreementArticles = defineFunction({
       "query": {
         "type": "string",
         "minLength": 2,
-        "description": "Search words, web-search syntax: \"phrase\", OR, -word."
+        "description": "Search words, web-search syntax: \"phrase\", OR, -word.",
+        "personal": true
       },
       "idcc": {
         "type": "string",
@@ -3204,7 +3212,8 @@ export const taxSearchBofip = defineFunction({
         "type": "string",
         "minLength": 3,
         "maxLength": 120,
-        "description": "2 to 5 French keywords, all required: donation usufruit parts sociales."
+        "description": "2 to 5 French keywords, all required: donation usufruit parts sociales.",
+        "personal": true
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6}
     }
@@ -3456,7 +3465,8 @@ export const healthSearchMedicines = defineFunction({
         "type": "string",
         "minLength": 3,
         "maxLength": 120,
-        "description": "Name or active substance, such as ibuprofène or doliprane; every word must match."
+        "description": "Name or active substance, such as ibuprofène or doliprane; every word must match.",
+        "personal": true
       },
       "commercialises": {"type": "boolean", "default": false, "description": "true keeps only the medicines on the market."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20}
@@ -3530,7 +3540,8 @@ export const healthSearchEstablishments = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words of the name (every word must appear, with the postal code and town, accents and case ignored), or the start of a FINESS code, digits only."
+        "description": "Words of the name (every word must appear, with the postal code and town, accents and case ignored), or the start of a FINESS code, digits only.",
+        "personal": true
       },
       "departement": {
         "type": "string",
@@ -3701,11 +3712,30 @@ export const healthSearchClinicalTrials = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "Condition or disease, in English: glioblastoma."
+        "description": "Condition or disease, in English: glioblastoma.",
+        "personal": true
       },
-      "intervention": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Drug, device or procedure."},
-      "promoteur": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Lead sponsor or collaborator."},
-      "terme": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Free text, searched everywhere."},
+      "intervention": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Drug, device or procedure.",
+        "personal": true
+      },
+      "promoteur": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Lead sponsor or collaborator.",
+        "personal": true
+      },
+      "terme": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Free text, searched everywhere.",
+        "personal": true
+      },
       "pays": {
         "type": "string",
         "pattern": "^([A-Za-z][A-Za-z .'-]{1,59})?$",
@@ -3741,7 +3771,8 @@ export const healthSearchClinicalTrials = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "page_suivante of the previous page."
+        "description": "page_suivante of the previous page.",
+        "personal": true
       },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
@@ -3835,11 +3866,18 @@ export const healthSearchEuClinicalTrials = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "Every one of these words, anywhere."
+        "description": "Every one of these words, anywhere.",
+        "personal": true
       },
-      "condition": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Medical condition."},
-      "promoteur": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Sponsor."},
-      "produit": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Product name."},
+      "condition": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Medical condition.",
+        "personal": true
+      },
+      "promoteur": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Sponsor.", "personal": true},
+      "produit": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Product name.", "personal": true},
       "pays": {
         "type": "array",
         "minItems": 1,
@@ -4000,7 +4038,8 @@ export const healthSearchPubmed = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 500,
-        "description": "PubMed query: glioblastoma AND france[ad]."
+        "description": "PubMed query: glioblastoma AND france[ad].",
+        "personal": true
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
       "offset": {
@@ -4083,14 +4122,16 @@ export const healthSearchEuropepmc = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 500,
-        "description": "Europe PMC query: glioblastoma AND AFF:\"France\"."
+        "description": "Europe PMC query: glioblastoma AND AFF:\"France\".",
+        "personal": true
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
       "curseur": {
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "curseur_suivant of the previous page."
+        "description": "curseur_suivant of the previous page.",
+        "personal": true
       },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
@@ -4181,7 +4222,8 @@ export const healthListInterestDeclarations = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words of the declaring company's name."
+        "description": "Words of the declaring company's name.",
+        "personal": true
       },
       "siren": {"type": "string", "pattern": "^[0-9]{9}$", "description": "SIREN of the declaring company."},
       "beneficiaire": {
@@ -4197,7 +4239,13 @@ export const healthListInterestDeclarations = defineFunction({
         "personal": true,
         "description": "RPPS id of the health professional, 11 digits."
       },
-      "ville": {"type": "string", "minLength": 2, "maxLength": 80, "description": "Words of the beneficiary's town."},
+      "ville": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 80,
+        "description": "Words of the beneficiary's town.",
+        "personal": true
+      },
       "departement": {
         "type": "string",
         "pattern": "^([0-9]{2,3}|2[AaBb])$",
@@ -4259,7 +4307,8 @@ export const healthSumInterestsByCompany = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words of the declaring company's name."
+        "description": "Words of the declaring company's name.",
+        "personal": true
       },
       "siren": {"type": "string", "pattern": "^[0-9]{9}$", "description": "SIREN of the declaring company."},
       "beneficiaire": {
@@ -4275,7 +4324,13 @@ export const healthSumInterestsByCompany = defineFunction({
         "personal": true,
         "description": "RPPS id of the health professional, 11 digits."
       },
-      "ville": {"type": "string", "minLength": 2, "maxLength": 80, "description": "Words of the beneficiary's town."},
+      "ville": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 80,
+        "description": "Words of the beneficiary's town.",
+        "personal": true
+      },
       "departement": {
         "type": "string",
         "pattern": "^([0-9]{2,3}|2[AaBb])$",
@@ -4329,7 +4384,8 @@ export const procurementSearchNotices = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "Text in the subject of the notice."
+        "description": "Text in the subject of the notice.",
+        "personal": true
       },
       "descripteur": {
         "type": "string",
@@ -4441,7 +4497,8 @@ export const procurementSearchAwardedContracts = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
-        "description": "Text in the subject of the contract."
+        "description": "Text in the subject of the contract.",
+        "personal": true
       },
       "titulaire_siret": {
         "type": "string",
@@ -4518,7 +4575,8 @@ export const fundingSearchSchemes = defineFunction({
         "type": "string",
         "minLength": 3,
         "maxLength": 200,
-        "description": "Words that must all appear in the name, purpose, conditions or beneficiaries: a coarse filter, not a ranking."
+        "description": "Words that must all appear in the name, purpose, conditions or beneficiaries: a coarse filter, not a ranking.",
+        "personal": true
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50},
       "offset": {
@@ -4595,7 +4653,8 @@ export const ipSearchTrademarks = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 100,
-        "description": "The name sought, in words: letters, digits, spaces and - ' . , & only. Every word must appear in the mark's name, in any order; et, ou, sauf are dropped (INPI operators); 10 words at most."
+        "description": "The name sought, in words: letters, digits, spaces and - ' . , & only. Every word must appear in the mark's name, in any order; et, ou, sauf are dropped (INPI operators); 10 words at most.",
+        "personal": true
       },
       "match": {
         "type": "string",
@@ -4706,7 +4765,8 @@ export const ecosystemSearchDirectory = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words searched in the name and the text of each entry."
+        "description": "Words searched in the name and the text of each entry.",
+        "personal": true
       },
       "secteur": {
         "type": "string",
@@ -4724,7 +4784,8 @@ export const ecosystemSearchDirectory = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 80,
-        "description": "Town, exact match, case ignored: Marseille."
+        "description": "Town, exact match, case ignored: Marseille.",
+        "personal": true
       },
       "all_results": {
         "type": "boolean",
@@ -4767,7 +4828,8 @@ export const ecosystemGetDirectoryEntry = defineFunction({
         "type": "string",
         "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
         "maxLength": 200,
-        "description": "Slug of a directory entry, as a search result gives it."
+        "description": "Slug of a directory entry, as a search result gives it.",
+        "personal": true
       }
     }
   },
@@ -4845,7 +4907,8 @@ export const ecosystemListEvents = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words searched in the title and text."
+        "description": "Words searched in the title and text.",
+        "personal": true
       },
       "all_results": {
         "type": "boolean",
@@ -4884,7 +4947,8 @@ export const ecosystemListCalls = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words searched in the title and text."
+        "description": "Words searched in the title and text.",
+        "personal": true
       },
       "all_results": {
         "type": "boolean",
@@ -4923,7 +4987,8 @@ export const ecosystemListFunding = defineFunction({
         "type": "string",
         "minLength": 2,
         "maxLength": 120,
-        "description": "Words searched in the title and text."
+        "description": "Words searched in the title and text.",
+        "personal": true
       },
       "all_results": {
         "type": "boolean",
@@ -4976,7 +5041,7 @@ export const connector = defineConnector({
   name: "fod",
   label: "France Open Data",
   namespace: "fod",
-  version: "3.3.1",
+  version: "3.3.2",
   apiVersion: "france-opendata-service bc0ae82 (routes unversioned)",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAATXklEQVR42s1bfZBeZXX/nfPc+37sR9YkbBKECjoU6m4hiQao2nHB6Yz0Q8VpdxvGYmtrO1UzBYfGDjj4ZpUYHR3HT9CAdeo4RXZbv6BiaysshVEEBMWNlabylRCymwD52N33vu99zukfz3Pvfe777oaEJMLOvHPf+/Heveec3/md85xzLuHF+SPVjgMEANBf+4Oc7H+gCpqcHOXpwRkanl2lo6OTQrS4oO5a8PTgCA3PTunoKJa89kT9RSdL6C13jhhcNCVEEGDShucbd4xEg7OzNe4xMQDIvG3PDg42iaZSABaYKq5tgHHRCG+5aMqeDGWcUAQ0FDw8OUpjY4XA1//7eauMpXWGZb21OBfQM1R0UBTLCFpTVYiiCdWDSjoL1ccheLgt8qBleWjzH/9qJrvXxATM9DR0fBzyklJAowEeHi4Ev+HWtadVK/gjEN6mFhdGVV4RxwRRhbUKsW6rolBV7/8KYoBIoQDaLYtWYp9R4F4FfVssbrtq7H93A8DoBMzQCVLE8SqAJiZGORP8H7+77nzEeA8Bl9bqZrkI0GoJJFUBVDzLERQkqgQFFF4RUPcnqg4VykTgqOJ+sLBgn7VWvqWKGzZvfPS+DBFjY5DjIU86HriPk7PA9tvXDldivkYVl9V7DDUXBCJq3T8gBqHE8eokh6gC6lAgfquqEMm2oqIqIgImmLgKLMxbherNSVu2fvDyJ3ZkCHyhaKAXBvmRaHx8Kv3MZ86qLhvqvZoNb67WTM/CYQEIlkBMDEIueSa7Igt/6oV3gsMLL1ABRAUq/pwIxClFrRWBiqn2EJoLMi9WP7FrX7ztc1fsTBoNROPjSE+6AiZ01IzRpL3h1nVr63Xc1NMbb5ifs1CFZWJDTHlcJxS0TS46AJRZulMJGgitTgkeDSLZd4GIwlprAZhanTA/J/e3kvTdH/qr3T/1LmGPRR5zTJa/YyTa9Mrv2u23r7usVuNvVarmzIU5SZmI2Bg2TCAisHGoJ2YwEZgJIHIkB38NZVpy+wT/3WuLiJa0EgGsqtpK1MZVPp2I/uyNf/CyR997+YGHGw1EU1NH7w7mWIQfv3gqvfH2tR/o7Y2+qIJK2lZrDEdsmJgygf2HCe5YJrDfDz6ZcLnQHjqB7Pm5MGN0SHK3TVtqAdQqVfqTN/z+svnxqw7cfSxKMMci/E3/tna8fyC6LknEqhIZw5wLbYItE5jYC8og5lwRGQrgrU5MBVMQysITLZplKQGkGbMQi0CtVan38Jtf/+Z+Gr/q4A+OVgnmaIXfftu5m/uWx9c15yQF2BjDRMS5lTOoO0s7gTlzAX9NRotOCci3ubCdll8quuVEmu+SKihtq63X+U2/83v9cx/efPCokHBEEpyYGDVjY5P2S7eet7F3mbm53UIKkGFmyoQjb23mAN6ZVQOZMoPlcb8U8nKmd6zvSTAnQBFYfzw77/YlJ0YRwKaqgFoTUTR3KN249X1P3fJ8xEjPF+e33752OI7wYyKuiQWZyFAueE5ynAvuoA9PbIBmvq4uw3PEL1AthzsnqGd6VYgVr4RCEcW2+7i1ToE2hRKrqmCh3cSF1216cvpIeQIdaVXW13dWtEvrP6z3RuuTRG3kgO8E935tcuELxs9Jjqj0DzRMdoJwV7K8SMn6SwlurfjfCKz4cGkBEUWaqo0rZJIFefC5Vu11T5+6M50chWCRxRQvpoDJyVEeG4N9wtav6RuI1jcXJDXEBkBBZlmo6uAAhwynJJN/DxDDnEeL3H06okN4/zBaBDHDkWUeRsvRghkmaUpa7+X1fbxw9eQY7MTk4rKaxRY2m963Q69ff+45cQ1fS9tKABtmCvyecyEzJJTcIWP97HwupNt3cBDvCgJPjQAxFOTTYxTbIJMM8uk8kVLvXiVyVCKbqoDwutdf0j95xV8e2t9ogKemyijo0srw8KhL4Fg+XK2ZqrUAU56q+ACcp3p50pIlOESU5wLGK8oYA2YDRRNtexCqCYypoBovQzUegOEYqTaRpAdg7by/h0GWSlMeJQsEhCGzM1x6NJC1QLXKNRX6MADdMdzt8lRmfceYn79taF3V8AOqBCZmZhffTe73poQAdz5DQXaMcuunMgeCwbLqb+GUvg14Wf0c1OJBxNwLAGjZw5hPZrDv0A7s2n83Zp77GVLbQsQ9SK2FWJvzghWBWgmigOcHK7ACiHURQaxm3CBQaNLSDZ98/1MPjU7ATAZRoaMiNApgEkjpymovc3NeUxAYpRBNPvIWQZyo8M/Mf5kNQALReazquwBnrBjFip5zAa74UGBd8QeEauUU9PechdXLX4/h09+Jpw/8BA8/9hU8MXsXmGogNoAVv5YGhEJOkCPGeFVItcpRK02vBPAXSyJAFUQE/fxtQ2tI8Egccb8qqTGGOGN79rA2mb8bGEPFcY8EwzFAKSIT45xVf4PTBv7Q+bfM5z4fRggtHNdljqYXUItf7prED//nE2jbBIQYNk0d62uGAoWI9Sgoii0iyAsu1qpCQWmqBxnp2duunNkLLdZpOQdsuXPEsXyql/b0mv7UqiWUAweFZES0eKamDJEEEfdg/enX4bTlb4XoAkTmPEKMEzL354w/GOT9XtLDELuAc35jIy557Q2oRH2wNgERv6AlvxW11TovSyV6OwA0thTkX9zxzilfsdFLRVQpX9Oqz+AyJfgdT8/ecI6RAahaEEVYf/qHsLx3HSQ96L3o6B/eKYNh04NYs+ICXLL+s2COIZo65GgYFaicF3cZi7IcREXl7f60lFwgg/8nv3P2KZWUd1ZiHnDwZ+qEd4n4fKzPrjFskOo81r9iM15xyqVOeDq+wrNIGyYewC8e+2d8/6EPomL6kNq0lBg5uAusT4QcAWaEqLAWCiilLX1OgN/81N/v2Ze5AbvEx5knTvk11RoNWOscVVGUsLIyVljIyGKw2xKS9DBW9V+AV6x8CyQ9fNzCu6QmhqSH8eoz/hRnrh5B0j6Uo6kwukLL66RuN7CQqMovA7AeAEa9zAwA04Mj5LRtX2sigmpepgySEb/foYhCFwKCwdmr33ES+i0u6mw4669BZJw5OlaEoQZ0kRUjoGIMoIoNADA07R6SAWB4dipzqd92ogfRwWdfWhK6I6dXoJXOY3nPEFb0nQeVhRdKWEtwgoHaeZy6cgNOXb4erfacw29gIO1QRnlfAQV5AYYBYMdwEAVGRx0pqOiZ1nrAq3ZY2B8XdAjvrrE2wZqBC0Fc8aHuxP6JCoirOHP1G5FK0lUxKFAahlWUCNxaQBWvBIBJLzP7TFIbdyAC60rrEg7qyrXznLu8mlMfiwkxlve+uszMJ6GFtWbFWhiqwlXdi+fK3LJYJyBQhnMiEQCqK0caiHyAJ85/ND1YU9Fl1pbL1aGVVYoytWaVWhVYSWGojp7KKpfh0cnouTKAFP31NahEvRCxAToR1BoKQux0D1eIQf8wBmtdeUBteT1WoObq8kqdvp5XbfJ1vFeOwCGAKohNL6ByUlrORABEUI37YbjqFVDkIhoWXETL1vdJprgktK61epz9LkJXwUKgwlAqW14AMHuBWcEqUCEIu6WtiBw5EJ24eJC7Ivyz5ZCXMgGqohS+C2o40L0cbsYLbag23UVSqtlJgIJCSUHNTgnttIlWehggc1JUoOoqHUn7INrpAqDc0WDxK58gMy0TuKvOqWCBmpV2hirO3XVwtqmiB+G6s9rtAn6ZmXdrfPfGKyBpH8Rcshcg05WWnjjbRzg4twfNlkuGcqgHn1AJ6FCCv8+hacw2QwSoKmj8YqRWsZ8IEBENm5TaUbcriDCr5ALtNMHMcz/3qwU9CeK7ez61/yG00yQP6xISdIcSNPcFfwMCRGn/lOshklu6BakwqT4GQiFY0J/L+3ZaRAHrl6YiFqQGj8/eBZUW+AQmQbmliKHSws7dPwBT5F2vsK6EsJdO67tjHu2P+hmDIBX2aaEo/RzIe/VBrT5rVgZV2QwdVmDFgrmGPc88iL3PPgAyPVC1J9D/Lcj0YNfMvdg18wBi05s/RzZ54NCAbrfwbqtwRCCC6e5U2KeFVuiBdkuhAs4E16xMHfq+eGVYgfU1fBUgtS08sHO7NwGd2DRIBff8/AtIbRuq5BEaWN8rQ0K3KKOA01TBqvcvmQqnceUnzXl7AAQWUS1FgKBjk9Xji/69wNoUMffhV3vuxC8e/zo46oNI+7hFt9IGR3346c6v4ZEn/xOVaBmsTX3+kSGgW2CRwC0ESgRuNeVAW+Yf7EyFQQRtNMDj73hknyjdG8XkXb0gulx4qwEailBoxSnBcB13PrwNe/b9CCYeOC4liLQRxQPYtfcefO/HWxCbHlixECmE7bJ2phR1ZQ9/rRhDCuDe7eOH9zUa4K6SGC5y31X0mwAo67eFwhbTGtLVqXGkaKFKSNMEt/7ovXjKK8GRqT0mn1cVmHgAT+69BxN3vBtp2gJgINYL7hHQudUwQ83R6ypvKvhmZ/7TVRRtfOWMNSzyiDHUD4WyawL7lhe6uzfIOr9FkZPJwIqr/Y+cdw3OfdU7ADDUzrlVXbmcXJTXoK5jZHoBCB785VfxH/eNo21bMFSFtbbIRwQBOj3sM3Ta7BzgIzpZqwdbTZz95W1LFEWJoKMTMOPvevxpsfqNSpWgola0qLOXSDDs4toCDa4Sm4IoRmpTfO++f8C/3nU5ntx7N4himKgfHPWBozqYY/eJ6uCoDybqB1GMx5++Czd//zJ8556rYK0Fo+KEz/t/hYChz2fWzojRr11sXAHU4htf3jazd3QUJiz1LlGzMp9uzuvlqmCybg0gmbXJzfUpwX935UdWf1ffMSLrcBebfvzf7jvw6J7/xstXvgavOvUinLpiHZb1nIpqpR+AImkdwoG5Pdi97yHs3P1f2DXzAFKbohIN5PlG7vOZgME2I8MCGSUu4FaiViP99FF1h7POybXXn35LzzIz1pwXawwZ34cEsc+fs/1gridzA+qYgCZiQBWtdA5WWjBcRSXqQ2RqUFW0bRNJcghtm4Cpgtj0QEGQAPJaMHrOTVoSvtiK5sVRW6mSWTgst3zpI7MbR0dhJifLswJdCBia9oWCSK5N5vFWIoqtVXVdcF+S9pZ3zSE/6embCEpB7y7Pv91KMeIeRKYXKoJ2miBpLyDzRMM9MOzOudmAcmbXafWc5KS8H+QESgQkiTShei0AGhrqztG7usNTU9CJCZhN7zy07w2X9Mf1Hr64lailUpGPyrU3UKkYqZ1VmTBl9TwBJRAMoOQTm6DXFyYwHcxesDtyNGTnQ24QURtXKUqaunX7dfu+MTEBs2lTdx+Nllh50Ogk+Hf3nBXNmIUfVuu8vpWoZQOTQd7N9Ya9+nDaK0NBh8K1aIaF6/Oi2KxBowWlbK8QeHGFSOD3VtRGMZmkKQ9WVw687um7d6aTk4uP1PISmacOTUOvuGJn0gZf3mrpPBhkU6gE0xg2iAyad2WB8JrSJ+/hIe/fSZhoWeSD1HmXV4r72sC/Qy4Iw561qiBQ2pY5kfTyz12xM/HQ1xcwJOXa5R/49Ms31nv45nZbUygMu4GB3OrhhBd1zPR1FTXQXc/vtLwuVtDweX4e6rJUt0yIqoCNIkQL87Lxy1v33dLZDj+mMbnJSWijgeijVx/62YUX983VeviSNIXTsYJ8B7GrEVFwAHUVK0qlq0woWULo7Jx0uEFYqiuSIFWCjWNEybzdfNPW/TeONBB9d9ORR2efd05wagrSaCD66DWH7j7/Tb1UrfObbKoiQhQW5518VPLrckW2fDxjdAjKhCahlZdAQpDvq+a9P4krFDXnpHHj1v3bGg1E/3QUw9NHNSmaK+Hqwz+44KK++UqV3qyqJBYWAGfVmRKpYbEogFL2li9fA4EWXdOX3MCP2hch0QJgExE3F/QDN23dt23kKIU/plnhMhL6f8mMS6KYap4XSIPOeeHLFFiQ8ofXDvgjDHlSRsiibuCUpmLVxjFFVnA4bcmf33Tdvu2NYxD+hY3Le2J8/7bT1pqa3lSt0oZkQaAKSwRDpcnn8qQoBS0s+N5e93QXyorq5AbxVieYSpWQLMj9rQTv/srHZ3/6fIR33OPyITF+7NpDe1579uqvSm9LiPX8SoWraRtQCUlyCTcIOAEdPi+LRgHAvToCEVWuVJnF6ny7rdueeHbgXf/yqV27Gw1E12+C/fW9MhOMn175sdXDJqJrROmySpWonShE1GZziwgHRjVscHS2tLXc0xPNarEggoljQtIUAfB1tO3WL2175sV5Zab80hQ4G0b+u4+uOZ8N3gPg0kqVlqsA7bZCBPlLU1CQEghSqkX4dEDD+QtmApvIaS9J5FlAvyUS3XDjR56+L1i4yYvy0lQnGnbsAGUrrfd9fOXLI43foqpvU8GFUUwr/OCFIzdbJC/hk1Aw/JimirSlz4BwL5S+HZG99Qvj+5/yNUwzNPTSeG2uWxHDoJCI/raxelVU0/OQ0gYFhqF6pihWQdEPQs2TXVNVDxHrjAo9RoRpAt2voJ99cXzvTLhUH3opvji56KuzbhRNFnvYRgPRLAZrmrRiAKBqpT2I2eZib301GmAAvGULXvqvzi6ljLFJ8NA0aMcwdOIIL0SXrt0BnZg4+S9Pn3QFLPl/ddEn+bW/Pv//uXS0gdlc2TwAAAAASUVORK5CYII=",
   terms: {"url": "https://data.otomata.tech/conditions", "checkedOn": "2026-12-29"},

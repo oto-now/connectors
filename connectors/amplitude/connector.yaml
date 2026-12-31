@@ -12,7 +12,7 @@ connector:
   logo_domain: amplitude.com
   terms: { url: "https://amplitude.com/terms", checked_on: "2026-12-29" }
   namespace: amplitude
-  version: 1.2.2
+  version: 1.2.3
   api_version: "Dashboard REST and Taxonomy api/2; charts and cohort list api/3; cohort download api/5"
   base_urls:
     setting: region
@@ -144,6 +144,7 @@ functions:
       required: [event, start, end]
       properties:
         event: &event
+          personal: true
           type: string
           contentMediaType: application/json
           description: >-
@@ -161,6 +162,7 @@ functions:
           enum: [1, 7, 30, -3600000, -300000]
           description: "1 daily (default), 7 weekly, 30 monthly, -3600000 hourly, -300000 realtime."
         segments: &segments
+          personal: true
           type: string
           contentMediaType: application/json
           description: >-
@@ -169,6 +171,7 @@ functions:
         group_by: &group_by { type: string, minLength: 1, description: "One property to break down by: country, gp:plan." }
         limit: &limit { type: integer, minimum: 1, maximum: 1000, description: "Group-by values returned." }
         event2:
+          personal: true
           type: string
           contentMediaType: application/json
           description: "Second JSON event object, for metric formula."
@@ -350,7 +353,7 @@ functions:
       additionalProperties: false
       required: [user]
       properties:
-        user: { type: string, minLength: 1, description: "User id, device id or Amplitude id." }
+        user: { type: string, minLength: 1, description: "User id, device id or Amplitude id.", personal: true }
     examples:
       - title: Find a user by their user id
         input: { user: user-1042 }

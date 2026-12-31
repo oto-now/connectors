@@ -43,7 +43,7 @@ connector:
   logo_domain: granola.ai
   terms: { url: "https://go.granola.ai/platform-tos-pdf", checked_on: "2026-12-29" }
   namespace: granola
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1
   base_url: https://public-api.granola.ai
   auth: { kind: bearer, token: api_key }
@@ -90,7 +90,7 @@ functions:
         created_after: { type: string, minLength: 1, description: "Notes created after this date (YYYY-MM-DD) or date-time (ISO 8601)." }
         updated_after: { type: string, minLength: 1, description: "Notes updated after this date (YYYY-MM-DD) or date-time (ISO 8601)." }
         folder_id: &folder_id { type: string, pattern: "^[Ff][Oo][Ll]_[a-zA-Z0-9]{14}$", description: "A folder id (fol_…), from list_folders." }
-        cursor: &cursor { type: string, minLength: 1, description: "cursor of the previous page." }
+        cursor: &cursor { type: string, minLength: 1, description: "cursor of the previous page.", personal: true }
         page_size: &page_size_30 { type: integer, minimum: 1, maximum: 30, description: "Page size, 10 by default, at most 30." }
     examples:
       - { title: The latest notes, input: {} }

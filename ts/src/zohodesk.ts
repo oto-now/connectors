@@ -117,7 +117,7 @@ export const searchTickets = defineFunction({
       "email": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's e-mail, wildcard."},
       "phone": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's phone, wildcard."},
       "contact_name": {"type": "string", "minLength": 1, "personal": true, "description": "The contact's name, wildcard."},
-      "account_name": {"type": "string", "minLength": 1, "description": "The account's name, wildcard."},
+      "account_name": {"type": "string", "minLength": 1, "description": "The account's name, wildcard.", "personal": true},
       "contact_id": {
         "type": "string",
         "pattern": "^[0-9]{1,25}$",
@@ -554,7 +554,7 @@ export const searchContacts = defineFunction({
       "full_name": {"type": "string", "minLength": 1, "personal": true},
       "phone": {"type": "string", "minLength": 1, "personal": true},
       "mobile": {"type": "string", "minLength": 1, "personal": true},
-      "account_name": {"type": "string", "minLength": 1},
+      "account_name": {"type": "string", "minLength": 1, "personal": true},
       "sort_by": {
         "type": "string",
         "enum": [
@@ -621,7 +621,7 @@ export const createContact = defineFunction({
           "phone": {"type": "string", "minLength": 1, "personal": true},
           "mobile": {"type": "string", "minLength": 1, "personal": true},
           "accountId": {"type": "string", "pattern": "^[0-9]{1,25}$", "description": "From search_accounts."},
-          "title": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1, "personal": true},
           "type": {"type": "string", "minLength": 1},
           "description": {"type": "string", "personal": true},
           "cf": {
@@ -730,7 +730,7 @@ export const searchAccounts = defineFunction({
         "personal": true,
         "description": "Text searched in every field (_all)."
       },
-      "account_name": {"type": "string", "minLength": 1},
+      "account_name": {"type": "string", "minLength": 1, "personal": true},
       "sort_by": {
         "type": "string",
         "enum": [
@@ -896,7 +896,7 @@ export const searchArticles = defineFunction({
         "personal": true,
         "description": "Text searched in every field (_all)."
       },
-      "title": {"type": "string", "minLength": 1},
+      "title": {"type": "string", "minLength": 1, "personal": true},
       "tag": {"type": "string", "minLength": 1},
       "category_id": {"type": "string", "pattern": "^[0-9]{1,25}$", "description": "A Help Center category id."},
       "department_id": {"type": "string", "pattern": "^[0-9]{1,25}$", "description": "A department id, from list_departments."},
@@ -936,7 +936,7 @@ export const connector = defineConnector({
   name: "zohodesk",
   label: "Zoho Desk",
   namespace: "zohodesk",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "v1",
   description: "Zoho Desk, a customer support help desk: tickets (list, read, search, create, update), their threads and comments, the contacts and accounts of the customers, the departments and agents, and the Help Center articles.",
   logoDomain: "zoho.com",

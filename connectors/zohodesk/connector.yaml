@@ -64,7 +64,7 @@ connector:
   logo_domain: zoho.com
   terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
   namespace: zohodesk
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_urls:
     setting: data_center
@@ -210,7 +210,7 @@ functions:
         email: { type: string, minLength: 1, personal: true, description: "The contact's e-mail, wildcard." }
         phone: { type: string, minLength: 1, personal: true, description: "The contact's phone, wildcard." }
         contact_name: { type: string, minLength: 1, personal: true, description: "The contact's name, wildcard." }
-        account_name: { type: string, minLength: 1, description: "The account's name, wildcard." }
+        account_name: { type: string, minLength: 1, description: "The account's name, wildcard.", personal: true }
         contact_id: &contact_id { type: string, pattern: *id, description: "A contact id, from list_contacts or search_contacts." }
         account_id: &account_id { type: string, pattern: *id, description: "An account id, from list_accounts or search_accounts." }
         department_id: *department_id
@@ -493,7 +493,7 @@ functions:
         full_name: { type: string, minLength: 1, personal: true }
         phone: { type: string, minLength: 1, personal: true }
         mobile: { type: string, minLength: 1, personal: true }
-        account_name: { type: string, minLength: 1 }
+        account_name: { type: string, minLength: 1, personal: true }
         sort_by: { type: string, enum: [relevance, modifiedTime, -modifiedTime, createdTime, -createdTime, lastName, -lastName, firstName, -firstName] }
         from_index: *from_search
         limit: *limit100
@@ -541,7 +541,7 @@ functions:
             phone: { type: string, minLength: 1, personal: true }
             mobile: { type: string, minLength: 1, personal: true }
             accountId: { type: string, pattern: *id, description: "From search_accounts." }
-            title: { type: string, minLength: 1 }
+            title: { type: string, minLength: 1, personal: true }
             type: { type: string, minLength: 1 }
             description: { type: string, personal: true }
             cf: { type: object, minProperties: 1, personal: true, description: "Custom fields by API name (cf_...)." }
@@ -601,7 +601,7 @@ functions:
       additionalProperties: false
       properties:
         query: *query
-        account_name: { type: string, minLength: 1 }
+        account_name: { type: string, minLength: 1, personal: true }
         sort_by: { type: string, enum: [relevance, modifiedTime, -modifiedTime, createdTime, -createdTime, accountName, -accountName] }
         from_index: *from_search
         limit: *limit100
@@ -702,7 +702,7 @@ functions:
       additionalProperties: false
       properties:
         query: *query
-        title: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1, personal: true }
         tag: { type: string, minLength: 1 }
         category_id: *category_id
         department_id: *department_id

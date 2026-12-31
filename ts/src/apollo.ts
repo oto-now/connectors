@@ -11,7 +11,7 @@ export const searchOrganizations = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "minLength": 1, "description": "Company name to search."},
+      "name": {"type": "string", "minLength": 1, "description": "Company name to search.", "personal": true},
       "employee_ranges": {
         "type": "array",
         "minItems": 1,
@@ -190,7 +190,7 @@ export const searchPeople = defineFunction({
       "titles": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Title keywords: [\"head of sales\"]."
       },
       "seniorities": {
@@ -216,7 +216,7 @@ export const searchPeople = defineFunction({
       "person_locations": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Where the person is: [\"France\", \"Paris, France\"]."
       },
       "organization_locations": {
@@ -264,7 +264,8 @@ export const matchPerson = defineFunction({
       "person_id": {
         "type": "string",
         "minLength": 1,
-        "description": "Apollo id of the person, from search_people: the safest identifier."
+        "description": "Apollo id of the person, from search_people: the safest identifier.",
+        "personal": true
       },
       "linkedin_url": {"type": "string", "minLength": 1, "personal": true, "description": "LinkedIn profile address."},
       "email": {"type": "string", "minLength": 3, "personal": true, "description": "Email address."},
@@ -276,7 +277,7 @@ export const matchPerson = defineFunction({
         "pattern": "^[^\\s/]+\\.[^\\s/]+$",
         "description": "Company domain, without scheme: example.test."
       },
-      "org_name": {"type": "string", "minLength": 1, "description": "Employer name."},
+      "org_name": {"type": "string", "minLength": 1, "description": "Employer name.", "personal": true},
       "reveal_personal_emails": {
         "type": "boolean",
         "description": "Also return personal emails, in the answer; costs more credits, depending on the plan."
@@ -338,7 +339,7 @@ export const bulkMatchPeople = defineFunction({
               "pattern": "^[^\\s/]+\\.[^\\s/]+$",
               "description": "Company domain, without scheme: example.test."
             },
-            "organization_name": {"type": "string", "minLength": 1}
+            "organization_name": {"type": "string", "minLength": 1, "personal": true}
           }
         },
         "description": "The people to match, at most 10."
@@ -419,7 +420,7 @@ export const searchSequences = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "minLength": 1, "description": "A part of the sequence name."},
+      "name": {"type": "string", "minLength": 1, "description": "A part of the sequence name.", "personal": true},
       "per_page": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Results per page, at most 100."},
       "page": {"type": "integer", "minimum": 1, "description": "Page number, from 1."}
     }
@@ -450,7 +451,7 @@ export const createSequence = defineFunction({
     "additionalProperties": false,
     "required": ["name", "emailer_schedule_id"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "name": {"type": "string", "minLength": 1, "pattern": "\\S", "personal": true},
       "emailer_schedule_id": {
         "type": "string",
         "minLength": 1,
@@ -468,7 +469,7 @@ export const createSequence = defineFunction({
       "emailer_steps": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "object"},
+        "items": {"type": "object", "personal": true},
         "description": "The steps, in Apollo's structure (type, wait_time, position, emailer_template)."
       }
     }
@@ -506,7 +507,7 @@ export const updateSequence = defineFunction({
         "pattern": "^[A-Za-z0-9]+$",
         "description": "Apollo sequence id (emailer_campaign id)."
       },
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "emailer_schedule_id": {"type": "string", "minLength": 1},
       "label_names": {
         "type": "array",
@@ -520,7 +521,7 @@ export const updateSequence = defineFunction({
       "emailer_steps": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "object"},
+        "items": {"type": "object", "personal": true},
         "description": "The steps, in Apollo's structure (type, wait_time, position, emailer_template)."
       }
     }
@@ -666,7 +667,7 @@ export const updateSequenceContactStatus = defineFunction({
       "contact_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+        "items": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true},
         "description": "Apollo contact ids (from search_contacts)."
       },
       "mode": {"enum": ["mark_as_finished", "remove", "stop"]}
@@ -701,7 +702,8 @@ export const getContactSequenceActivity = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "Apollo contact id, from search_contacts (not a person id)."
+        "description": "Apollo contact id, from search_contacts (not a person id).",
+        "personal": true
       },
       "sequence_id": {
         "type": "string",
@@ -740,10 +742,11 @@ export const createEmailDraft = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "Apollo contact id, from search_contacts (not a person id)."
+        "description": "Apollo contact id, from search_contacts (not a person id).",
+        "personal": true
       },
-      "subject": {"type": "string", "minLength": 1},
-      "body_html": {"type": "string", "minLength": 1},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
+      "body_html": {"type": "string", "minLength": 1, "personal": true},
       "recipients": {
         "type": "array",
         "minItems": 1,
@@ -755,7 +758,8 @@ export const createEmailDraft = defineFunction({
             "contact_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9]+$",
-              "description": "Apollo contact id, from search_contacts (not a person id)."
+              "description": "Apollo contact id, from search_contacts (not a person id).",
+              "personal": true
             },
             "recipient_type_cd": {"enum": ["to", "cc", "bcc"]}
           }
@@ -1011,7 +1015,7 @@ export const searchConversations = defineFunction({
       "contact_ids": {
         "type": "array",
         "minItems": 1,
-        "items": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+        "items": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true},
         "description": "Apollo contact ids (from search_contacts)."
       },
       "tag_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
@@ -1196,7 +1200,8 @@ export const getContact = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "Apollo contact id, from search_contacts (not a person id)."
+        "description": "Apollo contact id, from search_contacts (not a person id).",
+        "personal": true
       }
     }
   },
@@ -1232,15 +1237,16 @@ export const updateContact = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "Apollo contact id, from search_contacts (not a person id)."
+        "description": "Apollo contact id, from search_contacts (not a person id).",
+        "personal": true
       },
       "first_name": {"type": "string", "minLength": 1, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "personal": true},
-      "organization_name": {"type": "string", "minLength": 1},
-      "title": {"type": "string", "minLength": 1},
+      "organization_name": {"type": "string", "minLength": 1, "personal": true},
+      "title": {"type": "string", "minLength": 1, "personal": true},
       "account_id": {"type": "string", "minLength": 1},
       "email": {"type": "string", "minLength": 3, "personal": true, "description": "Email address."},
-      "website_url": {"type": "string", "minLength": 1},
+      "website_url": {"type": "string", "minLength": 1, "personal": true},
       "label_names": {
         "type": "array",
         "minItems": 1,
@@ -1255,6 +1261,7 @@ export const updateContact = defineFunction({
       "home_phone": {"type": "string", "minLength": 1, "personal": true},
       "other_phone": {"type": "string", "minLength": 1, "personal": true},
       "typed_custom_fields": {
+        "personal": true,
         "type": "object",
         "minProperties": 1,
         "propertyNames": {"pattern": "^[A-Za-z0-9]+$"},
@@ -1291,12 +1298,14 @@ export const createTask = defineFunction({
       "user_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts)."
+        "description": "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts).",
+        "personal": true
       },
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "Apollo contact id, from search_contacts (not a person id)."
+        "description": "Apollo contact id, from search_contacts (not a person id).",
+        "personal": true
       },
       "task_type": {
         "enum": [
@@ -1319,7 +1328,7 @@ export const createTask = defineFunction({
         "description": "scheduled for a task to do; completed or skipped to record one already done."
       },
       "priority": {"enum": ["high", "medium", "low"]},
-      "title": {"type": "string", "minLength": 1},
+      "title": {"type": "string", "minLength": 1, "personal": true},
       "note": {
         "type": "string",
         "minLength": 1,
@@ -1357,7 +1366,8 @@ export const bulkCreateTasks = defineFunction({
       "user_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
-        "description": "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts)."
+        "description": "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts).",
+        "personal": true
       },
       "contact_ids": {
         "type": "array",
@@ -1366,7 +1376,8 @@ export const bulkCreateTasks = defineFunction({
         "items": {
           "type": "string",
           "pattern": "^[A-Za-z0-9]+$",
-          "description": "Apollo contact id, from search_contacts (not a person id)."
+          "description": "Apollo contact id, from search_contacts (not a person id).",
+          "personal": true
         },
         "description": "Apollo contact ids (from search_contacts), at most 100: Apollo does not deduplicate tasks."
       },
@@ -1447,7 +1458,7 @@ export const connector = defineConnector({
   name: "apollo",
   label: "Apollo.io",
   namespace: "apollo",
-  version: "1.2.4",
+  version: "1.2.5",
   apiVersion: "v1",
   logoDomain: "apollo.io",
   logo: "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",

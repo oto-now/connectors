@@ -36,7 +36,8 @@ export const listVoices = defineFunction({
       "search": {
         "type": "string",
         "minLength": 1,
-        "description": "Words matched against the name, description, labels and category."
+        "description": "Words matched against the name, description, labels and category.",
+        "personal": true
       },
       "voice_type": {
         "type": "string",
@@ -45,7 +46,7 @@ export const listVoices = defineFunction({
       },
       "category": {"type": "string", "enum": ["premade", "cloned", "generated", "professional"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 10},
-      "next_page_token": {"type": "string", "minLength": 1, "description": "From the previous page's answer."}
+      "next_page_token": {"type": "string", "minLength": 1, "description": "From the previous page's answer.", "personal": true}
     }
   },
   examples: [
@@ -116,7 +117,7 @@ export const connector = defineConnector({
   name: "elevenlabs",
   label: "ElevenLabs",
   namespace: "elevenlabs",
-  version: "1.0.4",
+  version: "1.0.5",
   apiVersion: "v1 (voices on v2)",
   logoDomain: "elevenlabs.io",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABZ0lEQVR42u3ZwY2DMBAF0D/OhBa4ckkDVEIBqShKGTlwTBn0QAW0AMazh8hIiX3KYmlX/C9xiDVY6AEm8oiZGQ4ch4OHAAQgAAEIQAACEIAABCAAAQhwxGjJyc0M67om46fTCSLyde2ekaNviGipOy8imKYJj8cDzr3eNBHBsizoug6XywUhhNd76BzGccTz+cT5fEa8JyEEXK9X1HW9zVniYneP997MzIZhMADJ0ff9Vhdr+77P1g7D8Dbn3im6BqgqVBUiAjODcw4hBFRVldRWVQVV3WriOar6vxdB730CkFt2Yu0nQOkliv8DCEAAAhCAAAQgAAEIQAACEIAABCAAAQhAAAKAjZGdIiLZbfFcgyPWfu4Kl2yLFQfw3sN7n4zP85wdy9Xmxv48QGyFNU2D+/2etMbatt1+x7Rti9vtlrTGmqZ5m5PNUbbH+QTwM0gAAhCAAAQgAAEIQAACEIAABCDA7/IDO1d6bWhuYtwAAAAASUVORK5CYII=",

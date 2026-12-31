@@ -85,7 +85,7 @@ connector:
   logo_domain: apollo.io
   terms: { url: "https://www.apollo.io/terms", checked_on: "2026-12-29" }
   namespace: apollo
-  version: 1.2.4
+  version: 1.2.5
   api_version: v1
   base_url: https://api.apollo.io/api/v1
   auth:
@@ -145,7 +145,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: { type: string, minLength: 1, description: "Company name to search." }
+        name: { type: string, minLength: 1, description: "Company name to search.", personal: true }
         employee_ranges:
           type: array
           minItems: 1
@@ -271,13 +271,13 @@ functions:
       properties:
         domains: { type: array, minItems: 1, items: *domain, description: "Employer domains." }
         org_ids: *org_ids
-        titles: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Title keywords: [\"head of sales\"]." }
+        titles: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Title keywords: [\"head of sales\"]." }
         seniorities:
           type: array
           minItems: 1
           items: { enum: [owner, founder, c_suite, partner, vp, head, director, manager, senior, entry, intern] }
           description: "Seniority levels."
-        person_locations: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Where the person is: [\"France\", \"Paris, France\"]." }
+        person_locations: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Where the person is: [\"France\", \"Paris, France\"]." }
         organization_locations: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Where the employer's site is." }
         per_page: &per_page { type: integer, minimum: 1, maximum: 100, description: "Results per page, at most 100." }
         page: *page
@@ -321,14 +321,14 @@ functions:
         - required: [last_name]
         - { required: [name], properties: { name: { pattern: "\\S\\s+\\S" } } }
       properties:
-        person_id: { type: string, minLength: 1, description: "Apollo id of the person, from search_people: the safest identifier." }
+        person_id: { type: string, minLength: 1, description: "Apollo id of the person, from search_people: the safest identifier.", personal: true }
         linkedin_url: &linkedin_url { type: string, minLength: 1, personal: true, description: "LinkedIn profile address." }
         email: &email { type: string, minLength: 3, personal: true, description: "Email address." }
         first_name: &first_name { type: string, minLength: 1, personal: true }
         last_name: &last_name { type: string, minLength: 1, personal: true }
         name: &full_name { type: string, minLength: 1, personal: true, description: "Full name: first and last." }
         domain: *domain
-        org_name: { type: string, minLength: 1, description: "Employer name." }
+        org_name: { type: string, minLength: 1, description: "Employer name.", personal: true }
         reveal_personal_emails: &reveal_personal_emails { type: boolean, description: "Also return personal emails, in the answer; costs more credits, depending on the plan." }
     examples:
       - title: A person found by search_people
@@ -390,7 +390,7 @@ functions:
               last_name: *last_name
               name: *full_name
               domain: *domain
-              organization_name: { type: string, minLength: 1 }
+              organization_name: { type: string, minLength: 1, personal: true }
           description: "The people to match, at most 10."
         reveal_personal_emails: *reveal_personal_emails
     examples:
@@ -444,7 +444,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: { type: string, minLength: 1, description: "A part of the sequence name." }
+        name: { type: string, minLength: 1, description: "A part of the sequence name.", personal: true }
         per_page: *per_page
         page: *page
     examples:
@@ -469,7 +469,7 @@ functions:
       additionalProperties: false
       required: [name, emailer_schedule_id]
       properties:
-        name: { type: string, minLength: 1, pattern: "\\S" }
+        name: { type: string, minLength: 1, pattern: "\\S", personal: true }
         emailer_schedule_id: { type: string, minLength: 1, pattern: "\\S", description: "Send schedule id, from list_email_schedules." }
         label_names: &label_names { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Label names." }
         folder_id: { type: string, minLength: 1 }
@@ -477,7 +477,7 @@ functions:
         emailer_steps: &emailer_steps
           type: array
           minItems: 1
-          items: { type: object }
+          items: { type: object, personal: true }
           description: "The steps, in Apollo's structure (type, wait_time, position, emailer_template)."
     examples:
       - title: An inactive sequence on a schedule
@@ -511,7 +511,7 @@ functions:
       minProperties: 2
       properties:
         sequence_id: &sequence_id { type: string, pattern: "^[A-Za-z0-9]+$", description: "Apollo sequence id (emailer_campaign id)." }
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         emailer_schedule_id: { type: string, minLength: 1 }
         label_names: *label_names
         max_emails_per_day: *max_emails_per_day
@@ -597,7 +597,7 @@ functions:
       required: [emailer_campaign_ids, contact_ids, mode]
       properties:
         emailer_campaign_ids: { type: array, minItems: 1, items: *sequence_id, description: "Sequence ids." }
-        contact_ids: &contact_ids { type: array, minItems: 1, items: { type: string, pattern: "^[A-Za-z0-9]+$" }, description: "Apollo contact ids (from search_contacts)." }
+        contact_ids: &contact_ids { type: array, minItems: 1, items: { type: string, pattern: "^[A-Za-z0-9]+$", personal: true }, description: "Apollo contact ids (from search_contacts)." }
         mode: { enum: [mark_as_finished, remove, stop] }
     examples:
       - title: Take two contacts out of a sequence
@@ -620,7 +620,7 @@ functions:
       additionalProperties: false
       required: [contact_id]
       properties:
-        contact_id: &contact_id { type: string, pattern: "^[A-Za-z0-9]+$", description: "Apollo contact id, from search_contacts (not a person id)." }
+        contact_id: &contact_id { type: string, pattern: "^[A-Za-z0-9]+$", description: "Apollo contact id, from search_contacts (not a person id).", personal: true }
         sequence_id: *sequence_id
         per_page: { type: integer, minimum: 1, maximum: 50, description: "The most recent events, 1 to 50." }
     examples:
@@ -651,8 +651,8 @@ functions:
         - required: [in_response_to_emailer_message_id]
       properties:
         contact_id: *contact_id
-        subject: { type: string, minLength: 1 }
-        body_html: { type: string, minLength: 1 }
+        subject: { type: string, minLength: 1, personal: true }
+        body_html: { type: string, minLength: 1, personal: true }
         recipients:
           type: array
           minItems: 1
@@ -1005,11 +1005,11 @@ functions:
         contact_id: *contact_id
         first_name: *first_name
         last_name: *last_name
-        organization_name: { type: string, minLength: 1 }
-        title: { type: string, minLength: 1 }
+        organization_name: { type: string, minLength: 1, personal: true }
+        title: { type: string, minLength: 1, personal: true }
         account_id: { type: string, minLength: 1 }
         email: *email
-        website_url: { type: string, minLength: 1 }
+        website_url: { type: string, minLength: 1, personal: true }
         label_names: *label_names
         contact_stage_id: { type: string, minLength: 1 }
         present_raw_address: { type: string, minLength: 1, personal: true }
@@ -1019,6 +1019,7 @@ functions:
         home_phone: *phone
         other_phone: *phone
         typed_custom_fields:
+          personal: true
           type: object
           minProperties: 1
           propertyNames: { pattern: "^[A-Za-z0-9]+$" }
@@ -1068,13 +1069,13 @@ functions:
       additionalProperties: false
       required: [user_id, contact_id, task_type, due_at, status]
       properties:
-        user_id: &user_id { type: string, pattern: "^[A-Za-z0-9]+$", description: "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts)." }
+        user_id: &user_id { type: string, pattern: "^[A-Za-z0-9]+$", description: "The Apollo user the task is assigned to (the user_id of a mailbox in list_email_accounts).", personal: true }
         contact_id: *contact_id
         task_type: &task_type { enum: [call, outreach_manual_email, linkedin_step_connect, linkedin_step_message, linkedin_step_view_profile, linkedin_step_interact_post, action_item] }
         due_at: &due_at { type: string, minLength: 1, description: "ISO 8601 date-time with its offset, e.g. 2026-12-08T09:00:00-06:00." }
         status: &task_status { enum: [scheduled, completed, skipped], description: "scheduled for a task to do; completed or skipped to record one already done." }
         priority: &task_priority { enum: [high, medium, low] }
-        title: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1, personal: true }
         note: { type: string, minLength: 1, personal: true, description: "Shown on the task: a call's brief." }
     examples:
       - title: A call to place tomorrow morning, with its brief

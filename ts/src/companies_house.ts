@@ -12,7 +12,12 @@ export const searchCompanies = defineFunction({
     "additionalProperties": false,
     "required": ["q"],
     "properties": {
-      "q": {"type": "string", "minLength": 1, "description": "Text searched: a name, or a company number."},
+      "q": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Text searched: a name, or a company number.",
+        "personal": true
+      },
       "items_per_page": {
         "type": "integer",
         "minimum": 1,
@@ -52,8 +57,13 @@ export const advancedSearchCompanies = defineFunction({
     "additionalProperties": false,
     "minProperties": 1,
     "properties": {
-      "company_name_includes": {"type": "string", "minLength": 1, "description": "Words the company name contains."},
-      "company_name_excludes": {"type": "string", "minLength": 1, "description": "Words the company name does not contain."},
+      "company_name_includes": {"type": "string", "minLength": 1, "description": "Words the company name contains.", "personal": true},
+      "company_name_excludes": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Words the company name does not contain.",
+        "personal": true
+      },
       "company_status": {
         "type": "array",
         "minItems": 1,
@@ -80,7 +90,8 @@ export const advancedSearchCompanies = defineFunction({
       "location": {
         "type": "string",
         "minLength": 1,
-        "description": "Place of the registered office: a town, a county, or a postcode or its district."
+        "description": "Place of the registered office: a town, a county, or a postcode or its district.",
+        "personal": true
       },
       "incorporated_from": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "YYYY-MM-DD."},
       "incorporated_to": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "YYYY-MM-DD."},
@@ -628,7 +639,7 @@ export const connector = defineConnector({
   name: "companies_house",
   label: "Companies House (UK)",
   namespace: "companies_house",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "1.0.0",
   description: "The UK register of companies from Companies House's official API: search and advanced search (SIC code, status, type, location, incorporation date), company profile, officers and their other appointments, persons with significant control, filing history, charges and insolvency.",
   logoDomain: "gov.uk",

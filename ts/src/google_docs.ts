@@ -229,6 +229,7 @@ export const insertInlineImage = defineFunction({
               "required": ["uri"],
               "properties": {
                 "uri": {
+                  "personal": true,
                   "type": "string",
                   "pattern": "^https?://[^\\s]+$",
                   "maxLength": 2048,
@@ -393,7 +394,7 @@ export const connector = defineConnector({
   name: "google_docs",
   label: "Google Docs",
   namespace: "google_docs",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "v1",
   description: "Read and edit Google Docs in place: read the structure of a document with the indices of each paragraph, insert text or an image, replace a text everywhere, delete a range. The comments of a document are read and answered with list_comments and reply_comment of google_drive, the document id being its Drive file id. A Word file stored in Drive is not a Google Doc: convert it to one (a new file, a new id), or edit the Word file and replace the content of the Drive file with update_file_content of google_drive (same id).",
   logoDomain: "docs.google.com",

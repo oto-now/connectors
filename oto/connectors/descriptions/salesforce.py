@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                'terms': {'url': 'https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/salesforce_MSA.pdf',
                          'checked_on': '2026-12-29'},
                'namespace': 'salesforce',
-               'version': '1.2.0',
+               'version': '1.2.1',
                'api_version': 'v60.0',
                'base_url': '{instance_url}/services/data/v60.0',
                'auth': {'kind': 'oauth2_user',
@@ -180,7 +180,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                               'personal': True},
                                                                  'Company': {'type': 'string',
                                                                              'description': 'Company of a '
-                                                                                            'lead.'},
+                                                                                            'lead.',
+                                                                             'personal': True},
                                                                  'Email': {'type': 'string',
                                                                            'personal': True},
                                                                  'Phone': {'type': 'string',
@@ -188,7 +189,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                  'Title': {'type': 'string',
                                                                            'description': 'Job title of a '
                                                                                           'contact or a '
-                                                                                          'lead.'},
+                                                                                          'lead.',
+                                                                           'personal': True},
                                                                  'AccountId': {'type': 'string',
                                                                                'description': 'Id of the '
                                                                                               'account of a '
@@ -212,7 +214,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                              'description': 'Id of the '
                                                                                             'Salesforce user '
                                                                                             'who owns the '
-                                                                                            'record.'}}}}},
+                                                                                            'record.',
+                                                                             'personal': True}}}}},
                 'examples': [{'title': 'A contact of an account',
                               'input': {'sobject': 'Contact',
                                         'data': {'FirstName': 'Marie',
@@ -274,7 +277,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                               'personal': True},
                                                                  'Company': {'type': 'string',
                                                                              'description': 'Company of a '
-                                                                                            'lead.'},
+                                                                                            'lead.',
+                                                                             'personal': True},
                                                                  'Email': {'type': 'string',
                                                                            'personal': True},
                                                                  'Phone': {'type': 'string',
@@ -282,7 +286,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                  'Title': {'type': 'string',
                                                                            'description': 'Job title of a '
                                                                                           'contact or a '
-                                                                                          'lead.'},
+                                                                                          'lead.',
+                                                                           'personal': True},
                                                                  'AccountId': {'type': 'string',
                                                                                'description': 'Id of the '
                                                                                               'account of a '
@@ -306,7 +311,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                              'description': 'Id of the '
                                                                                             'Salesforce user '
                                                                                             'who owns the '
-                                                                                            'record.'}}}}},
+                                                                                            'record.',
+                                                                             'personal': True}}}}},
                 'examples': [{'title': 'Move an opportunity',
                               'input': {'sobject': 'Opportunity',
                                         'record_id': '006000000000001AAA',
@@ -364,7 +370,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                               'personal': True},
                                                                  'Company': {'type': 'string',
                                                                              'description': 'Company of a '
-                                                                                            'lead.'},
+                                                                                            'lead.',
+                                                                             'personal': True},
                                                                  'Email': {'type': 'string',
                                                                            'personal': True},
                                                                  'Phone': {'type': 'string',
@@ -372,7 +379,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                  'Title': {'type': 'string',
                                                                            'description': 'Job title of a '
                                                                                           'contact or a '
-                                                                                          'lead.'},
+                                                                                          'lead.',
+                                                                           'personal': True},
                                                                  'AccountId': {'type': 'string',
                                                                                'description': 'Id of the '
                                                                                               'account of a '
@@ -396,7 +404,8 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                                                                              'description': 'Id of the '
                                                                                             'Salesforce user '
                                                                                             'who owns the '
-                                                                                            'record.'}}}}},
+                                                                                            'record.',
+                                                                             'personal': True}}}}},
                 'examples': [{'title': 'A contact known in another tool',
                               'input': {'sobject': 'Contact',
                                         'external_id_field': 'External_Id__c',

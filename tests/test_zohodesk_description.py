@@ -135,7 +135,7 @@ def _client_arguments(function: dict, arguments: dict) -> dict:
 
 
 def test_the_description_passes_the_fabrique(description):
-    assert description["connector"]["version"] == "1.0.2"
+    assert description["connector"]["version"] == "1.0.3"
     check(description, SOURCE)
 
 

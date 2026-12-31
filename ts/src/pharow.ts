@@ -59,7 +59,8 @@ export const lookupCompany = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 255,
-        "description": "Company name, case and accents ignored; every word must be a whole word of the name, in any order."
+        "description": "Company name, case and accents ignored; every word must be a whole word of the name, in any order.",
+        "personal": true
       },
       "per_page": {
         "type": "integer",
@@ -390,7 +391,7 @@ export const lookupPosition = defineFunction({
         "maxLength": 2048,
         "description": "URL of the company's LinkedIn page."
       },
-      "company_name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Company name."},
+      "company_name": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Company name.", "personal": true},
       "email": {
         "type": "string",
         "minLength": 3,
@@ -529,7 +530,13 @@ export const startPositionEnrichment = defineFunction({
           "additionalProperties": false,
           "required": ["pharow_people_id", "pharow_company_id"],
           "properties": {
-            "pharow_people_id": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Pharow id of the person."},
+            "pharow_people_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Pharow id of the person.",
+              "personal": true
+            },
             "pharow_company_id": {
               "type": "string",
               "minLength": 1,
@@ -603,7 +610,7 @@ export const connector = defineConnector({
   name: "pharow",
   label: "Pharow",
   namespace: "pharow",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "1.0.0",
   description: "Pharow, the French B2B prospecting database: find a company by SIREN, website, LinkedIn page or name; list the people in post inside it by seniority, department or job title; find a person by LinkedIn profile or by name and company; enrich companies (activity, size, growth signals, technologies, address) and people (job, professional email, mobile phone) in batches; read the credit balance. Every search and enrichment spends the account's Pharow credits.",
   logoDomain: "pharow.com",

@@ -24,7 +24,7 @@ connector:
   logo_domain: malibou.com
   terms: { none: not_found }
   namespace: malibou
-  version: 1.0.1
+  version: 1.0.2
   api_version: 1.11.0
   base_url: https://app.malibou.com/api/public/v1/organizations/{organization_id}
   auth:
@@ -112,6 +112,7 @@ functions:
       required: [collaborator_id]
       properties:
         collaborator_id:
+          personal: true
           type: string
           minLength: 1
           description: "The collaborator id, from list_collaborators."

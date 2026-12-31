@@ -78,7 +78,8 @@ export const searchJobs = defineFunction({
       "cursor": {
         "type": "string",
         "minLength": 1,
-        "description": "Pass next_cursor with the same filters. A page can be short or empty while next_cursor is set; stop when it is null."
+        "description": "Pass next_cursor with the same filters. A page can be short or empty while next_cursor is set; stop when it is null.",
+        "personal": true
       }
     }
   },
@@ -101,7 +102,7 @@ export const connector = defineConnector({
   name: "thejobsapi",
   label: "The Jobs API",
   namespace: "thejobsapi",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1",
   description: "Job postings in the US, Canada, the UK, Australia and Germany.",
   logoDomain: "thejobsapi.com",

@@ -371,9 +371,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_5_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_5_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.5.0"
+    assert description["connector"]["version"] == "1.5.1"
     check(description, ATTIO)
 
 
@@ -539,12 +539,10 @@ def test_only_the_meetings_page_by_cursor_and_each_call_costs_one_request():
 def test_the_personal_arguments_are_named():
     """Un filtre, les valeurs d'une fiche ou d'une entrée portent un courriel, un nom ou un numéro ; le titre et le
     texte d'une note, le texte d'un commentaire ou d'une tâche parlent de personnes, les assignés d'une tâche en
-    désignent : donnée personnelle. Aucun autre argument, ni un autre identifiant."""
+    désignent : donnée personnelle. Le reste du tri se lit dans `test_personal_fields.py`."""
     for name, function in _functions().items():
         properties = function["input"]["properties"]
-        assert sorted(a for a, s in properties.items() if s.get("personal") is True) == PERSONAL.get(name, []), name
-        others = {a: s for a, s in properties.items() if a not in PERSONAL.get(name, [])}
-        assert '"personal"' not in json.dumps(others), name
+        assert set(PERSONAL.get(name, [])) <= {a for a, s in properties.items() if s.get("personal") is True}, name
 
 
 def test_no_address_that_opens_content_reaches_the_agent_description_and_client():

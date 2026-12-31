@@ -33,7 +33,7 @@ export const submitEnrichment = defineFunction({
         "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
         "description": "Company website domain, without scheme: example.com."
       },
-      "company_name": {"type": "string", "minLength": 1},
+      "company_name": {"type": "string", "minLength": 1, "personal": true},
       "phone_country_codes": {
         "type": "array",
         "minItems": 1,
@@ -168,7 +168,12 @@ export const enrichPerson = defineFunction({
       },
       "first_name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "last_name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
-      "company_name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The person's current company."}
+      "company_name": {
+        "type": "string",
+        "pattern": "^\\S(.*\\S)?$",
+        "description": "The person's current company.",
+        "personal": true
+      }
     }
   },
   examples: [
@@ -206,7 +211,7 @@ export const enrichAccount = defineFunction({
         "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
         "description": "Company website domain, without scheme: example.com."
       },
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "linkedin_url": {
         "type": "string",
         "pattern": "^https://([a-z]{2,3}\\.)?linkedin\\.com/company/\\S+$",
@@ -250,7 +255,7 @@ export const companyStack = defineFunction({
         "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
         "description": "Company website domain, without scheme: example.com."
       },
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "linkedin_url": {
         "type": "string",
         "pattern": "^https://([a-z]{2,3}\\.)?linkedin\\.com/company/\\S+$",
@@ -291,7 +296,7 @@ export const companyHiring = defineFunction({
         "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
         "description": "Company website domain, without scheme: example.com."
       },
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "linkedin_url": {
         "type": "string",
         "pattern": "^https://([a-z]{2,3}\\.)?linkedin\\.com/company/\\S+$",
@@ -364,7 +369,7 @@ export const searchPeopleAtCompany = defineFunction({
       {"required": ["excluded_locations"]}
     ],
     "properties": {
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The search's name."},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The search's name.", "personal": true},
       "company_linkedin_url": {
         "type": "string",
         "pattern": "^https://([a-z]{2,3}\\.)?linkedin\\.com/(company|school|showcase)/\\S+$",
@@ -593,7 +598,7 @@ export const previewPeople = defineFunction({
         "items": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
         "description": "Database location ids, such as country:fr."
       },
-      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$"}
+      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true}
     }
   },
   examples: [
@@ -640,8 +645,8 @@ export const searchCompanies = defineFunction({
         "description": "Where Pipecorn POSTs the result; the read (get_list) needs none.",
         "personal": true
       },
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The import's name."},
-      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The import's name.", "personal": true},
+      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "included_industries": {
         "type": "array",
         "minItems": 1,
@@ -754,7 +759,7 @@ export const previewCompanies = defineFunction({
       {"required": ["max_year_founded"]}
     ],
     "properties": {
-      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "included_industries": {
         "type": "array",
         "minItems": 1,
@@ -848,8 +853,8 @@ export const advancedSearch = defineFunction({
         "description": "Where Pipecorn POSTs the leads.",
         "personal": true
       },
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The search's name."},
-      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The search's name.", "personal": true},
+      "keyword": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "persona_id": {"type": "string", "pattern": "^[0-9a-fA-F-]{36}$"},
       "job_titles": {
         "type": "array",
@@ -1004,7 +1009,8 @@ export const listSearches = defineFunction({
       "cursor": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_=-]+$",
-        "description": "pagination.next_cursor of the page before."
+        "description": "pagination.next_cursor of the page before.",
+        "personal": true
       }
     }
   },
@@ -1042,7 +1048,7 @@ export const updateSearchLeadStatus = defineFunction({
         "items": {"type": "string", "pattern": "^[0-9a-fA-F-]{36}$"}
       },
       "status": {"enum": ["qualified", "disqualified"]},
-      "reason": {"type": "string", "pattern": "^\\S(.*\\S)?$"}
+      "reason": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true}
     }
   },
   examples: [
@@ -1105,7 +1111,8 @@ export const listLists = defineFunction({
       "cursor": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_=-]+$",
-        "description": "pagination.next_cursor of the page before."
+        "description": "pagination.next_cursor of the page before.",
+        "personal": true
       }
     }
   },
@@ -1134,7 +1141,7 @@ export const createList = defineFunction({
     "additionalProperties": false,
     "required": ["name", "companies"],
     "properties": {
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "companies": {
         "type": "array",
         "minItems": 1,
@@ -1143,7 +1150,7 @@ export const createList = defineFunction({
           "additionalProperties": false,
           "required": ["name"],
           "properties": {
-            "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+            "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
             "domain": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
             "country_code": {"type": "string", "pattern": "^[A-Z]{2}$"},
             "linkedin_url": {"type": "string", "pattern": "^\\S(.*\\S)?$"}
@@ -1189,7 +1196,7 @@ export const updateList = defineFunction({
           "additionalProperties": false,
           "required": ["name"],
           "properties": {
-            "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+            "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
             "domain": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
             "country_code": {"type": "string", "pattern": "^[A-Z]{2}$"},
             "linkedin_url": {"type": "string", "pattern": "^\\S(.*\\S)?$"}
@@ -1276,8 +1283,8 @@ export const createPersona = defineFunction({
     "additionalProperties": false,
     "required": ["name", "job_titles"],
     "properties": {
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
-      "description": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
+      "description": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "job_titles": {
         "type": "array",
         "minItems": 1,
@@ -1367,8 +1374,8 @@ export const updatePersona = defineFunction({
     "minProperties": 2,
     "properties": {
       "persona_id": {"type": "string", "pattern": "^[0-9a-fA-F-]{36}$"},
-      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
-      "description": {"type": "string", "pattern": "^\\S(.*\\S)?$"},
+      "name": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
+      "description": {"type": "string", "pattern": "^\\S(.*\\S)?$", "personal": true},
       "job_titles": {
         "type": "array",
         "minItems": 1,
@@ -1481,7 +1488,7 @@ export const connector = defineConnector({
   name: "pipecorn",
   label: "Pipecorn",
   namespace: "pipecorn",
-  version: "1.3.2",
+  version: "1.3.3",
   apiVersion: "v2",
   logoDomain: "pipecorn.com",
   logo: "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",

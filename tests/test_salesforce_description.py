@@ -170,9 +170,9 @@ def _values(function: dict) -> dict:
     return {argument: VALUES[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_2_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_2_1_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.0"
+    assert description["connector"]["version"] == "1.2.1"
     check(description, SALESFORCE)
 
 

@@ -14,7 +14,7 @@ connector:
   logo_domain: meta.com
   terms: { url: "https://www.facebook.com/legal/self_service_ads_terms", checked_on: "2026-12-29" }
   namespace: meta_ads
-  version: 1.1.2
+  version: 1.1.3
   api_version: v25.0
   base_url: https://graph.facebook.com/v25.0
   auth:
@@ -62,11 +62,12 @@ functions:
           contentMediaType: application/json
           description: 'JSON list of statuses, e.g. ["ACTIVE"], ["PAUSED"], ["ARCHIVED"].'
         filtering: &filtering
+          personal: true
           type: string
           contentMediaType: application/json
           description: 'JSON list of Graph filters, e.g. [{"field": "campaign.id", "operator": "EQUAL", "value": "120200000000001"}].'
         limit: &limit50 { type: integer, minimum: 1, default: 50 }
-        after: &after { type: string, minLength: 1, description: "Cursor paging.cursors.after of the previous page." }
+        after: &after { type: string, minLength: 1, description: "Cursor paging.cursors.after of the previous page.", personal: true }
     examples:
       - title: Active campaigns of an ad account
         input: { ad_account_id: act_1234567890, effective_status: '["ACTIVE"]' }

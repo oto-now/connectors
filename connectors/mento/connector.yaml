@@ -63,7 +63,7 @@ connector:
   logo_domain: mento.cc
   terms: { url: "https://mento.cc/cgu", checked_on: "2026-12-29" }
   namespace: mento
-  version: 1.0.0
+  version: 1.0.1
   api_version: v1
   base_url: https://mento.cc/api/v1
   auth:
@@ -150,11 +150,13 @@ functions:
           enum: [transcript, minutes, headline, audio, share]
           description: "Only meetings that lack this content."
         tag:
+          personal: true
           type: string
           minLength: 1
           maxLength: 50
           description: "Only meetings with this tag."
         cursor: &cursor
+          personal: true
           type: string
           minLength: 1
           description: "next_cursor of the previous page."
@@ -188,6 +190,7 @@ functions:
       required: [q]
       properties:
         q:
+          personal: true
           type: string
           minLength: 1
           maxLength: 200
