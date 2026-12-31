@@ -14,7 +14,8 @@ from html import escape
 from typing import Optional
 
 from ._mime_read import (
-    MailContent, MailFile, as_html, html_facts, one_line, only_in_html, quotes, read_mail,
+    MAX_HTML, MailContent, MailFile, as_html, differences, html_facts, one_line, quotes,
+    read_mail,
 )
 
 #: The size of the whole mail once encoded, as it is sent: files grow by a third.
@@ -23,6 +24,9 @@ MAX_ENCODED_BYTES = 25 * 1024 * 1024
 _SHOWN = (('From', 'from'), ('Date', 'date'), ('Subject', 'subject'), ('To', 'to'), ('Cc', 'cc'))
 _ALREADY = re.compile(r'\s*(fwd?|tr)\s*:', re.IGNORECASE)
 _BANNER = '---------- Forwarded message ---------'
+_INCOMPLETE = {'code': 'comparison_incomplete',
+               'message': "The mail is too long to be read whole here: open it in Gmail to see "
+                          "everything it holds."}
 _LINES = 20
 _TEXT = 20_000
 
@@ -89,6 +93,10 @@ def original_warnings(original: MailContent, labels: list[str]) -> list[dict]:
     out = []
     if 'SPAM' in labels:
         out.append({'code': 'from_spam', 'message': "The original is in the spam folder."})
+    if original.replaced:
+        out.append({'code': 'characters_replaced',
+                    'message': "Some characters of the original could not be read: they are "
+                               "replaced in the draft."})
     if original.html is None:
         return out
     facts = html_facts(original.html)
@@ -100,25 +108,42 @@ def original_warnings(original: MailContent, labels: list[str]) -> list[dict]:
         out.append({'code': 'no_text_version',
                     'message': "The original has no complete text version: `text` is read from "
                                "its HTML."})
-    else:
-        lines = only_in_html(original.html, original.text)
+    return out + version_warnings(original)
+
+
+def version_warnings(content: MailContent) -> list[dict]:
+    """Where the HTML and the text version of a mail say different things: a mail client
+    shows one of them only."""
+    if content.html is None:
+        return []
+    if content.text is None:
+        return [_INCOMPLETE] if len(content.html) > MAX_HTML else []
+    found = differences(content.html, content.text)
+    out = []
+    for code, lines, message in (
+            ('text_only_in_html', found.only_in_html,
+             "The HTML holds text the text version does not. It may be hidden on screen, and "
+             "leaves with the mail."),
+            ('text_only_in_text_version', found.only_in_text,
+             "The text version holds text the HTML does not. Some mail clients show it, and "
+             "it leaves with the mail.")):
         if lines:
-            out.append({'code': 'text_only_in_html', 'count': len(lines),
-                        'lines': [line[:200] for line in lines[:_LINES]],
-                        'message': "The HTML of the original holds text its text version does "
-                                   "not. It may be hidden on screen, and leaves with the mail."})
-    return out
+            out.append({'code': code, 'count': len(lines),
+                        'lines': [line[:200] for line in lines[:_LINES]], 'message': message})
+    return out + [_INCOMPLETE] if found.incomplete else out
 
 
 def draft_recap(raw: bytes) -> dict:
     """What a draft would send, read in the draft itself. `text` comes from the HTML when
-    there is one: it is what the recipient sees. `fingerprint` changes with anything that
+    there is one, `warnings` say where the text version differs. Every recipient line
+    counts, a repeated one too. `fingerprint` changes with anything that
     leaves: recipients, subject, body, content of each file."""
     content = read_mail(raw)
     text = html_facts(content.html).text if content.html is not None else (content.text or '')
     out = {name: content.headers.get(name, '') for name in ('to', 'cc', 'bcc', 'subject')}
     out.update(text=text[:_TEXT], attachments=[f.named() for f in content.attached()],
                inline_images=[f.named() for f in content.shown()], quotes_a_mail=quotes(content),
+               warnings=version_warnings(content),
                fingerprint=hashlib.sha256(raw).hexdigest())
     if len(text) > _TEXT:
         out['text_truncated'] = len(text) - _TEXT

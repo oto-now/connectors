@@ -5,6 +5,7 @@ say what a draft carries. A part that cannot be read raises `UnreadableMail`: th
 writes nothing rather than an incomplete mail.
 """
 
+import base64
 import re
 from dataclasses import dataclass, field
 from email import errors, message_from_bytes, policy
@@ -12,9 +13,13 @@ from email.message import Message
 from html import escape
 from html.parser import HTMLParser
 from typing import Optional
+from urllib.parse import unquote
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 _TYPE = re.compile(r"[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+")
+_CID = re.compile(r"cid:([^\s\"'<>)]+)", re.I)
+#: The headers that name who receives: every line of them counts, a second one too.
+_ALL_LINES = ('to', 'cc', 'bcc', 'subject')
 #: What the parser reports when a part did not give its content.
 _LOST = (errors.InvalidBase64LengthDefect, errors.NoBoundaryInMultipartDefect,
          errors.StartBoundaryNotFoundDefect, errors.MultipartInvariantViolationDefect)
@@ -42,11 +47,13 @@ class MailContent:
     text: Optional[str] = None
     html: Optional[str] = None
     files: list[MailFile] = field(default_factory=list)
+    #: Characters its declared set does not hold were replaced in the text.
+    replaced: bool = False
 
     def shown(self) -> list[MailFile]:
         """The images the HTML shows, by Content-ID."""
-        html = self.html or ''
-        return [f for f in self.files if f.cid and f'cid:{f.cid}'.lower() in html.lower()]
+        cids = {unquote(c).lower() for c in _CID.findall(self.html or '')}
+        return [f for f in self.files if f.cid and unquote(f.cid).lower() in cids]
 
     def attached(self) -> list[MailFile]:
         shown = {id(f) for f in self.shown()}
@@ -63,11 +70,16 @@ def read_mail(raw: bytes) -> MailContent:
     headers = {}
     try:
         for name, value in message.items():
-            headers.setdefault(name.lower(), one_line(value))
+            key, value = name.lower(), one_line(value)
+            if key in _ALL_LINES and headers.get(key):
+                headers[key] += f', {value}' if value else ''
+            else:
+                headers.setdefault(key, value)
     except Exception as e:  # noqa: BLE001 — the header parser raises of any kind on broken input
         raise UnreadableMail(f"its headers cannot be read ({type(e).__name__})") from None
-    text, html, files = _read(message)
-    return MailContent(headers, text, html, files)
+    replaced: list[str] = []
+    text, html, files = _read(message, replaced)
+    return MailContent(headers, text, html, files, bool(replaced))
 
 
 def _refuse_lost(part: Message) -> None:
@@ -85,20 +97,37 @@ def _data(part: Message) -> bytes:
     return data
 
 
-def _body(part: Message) -> str:
+def _body(part: Message, replaced: list[str]) -> str:
     charset = part.get_content_charset() or 'utf-8'
+    data = _data(part)
     try:
-        return _data(part).decode(charset, errors='replace')
+        return data.decode(charset)
+    except UnicodeDecodeError:
+        replaced.append(charset)
+        return data.decode(charset, errors='replace')
     except LookupError:
         raise UnreadableMail(f"unknown character set {charset!r}") from None
 
 
+def _message_data(part: Message) -> bytes:
+    """What a `message/*` part holds (a mail, a delivery report), as it was written."""
+    held = part.as_bytes(policy=policy.compat32).partition(b'\n\n')[2]
+    if str(part.get('Content-Transfer-Encoding', '')).strip().lower() == 'base64':
+        try:
+            return base64.b64decode(b''.join(held.split()), validate=True)
+        except ValueError:
+            raise UnreadableMail(f"a part of the mail ({part.get_content_type()}) cannot be "
+                                 "read") from None
+    return held
+
+
 def _file(part: Message) -> MailFile:
     kind = part.get_content_type()
-    if kind == 'message/rfc822':
-        inner = part.get_payload(0)
-        data = inner.as_bytes(policy=policy.compat32)
-        name = part.get_filename() or f"{one_line(inner.get('Subject')) or 'message'}.eml"
+    if kind.startswith('message/'):
+        data, name = _message_data(part), part.get_filename()
+        if not name and kind == 'message/rfc822' and part.is_multipart():
+            name = f"{one_line(part.get_payload(0).get('Subject')) or 'message'}.eml"
+        name = name or f"{kind.partition('/')[2]}.txt"
     else:
         data, name = _data(part), part.get_filename()
     cid = one_line(part.get('Content-ID')).strip('<>') or None
@@ -106,18 +135,18 @@ def _file(part: Message) -> MailFile:
                     kind if _TYPE.fullmatch(kind) else 'application/octet-stream', data, cid)
 
 
-def _read(part: Message) -> tuple[Optional[str], Optional[str], list[MailFile]]:
+def _read(part: Message, replaced: list[str]) -> tuple[Optional[str], Optional[str], list[MailFile]]:
     """`(text, html, files)` of a part and everything under it."""
     kind = part.get_content_type()
-    if kind == 'message/rfc822' or not part.is_multipart():
+    if kind.startswith('message/') or not part.is_multipart():
         _refuse_lost(part)
         named = part.get_filename() or part.get_content_disposition() == 'attachment'
         if named or kind not in ('text/plain', 'text/html'):
             return None, None, [_file(part)]
-        body = _body(part)
+        body = _body(part, replaced)
         return (body, None, []) if kind == 'text/plain' else (None, body, [])
     _refuse_lost(part)
-    children = [_read(child) for child in part.iter_parts()]
+    children = [_read(child, replaced) for child in part.iter_parts()]
     files = [f for _, _, found in children for f in found]
     if kind == 'multipart/alternative':
         # The same content under several forms: the last of each is the richest.
@@ -140,53 +169,70 @@ def as_html(text: str) -> str:
 
 
 class _Text(HTMLParser):
-    _SKIPPED = {'style', 'script', 'title', 'head'}
+    #: Not text wherever they stand. The end of a `head` is implied: nothing is skipped for it.
+    _SKIPPED = ('style', 'script')
     _BREAKS = {'br', 'p', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table',
                'blockquote', 'hr', 'pre', 'ul', 'ol'}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.chunks: list[str] = []
+        self.links: set[str] = set()
         self.remote = 0
         self.quoted = False
-        self._in: list[str] = []
+        self._skipping: Optional[str] = None
+        self._title: Optional[int] = None
 
     def handle_starttag(self, tag, attrs):
         values = {k: v or '' for k, v in attrs}
         for name in ('src', 'background', 'srcset', 'poster'):
-            self.remote += bool(re.match(r'\s*(https?:)?//', values.get(name, ''), re.I))
-        self.remote += len(_REMOTE_CSS.findall(values.get('style', '')))
-        if tag == 'link' and re.match(r'\s*(https?:)?//', values.get('href', ''), re.I):
+            self.remote += bool(_REMOTE.match(values.get(name, '')))
+        self.remote += _remote_css(values.get('style', ''))
+        if tag == 'link' and _REMOTE.match(values.get('href', '')):
             self.remote += 1
+        elif values.get('href'):
+            self.links.add(values['href'].strip())
         if tag == 'blockquote' or 'gmail_quote' in values.get('class', ''):
             self.quoted = True
-        if tag == 'body':
-            self._in.clear()
-        elif tag in self._SKIPPED:
-            self._in.append(tag)
+        if tag in self._SKIPPED:
+            self._skipping = tag
+        elif tag == 'title' and self._title is None:
+            self._title = len(self.chunks)
         if tag in self._BREAKS:
             self.chunks.append('\n')
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
-        if self._in and self._in[-1] == tag:
-            self._in.pop()
+        self._skipping = None
 
     def handle_endtag(self, tag):
-        if tag in self._in:
-            while self._in.pop() != tag:
-                pass
+        if tag == self._skipping:
+            self._skipping = None
+        elif tag == 'title' and self._title is not None:
+            # A title is not shown, but only once closed: an open one could hide the rest.
+            del self.chunks[self._title:]
+            self._title = None
         if tag in self._BREAKS:
             self.chunks.append('\n')
 
     def handle_data(self, data):
-        if 'style' in self._in:
-            self.remote += len(_REMOTE_CSS.findall(data))
-        if not self._in:
+        if self._skipping == 'style':
+            self.remote += _remote_css(data)
+        elif self._skipping is None:
             self.chunks.append(data)
 
+    def handle_comment(self, data):
+        # Some versions of Outlook show what a conditional comment holds.
+        if data.lstrip().lower().startswith('[if'):
+            self.chunks += ['\n', re.sub(r'<[^<>]*>', ' ', data.partition('>')[2]), '\n']
 
-_REMOTE_CSS = re.compile(r'url\(\s*["\']?\s*(?:https?:)?//', re.I)
+
+_REMOTE = re.compile(r'\s*(https?:)?//', re.I)
+_REMOTE_CSS = re.compile(r'(?:url\(\s*["\']?|@import\s*["\'])\s*(?:https?:)?//', re.I)
+
+
+def _remote_css(css: str) -> int:
+    return len(_REMOTE_CSS.findall(css))
 
 
 @dataclass
@@ -194,33 +240,67 @@ class HtmlFacts:
     text: str
     remote_content: int
     quoted: bool
+    links: set
+
+
+#: What is read of an HTML body, and compared between the two versions: a mail comes from
+#: anyone, and must not hold the server. Beyond, the answer says that it is incomplete.
+MAX_HTML = 2_000_000
+_MAX_COMPARED_TEXT = 100_000
+_MAX_COMPARED_LINES = 1_000
 
 
 def html_facts(html: str) -> HtmlFacts:
-    """The text of an HTML body, hidden text included, how many remote images or styles it
-    loads, and whether it quotes an earlier mail."""
+    """The text of the first `MAX_HTML` characters of an HTML body, hidden text included,
+    how many remote images or styles it loads, and whether it quotes an earlier mail."""
     parser = _Text()
-    parser.feed(html)
+    parser.feed(html[:MAX_HTML])
     parser.close()
-    lines = (re.sub(r'[ \t\r\f\v\xa0]+', ' ', line).strip()
-             for line in ''.join(parser.chunks).split('\n'))
+    lines = (' '.join(line.split()) for line in ''.join(parser.chunks).split('\n'))
     text = re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip()
-    return HtmlFacts(text, parser.remote, parser.quoted)
+    return HtmlFacts(text, parser.remote, parser.quoted, parser.links)
+
+
+@dataclass
+class Differences:
+    """The lines one version of the body holds and the other does not."""
+    only_in_html: list[str]
+    only_in_text: list[str]
+    incomplete: bool
 
 
 def _letters(text: str) -> str:
     return re.sub(r'[\W_]+', '', text, flags=re.UNICODE).casefold()
 
 
-def only_in_html(html: str, text: str) -> list[str]:
-    """The lines of the HTML that the text version does not hold."""
-    known = _letters(text)
-    return [line for line in html_facts(html).text.split('\n')
-            if _letters(line) and _letters(line) not in known]
+def _missing(lines: list[str], other: str) -> list[str]:
+    same = {_letters(line) for line in other.split('\n')}
+    whole = _letters(other)
+    out = []
+    for line in lines:
+        letters = _letters(line)
+        if letters and letters not in same and letters not in whole:
+            out.append(line.strip())
+    return out
+
+
+def differences(html: str, text: str) -> Differences:
+    facts = html_facts(html)
+    # An address the HTML carries under its words is not a difference.
+    told = re.sub(r'https?://[^\s<>()\[\]]+',
+                  lambda m: '' if m[0].rstrip('.,;') in facts.links else m[0],
+                  text[:_MAX_COMPARED_TEXT])
+    shown = facts.text[:_MAX_COMPARED_TEXT]
+    of_html, of_text = shown.split('\n'), told.split('\n')
+    incomplete = (len(html) > MAX_HTML or len(facts.text) > _MAX_COMPARED_TEXT
+                  or len(text) > _MAX_COMPARED_TEXT
+                  or max(len(of_html), len(of_text)) > _MAX_COMPARED_LINES)
+    return Differences(_missing(of_html[:_MAX_COMPARED_LINES], told),
+                       _missing(of_text[:_MAX_COMPARED_LINES], shown), incomplete)
 
 
 def quotes(content: MailContent) -> bool:
     """The mail holds the text of an earlier one."""
     if content.html and html_facts(content.html).quoted:
         return True
-    return bool(re.search(r'^\s*(>|-{4,} ?(Forwarded|Original) )', content.text or '', re.M))
+    return bool(re.search(r'^[ \t]*(>|-{4,} ?(Forwarded|Original) )', content.text or '', re.M))

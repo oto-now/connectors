@@ -1,5 +1,6 @@
 """Transférer un mail Gmail : un brouillon complet, ou rien. Un faux Gmail garde ce qui est écrit ; aucun appel réel."""
 import base64
+import time
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from types import SimpleNamespace
@@ -7,6 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from oto.tools.google.gmail.lib import _forwarding
+from oto.tools.google.gmail.lib._forward import version_warnings
+from oto.tools.google.gmail.lib._mime_read import MailContent, MailFile, quotes
 from oto.tools.google.gmail.lib.gmail_client import GmailClient, GmailClientError
 
 PDF = b"%PDF-1.7 \x00\xff contrat"
@@ -216,3 +219,82 @@ def test_the_fingerprint_changes_with_the_content_of_a_file():
     client.service.draft["raw"] = b64(changed)
     after = client.read_draft("r1")
     assert after["fingerprint"] != before and after["attachments"][0]["size"] == len(PDF)
+
+
+def test_every_recipient_line_of_a_draft_is_told():
+    client = client_of()
+    forward(client, bcc="h@example.test")
+    raw = base64.urlsafe_b64decode(client.service.draft["raw"] + "==")
+    client.service.draft["raw"] = b64(raw.replace(b"\nBcc: ", b"\nBcc: autre@example.test\nBcc: ", 1))
+    assert client.read_draft("r1")["bcc"] == "autre@example.test, h@example.test"
+
+
+@pytest.mark.parametrize("html", [
+    "<html><head><p>Suite du mail</p>", "<head><title>T</title><meta x><div>Suite du mail</div>",
+    "<title>Suite du mail", "<!--[if mso]><p>Suite du mail</p><![endif]-->"])
+def test_what_a_mail_client_may_show_is_in_the_recap(html):
+    recap = forward(client_of(original(html="<p>Bonjour Zoé</p>" + html)))["recap"]
+    assert "Suite du mail" in recap["text"]
+
+
+def test_the_two_versions_are_compared_both_ways():
+    out = forward(client_of(original(html="<p>Payer 10 €</p>", text="Payer 900 €")))
+    by = {w["code"]: w for w in out["warnings"]}
+    assert by["text_only_in_html"]["lines"] == ["Payer 10 €"]
+    assert by["text_only_in_text_version"]["lines"] == ["Payer 900 €"]
+    assert {w["code"] for w in out["recap"]["warnings"]} == set(by)
+
+
+def test_a_link_under_its_words_is_not_a_difference():
+    out = forward(client_of(original(html="<p>Voir <a href='https://a.example.test/x'>la page</a></p>",
+                                     text="Voir la page <https://a.example.test/x>")),
+                  body="Lire [ceci](https://b.example.test/y).")
+    assert out["warnings"] == [] and out["recap"]["warnings"] == []
+
+
+def test_a_delivery_report_keeps_its_technical_part():
+    raw = (b"Subject: Echec\nContent-Type: multipart/report; report-type=delivery-status; boundary=b\n\n"
+           b"--b\nContent-Type: text/plain\n\nNon distribu\xe9\n"
+           b"--b\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx.example.test\n\n"
+           b"Final-Recipient: rfc822; z@example.test\nStatus: 5.1.1\n\n"
+           b"--b\nContent-Type: message/rfc822\n\nSubject: Perdu\n\ntexte\n--b--\n")
+    client = client_of(raw)
+    out = forward(client)
+    files = {p.get_filename(): p.get_content() for p in written(client).walk() if p.get_filename()}
+    assert b"Reporting-MTA" in files["delivery-status.txt"] and b"Status: 5.1.1" in files["delivery-status.txt"]
+    assert b"texte" in files["Perdu.eml"]
+    assert "characters_replaced" in {w["code"] for w in out["warnings"]}
+
+
+@pytest.mark.parametrize("sign", ["\u0085", "\u2028", "\u2029"])
+def test_the_other_line_breaks_are_refused_too(sign):
+    with pytest.raises(GmailClientError, match="othing was written"):
+        forward(client_of(), to=f"a@example.test{sign}b")
+
+
+def test_a_style_imported_from_the_web_is_counted():
+    out = forward(client_of(original(html="<style>@import \"https://t.example.test/a.css\";</style><p>Bonjour Zoé</p>")))
+    assert [(w["code"], w["count"]) for w in out["warnings"]] == [("remote_content", 1)]
+
+
+@pytest.mark.parametrize("html,text", [
+    ("".join(f"<p>ligne {i} du html</p>" for i in range(60_000)), "\n".join(f"texte {i}" for i in range(60_000))),
+    ("<p>" + "a" * 3_000_000, "a" * 3_000_000),
+    ("<head>" * 200_000 + "</div>" * 200_000, "x"),
+    ("<title>" * 200_000 + "</b>" * 200_000, "x"),
+    ("<" * 1_000_000, "<" * 1_000_000),
+    ("<!--" * 400_000, "x"),
+    ("<a " * 400_000, "x"),
+    ("<p>" + "&" * 1_500_000, "x"),
+    ("<img src='cid:x'>" * 100_000, "x"),
+    ("<![if " * 300_000, "x"),
+], ids=["lines", "letters", "heads", "titles", "lt", "comments", "tags", "refs", "cids", "marked"])
+def test_a_large_mail_does_not_hold_the_server(html, text):
+    content = MailContent({}, text, html, [MailFile(f"{i}.png", "image/png", b"", f"c{i}") for i in range(500)])
+    start = time.process_time()
+    content.attached()
+    quotes(content)
+    found = version_warnings(content)
+    assert time.process_time() - start < 10
+    if len(html) > 2_000_000 or "ligne" in html:
+        assert found[-1]["code"] == "comparison_incomplete"

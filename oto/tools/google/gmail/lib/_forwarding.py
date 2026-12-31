@@ -75,7 +75,8 @@ class ForwardingMixin:
 
     def read_draft(self, draft_id: str) -> dict:
         """What a draft would send as it stands: `to`, `cc`, `bcc`, `subject`, `text`,
-        `attachments` and `inline_images` (filename, mimeType, size), `quotes_a_mail`, and
+        `attachments` and `inline_images` (filename, mimeType, size), `quotes_a_mail`,
+        `warnings` (where its HTML and its text version differ, what was too long) and
         `fingerprint`, which changes with anything in the draft."""
         from .gmail_client import GmailClientError
         draft = self.service.users().drafts().get(
