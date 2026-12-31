@@ -542,11 +542,9 @@ class AttioComments:
         if thread_id:
             data["thread_id"] = thread_id
         elif parent_object and parent_record_id:
-            data["parent_object"] = parent_object
-            data["parent_record_id"] = parent_record_id
+            data["record"] = {"object": parent_object, "record_id": parent_record_id}
         elif list_id and entry_id:
-            data["list_id"] = list_id
-            data["entry_id"] = entry_id
+            data["entry"] = {"list": list_id, "entry_id": entry_id}
         else:
             raise ValueError("Provide thread_id, or (parent_object + parent_record_id), or (list_id + entry_id)")
         return self.client._request("POST", "comments", json={"data": data})
@@ -571,14 +569,18 @@ class AttioThreads:
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
-        """List threads, optionally filtered by parent record or entry."""
+        """List the threads of a record (parent_object + parent_record_id) or of a list entry (list_id + entry_id).
+
+        Attio reads them as `object`, `record_id`, `list` and `entry_id`, ignores any other name, and refuses a list
+        without a filter (400).
+        """
         params: Dict[str, Any] = {"limit": limit, "offset": offset}
         if parent_object:
-            params["parent_object"] = parent_object
+            params["object"] = parent_object
         if parent_record_id:
-            params["parent_record_id"] = parent_record_id
+            params["record_id"] = parent_record_id
         if list_id:
-            params["list_id"] = list_id
+            params["list"] = list_id
         if entry_id:
             params["entry_id"] = entry_id
         return self.client._request("GET", "threads", params=params)

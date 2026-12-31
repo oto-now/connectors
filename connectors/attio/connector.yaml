@@ -12,7 +12,7 @@
 # The writes. The client wraps their body in {"data": {...}}: the nested body of the format says it, each argument at
 # its key under data, beside the constants the client adds there (format markdown for a note, format plaintext and the
 # author's type for a comment). Described since 1.1.0, as the client sends them: create_record, merge_records,
-# create_note, create_list, update_list, create_entry, create_comment (in a thread), create_attribute_option,
+# create_note, create_list, update_list, create_entry, create_comment, create_attribute_option,
 # create_attribute_status; create_attribute since 1.0.0 ({"data": definition}); since 1.2.0, update_record,
 # replace_record_values, update_entry and replace_entry_values; since 1.4.0, create_task and update_task. Named gaps,
 # kept by the test:
@@ -22,9 +22,10 @@
 # - update_list takes at least one value to change: the client would send an empty {"data": {}}.
 # - update_record and replace_record_values take at least one value, update_entry and replace_entry_values at least
 #   one entry value: the client would send an empty map.
-# - create_comment takes thread_id only. The client's other anchors, parent_object with parent_record_id and list_id
-#   with entry_id, are sent as such, where Attio's reference reads record: {object, record_id} and entry: {list,
-#   entry_id} and refuses any other key: they stay in the client.
+# - create_comment requires one anchor: thread_id, parent_object with parent_record_id, or list_id with entry_id. Attio
+#   reads the last two as record: {object, record_id} and entry: {list, entry_id} (its reference, read on 2026-12-31).
+#   The client takes the first anchor given; the schema refuses two. list_threads takes one of the last two: Attio
+#   refuses a list without a filter.
 #
 # Two functions per method, since 1.2.0: a gap to "one function per method, under its name", decided by the maintainer on
 # 2026-10-26. update_record and update_entry take an argument, overwrite_multiselect, that picks the HTTP method, PATCH
@@ -47,9 +48,6 @@
 # - Attio also links a record by an email address, a domain or another matching attribute: left out, an id says which.
 #
 # Not described, and why (the methods stay in the client):
-# - list_threads: the client sends parent_object, parent_record_id and list_id, where Attio reads object, record_id
-#   and list; Attio swallows unknown parameters, then refuses a thread list without a filter (400). Only entry_id is
-#   Attio's name, and it needs list.
 # - the query argument of search_records: the client rewrites it into a filter on the name ({"name": {"$contains":
 #   query}}); the agent writes that filter itself.
 #
@@ -94,7 +92,7 @@ connector:
   logo_domain: attio.com
   terms: { url: "https://attio.com/legal/services-agreement", checked_on: "2026-12-29" }
   namespace: attio
-  version: 1.4.0
+  version: 1.5.0
   api_version: v2
   base_url: https://api.attio.com/v2
   auth: { kind: bearer, token: api_key }
@@ -858,24 +856,33 @@ functions:
   - name: create_comment
     class: write
     description: >-
-      Reply in an existing thread of comments, in plain text, as a workspace
-      member (author_id, from list_workspace_members). A comment's thread_id
-      comes with get_comment. In French: répondre à un commentaire, ajouter un
-      commentaire dans un fil.
+      Comment in plain text, as a workspace member (author_id, from
+      list_workspace_members): in an existing thread (thread_id, from
+      list_threads), or in a new thread on a record (parent_object with
+      parent_record_id) or on a list entry (list_id with entry_id). Exactly one
+      of the three. In French: commenter une fiche, répondre à un commentaire,
+      ajouter un commentaire dans un fil.
     input:
       type: object
       additionalProperties: false
-      required: [content, author_id, thread_id]
+      required: [content, author_id]
+      dependentRequired: &anchor_pairs { parent_object: [parent_record_id], parent_record_id: [parent_object], list_id: [entry_id], entry_id: [list_id] }
+      oneOf: [{ required: [thread_id] }, { required: [parent_object] }, { required: [list_id] }]
       properties:
         content: { type: string, minLength: 1, personal: true }
         author_id: { type: string, pattern: *uuid, description: "A workspace member id (a UUID)." }
         thread_id: { type: string, pattern: *uuid, description: "The thread id (a UUID)." }
+        parent_object: &comment_object { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", description: "The object slug or id of the record (with parent_record_id)." }
+        parent_record_id: &comment_record { type: string, pattern: *uuid, description: "The record id (with parent_object)." }
+        list_id: &comment_list { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", description: "The list slug or id (with entry_id)." }
+        entry_id: &comment_entry { type: string, pattern: *uuid, description: "The list entry id (with list_id)." }
     examples:
       - { title: A reply, input: { content: "Done, sent today.", author_id: 4d5e6f70-8192-4dae-9f20-3b4c5d6e7f80, thread_id: 6f708192-a3b4-4fc0-9142-5d6e7f8091a2 } }
+      - { title: A comment on a company, input: { content: "Renewal agreed.", author_id: 4d5e6f70-8192-4dae-9f20-3b4c5d6e7f80, parent_object: companies, parent_record_id: 0f1e2d3c-4b5a-4968-8776-655443322110 } }
     call:
       method: POST
       path: /comments
-      body: { data: { content: content, thread_id: thread_id, author: { id: author_id } } }
+      body: { data: { content: content, thread_id: thread_id, author: { id: author_id }, record: { object: parent_object, record_id: parent_record_id }, entry: { list: list_id, entry_id: entry_id } } }
       constants: { body: { data: { format: plaintext, author: { type: workspace-member } } } }
     cost: *request
 
@@ -893,6 +900,34 @@ functions:
     call: { method: DELETE, path: "/comments/{comment_id}" }
     confirm:
       summary: "Delete Attio comment {comment_id}: if it opens its thread, the whole thread goes."
+    cost: *request
+
+  - name: list_threads
+    class: read
+    description: >-
+      The threads of comments on a record (parent_object with parent_record_id)
+      or on a list entry (list_id with entry_id), each with its first replies,
+      80 at most; when has_more_comments is true, get_thread reads on. Page
+      with limit and offset. In French: commentaires d'une fiche, fils de
+      commentaires, lire les commentaires.
+    input:
+      type: object
+      additionalProperties: false
+      dependentRequired: *anchor_pairs
+      oneOf: [{ required: [parent_object] }, { required: [list_id] }]
+      properties:
+        parent_object: *comment_object
+        parent_record_id: *comment_record
+        list_id: *comment_list
+        entry_id: *comment_entry
+        limit: { type: integer, minimum: 1, maximum: 50 }
+        offset: { type: integer, minimum: 0 }
+    examples:
+      - { title: The comments on a company, input: { parent_object: companies, parent_record_id: 0f1e2d3c-4b5a-4968-8776-655443322110 } }
+    call:
+      method: GET
+      path: /threads
+      query: { object: parent_object, record_id: parent_record_id, list: list_id, entry_id: entry_id, limit: limit, offset: offset }
     cost: *request
 
   - name: get_thread

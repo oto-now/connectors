@@ -11,13 +11,12 @@ dans `{"data": {...}}`, est un corps emboîté : la constante du corps, puis cha
   le mainteneur) : `records.update` et `entries.update`, dont l'argument `overwrite_multiselect` choisit le verbe (PATCH
   ajoute aux valeurs d'une multisélection, PUT les remplace), sont chacune une fonction par verbe, l'argument fixé par
   la fonction et jamais pris ; le client est appelé avec la valeur qui correspond à la fonction ;
-- la méthode laissée au client (`LEFT_OUT`) : `threads.list`, dont le client envoie des noms de paramètres qu'Attio ne
-  lit pas ;
+- les ancres d'un commentaire et d'une liste de fils (`ANCHORS`) : le client en laisse passer deux, ou la moitié d'une,
+  la fonction en exige une seule, entière ;
 - les tâches (`WRAPPED`) : le client prend un assigné et une fiche, qu'il emballe chacun dans une liste ; la fonction
   prend les listes d'Attio. Un appel que le client ne sait pas dire (aucun, plusieurs, un courriel, une échéance
   effacée : `_beyond_the_client`) est jugé par le moteur (`tests/test_attio_tasks.py`) ;
-- l'argument `query` de `records.search`, que le client récrit en filtre sur le nom, et les ancres d'un commentaire
-  autres que son fil, envoyées sous des noms que la référence d'Attio refuse (`ARGUMENTS_LEFT_OUT`) ;
+- l'argument `query` de `records.search`, que le client récrit en filtre sur le nom (`ARGUMENTS_LEFT_OUT`) ;
 - les arguments que le client prend en `**kwargs` (`KEYWORDS`) : les valeurs d'une fiche, les champs d'une liste ;
 - les valeurs que le client pose quand l'appel ne les donne pas, exigées ici (`REQUIRED_HERE`) ;
 - les valeurs que le client pose quand l'appel ne les donne pas (`CLIENT_FILLS`), défauts non déclarés ;
@@ -61,7 +60,7 @@ FUNCTIONS = {
     "query_entries": ("entries", "query"), "get_entry": ("entries", "get"), "delete_entry": ("entries", "delete"),
     "list_workspace_members": ("workspace_members", "list"), "get_workspace_member": ("workspace_members", "get"),
     "get_comment": ("comments", "get"), "delete_comment": ("comments", "delete"),
-    "get_thread": ("threads", "get"),
+    "get_thread": ("threads", "get"), "list_threads": ("threads", "list"),
     "list_meetings": ("meetings", "list"), "get_meeting": ("meetings", "get"),
     "list_call_recordings": ("call_recordings", "list"), "get_call_recording": ("call_recordings", "get"),
     "get_call_recording_transcript": ("call_recordings", "transcript"),
@@ -91,22 +90,16 @@ BY_VERB = {
 WRAPPED = {"assignees": {"assignee_id"}, "linked_records": {"linked_object", "linked_record_id"}}
 TASK_WRITES = {"create_task", "update_task"}
 # Les méthodes laissées au client, et pourquoi.
-LEFT_OUT = {
-    "list_threads": (("threads", "list"), "the client sends parent_object, parent_record_id and list_id where Attio "
-                                          "reads object, record_id and list: swallowed, then an unfiltered thread list "
-                                          "is refused"),
-}
+LEFT_OUT = {}
 RESOURCES = {"records": AttioResource, **{
     attr: type(getattr(AttioClient(api_key="k"), attr)) for attr in (
         "notes", "tasks", "lists", "entries", "workspace_members", "comments", "threads", "meetings",
         "call_recordings", "objects", "attributes")}}
 # Les fiches de tous les objets : l'objet de la ressource est un argument de la fonction.
 ARGUMENTS_ADDED = {name: {"object"} for name, (resource, _) in FUNCTIONS.items() if resource == "records"}
-_ANCHOR = "sent as such, where Attio's reference reads record {object, record_id} or entry {list, entry_id}"
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
 ARGUMENTS_LEFT_OUT = {
     "search_records": {"query": "the client rewrites it into {'name': {'$contains': query}}"},
-    "create_comment": {a: _ANCHOR for a in ("parent_object", "parent_record_id", "list_id", "entry_id")},
 }
 # Les arguments que le client prend en `**kwargs` : un argument dont il reçoit les clés (`values`, une fiche), ou des
 # arguments nommés qu'il reçoit tels quels (les champs d'une liste).
@@ -114,17 +107,17 @@ SPREAD = {"create_record": "values", "update_record": "values", "replace_record_
 KEYWORDS = {"update_list": {"name", "api_slug", "workspace_access", "workspace_member_access"}}
 # Exigés par la description, facultatifs au client : sans `query`, une recherche sans filtre est list_records ; les
 # valeurs que le client pose quand l'appel ne les donne pas (un slug tiré du nom, un accès complet, des listes vides),
-# qu'Attio exige ; le fil, seule ancre décrite d'un commentaire.
+# qu'Attio exige.
 REQUIRED_HERE = {
     "search_records": {"filters"},
     "create_list": {"api_slug", "workspace_access", "workspace_member_access"},
     "create_entry": {"entry_values"},
-    "create_comment": {"thread_id"},
     # Attio les exige, `null` et `[]` compris ; le client les omet, ou lit le premier membre de l'espace.
     "create_task": {"deadline", "assignees", "linked_records"},
 }
 # Ce que le client pose quand l'appel ne le donne pas : défauts du client, non déclarés (l'hôte n'envoie rien).
 CLIENT_FILLS = {
+    "list_threads": {"limit": 50, "offset": 0},
     "list_records": {"limit": 50, "offset": 0},
     "search_records": {"limit": 50},
     "query_entries": {"limit": 50, "offset": 0},
@@ -174,8 +167,12 @@ VALUES = {
 }
 VALUES_OF = {"list_tasks": {"sort": "created_at:desc", "limit": 100}, "list_meetings": {"sort": "start_desc"},
              "create_attribute_option": {"title": "Reseller"}}
+# Les trois ancres d'un commentaire, une seule à la fois ; les deux dernières filtrent aussi une liste de fils.
+ON_A_RECORD = {"parent_object": "companies", "parent_record_id": UUID}
+ON_AN_ENTRY = {"list_id": "sales_pipeline", "entry_id": UUID}
+ANCHORS = {"create_comment": [{"thread_id": UUID}, ON_A_RECORD, ON_AN_ENTRY], "list_threads": [ON_A_RECORD, ON_AN_ENTRY]}
 # Le moins qu'accepte une fonction au-delà de ses arguments exigés : une liste change au moins une valeur.
-FEWEST = {"update_list": {"name": "Pipeline 2027"}, "update_task": {"is_completed": False}}
+FEWEST = {**{name: anchors[0] for name, anchors in ANCHORS.items()}, "update_list": {"name": "Pipeline 2027"}, "update_task": {"is_completed": False}}
 # Plus étroit que le client, qui laisse passer : motifs d'identifiant, listes fermées, bornes, paires.
 NARROWER = {
     "get_record": [{"object": "companies", "record_id": "r1"}],
@@ -333,7 +330,9 @@ def _client_view(sent: dict) -> tuple:
 
 def _every_argument(name: str, function: dict) -> dict:
     values = {**VALUES, **VALUES_OF.get(name, {})}
-    return {a: values[a] for a in function["input"]["properties"]}
+    # Une ancre à la fois : la première, les autres à part (`test_a_comment_and_a_thread_list_take_one_whole_anchor`).
+    others = {a for anchor in ANCHORS.get(name, [])[1:] for a in anchor}
+    return {a: values[a] for a in function["input"]["properties"] if a not in others}
 
 
 def _required(name: str, function: dict) -> dict:
@@ -372,9 +371,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_4_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_5_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.4.0"
+    assert description["connector"]["version"] == "1.5.0"
     check(description, ATTIO)
 
 
@@ -592,11 +591,34 @@ def test_what_stays_in_the_client_is_named_in_the_description():
         assert name in header, name
         assert name not in _functions(), name
     assert "query argument of search_records" in header
-    for argument in ARGUMENTS_LEFT_OUT["create_comment"]:
-        assert argument in header, argument
     for name, required in REQUIRED_HERE.items():
         if name != "search_records":
             assert name in header and all(a in header for a in required), name
+
+
+def test_a_comment_and_a_thread_list_take_one_whole_anchor():
+    """Un fil, une fiche ou une entrée : une seule ancre, entière. La requête de l'hôte et celle du client sont celles de
+    la référence d'Attio (`record`, `entry`, et `object`, `record_id`, `list` en query)."""
+    functions = _functions()
+    said = {"content": "Budget agreed.", "author_id": UUID}
+    under = [{"thread_id": UUID}, {"record": {"object": "companies", "record_id": UUID}},
+             {"entry": {"list": "sales_pipeline", "entry_id": UUID}}]
+    for anchor, sent_under in zip(ANCHORS["create_comment"], under, strict=True):
+        sent, _ = _call_the_client("create_comment", {**said, **anchor})
+        assert _described("create_comment", functions["create_comment"], {**said, **anchor}) == _client_view(sent)
+        assert sent["json"]["data"] == {"format": "plaintext", "content": "Budget agreed.", **sent_under,
+                                        "author": {"type": "workspace-member", "id": UUID}}
+    for anchor, query in zip(ANCHORS["list_threads"], [{"object": "companies", "record_id": UUID},
+                                                       {"list": "sales_pipeline", "entry_id": UUID}], strict=True):
+        sent, _ = _call_the_client("list_threads", anchor)
+        assert _described("list_threads", functions["list_threads"], anchor) == _client_view(sent)
+        assert sent["params"] == {**query, "limit": 50, "offset": 0}
+    for name, anchors in ANCHORS.items():
+        base = said if name == "create_comment" else {}
+        assert all(_valid(functions[name], {**base, **anchor}) for anchor in anchors)
+        halves = [{key: anchor[key]} for anchor in (ON_A_RECORD, ON_AN_ENTRY) for key in anchor]
+        for refused in [{}, {**anchors[0], **anchors[1]}, *halves]:
+            assert not _valid(functions[name], {**base, **refused}), (name, refused)
 
 
 def test_two_functions_describe_one_method_each_with_its_verb():
