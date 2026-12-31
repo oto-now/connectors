@@ -31,6 +31,7 @@ from fabrique import python
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
 from oto.connectors.declared import DECLARED
+from oto.connectors.serve import next_cursor
 from oto.tools.slack import client as slack_client
 from oto.tools.slack import text as slack_text
 from oto.tools.slack.client import SlackClient
@@ -47,6 +48,7 @@ LEFT_OUT = {
     "set_usergroup_users": "form-encoded body",
     "disable_usergroup": "form-encoded body",
     "enable_usergroup": "form-encoded body",
+    "list_channels_page": "the method of the list_channels function (METHOD_OF)",
     "unarchive_channel": "Slack refuses a bot token on conversations.unarchive: a person brings a channel back "
                          "(connectors/slack_user)",
 }
@@ -66,6 +68,7 @@ CLIENT_FILLS = {
 }
 # Les drapeaux en query, que le client n'envoie que vrais (le texte « true »).
 QUERY_FLAGS = {
+    "list_channels": {"exclude_archived"},
     "history": {"inclusive"},
     "replies": {"inclusive"},
     "list_usergroups": {"include_users", "include_disabled", "include_count"},
@@ -107,6 +110,7 @@ TS = "1767225600.000100"
 VALUES = {
     "types": "public_channel,private_channel", "channel": "C0000000001", "limit": 20, "cursor": "dXNlcjpVMEc5V0ZYTlo=",
     "oldest": "1767225600", "latest": "1767312000.000200", "inclusive": True, "thread_ts": TS, "ts": TS,
+    "exclude_archived": True,
     "text": "The weekly report is ready.", "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Ready*"}}],
     "user": "U0000000001", "user_id": "U0000000001", "name": "white_check_mark", "email": "marie@example.test",
     "file_id": "F0000000001", "include_users": True, "include_disabled": True, "include_count": True,
@@ -128,12 +132,17 @@ def _functions() -> dict[str, dict]:
     return {f["name"]: f for f in _description()["functions"] if f["name"] not in NOT_IN_THE_CLIENT}
 
 
+# La fonction `list_channels` se lit par page : sa méthode est `list_channels_page`, qui rend le curseur ; `list_channels`
+# du client garde sa forme, une liste, la première page seulement.
+METHOD_OF = {"list_channels": "list_channels_page"}
+
+
 def _public_methods() -> set[str]:
     return {n for n, _ in inspect.getmembers(SlackClient, inspect.isfunction) if not n.startswith("_")}
 
 
 def _parameters(name: str) -> dict[str, inspect.Parameter]:
-    return {p: v for p, v in inspect.signature(getattr(SlackClient, name)).parameters.items() if p != "self"}
+    return {p: v for p, v in inspect.signature(getattr(SlackClient, METHOD_OF.get(name, name))).parameters.items() if p != "self"}
 
 
 class _Answer:
@@ -163,7 +172,7 @@ def _requests_of_the_client(name: str, arguments: dict, client: SlackClient | No
         return answers.pop(0) if answers else _Answer()
 
     with mock.patch.object(slack_client.requests, "request", request):
-        getattr(client or SlackClient(bot_token=BOT), name)(**arguments)
+        getattr(client or SlackClient(bot_token=BOT), METHOD_OF.get(name, name))(**arguments)
     return sent
 
 
@@ -208,9 +217,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_1_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_2_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.1.0"
+    assert description["connector"]["version"] == "2.2.0"
     check(description, SLACK)
 
 
@@ -413,20 +422,45 @@ def test_reads_and_writes_are_classified_and_every_act_is_served_on_the_act_side
     assert {n for n in functions if n.startswith("delete")} <= CLASSES["sensitive"]
 
 
-def test_only_history_is_paginated_and_each_call_costs_one_request():
+def test_history_and_the_channels_are_paginated_and_each_call_costs_one_request():
     """`conversations.replies` répète le parent du fil en tête de chaque page : la suivre rendrait le parent une fois par
     page, d'où l'absence de pagination ; l'agent repasse le curseur."""
     functions = _functions()
     for name, function in functions.items():
         assert function["cost"] == {"per": "request"}, name
     paginated = {n for n, f in functions.items() if "pagination" in f}
-    assert paginated == {"history"}
+    assert paginated == {"history", "list_channels"}
+    # `conversations.list` ne rend pas `has_more` : le curseur vide dit la dernière page, jamais la taille d'une page.
+    assert functions["list_channels"]["pagination"] == {
+        "kind": "cursor", "request_param": "cursor", "next": "response_metadata.next_cursor", "max_pages": 10}
+    assert functions["list_channels"]["output"] == {"items": "channels"}
     assert functions["history"]["pagination"] == {
         "kind": "cursor", "request_param": "cursor", "next": "response_metadata.next_cursor", "more": "has_more",
         "max_pages": 10}
     assert functions["history"]["output"] == {"items": "messages"}
     assert "cursor" in functions["replies"]["input"]["properties"] and "output" not in functions["replies"]
-    assert "cursor" not in functions["list_channels"]["input"]["properties"], "the client reads one page"
+
+
+def test_a_short_page_of_channels_says_that_more_remain():
+    """Le défaut du ticket 160 : une page courte, même vide, peut porter un curseur."""
+    pages = [{"ok": True, "channels": [], "response_metadata": {"next_cursor": "bmV4dA=="}},
+             {"ok": True, "channels": [{"id": "C0000000002"}], "response_metadata": {"next_cursor": ""}}]
+    function = _functions()["list_channels"]
+    assert [next_cursor(function, page) for page in pages] == ["bmV4dA==", None]
+    client = SlackClient(bot_token=BOT)
+    with mock.patch.object(slack_client.requests, "request", side_effect=[_Answer(page) for page in pages]) as request:
+        first = client.list_channels_page()
+        second = client.list_channels_page(cursor=first["response_metadata"]["next_cursor"])
+    assert [first, second] == pages
+    assert [c.kwargs["params"] for c in request.call_args_list] == [
+        {"types": "public_channel"}, {"types": "public_channel", "cursor": "bmV4dA=="}]
+
+
+def test_list_channels_of_the_client_still_returns_the_first_page_as_a_list():
+    page = {"ok": True, "channels": [{"id": "C0000000001"}], "response_metadata": {"next_cursor": "bmV4dA=="}}
+    with mock.patch.object(slack_client.requests, "request", side_effect=[_Answer(page)]) as request:
+        assert SlackClient(bot_token=BOT).list_channels("private_channel") == [{"id": "C0000000001"}]
+    assert request.call_args.kwargs["params"] == {"types": "private_channel"}
 
 
 def test_what_designates_a_person_is_personal():

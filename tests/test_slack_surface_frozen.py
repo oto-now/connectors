@@ -40,6 +40,7 @@ EXPECTED_MEMBERS = {
     'invite_to_channel': "(self, channel: 'str', users: 'Union[str, Iterable[str]]', as_user: 'Optional[bool]' = None) -> 'Dict[str, Any]'",
     'join_channel': '(self, channel: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'list_channels': "(self, types: str = 'public_channel', as_user: Optional[bool] = None) -> List[Dict[str, Any]]",
+    'list_channels_page': "(self, types: str = 'public_channel', limit: Optional[int] = None, cursor: Optional[str] = None, exclude_archived: bool = False, as_user: Optional[bool] = None) -> Dict[str, Any]",
     'list_usergroups': "(self, include_users: 'bool' = False, include_disabled: 'bool' = False, include_count: 'bool' = False, as_user: 'Optional[bool]' = None) -> 'List[Dict[str, Any]]'",
     'open_dm': '(self, user: str, as_user: Optional[bool] = None) -> Dict[str, Any]',
     'post_ephemeral': '(self, channel: str, user: str, text: str = None, blocks: List[Dict] = None) -> Dict[str, Any]',
@@ -59,6 +60,7 @@ EXPECTED_MEMBERS = {
 
 #: Méthodes publiques que la description ne porte pas (motifs : `LEFT_OUT` de `tests/test_slack_description.py`).
 OUTSIDE_DESCRIPTION = {
+    "list_channels_page",
     "search_messages",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
     "unarchive_channel",
@@ -66,6 +68,7 @@ OUTSIDE_DESCRIPTION = {
 #: Méthodes publiques que la description `slack_user` ne porte pas (motifs : `LEFT_OUT` et `LEFT_TO_SLACK` de
 #: `tests/test_slack_user_description.py`).
 OUTSIDE_USER_DESCRIPTION = {
+    "list_channels_page",
     "create_usergroup", "update_usergroup", "set_usergroup_users", "disable_usergroup", "enable_usergroup",
     "channel_info", "get_user_info", "find_user_by_email", "join_channel", "list_usergroups", "usergroup_users",
     "post_ephemeral",

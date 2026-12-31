@@ -38,7 +38,8 @@ BOT = "xoxb-test"
 USER = "xoxp-test"
 
 # Les méthodes publiques que ni l'un ni l'autre côté ne décrit (motifs : `LEFT_OUT` de `tests/test_slack_description.py`).
-LEFT_OUT = {"create_usergroup", "update_usergroup", "set_usergroup_users",
+LEFT_OUT = {"list_channels_page",  # the method of the list_channels function (METHOD_OF)
+            "create_usergroup", "update_usergroup", "set_usergroup_users",
             "disable_usergroup", "enable_usergroup"}
 # Décrites du côté du bot seulement, et pourquoi.
 LEFT_TO_SLACK = {
@@ -58,7 +59,7 @@ ARGUMENTS_LEFT_OUT = {name: {"as_user": _ONE_TOKEN} for name in (
     "unarchive_channel", *sorted(CHANNEL_MANAGEMENT))}
 # Ce que le client pose quand l'appel ne le donne pas, et que la description ne déclare pas en défaut.
 CLIENT_FILLS = {"history": {"limit": 50}, "replies": {"limit": 50}, "search_messages": {"count": 20}}
-QUERY_FLAGS = {"history": {"inclusive"}, "replies": {"inclusive"}}
+QUERY_FLAGS = {"list_channels": {"exclude_archived"}, "history": {"inclusive"}, "replies": {"inclusive"}}
 # Sur le jeton d'utilisateur par l'appel, quel que soit l'auteur (le désarchivage : Slack refuse le jeton du bot) ;
 # par l'auteur choisi.
 BY_THE_CALL = {"search_messages", "list_channels", "history", "replies", "open_dm", "unarchive_channel"}
@@ -81,6 +82,7 @@ TS = "1767225600.000100"
 VALUES = {
     "query": "invoice in:#finance", "count": 20, "types": "im,mpim", "channel": "D0000000001", "limit": 20,
     "cursor": "dXNlcjpVMEc5V0ZYTlo=", "oldest": "1767225600", "latest": "1767312000.000200", "inclusive": True,
+    "exclude_archived": True,
     "thread_ts": TS, "ts": TS, "text": "Thanks, I'll look at it.", "user": "U0000000001",
     "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Thanks*"}}], "name": "white_check_mark",
     "file_id": "F0000000001", "unfurl_links": False, "unfurl_media": False,
@@ -101,12 +103,17 @@ def _functions(path=SLACK_USER) -> dict[str, dict]:
     return {f["name"]: f for f in _load(path)["functions"] if f["name"] not in NOT_IN_THE_CLIENT}
 
 
+# La fonction `list_channels` se lit par page : sa méthode est `list_channels_page`, qui rend le curseur ; `list_channels`
+# du client garde sa forme, une liste, la première page seulement.
+METHOD_OF = {"list_channels": "list_channels_page"}
+
+
 def _public_methods() -> set[str]:
     return {n for n, _ in inspect.getmembers(SlackClient, inspect.isfunction) if not n.startswith("_")}
 
 
 def _parameters(name: str) -> dict[str, inspect.Parameter]:
-    return {p: v for p, v in inspect.signature(getattr(SlackClient, name)).parameters.items() if p != "self"}
+    return {p: v for p, v in inspect.signature(getattr(SlackClient, METHOD_OF.get(name, name))).parameters.items() if p != "self"}
 
 
 class _Answer:
@@ -131,7 +138,7 @@ def _sent(name: str, arguments: dict, client: SlackClient | None = None) -> list
         return _Answer()
 
     with mock.patch.object(slack_client.requests, "request", request):
-        getattr(client or _user_only(), name)(**arguments)
+        getattr(client or _user_only(), METHOD_OF.get(name, name))(**arguments)
     return sent
 
 
@@ -184,9 +191,9 @@ def _valid(schema: dict, value) -> bool:
     return jsonschema.Draft202012Validator(schema).is_valid(value)
 
 
-def test_the_description_is_version_2_1_0_and_passes_the_fabrique():
+def test_the_description_is_version_2_2_0_and_passes_the_fabrique():
     description = _load(SLACK_USER)
-    assert description["connector"]["version"] == "2.1.0"
+    assert description["connector"]["version"] == "2.2.0"
     check(description, SLACK_USER)
 
 
@@ -253,9 +260,9 @@ def test_the_query_flags_go_only_true_as_in_the_client():
     flags = {(n, a) for n, f in functions.items() for a, s in f["input"]["properties"].items() if s.get("const") is True}
     assert flags == {(n, a) for n, arguments in QUERY_FLAGS.items() for a in arguments}
     for name, arguments in QUERY_FLAGS.items():
+        required = {a: VALUES[a] for a in functions[name]["input"]["required"]}
         for argument in arguments:
-            assert _one(name, {"channel": "D0000000001", "thread_ts": TS, argument: True} if name == "replies"
-                        else {"channel": "D0000000001", argument: True})["params"][argument] == "true"
+            assert _one(name, {**required, argument: True})["params"][argument] == "true", (name, argument)
 
 
 def test_each_function_is_on_the_token_the_client_takes_when_both_are_set():
@@ -350,9 +357,9 @@ def test_reads_and_writes_are_classified_and_every_act_is_served_on_the_act_side
         assert function.get("act", function["class"] != "read") == expected_act, name
 
 
-def test_only_history_is_paginated_and_each_call_costs_one_request():
+def test_history_and_the_conversations_are_paginated_and_each_call_costs_one_request():
     functions = _functions()
-    assert {n for n, f in functions.items() if "pagination" in f} == {"history"}
+    assert {n for n, f in functions.items() if "pagination" in f} == {"history", "list_channels"}
     for name, function in functions.items():
         assert function["cost"] == {"per": "request"}, name
 

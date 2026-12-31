@@ -92,8 +92,8 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `sirene` | INSEE Sirene | 1.0.2 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `skipcall` | Skipcall | 1.0.1 | clé | non | 44 | 27 | 14 | 3 | oui | 0 | non | 0 |
-| `slack` | Slack | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 25 | 11 | 6 | 8 | oui | 25 | non | 0 |
-| `slack_user` | Slack (personal token) | 2.1.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
+| `slack` | Slack | 2.2.0 | clé ou connexion d'une personne (OAuth) | non | 25 | 11 | 6 | 8 | oui | 25 | non | 0 |
+| `slack_user` | Slack (personal token) | 2.2.0 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `thejobsapi` | The Jobs API | 1.0.0 | clé | non | 1 | 0 | 1 | 0 | non | 1 | non | 0 |
 | `threecx` | 3CX | 2.0.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `typeform` | Typeform | 1.2.3 | clé | non | 12 | 6 | 1 | 5 | non | 12 | non | 0 |
