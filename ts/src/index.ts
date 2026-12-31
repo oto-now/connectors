@@ -61,6 +61,7 @@ import * as outlook from "./outlook"
 import * as outlookCalendar from "./outlook_calendar"
 import * as pappers from "./pappers"
 import * as pastel from "./pastel"
+import * as payfit from "./payfit"
 import * as pennylane from "./pennylane"
 import * as pennylaneFirm from "./pennylane_firm"
 import * as pharow from "./pharow"
@@ -150,6 +151,7 @@ export { outlook }
 export { outlookCalendar }
 export { pappers }
 export { pastel }
+export { payfit }
 export { pennylane }
 export { pennylaneFirm }
 export { pharow }
@@ -242,6 +244,7 @@ export const connectors: readonly Connector[] = [
   outlookCalendar.connector,
   pappers.connector,
   pastel.connector,
+  payfit.connector,
   pennylane.connector,
   pennylaneFirm.connector,
   pharow.connector,
