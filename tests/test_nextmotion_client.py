@@ -681,11 +681,12 @@ def test_description_of_list_payments_follows_the_client(calls, client):
     client.list_payments(A, **args)
     assert calls[0]["params"] == {api: args[arg] for api, arg in fn["call"]["query"].items()}
     # The answer of the API passes as it is, but for its embedded invoice: its patient reduced
-    # to id and name, its free texts removed (test_nextmotion_patient_reduit); nothing is
-    # removed from the payment itself, nothing is added.
-    assert set(fn["output"]) == {"strip", "keep", "sample"}
-    assert fn["output"]["keep"] == {"data.invoice.patient": ["id", "first_name", "last_name"]}
-    assert all(p.startswith("data.invoice.") for p in fn["output"]["strip"])
+    # to id and name, its free texts removed (test_nextmotion_patient_reduit). The payment
+    # itself loses `subpayment` only, whose shape the schema does not say; nothing is added.
+    assert set(fn["output"]) == {"keep", "sample"}
+    keep = fn["output"]["keep"]
+    assert keep["data.invoice.patient"] == ["id", "first_name", "last_name"]
+    assert set(fn["output"]["sample"]["data"]) - set(keep["data"]) == {"subpayment"}
 
 
 def test_description_of_list_invoices_follows_the_client(calls, client):

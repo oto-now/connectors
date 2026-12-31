@@ -15,7 +15,11 @@
 # an appointment also its subject; a quote, an invoice (embedded in a payment too) and a
 # credit note lose their title, notes, free text, rebate details, template text, the
 # details of their lines and sub-prices, a credit note line its label, and the link to their
-# document; a journey loses the labels of its steps and the name of its consultation, a logged
+# document: they come out by an allow-list (output.keep) at each level, the document, its lines and
+# their sub-prices, the issuer of a credit note, the invoice of a payment, so a field Nextmotion adds
+# there does not come out, nor two values whose shape the schema does not say (the subpayment of a
+# payment, the properties of a label). No photograph of a practitioner comes out of an appointment, a
+# journey or a credit note; a journey loses the labels of its steps and the name of its consultation, a logged
 # call its notes, summary, transcript and recording; a lead loses its notes; the
 # answers to a document's questionnaire are not sent. No function sends a message (email,
 # SMS, WhatsApp) to a patient nor sets the content of one: communication templates and
@@ -66,7 +70,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 5.0.0
+  version: 6.0.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -154,6 +158,8 @@ functions:
     query: {date: date, patient: patient_id, limit: limit, offset: offset}
   output:
     strip:
+    - data.calendar_event.doctors.photograph
+    - data.calendar_event.doctors.preview_photograph
     - data.calendar_event.title
     - data.calendar_event.subtitle
     - data.calendar_event.notes
@@ -165,7 +171,7 @@ functions:
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
     keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: get_appointment
   class: read
   description: >-
@@ -191,6 +197,8 @@ functions:
   call: {method: GET, path: '/v4/calendar_appointments/{appointment_id}'}
   output:
     strip:
+    - data.calendar_event.doctors.photograph
+    - data.calendar_event.doctors.preview_photograph
     - data.calendar_event.title
     - data.calendar_event.subtitle
     - data.calendar_event.notes
@@ -202,7 +210,7 @@ functions:
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
     keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: list_appointment_billed_counts
   class: read
   description: >-
@@ -376,6 +384,8 @@ functions:
     constants: {body: {send_appointment_modified_email: false, send_appointment_modified_sms: false}}
   output:
     strip:
+    - data.calendar_event.doctors.photograph
+    - data.calendar_event.doctors.preview_photograph
     - data.calendar_event.title
     - data.calendar_event.subtitle
     - data.calendar_event.notes
@@ -387,7 +397,7 @@ functions:
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
     keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: search_time_slots
   class: read
   description: >-
@@ -645,6 +655,8 @@ functions:
       offset: offset
   output:
     strip:
+    - data.calendar_event.doctors.photograph
+    - data.calendar_event.doctors.preview_photograph
     - data.calendar_event.title
     - data.calendar_event.subtitle
     - data.calendar_event.notes
@@ -657,7 +669,7 @@ functions:
     - data.step_links.label
     - data.consultation.name
     keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}, "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}, "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: list_calendar_absences
   class: read
   description: >-
@@ -4988,18 +5000,19 @@ functions:
     path: /v4/clinics/{clinic_id}/quotes
     query: {patient: patient_id, limit: limit, offset: offset}
   output:
-    strip:
-    - data.title
-    - data.notes
-    - data.free_text
-    - data.custom_reject_reason
-    - data.rebate_details
-    - data.template_text
-    - data.quoted_treatments.details
-    - data.document
-    - data.quoted_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: &quote_kept
+      data: [action_time, created_time, follow_up_count, id, issued_time, last_channel_used, last_contact_time,
+        last_follow_up_time, modified_time, next_follow_up_time, number, number_id, patient, quoted_treatments,
+        rebate, rebate_percent, rebate_vat_rate, reject_reason, response_received, response_time,
+        scheduled_appointment_time, send_time, status, sub_total_vat_excl_price, sub_total_vat_incl_price,
+        total_net_price, total_price, total_vat_price, vat_price]
+      data.last_channel_used: [color, created_time, id, is_system, modified_time, name, system_name, type]
+      data.patient: [id, first_name, last_name]
+      data.quoted_treatments: [created_time, id, markup, modified_time, name, position, price, quantity, rebate,
+        rebate_percent, subpricing, treatment, vat_excl_price, vat_price, vat_rate]
+      data.quoted_treatments.subpricing: [accounting_code, distributed_to, kind, markup, name, price, rebate,
+        vat_rate, vat_rate_frac]
+    sample: &quote_sample {"data": {"action_time": "2026-01-01T00:00:00Z", "created_time": "2026-01-01T00:00:00Z", "custom_reject_reason": "c-0", "document": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "follow_up_count": 0, "free_text": "f-0", "id": "00000000-0000-4000-8000-000000000000", "issued_time": "2026-01-01T00:00:00Z", "last_channel_used": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "is_system": false, "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "properties": "p-0", "system_name": "s-0", "type": "patient"}, "last_contact_time": "2026-01-01T00:00:00Z", "last_follow_up_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "next_follow_up_time": "2026-01-01T00:00:00Z", "notes": "n-0", "number": 0, "number_id": "n-0", "patient": {"age": "a-0", "birth_date": "1990-01-01", "city": "c-0", "country": "c-0", "created_time": "2026-01-01T00:00:00Z", "doctor_comments": "d-0", "email": "p-0@example.test", "first_name": "f-0", "gender": "g-0", "has_email_contact_consent": "h-0", "has_phone_contact_consent": "h-0", "has_post_contact_consent": "h-0", "has_sms_contact_consent": "h-0", "id": "00000000-0000-4000-8000-000000000000", "is_archived": false, "last_name": "l-0", "latitude": "l-0", "longitude": "l-0", "modified_time": "2026-01-01T00:00:00Z", "patient_number": "p-0", "phone_number": "p-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "postal_address": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "zip_code": "z-0"}, "quoted_treatments": [{"created_time": "2026-01-01T00:00:00Z", "details": "d-0", "id": "00000000-0000-4000-8000-000000000000", "markup": "0.00", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "price": "0.00", "quantity": 0, "rebate": "0.00", "rebate_percent": "0.00", "subpricing": [{"accounting_code": "a-0", "details": "d-0", "distributed_to": 0, "kind": "k-0", "markup": "0.00", "name": "n-0", "price": "0.00", "rebate": "0.00", "vat_rate": "0.00", "vat_rate_frac": "0.00"}], "treatment": "00000000-0000-4000-8000-000000000000", "vat_excl_price": "0.00", "vat_price": "0.00", "vat_rate": "0.00"}], "rebate": "0.00", "rebate_details": "r-0", "rebate_percent": "0.00", "rebate_vat_rate": "0.00", "reject_reason": "none", "response_received": false, "response_time": "2026-01-01T00:00:00Z", "scheduled_appointment_time": "2026-01-01T00:00:00Z", "send_time": "2026-01-01T00:00:00Z", "status": 1, "sub_total_vat_excl_price": "0.00", "sub_total_vat_incl_price": "0.00", "template_text": "t-0", "title": "t-0", "total_net_price": "0.00", "total_price": "0.00", "total_vat_price": "0.00", "vat_price": "0.00"}}
 - name: get_quote
   class: read
   description: >-
@@ -5022,18 +5035,8 @@ functions:
   - {code: quote_not_found, when: 404, message: No quote with this id visible to the key's user.}
   call: {method: GET, path: '/v4/quotes/{quote_id}'}
   output:
-    strip:
-    - data.title
-    - data.notes
-    - data.free_text
-    - data.custom_reject_reason
-    - data.rebate_details
-    - data.template_text
-    - data.quoted_treatments.details
-    - data.document
-    - data.quoted_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *quote_kept
+    sample: *quote_sample
 - name: list_invoices
   class: read
   description: >-
@@ -5097,15 +5100,17 @@ functions:
     query: {issued_time__gte: issued_from, issued_time__lte: issued_to, modified_time__gte: modified_since,
       limit: limit, offset: offset}
   output:
-    strip:
-    - data.title
-    - data.free_text
-    - data.rebate_details
-    - data.invoiced_treatments.details
-    - data.document
-    - data.invoiced_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: &invoice_kept
+      data: [created_time, id, invoiced_time, invoiced_treatments, issued_time, modified_time, number,
+        number_id, overridden_created_time, patient, payment_methods, rebate, rebate_percent, rebate_vat_rate,
+        ref_quote_id, status, sub_total_vat_excl_price, sub_total_vat_incl_price, total_net_price, total_price,
+        total_vat_price, vat_price]
+      data.patient: [id, first_name, last_name]
+      data.invoiced_treatments: [created_time, id, markup, modified_time, name, position, price, quantity,
+        rebate, rebate_percent, subpricing, treatment, vat_excl_price, vat_price, vat_rate]
+      data.invoiced_treatments.subpricing: [accounting_code, distributed_to, kind, markup, name, price, rebate,
+        vat_rate, vat_rate_frac]
+    sample: &invoice_sample {"data": {"created_time": "2026-01-01T00:00:00Z", "document": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "free_text": "f-0", "id": "00000000-0000-4000-8000-000000000000", "invoiced_time": "2026-01-01T00:00:00Z", "invoiced_treatments": [{"created_time": "2026-01-01T00:00:00Z", "details": "d-0", "id": "00000000-0000-4000-8000-000000000000", "markup": "0.00", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "price": "0.00", "quantity": 0, "rebate": "0.00", "rebate_percent": "0.00", "subpricing": [{"accounting_code": "a-0", "details": "d-0", "distributed_to": 0, "kind": "k-0", "markup": "0.00", "name": "n-0", "price": "0.00", "rebate": "0.00", "vat_rate": "0.00", "vat_rate_frac": "0.00"}], "treatment": "00000000-0000-4000-8000-000000000000", "vat_excl_price": "0.00", "vat_price": "0.00", "vat_rate": "0.00"}], "issued_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "number": 0, "number_id": "n-0", "overridden_created_time": "2026-01-01T00:00:00Z", "patient": {"age": "a-0", "birth_date": "1990-01-01", "city": "c-0", "country": "c-0", "created_time": "2026-01-01T00:00:00Z", "doctor_comments": "d-0", "email": "p-0@example.test", "first_name": "f-0", "gender": "g-0", "has_email_contact_consent": "h-0", "has_phone_contact_consent": "h-0", "has_post_contact_consent": "h-0", "has_sms_contact_consent": "h-0", "id": "00000000-0000-4000-8000-000000000000", "is_archived": false, "last_name": "l-0", "latitude": "l-0", "longitude": "l-0", "modified_time": "2026-01-01T00:00:00Z", "patient_number": "p-0", "phone_number": "p-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "postal_address": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "zip_code": "z-0"}, "payment_methods": "p-0", "rebate": "0.00", "rebate_details": "r-0", "rebate_percent": "0.00", "rebate_vat_rate": "0.00", "ref_quote_id": "00000000-0000-4000-8000-000000000000", "status": 2, "sub_total_vat_excl_price": "0.00", "sub_total_vat_incl_price": "0.00", "title": "t-0", "total_net_price": "0.00", "total_price": "0.00", "total_vat_price": "0.00", "vat_price": "0.00"}}
 - name: get_invoice
   class: read
   description: >-
@@ -5128,15 +5133,8 @@ functions:
   - {code: invoice_not_found, when: 404, message: No invoice with this id visible to the key's user.}
   call: {method: GET, path: '/v4/invoices/{invoice_id}'}
   output:
-    strip:
-    - data.title
-    - data.free_text
-    - data.rebate_details
-    - data.invoiced_treatments.details
-    - data.document
-    - data.invoiced_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *invoice_kept
+    sample: *invoice_sample
 - name: update_quote
   class: write
   description: >-
@@ -5220,18 +5218,8 @@ functions:
       response_time: response_time
       scheduled_appointment_time: scheduled_appointment_time
   output:
-    strip:
-    - data.title
-    - data.notes
-    - data.free_text
-    - data.custom_reject_reason
-    - data.rebate_details
-    - data.template_text
-    - data.quoted_treatments.details
-    - data.document
-    - data.quoted_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *quote_kept
+    sample: *quote_sample
 - name: delete_quote
   class: sensitive
   description: "Delete a quote. Answers 204 when done; permanent. In French: supprimer un devis, effacer un devis."
@@ -5342,18 +5330,8 @@ functions:
       is_ordoclic_certified: is_ordoclic_certified
   confirm: {summary: 'Validate quote {quote_id}: irreversible.'}
   output:
-    strip:
-    - data.title
-    - data.notes
-    - data.free_text
-    - data.custom_reject_reason
-    - data.rebate_details
-    - data.template_text
-    - data.quoted_treatments.details
-    - data.document
-    - data.quoted_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *quote_kept
+    sample: *quote_sample
 - name: update_invoice
   class: write
   description: >-
@@ -5422,15 +5400,8 @@ functions:
       rebate: rebate
       rebate_percent: rebate_percent
   output:
-    strip:
-    - data.title
-    - data.free_text
-    - data.rebate_details
-    - data.invoiced_treatments.details
-    - data.document
-    - data.invoiced_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *invoice_kept
+    sample: *invoice_sample
 - name: validate_invoice
   class: sensitive
   description: >-
@@ -5470,15 +5441,8 @@ functions:
   confirm:
     summary: 'Validate invoice {invoice_id}: irreversible, the invoice gets its number.'
   output:
-    strip:
-    - data.title
-    - data.free_text
-    - data.rebate_details
-    - data.invoiced_treatments.details
-    - data.document
-    - data.invoiced_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *invoice_kept
+    sample: *invoice_sample
 - name: pay_invoice
   class: sensitive
   description: >-
@@ -5652,15 +5616,8 @@ functions:
       do_validate: do_validate
   confirm: {summary: 'Record a payment on invoice {invoice_id}.'}
   output:
-    strip:
-    - data.title
-    - data.free_text
-    - data.rebate_details
-    - data.invoiced_treatments.details
-    - data.document
-    - data.invoiced_treatments.subpricing.details
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    keep: *invoice_kept
+    sample: *invoice_sample
 - name: create_credit_note
   class: sensitive
   description: >-
@@ -5906,21 +5863,25 @@ functions:
   confirm:
     summary: 'Issue a credit note for patient {patient} in clinic {clinic_id}: an accounting record.'
   output:
-    strip:
-    - data.details
-    - data.document
-    - data.credit_note_items.details
-    - data.credit_note_items.subamount.details
-    - data.credit_note_items.name
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "details": "d-0", "document": {"id": "f-2", "media_file": "https://files.example.test/c0.pdf"}, "credit_note_items": [{"id": "c-0", "details": "d-1", "subamount": [{"amount": "0.00", "details": "d-2"}], "name": "x-0"}]}}
+    keep:
+      data: [created_time, credit_note_items, id, invoice, issued_time, issuer, modified_time, number,
+        number_id, patient, payment_time, status, total_amount, total_net_amount, total_payments,
+        total_reimbursments, total_vat_amount, void_time]
+      data.patient: [id, first_name, last_name]
+      data.invoice: [id, issued_time, number, number_id, status]
+      data.issuer: [id, first_name, last_name, prefixed_name, kind, is_disabled]
+      data.credit_note_items: [amount, created_time, id, invoiced_treatment, invoiced_treatment_package,
+        modified_time, position, reimbursment, subamount, type, vat_amount, vat_excl_amount, vat_rate]
+      data.credit_note_items.subamount: [amount, distributed_to, reimbursment, vat_amount, vat_excl_amount,
+        vat_rate]
+    sample: {"data": {"created_time": "2026-01-01T00:00:00Z", "credit_note_items": [{"amount": "0.00", "created_time": "2026-01-01T00:00:00Z", "details": "d-0", "id": "00000000-0000-4000-8000-000000000000", "invoiced_treatment": "i-0", "invoiced_treatment_package": "i-0", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "reimbursment": "0.00", "subamount": [{"amount": "0.00", "details": "d-0", "distributed_to": 0, "reimbursment": "0.00", "vat_amount": "0.00", "vat_excl_amount": "0.00", "vat_rate": "0.00"}], "type": "custom", "vat_amount": "0.00", "vat_excl_amount": "0.00", "vat_rate": "0.00"}], "details": "d-0", "document": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "id": "00000000-0000-4000-8000-000000000000", "invoice": {"id": "00000000-0000-4000-8000-000000000000", "issued_time": "2026-01-01T00:00:00Z", "number": 0, "number_id": "n-0", "status": 2}, "issued_time": "2026-01-01T00:00:00Z", "issuer": {"created_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "id": "00000000-0000-4000-8000-000000000000", "is_disabled": false, "kind": 5, "last_name": "l-0", "modified_time": "2026-01-01T00:00:00Z", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "preferred_language": "p-0", "prefixed_name": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}}, "modified_time": "2026-01-01T00:00:00Z", "number": 0, "number_id": "n-0", "patient": {"age": "a-0", "birth_date": "1990-01-01", "city": "c-0", "country": "c-0", "created_time": "2026-01-01T00:00:00Z", "doctor_comments": "d-0", "email": "p-0@example.test", "first_name": "f-0", "gender": "g-0", "has_email_contact_consent": "h-0", "has_phone_contact_consent": "h-0", "has_post_contact_consent": "h-0", "has_sms_contact_consent": "h-0", "id": "00000000-0000-4000-8000-000000000000", "is_archived": false, "last_name": "l-0", "latitude": "l-0", "longitude": "l-0", "modified_time": "2026-01-01T00:00:00Z", "patient_number": "p-0", "phone_number": "p-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "postal_address": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "zip_code": "z-0"}, "payment_time": "2026-01-01T00:00:00Z", "status": 1, "total_amount": "0.00", "total_net_amount": "0.00", "total_payments": "0.00", "total_reimbursments": "0.00", "total_vat_amount": "0.00", "void_time": "2026-01-01T00:00:00Z"}}
 - name: list_payments
   class: read
   description: >-
     List clinic's payments, optionally of a period (paid_from, paid_to: payment days, inclusive)
     or changed since a time (modified_since). Each
     payment carries payment_time (date-time), its amount per means of payment (cash, card, check, transfer,
-    stripe, voucher, other, custom_medium_list) and embeds its invoice. The embedded invoice carries its
+    stripe, voucher, other, custom_medium_list; its subpayment detail is not served) and embeds its invoice. The embedded invoice carries its
     patient (reduced to id and name) and its lines (invoiced_treatments, each with the id of its treatment),
     without its free texts (title, free text, rebate details, line details, sub-price details) nor the link to its document;
     the practitioner of the act is not in the answer. Paginated by limit and offset; the answer is {count,
@@ -5984,15 +5945,20 @@ functions:
     query: {invoice: invoice_id, payment_time__gte: paid_from, payment_time__lte: paid_to,
       modified_time__gte: modified_since, limit: limit, offset: offset}
   output:
-    strip:
-    - data.invoice.title
-    - data.invoice.free_text
-    - data.invoice.rebate_details
-    - data.invoice.invoiced_treatments.details
-    - data.invoice.document
-    - data.invoice.invoiced_treatments.subpricing.details
-    keep: {data.invoice.patient: [id, first_name, last_name]}
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    keep: &payment_kept
+      data: [card, cash, check, created_time, credit_note, custom_medium_list, deferred, id, invoice,
+        modified_time, other, payment_time, stripe, transfer, type, voucher]
+      data.custom_medium_list: [id, name, amount]
+      data.invoice: [created_time, id, invoiced_time, invoiced_treatments, issued_time, modified_time, number,
+        number_id, overridden_created_time, patient, payment_methods, rebate, rebate_percent, rebate_vat_rate,
+        ref_quote_id, status, sub_total_vat_excl_price, sub_total_vat_incl_price, total_net_price, total_price,
+        total_vat_price, vat_price]
+      data.invoice.patient: [id, first_name, last_name]
+      data.invoice.invoiced_treatments: [created_time, id, markup, modified_time, name, position, price,
+        quantity, rebate, rebate_percent, subpricing, treatment, vat_excl_price, vat_price, vat_rate]
+      data.invoice.invoiced_treatments.subpricing: [accounting_code, distributed_to, kind, markup, name, price,
+        rebate, vat_rate, vat_rate_frac]
+    sample: &payment_sample {"data": {"card": "0.00", "cash": "0.00", "check": "0.00", "created_time": "2026-01-01T00:00:00Z", "credit_note": "c-0", "custom_medium_list": [{"amount": "0.00", "id": "00000000-0000-4000-8000-000000000000", "name": "n-0"}], "deferred": "0.00", "id": "00000000-0000-4000-8000-000000000000", "invoice": {"created_time": "2026-01-01T00:00:00Z", "document": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "free_text": "f-0", "id": "00000000-0000-4000-8000-000000000000", "invoiced_time": "2026-01-01T00:00:00Z", "invoiced_treatments": [{"created_time": "2026-01-01T00:00:00Z", "details": "d-0", "id": "00000000-0000-4000-8000-000000000000", "markup": "0.00", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "price": "0.00", "quantity": 0, "rebate": "0.00", "rebate_percent": "0.00", "subpricing": [{"accounting_code": "a-0", "details": "d-0", "distributed_to": 0, "kind": "k-0", "markup": "0.00", "name": "n-0", "price": "0.00", "rebate": "0.00", "vat_rate": "0.00", "vat_rate_frac": "0.00"}], "treatment": "00000000-0000-4000-8000-000000000000", "vat_excl_price": "0.00", "vat_price": "0.00", "vat_rate": "0.00"}], "issued_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "number": 0, "number_id": "n-0", "overridden_created_time": "2026-01-01T00:00:00Z", "patient": {"age": "a-0", "birth_date": "1990-01-01", "city": "c-0", "country": "c-0", "created_time": "2026-01-01T00:00:00Z", "doctor_comments": "d-0", "email": "p-0@example.test", "first_name": "f-0", "gender": "g-0", "has_email_contact_consent": "h-0", "has_phone_contact_consent": "h-0", "has_post_contact_consent": "h-0", "has_sms_contact_consent": "h-0", "id": "00000000-0000-4000-8000-000000000000", "is_archived": false, "last_name": "l-0", "latitude": "l-0", "longitude": "l-0", "modified_time": "2026-01-01T00:00:00Z", "patient_number": "p-0", "phone_number": "p-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "postal_address": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "zip_code": "z-0"}, "payment_methods": "p-0", "rebate": "0.00", "rebate_details": "r-0", "rebate_percent": "0.00", "rebate_vat_rate": "0.00", "ref_quote_id": "00000000-0000-4000-8000-000000000000", "status": 2, "sub_total_vat_excl_price": "0.00", "sub_total_vat_incl_price": "0.00", "title": "t-0", "total_net_price": "0.00", "total_price": "0.00", "total_vat_price": "0.00", "vat_price": "0.00"}, "modified_time": "2026-01-01T00:00:00Z", "other": "0.00", "payment_time": "2026-01-01T00:00:00Z", "stripe": "0.00", "subpayment": "s-0", "transfer": "0.00", "type": "invoice", "voucher": "0.00"}}
 - name: get_payment
   class: read
   description: >-
@@ -6015,15 +5981,8 @@ functions:
   - {code: payment_not_found, when: 404, message: No payment with this id visible to the key's user.}
   call: {method: GET, path: '/v4/payments/{payment_id}'}
   output:
-    strip:
-    - data.invoice.title
-    - data.invoice.free_text
-    - data.invoice.rebate_details
-    - data.invoice.invoiced_treatments.details
-    - data.invoice.document
-    - data.invoice.invoiced_treatments.subpricing.details
-    keep: {data.invoice.patient: [id, first_name, last_name]}
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    keep: *payment_kept
+    sample: *payment_sample
 - name: update_payment
   class: write
   description: >-
@@ -6189,15 +6148,8 @@ functions:
       payment_time: payment_time
       deferred: deferred
   output:
-    strip:
-    - data.invoice.title
-    - data.invoice.free_text
-    - data.invoice.rebate_details
-    - data.invoice.invoiced_treatments.details
-    - data.invoice.document
-    - data.invoice.invoiced_treatments.subpricing.details
-    keep: {data.invoice.patient: [id, first_name, last_name]}
-    sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
+    keep: *payment_kept
+    sample: *payment_sample
 - name: list_payment_mediums
   class: read
   description: >-
