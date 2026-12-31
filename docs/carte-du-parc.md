@@ -85,7 +85,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `pharow` | Pharow | 1.0.0 | clé | non | 8 | 3 | 5 | 0 | oui, avec solde | 7 | non | 0 |
 | `pipecorn` | Pipecorn | 1.3.1 | clé | non | 26 | 11 | 12 | 3 | oui, avec solde | 5 | non | 0 |
 | `qonto` | Qonto | 1.0.2 | clé | non | 20 | 20 | 0 | 0 | oui | 20 | non | 0 |
-| `salesforce` | Salesforce | 1.0.4 | connexion d'une personne (OAuth) | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
+| `salesforce` | Salesforce | 1.1.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 3 | 1 | non | 9 | non | 0 |
 | `sellsy` | Sellsy | 1.1.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `seranking` | SE Ranking | 1.1.1 | clé | non | 24 | 11 | 13 | 0 | oui, avec solde | 11 | non | 0 |
 | `serper` | Serper | 1.1.2 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |
@@ -105,13 +105,13 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.3 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.2 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.2 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 87** |  |  |  |  | 1925 | 1222 | 427 | 276 |  | 1218 |  | 0 |
+| **total : 87** |  |  |  |  | 1928 | 1222 | 430 | 276 |  | 1221 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 17 | 296 |
+| connexion d'une personne (OAuth) | 17 | 299 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |

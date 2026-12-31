@@ -7,7 +7,7 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                'terms': {'url': 'https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/salesforce_MSA.pdf',
                          'checked_on': '2026-12-29'},
                'namespace': 'salesforce',
-               'version': '1.0.4',
+               'version': '1.1.0',
                'api_version': 'v60.0',
                'base_url': '{instance_url}/services/data/v60.0',
                'auth': {'kind': 'oauth2_user',
@@ -127,6 +127,276 @@ DESCRIPTION = {'connector': {'name': 'salesforce',
                 'call': {'method': 'GET',
                          'path': '/sobjects/{sobject}/{record_id}',
                          'query': {'fields': 'fields'}},
+                'cost': {'per': 'request'}},
+               {'name': 'create_record',
+                'class': 'write',
+                'description': 'Create one record of an sObject type: data holds its fields under their API '
+                               "names, custom ones too (Foo__c), as the org's describe gives them "
+                               '(createable, and required when nillable is false without a default). A lead '
+                               'needs LastName and Company, a contact LastName, an account Name, an '
+                               'opportunity Name, StageName and CloseDate. Answers {id, success}. Search '
+                               'first: Salesforce may accept a duplicate. In French: créer un contact '
+                               'salesforce, ajouter un lead, créer une opportunité.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['sobject', 'data'],
+                          'properties': {'sobject': {'type': 'string',
+                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]*$',
+                                                     'description': 'API name of the sObject type: Account, '
+                                                                    'Contact, Lead, Opportunity, or a custom '
+                                                                    'Foo__c.'},
+                                         'data': {'type': 'object',
+                                                  'additionalProperties': {'type': ['string',
+                                                                                    'number',
+                                                                                    'boolean'],
+                                                                           'personal': True},
+                                                  'minProperties': 1,
+                                                  'description': 'The fields to write, under their API '
+                                                                 'names: a text, a number or a boolean; a '
+                                                                 'date as 2026-01-31, a date and time as '
+                                                                 '2026-01-31T09:00:00Z. A field cannot be '
+                                                                 'emptied with null.',
+                                                  'properties': {'Name': {'type': 'string',
+                                                                          'personal': True,
+                                                                          'description': 'Name of an '
+                                                                                         'account, an '
+                                                                                         'opportunity or '
+                                                                                         'most custom '
+                                                                                         'objects; a contact '
+                                                                                         'or a lead takes '
+                                                                                         'FirstName and '
+                                                                                         'LastName.'},
+                                                                 'FirstName': {'type': 'string',
+                                                                               'personal': True},
+                                                                 'LastName': {'type': 'string',
+                                                                              'personal': True},
+                                                                 'Company': {'type': 'string',
+                                                                             'description': 'Company of a '
+                                                                                            'lead.'},
+                                                                 'Email': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Phone': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Title': {'type': 'string',
+                                                                           'description': 'Job title of a '
+                                                                                          'contact or a '
+                                                                                          'lead.'},
+                                                                 'AccountId': {'type': 'string',
+                                                                               'description': 'Id of the '
+                                                                                              'account of a '
+                                                                                              'contact or an '
+                                                                                              'opportunity.'},
+                                                                 'StageName': {'type': 'string',
+                                                                               'description': 'Stage of an '
+                                                                                              'opportunity, '
+                                                                                              'one of the '
+                                                                                              "org's "
+                                                                                              'values.'},
+                                                                 'CloseDate': {'type': 'string',
+                                                                               'description': 'Close date of '
+                                                                                              'an '
+                                                                                              'opportunity: '
+                                                                                              '2026-01-31.'},
+                                                                 'Amount': {'type': 'number',
+                                                                            'description': 'Amount of an '
+                                                                                           'opportunity.'},
+                                                                 'OwnerId': {'type': 'string',
+                                                                             'description': 'Id of the '
+                                                                                            'Salesforce user '
+                                                                                            'who owns the '
+                                                                                            'record.'}}}}},
+                'examples': [{'title': 'A contact of an account',
+                              'input': {'sobject': 'Contact',
+                                        'data': {'FirstName': 'Marie',
+                                                 'LastName': 'Martin',
+                                                 'Email': 'marie@example.test',
+                                                 'AccountId': '001000000000001AAA'}}},
+                             {'title': 'An opportunity with a custom field',
+                              'input': {'sobject': 'Opportunity',
+                                        'data': {'Name': 'Example deal',
+                                                 'StageName': 'Prospecting',
+                                                 'CloseDate': '2026-01-31',
+                                                 'Amount': 1200.5,
+                                                 'Renewal__c': True}}}],
+                'call': {'method': 'POST', 'path': '/sobjects/{sobject}/', 'body': 'data'},
+                'cost': {'per': 'request'}},
+               {'name': 'update_record',
+                'class': 'write',
+                'description': 'Update one record of an sObject type by its id: only the fields given in '
+                               'data change, the others keep their value. Read the record first when a value '
+                               'depends on the present one. Salesforce answers with no content. In French: '
+                               "modifier un contact salesforce, changer l'étape d'une opportunité, mettre à "
+                               'jour un compte.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['sobject', 'record_id', 'data'],
+                          'properties': {'sobject': {'type': 'string',
+                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]*$',
+                                                     'description': 'API name of the sObject type: Account, '
+                                                                    'Contact, Lead, Opportunity, or a custom '
+                                                                    'Foo__c.'},
+                                         'record_id': {'type': 'string',
+                                                       'pattern': '^[A-Za-z0-9]{15}([A-Za-z0-9]{3})?$',
+                                                       'description': 'Salesforce id of the record, 15 or 18 '
+                                                                      'characters.'},
+                                         'data': {'type': 'object',
+                                                  'additionalProperties': {'type': ['string',
+                                                                                    'number',
+                                                                                    'boolean'],
+                                                                           'personal': True},
+                                                  'minProperties': 1,
+                                                  'description': 'The fields to write, under their API '
+                                                                 'names: a text, a number or a boolean; a '
+                                                                 'date as 2026-01-31, a date and time as '
+                                                                 '2026-01-31T09:00:00Z. A field cannot be '
+                                                                 'emptied with null.',
+                                                  'properties': {'Name': {'type': 'string',
+                                                                          'personal': True,
+                                                                          'description': 'Name of an '
+                                                                                         'account, an '
+                                                                                         'opportunity or '
+                                                                                         'most custom '
+                                                                                         'objects; a contact '
+                                                                                         'or a lead takes '
+                                                                                         'FirstName and '
+                                                                                         'LastName.'},
+                                                                 'FirstName': {'type': 'string',
+                                                                               'personal': True},
+                                                                 'LastName': {'type': 'string',
+                                                                              'personal': True},
+                                                                 'Company': {'type': 'string',
+                                                                             'description': 'Company of a '
+                                                                                            'lead.'},
+                                                                 'Email': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Phone': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Title': {'type': 'string',
+                                                                           'description': 'Job title of a '
+                                                                                          'contact or a '
+                                                                                          'lead.'},
+                                                                 'AccountId': {'type': 'string',
+                                                                               'description': 'Id of the '
+                                                                                              'account of a '
+                                                                                              'contact or an '
+                                                                                              'opportunity.'},
+                                                                 'StageName': {'type': 'string',
+                                                                               'description': 'Stage of an '
+                                                                                              'opportunity, '
+                                                                                              'one of the '
+                                                                                              "org's "
+                                                                                              'values.'},
+                                                                 'CloseDate': {'type': 'string',
+                                                                               'description': 'Close date of '
+                                                                                              'an '
+                                                                                              'opportunity: '
+                                                                                              '2026-01-31.'},
+                                                                 'Amount': {'type': 'number',
+                                                                            'description': 'Amount of an '
+                                                                                           'opportunity.'},
+                                                                 'OwnerId': {'type': 'string',
+                                                                             'description': 'Id of the '
+                                                                                            'Salesforce user '
+                                                                                            'who owns the '
+                                                                                            'record.'}}}}},
+                'examples': [{'title': 'Move an opportunity',
+                              'input': {'sobject': 'Opportunity',
+                                        'record_id': '006000000000001AAA',
+                                        'data': {'StageName': 'Negotiation', 'Amount': 900}}}],
+                'call': {'method': 'PATCH', 'path': '/sobjects/{sobject}/{record_id}', 'body': 'data'},
+                'cost': {'per': 'request'}},
+               {'name': 'upsert_record',
+                'class': 'write',
+                'description': 'Create or update one record of an sObject type, found by the value of an '
+                               'external id field (a custom field the org marked External ID): updated when '
+                               'one record has that value, created otherwise. The value goes in external_id '
+                               'only, not in data. Calling again with the same value makes no duplicate. In '
+                               'French: créer ou mettre à jour un enregistrement par identifiant externe, '
+                               'synchroniser un contact salesforce.',
+                'input': {'type': 'object',
+                          'additionalProperties': False,
+                          'required': ['sobject', 'external_id_field', 'external_id', 'data'],
+                          'properties': {'sobject': {'type': 'string',
+                                                     'pattern': '^[A-Za-z][A-Za-z0-9_]*$',
+                                                     'description': 'API name of the sObject type: Account, '
+                                                                    'Contact, Lead, Opportunity, or a custom '
+                                                                    'Foo__c.'},
+                                         'external_id_field': {'type': 'string',
+                                                               'pattern': '^[A-Za-z][A-Za-z0-9_]*$',
+                                                               'description': 'API name of the external id '
+                                                                              'field: External_Id__c.'},
+                                         'external_id': {'type': 'string',
+                                                         'minLength': 1,
+                                                         'personal': True,
+                                                         'description': 'Its value for this record.'},
+                                         'data': {'type': 'object',
+                                                  'additionalProperties': {'type': ['string',
+                                                                                    'number',
+                                                                                    'boolean'],
+                                                                           'personal': True},
+                                                  'minProperties': 1,
+                                                  'description': 'The fields to write, under their API '
+                                                                 'names: a text, a number or a boolean; a '
+                                                                 'date as 2026-01-31, a date and time as '
+                                                                 '2026-01-31T09:00:00Z. A field cannot be '
+                                                                 'emptied with null.',
+                                                  'properties': {'Name': {'type': 'string',
+                                                                          'personal': True,
+                                                                          'description': 'Name of an '
+                                                                                         'account, an '
+                                                                                         'opportunity or '
+                                                                                         'most custom '
+                                                                                         'objects; a contact '
+                                                                                         'or a lead takes '
+                                                                                         'FirstName and '
+                                                                                         'LastName.'},
+                                                                 'FirstName': {'type': 'string',
+                                                                               'personal': True},
+                                                                 'LastName': {'type': 'string',
+                                                                              'personal': True},
+                                                                 'Company': {'type': 'string',
+                                                                             'description': 'Company of a '
+                                                                                            'lead.'},
+                                                                 'Email': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Phone': {'type': 'string',
+                                                                           'personal': True},
+                                                                 'Title': {'type': 'string',
+                                                                           'description': 'Job title of a '
+                                                                                          'contact or a '
+                                                                                          'lead.'},
+                                                                 'AccountId': {'type': 'string',
+                                                                               'description': 'Id of the '
+                                                                                              'account of a '
+                                                                                              'contact or an '
+                                                                                              'opportunity.'},
+                                                                 'StageName': {'type': 'string',
+                                                                               'description': 'Stage of an '
+                                                                                              'opportunity, '
+                                                                                              'one of the '
+                                                                                              "org's "
+                                                                                              'values.'},
+                                                                 'CloseDate': {'type': 'string',
+                                                                               'description': 'Close date of '
+                                                                                              'an '
+                                                                                              'opportunity: '
+                                                                                              '2026-01-31.'},
+                                                                 'Amount': {'type': 'number',
+                                                                            'description': 'Amount of an '
+                                                                                           'opportunity.'},
+                                                                 'OwnerId': {'type': 'string',
+                                                                             'description': 'Id of the '
+                                                                                            'Salesforce user '
+                                                                                            'who owns the '
+                                                                                            'record.'}}}}},
+                'examples': [{'title': 'A contact known in another tool',
+                              'input': {'sobject': 'Contact',
+                                        'external_id_field': 'External_Id__c',
+                                        'external_id': 'crm-42',
+                                        'data': {'LastName': 'Martin', 'Email': 'marie@example.test'}}}],
+                'call': {'method': 'PATCH',
+                         'path': '/sobjects/{sobject}/{external_id_field}/{external_id}',
+                         'body': 'data'},
                 'cost': {'per': 'request'}},
                {'name': 'delete_record',
                 'class': 'sensitive',
