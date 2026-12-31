@@ -3,15 +3,15 @@
 Proposé le 2026-12-04 (issue #350), à valider par le mainteneur. Le fichier porte un bloc `connector` synthétique, des
 cas et des sorties refusées. Un cas porte sa fonction en forme source (`call`, `output` avec `keep` et son exemple de
 réponse `output.sample`, règle 32, que la sortie TypeScript ne porte pas), la réponse JSON simulée de l'API et soit la
-sortie taillée qu'en reçoit l'agent (`shaped`), soit le refus de l'appel (`refusal: keep_not_an_object`). Une sortie
+sortie taillée qu'en reçoit l'agent (`shaped`), soit le refus de l'appel (`refusal` : `keep_not_an_object`, `keep_path_missing`). Une sortie
 refusée porte un bloc `output`, le chemin que le refus nomme (`null` pour un refus de l'exemple lui-même) et un refus de
 la règle 32 (sa forme, ou l'exemple) ou l'adresse étrangère d'un exemple (`strip_sample_foreign_address`, jugée comme
 pour `strip`). La fabrique assemble les fonctions des cas en une description, contrôlée par le schéma et les règles de
 toute description, vérifie que chaque sortie refusée l'est bien, avec ce code et ce chemin, puis convertit la
 description comme une description :
 
-- en TypeScript, `ts/src/keep-cases.ts` : le module de ce connecteur (`connector_module`), les trois refus de la forme
-  de `keep`, le refus d'une réponse, la liste des cas et celle des sorties refusées par la forme (celles de l'exemple,
+- en TypeScript, `ts/src/keep-cases.ts` : le module de ce connecteur (`connector_module`), les quatre refus de la forme
+  de `keep`, les deux refus d'une réponse, la liste des cas et celle des sorties refusées par la forme (celles de l'exemple,
   que l'hôte ne voit jamais, ne sortent pas), que les tests du paquet de l'hôte jouent contre son moteur. Des données de
   test : l'index ne le réexporte pas, le paquet `ts/` l'expose sous `./keep-cases` ;
 - en Python, rien : `tests/test_keep_cases.py` joue les cas contre le moteur de la lib (`oto.connectors.engine`), un
@@ -28,20 +28,21 @@ from dataclasses import dataclass
 import yaml
 from jsonschema import Draft202012Validator
 
-from oto.connectors.serve import KEEP_NOT_AN_OBJECT
+from oto.connectors.serve import KEEP_NOT_AN_OBJECT, KEEP_PATH_MISSING
 
 from .cases import case_functions
 from .descriptions import (CONNECTORS, KEEP_REFUSALS, KEEP_SAMPLE_REFUSALS, REPO, Description, DescriptionError,
                            check_rules, check_schema, output_refusal)
-from .typescript import camel, connector_module, js, js_block
+from .typescript import OUTPUT_KEYS, camel, connector_module, js, js_block
 
 CASES = CONNECTORS / "_cases" / "keep.yaml"
 OUTPUT_NAME = "keep-cases.ts"
 REFUSALS = KEEP_REFUSALS
 # Les refus de l'exemple que portent les cas : ceux de la règle 32, et l'adresse étrangère, jugée comme pour `strip`.
 SAMPLE_REFUSALS = KEEP_SAMPLE_REFUSALS + ("strip_sample_foreign_address",)
-# Le refus d'une réponse dont la valeur à un chemin de `keep` n'est pas un objet, le même des deux côtés.
-ANSWER_REFUSALS = (KEEP_NOT_AN_OBJECT,)
+# Les refus d'une réponse, les mêmes des deux côtés : la valeur à un chemin de `keep` n'est pas un objet ; l'objet n'y
+# est pas, et `keep_optional` ne le dit pas facultatif.
+ANSWER_REFUSALS = (KEEP_NOT_AN_OBJECT, KEEP_PATH_MISSING)
 # La fonction qui porte une sortie refusée, le temps de la contrôler : celle du premier cas.
 CARRIER = "get_invoice"
 
@@ -171,7 +172,8 @@ export const keepRefusals = {refusals} as const
 
 export type KeepRefusal = (typeof keepRefusals)[number]
 
-/** The refusal of an answer whose value at a path of output.keep is not an object, the same on both sides. */
+/** The refusals of an answer, the same on both sides: a value at a path of output.keep that is not an object; an object
+ * of output.keep that is not there, when keepOptional does not name its path. */
 export const keepAnswerRefusals = {answer_refusals} as const
 
 export type KeepAnswerRefusal = (typeof keepAnswerRefusals)[number]
@@ -209,7 +211,7 @@ def _case_source(case: dict) -> str:
 
 
 def _refused_source(refused: dict) -> str:
-    output = "{ " + ", ".join(f"{key}: {js(refused['output'][key])}" for key in ("items", "strip", "keep", "projection")
+    output = "{ " + ", ".join(f"{ts}: {js(refused['output'][key])}" for key, ts in OUTPUT_KEYS
                               if key in refused["output"]) + " }"
     entries = [("name", js(refused["name"])), ("output", output), ("path", js(refused["path"])),
                ("refusal", js(refused["refusal"]))]

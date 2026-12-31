@@ -2816,7 +2816,7 @@ export const connectorSchema: JsonSchema = {
               }
             },
             "keep": {
-              "description": "Keys kept in an embedded object, the rest of the answer left as is: each path (strip_path) to an object, to the list of the keys that object keeps, in the order of the object received (a key listed and absent is not added). Applied after strip and before projection, relative to each element of items when it is declared, to the whole answer otherwise; a list met on the way, or at the place designated, is crossed, each of its elements reduced. An absent or null value stays as is; any other value that is not an object fails the call, never passed through (a guard of personal data). A path under another path of keep, or at or under a path of strip, is refused (rule 32 of the fabrique).",
+              "description": "Keys kept in an embedded object, the rest of the answer left as is: each path (strip_path) to an object, to the list of the keys that object keeps, in the order of the object received (a key listed and absent is not added). Applied after strip and before projection, relative to each element of items when it is declared, to the whole answer otherwise; a list met on the way, or at the place designated, is crossed, each of its elements reduced. The object must be there: when a key of the path is absent, or a value on the way is a scalar, the call fails (keep_path_missing), unless keep_optional names the path; null, and an empty list, hold nothing and stay as is. Any other value at the place that is not an object fails the call, never passed through (a guard of personal data). A path under another path of keep, or at or under a path of strip, is refused (rule 32 of the fabrique).",
               "type": "object",
               "minProperties": 1,
               "propertyNames": {
@@ -2829,6 +2829,15 @@ export const connectorSchema: JsonSchema = {
                 "items": {
                   "$ref": "#/$defs/keep_key"
                 }
+              }
+            },
+            "keep_optional": {
+              "description": "Paths of keep whose object the vendor's reference says may be missing: absent, it is not refused. An object renamed by the vendor would then come out whole and unseen, so declare projection as well when the answer allows it. Each path is one of keep (rule 32 of the fabrique).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/strip_path"
               }
             },
             "projection": {

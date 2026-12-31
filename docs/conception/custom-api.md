@@ -1,7 +1,7 @@
 # Custom API : la définition d'un outil par une organisation
 
 - **Statut** : validé avec le mainteneur le 19/11/2026
-- **Dernière révision** : 2026-12-28
+- **Dernière révision** : 2026-12-31
 
 ## Résumé
 
@@ -153,3 +153,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-12-04 : `output.keep` (les clés gardées d'un objet embarqué) admis par le profil comme `strip`, avec la forme de la règle 32 (`keep_path_malformed`, `keep_path_overlaps`, `keep_key_malformed`), des deux côtés ; l'exemple de réponse n'est pas exigé — proposé (source : issue #350), à valider par le mainteneur.
 - 2026-12-28 : `call.query_settings` (un réglage du compte en query) refusé par le profil, comme un en-tête qui cite un réglage — décidé par le superviseur (source : issue #325).
 - 2026-12-30 : `connector.terms` admis par le profil, facultatif : l'accord avant de brancher un compte vaut aussi pour un connecteur personnalisé — décidé par le mainteneur.
+- 2026-12-31 : `output.keep_optional` admis par le profil avec `keep`, même règle 32 — proposé (issue #356), à valider par le mainteneur.

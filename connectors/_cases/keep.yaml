@@ -12,15 +12,18 @@
 # - answer: the JSON answer of the call (one page);
 # - shaped: what the agent receives: the answer with `strip`, then `keep`, then `projection`, applied; with `items`, the
 #   list at that path, each element shaped;
-# - or refusal: keep_not_an_object, the call fails: a value at a path of keep is neither an object, nor a list, nor
-#   absent, nor null (or a list there holds such a value). Never passed through: a guard of personal data.
+# - or refusal, the call fails, the value never said (a guard of personal data):
+#   - keep_not_an_object: a value at a path of keep is neither an object, nor a list, nor null (or a list there holds
+#     such a value);
+#   - keep_path_missing: a key of the path is absent, or a value on the way is a scalar, and keep_optional does not name
+#     the path. An object the vendor renames is refused instead of coming out whole. null and an empty list hold nothing.
 #
 # Every function carries `output.sample`, a made-up raw answer the fabrique judges each path and each kept key against
 # (rule 32); the generated TypeScript does not carry it.
 #
 # A refused output (`refused`): an `output` block the fabrique refuses on any function, the path it names (null when the
 # refusal is on the sample itself) and the refusal. Rule 32, the same on both sides (ts/src/keep-cases.ts):
-# keep_path_malformed, keep_path_overlaps, keep_key_malformed. The sample, the fabrique's guard only (the host never sees
+# keep_path_malformed, keep_path_overlaps, keep_key_malformed, keep_optional_unknown. The sample, the fabrique's guard only (the host never sees
 # a sample, and these are not exported): keep_path_unsampled, keep_path_absent, keep_key_unsampled, and
 # strip_sample_foreign_address, judged as for strip.
 connector:
@@ -73,10 +76,15 @@ cases:
     answer: { id: i-1, patient: {} }
     shaped: { id: i-1, patient: {} }
 
-  - name: value_absent
+  - name: value_absent_refused
     function: *get_invoice
     answer: { id: i-1, total: 120 }
-    shaped: { id: i-1, total: 120 }
+    refusal: keep_path_missing
+
+  - name: object_renamed_by_the_vendor_refused
+    function: *get_invoice
+    answer: { id: i-1, client: { id: p-1, first_name: Ada, last_name: Example, birth_date: "1990-05-04" } }
+    refusal: keep_path_missing
 
   - name: value_null
     function: *get_invoice
@@ -96,7 +104,43 @@ cases:
   - name: answer_not_an_object
     function: *get_invoice
     answer: done
-    shaped: done
+    refusal: keep_path_missing
+
+  - name: answer_null
+    function: *get_invoice
+    answer: null
+    shaped: null
+
+  # --- An object declared optional ---------------------------------------------------------------------------------
+  - name: optional_absent
+    function: &get_invoice_optional
+      name: get_invoice_optional
+      class: read
+      description: Get one invoice that may have no patient, the patient reduced to an id.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/invoices/{id}/optional" }
+      output:
+        keep: { patient: [id], visit.patient: [id] }
+        keep_optional: [patient, visit.patient]
+        sample: { id: i-0, patient: { id: p-0, phone: "+33 0 00 00 00 00" }, visit: { patient: { id: p-0 } } }
+    answer: { id: i-1, total: 120 }
+    shaped: { id: i-1, total: 120 }
+
+  - name: optional_present_is_reduced
+    function: *get_invoice_optional
+    answer: { id: i-1, patient: { id: p-1, first_name: Ada }, visit: { patient: { id: p-1, first_name: Ada } } }
+    shaped: { id: i-1, patient: { id: p-1 }, visit: { patient: { id: p-1 } } }
+
+  - name: optional_scalar_on_the_way_leads_nowhere
+    function: *get_invoice_optional
+    answer: { id: i-1, visit: cancelled }
+    shaped: { id: i-1, visit: cancelled }
+
+  - name: optional_scalar_value_refused
+    function: *get_invoice_optional
+    answer: { id: i-1, patient: "Ada Example" }
+    refusal: keep_not_an_object
 
   # --- A list of objects at the place ------------------------------------------------------------------------------
   - name: list_of_objects_reduced
@@ -145,27 +189,40 @@ cases:
       sessions:
         - { date: "2026-01-05", patient: { id: p-1, phone: "+33 0 00 00 00 00" } }
         - { date: "2026-01-12", patient: null }
-        - { date: "2026-01-19" }
     shaped:
       id: c-1
       sessions:
         - { date: "2026-01-05", patient: { id: p-1 } }
         - { date: "2026-01-12", patient: null }
-        - { date: "2026-01-19" }
 
-  - name: scalar_on_the_way_leads_nowhere
+  - name: absent_in_one_element_refused
+    function: *get_care_plan
+    answer: { id: c-1, sessions: [{ date: "2026-01-05", patient: { id: p-1 } }, { date: "2026-01-19" }] }
+    refusal: keep_path_missing
+
+  - name: empty_list_on_the_way
+    function: *get_care_plan
+    answer: { id: c-1, sessions: [] }
+    shaped: { id: c-1, sessions: [] }
+
+  - name: null_on_the_way
+    function: *get_care_plan
+    answer: { id: c-1, sessions: null }
+    shaped: { id: c-1, sessions: null }
+
+  - name: scalar_on_the_way_refused
     function: *get_care_plan
     answer: { id: c-1, sessions: [{ date: "2026-01-05", patient: { id: p-1, phone: "+33 0 00 00 00 00" } }, cancelled] }
-    shaped: { id: c-1, sessions: [{ date: "2026-01-05", patient: { id: p-1 } }, cancelled] }
+    refusal: keep_path_missing
 
-  - name: parent_absent_on_the_way
+  - name: parent_absent_on_the_way_refused
     function: *get_care_plan
     answer: { id: c-1 }
-    shaped: { id: c-1 }
+    refusal: keep_path_missing
 
   # --- Relative to each element of `items` -------------------------------------------------------------------------
   - name: relative_to_items
-    function:
+    function: &list_invoices
       name: list_invoices
       class: read
       description: List invoices, the patient of each reduced to an id and a last name.
@@ -180,12 +237,15 @@ cases:
       invoices:
         - { id: i-1, patient: { id: p-1, first_name: Ada, last_name: Example } }
         - { id: i-2, patient: null }
-        - { id: i-3 }
       patient: { id: p-9, first_name: not an element }
     shaped:
       - { id: i-1, patient: { id: p-1, last_name: Example } }
       - { id: i-2, patient: null }
-      - { id: i-3 }
+
+  - name: absent_in_one_item_refused
+    function: *list_invoices
+    answer: { invoices: [{ id: i-1, patient: { id: p-1, last_name: Example } }, { id: i-3 }] }
+    refusal: keep_path_missing
 
   # --- Several paths, and strip, keep, projection together -----------------------------------------------------------
   - name: two_sibling_paths
@@ -278,6 +338,11 @@ refused:
     output: { keep: { patient: [id, ""] } }
     path: patient
     refusal: keep_key_malformed
+
+  - name: optional_path_not_kept
+    output: { keep: { patient: [id] }, keep_optional: [client] }
+    path: client
+    refusal: keep_optional_unknown
 
   # --- The sample, a guard of the fabrique only ----------------------------------------------------------------------
   - name: keep_without_sample

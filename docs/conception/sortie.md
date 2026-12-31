@@ -1,7 +1,7 @@
 # La sortie d'une fonction
 
 - **Statut** : validé par le mainteneur le 29/09/2026 (issu du [format de description](format-de-description.md))
-- **Dernière révision** : 2026-12-04
+- **Dernière révision** : 2026-12-31
 
 ## Résumé
 
@@ -59,13 +59,16 @@
 
 - `keep` est une table : une clé est le chemin d'un objet, sa valeur la liste, non vide et sans doublon, des clés que cet objet garde ; la table n'est pas vide (le schéma).
 - Le chemin suit exactement les règles d'un chemin de `strip` : des clés non vides séparées par des points, relatif à chaque élément de `items` quand il est déclaré, à la réponse entière sinon. Une liste rencontrée en chemin se traverse, la suite valant pour chacun de ses éléments ; une liste à la place visée elle-même se traverse aussi, chaque élément réduit (listes de listes comprises) : un objet embarqué et une liste d'objets se traitent de la même façon. Un segment n'est jamais un indice.
-- À la place visée, un objet ne garde que les clés listées, dans l'ordre de l'objet reçu ; une clé listée et absente n'est pas ajoutée. Une valeur absente ou `null` reste telle quelle, de même qu'un élément `null` d'une liste.
-- Toute autre valeur à la place visée, un texte, un nombre, un booléen, ou un élément de liste qui n'est ni un objet ni `null`, **fait échouer l'appel** (`keep_not_an_object`, `ServeError` côté Python), sans jamais dire la valeur : un garde-fou de donnée personnelle échoue fermé plutôt que de laisser passer une valeur qu'il ne contrôle pas. En chemin, avant la place visée, une valeur absente, nulle ou scalaire ne mène nulle part et reste telle quelle, comme pour `strip` : l'objet visé n'est pas là.
+- À la place visée, un objet ne garde que les clés listées, dans l'ordre de l'objet reçu ; une clé listée et absente n'est pas ajoutée. Une valeur `null` reste telle quelle, de même qu'un élément `null` d'une liste.
+- Toute autre valeur à la place visée, un texte, un nombre, un booléen, ou un élément de liste qui n'est ni un objet ni `null`, **fait échouer l'appel** (`keep_not_an_object`, `ServeError` côté Python), sans jamais dire la valeur : un garde-fou de donnée personnelle échoue fermé plutôt que de laisser passer une valeur qu'il ne contrôle pas.
+- **L'objet nommé doit être là** (proposé le 2026-12-31, issue #356) : une clé absente, en chemin ou à la place visée, ou un scalaire en chemin, **fait échouer l'appel** (`keep_path_missing`), pour chaque élément d'une liste, sans jamais dire la valeur. Sans cela, un objet que l'éditeur renomme (`patient` devenu `client`) sortirait entier. `null`, en chemin ou à la place, et une liste vide ne portent rien : ils restent tels quels. Limite assumée : un objet que l'éditeur ajoute à côté de celui de `keep`, laissé en place ou à `null`, sort entier ; seule `projection` le retient.
+- **`keep_optional`** liste les chemins de `keep` dont l'objet peut manquer selon la référence de l'éditeur (une facture sans patient) : absent, il ne fait rien échouer ; présent, il est réduit comme les autres. Pour ces chemins, un renommage repasse inaperçu : déclarer aussi `projection` quand la réponse s'y prête. Un chemin que `keep` ne déclare pas est refusé (`keep_optional_unknown`, règle 32).
+- **Sur une écriture, le refus arrive après l'action** : le tiers l'a déjà faite quand la réponse est jugée. Une fonction `write` ou `sensitive` qui déclare `keep` attend un hôte qui le dit à l'agent, pour qu'il ne la rejoue pas.
 - Ordre d'application : `strip`, puis `keep`, puis `projection`. La réponse reçue n'est jamais modifiée sur place.
-- La fabrique refuse (règle 32, [fabrique](fabrique.md)), dans cet ordre, après la règle 18 : un chemin mal formé (`keep_path_malformed`) ; un chemin sous un autre chemin de `keep`, qui le réduit déjà, ou égal à un chemin de `strip` ou sous l'un d'eux, l'objet étant déjà retiré (`keep_path_overlaps`) ; une clé gardée vide ou qui porte un point (`keep_key_malformed` : une clé de l'objet, jamais un chemin). Un chemin de `strip` sous un chemin de `keep` est admis : `strip` passe d'abord.
+- La fabrique refuse (règle 32, [fabrique](fabrique.md)), dans cet ordre, après la règle 18 : un chemin mal formé (`keep_path_malformed`) ; un chemin sous un autre chemin de `keep`, qui le réduit déjà, ou égal à un chemin de `strip` ou sous l'un d'eux, l'objet étant déjà retiré (`keep_path_overlaps`) ; une clé gardée vide ou qui porte un point (`keep_key_malformed` : une clé de l'objet, jamais un chemin) ; un chemin de `keep_optional` que `keep` ne déclare pas (`keep_optional_unknown`). Un chemin de `strip` sous un chemin de `keep` est admis : `strip` passe d'abord.
 - `keep` exige l'exemple de réponse (`keep_path_unsampled`), qu'il admet sans chemin à points de `strip` (pas de `strip_sample_unused`). Chaque chemin de `keep` y désigne au moins un objet, relatif à `items` et à travers les listes comme à l'exécution, et aucune autre valeur qu'un objet ou `null` (`keep_path_absent`) ; chaque clé gardée apparaît dans au moins un objet désigné (`keep_key_unsampled` : une faute de frappe sur une clé gardée la ferait disparaître sans bruit). Les adresses de l'exemple se jugent comme pour `strip` (`strip_sample_foreign_address`). Ces refus sont une garde de la fabrique seulement.
 - `output.file` exclut `keep` comme les autres formes d'`output` (`file_output_not_alone`). Le profil Custom API l'admet comme `strip` et lui applique la même règle (sa forme ; l'exemple n'est pas exigé d'une définition).
-- **Sortie TypeScript** : `keep` passe tel quel, une table chemin → liste (`output: { keep: { "patient": ["id", "first_name", "last_name"] } }`) ; le contrat est `Output.keep` de `ts/src/types.ts`, `Readonly<Record<string, readonly string[]>>`. Les cas communs (`connectors/_cases/keep.yaml`, sortis en `ts/src/keep-cases.ts`, exposés sous `@otomata_tech/connectors/keep-cases`) disent, sur des réponses simulées, ce que l'agent reçoit ou le refus de l'appel ; la lib Python les joue contre son moteur (`tests/test_keep_cases.py`).
+- **Sortie TypeScript** : `keep` passe tel quel, une table chemin → liste (`output: { keep: { "patient": ["id", "first_name", "last_name"] } }`) ; le contrat est `Output.keep` de `ts/src/types.ts`, `Readonly<Record<string, readonly string[]>>` ; `keep_optional` sort en `keepOptional`. Les cas communs (`connectors/_cases/keep.yaml`, sortis en `ts/src/keep-cases.ts`, exposés sous `@otomata_tech/connectors/keep-cases`) disent, sur des réponses simulées, ce que l'agent reçoit ou le refus de l'appel ; la lib Python les joue contre son moteur (`tests/test_keep_cases.py`).
 - **Compatibilité** : un oto-core qui ne lit pas encore `keep` laisserait passer l'objet entier, sans bruit. L'épingle d'une description qui s'en sert monte donc avec celle d'un oto-core qui l'applique.
 
 **Ce qui se retire.** Le secret de signature d'un webhook, l'adresse d'un enregistrement d'appel, d'une photo, d'un lien de signature ou d'un pixel de suivi, et toute adresse ouverte sans connexion se retirent par `output.strip` ; le client écrit à la main retire de même. Un fichier que l'agent doit pouvoir passer à une autre fonction se rend par une fonction à sortie fichier ([fichiers](fichiers.md)).
@@ -76,6 +79,8 @@ Règles 18, 19 et 32 de la [fabrique](fabrique.md). Le test du schéma fait refu
 
 ## Décisions et alternatives écartées
 
+- **Une option par chemin qui exige l'objet, au lieu de l'exiger par défaut** (issue #356) : écarté ; l'oublier laisserait sortir l'objet renommé sans bruit, alors qu'oublier `keep_optional` fait échouer l'appel, ce qui se voit. Aucune description ne déclarait encore `keep`.
+- **Exiger `projection` avec `keep`** (issue #356) : écarté comme règle, il faudrait lister tout le premier niveau ; conseillé avec `keep_optional`.
 - **Juger un chemin de `strip` contre un schéma de la réponse brute, ou contre `output.schema` fermé** : écarté le 2026-10-21 au profit de l'exemple de réponse, inventé, exigé seulement pour un chemin à points.
 - **Un indice de liste dans un chemin de `strip`** : écarté ; une liste se traverse, `0` est une clé.
 - **Étendre `projection` à des chemins, au lieu de `keep`** (proposé le 2026-12-04, issue #350) : écarté, parce qu'il faudrait lister tout le premier niveau de la réponse pour garder seulement quelques clés d'un objet embarqué, et qu'un champ de premier niveau ajouté par l'éditeur disparaîtrait sans bruit. `keep` borne un objet et laisse le reste intact.
@@ -84,7 +89,7 @@ Règles 18, 19 et 32 de la [fabrique](fabrique.md). Le test du schéma fait refu
 
 - L'exemple de réponse ne contient que des valeurs inventées, jamais recopiées d'une réponse réelle : la règle 19 est la garde des adresses d'un exemple ; un jeton ne se reconnaît pas à sa forme générale, la relecture reste la garde.
 - Un chemin à points ignoré par un paquet d'hôte trop ancien laisserait sortir la clé visée : l'épingle d'une description qui en déclare un monte avec celle d'oto-core. De même pour `keep` : un oto-core qui ne le lit pas laisserait sortir l'objet entier.
-- `keep` échoue fermé : une valeur qui n'est pas un objet à la place visée fait échouer l'appel, et le message ne dit jamais la valeur.
+- `keep` échoue fermé : une valeur qui n'est pas un objet à la place visée, ou un objet absent que `keep_optional` ne nomme pas, fait échouer l'appel, et le message ne dit jamais la valeur.
 
 ## Écart avec le code
 
@@ -105,3 +110,4 @@ Règles 18, 19 et 32 de la [fabrique](fabrique.md). Le test du schéma fait refu
 - 2026-10-23 : aucun secret ne sort vers l'agent (le secret de signature d'un webhook se retire par `output.strip`) — décidé par le mainteneur.
 - 2026-11-03 : sorti de la note « Format de description » lors de son redécoupage en documents par sujet ; les résumés par connecteur sortent pour la carte du parc et l'en-tête de chaque description — décidé par le responsable produit (source : demande de rationalisation des connecteurs).
 - 2026-12-04 : garder des clés d'un objet embarqué (`output.keep`), liste blanche à chemin, après `strip` et avant `projection`, échec fermé sur une valeur qui n'est pas un objet ; règle 32 ; cas communs `connectors/_cases/keep.yaml` — proposé (issue #350), à valider par le mainteneur.
+- 2026-12-31 : l'objet nommé par `keep` doit être là (`keep_path_missing`), sauf `keep_optional` ; règle 32 (`keep_optional_unknown`) ; cas communs — proposé (issue #356), à valider par le mainteneur.

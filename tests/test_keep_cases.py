@@ -3,7 +3,7 @@
 Ils se jouent contre le moteur de la lib (`oto.connectors.engine`), qui appelle la fonction du cas devant un faux tiers
 (`engine_fake`) rendant la réponse du cas, et taille sa sortie par `oto.connectors.serve` (`shaped`, `items_of`), à la
 sémantique du format (`docs/conception/sortie.md`) ; le paquet de l'hôte joue les mêmes cas, sortis par la fabrique dans
-`ts/src/keep-cases.ts`, contre son moteur. Un cas refusé (`keep_not_an_object`) fait échouer l'appel (`ServeError`),
+`ts/src/keep-cases.ts`, contre son moteur. Un cas refusé (`keep_not_an_object`, `keep_path_missing`) fait échouer l'appel (`ServeError`),
 sans jamais dire la valeur. Les sorties refusées le sont par la fabrique (règle 32), avec leur code et le chemin
 qu'elles nomment ; celles de l'exemple de réponse (`output.sample`) ne valent que pour la fabrique et ne sortent pas en
 TypeScript.
@@ -82,7 +82,7 @@ def test_refused_answer_fails_the_call(case):
 @pytest.mark.parametrize("case", REFUSED_ANSWERS, ids=[case["name"] for case in REFUSED_ANSWERS])
 def test_refused_answer_by_serve_leaves_the_answer_intact(case):
     answer = copy.deepcopy(case["answer"])
-    with pytest.raises(serve.ServeError, match=re.escape(f"{serve.KEEP_NOT_AN_OBJECT}: output.keep ")):
+    with pytest.raises(serve.ServeError, match=re.escape(f"{case['refusal']}: output.keep ")):
         shaped(answer, case["function"]["output"])
     assert answer == case["answer"]
 
@@ -109,8 +109,11 @@ def test_malformed_is_refused_by_the_schema_too(refused):
 
 @pytest.mark.parametrize("output", [
     {"keep": {}}, {"keep": {"patient": []}}, {"keep": {"patient": ["id", "id"]}}, {"keep": {"patient": "id"}},
-    {"keep": ["patient"]},
-], ids=["empty_table", "empty_list", "key_twice", "list_not_a_list", "table_not_a_table"])
+    {"keep": ["patient"]}, {"keep": {"patient": ["id"]}, "keep_optional": []},
+    {"keep": {"patient": ["id"]}, "keep_optional": ["patient", "patient"]},
+    {"keep": {"patient": ["id"]}, "keep_optional": "patient"},
+], ids=["empty_table", "empty_list", "key_twice", "list_not_a_list", "table_not_a_table", "optional_empty",
+        "optional_twice", "optional_not_a_list"])
 def test_schema_refuses_a_malformed_table(output):
     description = keep_cases.carrying(LOADED, {**output, "sample": {"patient": {"id": "p-0"}}})
     assert next(iter(Draft202012Validator(schema()).iter_errors(description)), None) is not None
@@ -130,6 +133,12 @@ def test_sample_is_admitted_with_keep_alone():
     description = keep_cases.carrying(LOADED, {"strip": ["secret"], "keep": {"patient": ["id"]},
                                                "sample": {"secret": "s-0", "patient": {"id": "p-0"}}})
     check_rules(description, "connectors/_cases/keep.yaml")
+
+
+def test_keep_optional_without_keep_is_refused():
+    description = keep_cases.carrying(LOADED, {"keep_optional": ["patient"]})
+    with pytest.raises(DescriptionError, match="keep_optional_unknown"):
+        check_rules(description, "connectors/_cases/keep.yaml")
 
 
 def test_strip_path_under_a_keep_path_is_admitted():
