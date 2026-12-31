@@ -9,6 +9,7 @@ import { notion } from "../src"
 import type { Connector, ConnectorFunction } from "../src/types"
 
 const ajv = new Ajv2020({ strictTypes: false, strictTuples: false, validateFormats: false })
+ajv.addKeyword({ keyword: "personal", schemaType: "boolean" })
 
 const witness = {
   baseUrl: "https://api.notion.com/v1",
