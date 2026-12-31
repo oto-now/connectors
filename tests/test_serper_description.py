@@ -1,8 +1,8 @@
 """La description `serper` 1.0.0 : celle du client existant (`oto.tools.serper`), sans rien y changer.
 
 Une fonction par méthode du client qui envoie une seule requête à `google.serper.dev`, sous son nom, avec ses noms
-d'arguments et les clés que le client envoie à Serper. Restent hors du fichier, au client écrit à la main : le scrape
-(un autre hôte, et un refus local des sources fermées à l'extraction) et les compositions de plusieurs appels
+d'arguments et les clés que le client envoie à Serper. Le scrape, sur un autre hôte, est le connecteur
+`serper_scrape`. Restent hors du fichier, au client écrit à la main, les compositions de plusieurs appels
 (`census_maps`, `reviews_all`, `batch_search`, `get_suggestions`). Les gardes ci-dessous lisent le client lui-même :
 un endpoint, un argument ou une clé qu'il ajoute sans la description fait échouer le test.
 """
@@ -25,7 +25,7 @@ SERPER = CONNECTORS / "serper" / "connector.yaml"
 
 # Les méthodes publiques du client qui ne sont pas une requête unitaire à google.serper.dev, et pourquoi.
 LEFT_OUT = {
-    "scrape_page": "another host (scrape.serper.dev) and a local refusal of hosts closed to extraction",
+    "scrape_page": "another host (scrape.serper.dev): the connector serper_scrape",
     "census_maps": "several /maps calls: a grid of anchors, pages, deduplication",
     "reviews_all": "several /reviews calls following nextPageToken, capped by max_reviews",
     "batch_search": "several /search calls, one per query",
@@ -101,9 +101,9 @@ def _body_described(function: dict, arguments: dict) -> dict:
     return {api: arguments[argument] for api, argument in body.items() if argument in arguments}
 
 
-def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_1_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.1"
+    assert description["connector"]["version"] == "1.1.2"
     check(description, SERPER)
 
 
@@ -183,7 +183,7 @@ def test_the_typescript_output_and_the_python_table():
     module = connector_module(checked)
     for name in _client_endpoints():
         assert f'name: "serper.{name}",' in module.source, name
-    assert "scrape" not in module.source
+    assert "scrape_page" not in module.source
     table = python.declared([checked])["serper"]
     assert table == {name: {"cost": COSTS.get(name, COST)} for name in _client_endpoints()}
     assert DECLARED.get("serper") == table, "oto/connectors/declared.py is out of date: run `python -m fabrique`"

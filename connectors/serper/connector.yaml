@@ -14,9 +14,8 @@
 # credits" (the client surfaces Serper's message, oto.tools.serper.client._post), a refused key a 403 whose message
 # is "Unauthorized", never a 401. Both conditions match the whole message.
 #
-# Not described here, left to the hand-written client:
-# - scrape_page: another host (scrape.serper.dev), which base_url does not say, a shorter delay of its own, and a
-#   local refusal of the hosts closed to extraction (login wall), which no declared check says;
+# Not described here: scrape_page, on another host (scrape.serper.dev), which base_url does not say, is the connector
+# serper_scrape, opened by the same key. Left to the hand-written client:
 # - census_maps, reviews_all and batch_search: several calls fused into one (a grid of anchors with pages and
 #   deduplication by place id, the reviews cursor followed up to a cap, one search per query); a host composes them
 #   from search_maps, search_reviews and search;
@@ -30,7 +29,7 @@ connector:
   logo_domain: serper.dev
   terms: { url: "https://serper.dev/terms", checked_on: "2026-12-29" }
   namespace: serper
-  version: 1.1.1
+  version: 1.1.2
   api_version: v1
   base_url: https://google.serper.dev
   auth:

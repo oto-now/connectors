@@ -70,6 +70,7 @@ import * as salesforce from "./salesforce"
 import * as sellsy from "./sellsy"
 import * as seranking from "./seranking"
 import * as serper from "./serper"
+import * as serperScrape from "./serper_scrape"
 import * as sirene from "./sirene"
 import * as sivan from "./sivan"
 import * as skipcall from "./skipcall"
@@ -158,6 +159,7 @@ export { salesforce }
 export { sellsy }
 export { seranking }
 export { serper }
+export { serperScrape }
 export { sirene }
 export { sivan }
 export { skipcall }
@@ -249,6 +251,7 @@ export const connectors: readonly Connector[] = [
   sellsy.connector,
   seranking.connector,
   serper.connector,
+  serperScrape.connector,
   sirene.connector,
   sivan.connector,
   skipcall.connector,
