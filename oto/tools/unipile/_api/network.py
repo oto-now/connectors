@@ -42,6 +42,12 @@ _FOLLOW_INVITATIONS_URL = (
 # returned by an earlier version doesn't break mid-flight.
 _INV_CURSOR = "off:"
 
+# A cursor that upstream DID return, handed back to the caller under this prefix:
+# it tells it apart from a hand-written one, whatever its shape. It goes back
+# upstream without the prefix, with `limit` alone (Unipile refuses `type` and
+# `offset` next to a `cursor`; the cursor carries the direction).
+_INV_UPSTREAM = "cur:"
+
 # OBSERVED cap (2026-09-10) of `limit` on relation-requests: 100 passes,
 # 101 and 200 return `Unipile 400: Invalid querystring` — a message that names
 # neither the faulty param nor the bound. Unipile doesn't document it (the v2
@@ -76,7 +82,7 @@ def _invitations_cursor(cursor: Optional[str]) -> tuple[int, Optional[str]]:
         return 0, None
     if cursor.startswith(_INV_CURSOR):
         head, _, tail = cursor[len(_INV_CURSOR):].partition(":")
-        if head.isdigit():
+        if re.fullmatch(r"[0-9]+", head):
             return int(head), (tail or None)
     raise UnipileError(
         "list_invitations: invalid cursor. ONLY pass back the `cursor` returned "
@@ -108,9 +114,12 @@ class _NetworkMixin:
         """Invitations — v2: `GET /v2/{account}/users/me/relation-requests`,
         `type=sent|received` (REQUIRED param on the Unipile side).
 
-        ⚠️ This endpoint is paginated by `offset`, NOT by cursor. Unipile:
+        Pass `cursor` back as returned. It is either the one upstream gave
+        (`cur:…`, forwarded with `limit` alone) or ours (`off:…`, an offset).
+
+        Without an upstream cursor, this endpoint pages by `offset`. Unipile:
         "Pagination for this endpoint works with the `offset` parameter." It
-        therefore never returns a `next_cursor`, and it REFUSES any param other than
+        REFUSES any param other than
         `limit`/`meta_only` alongside a `cursor`:
 
             Unipile 400: When cursor is provided, only "limit" and "meta_only"
@@ -138,6 +147,10 @@ class _NetworkMixin:
         loop then stops at the 2nd call, and `pagination_note` says why.
         The criterion is the IDENTICAL page, not the empty page: that's the real
         failure mode here, an empty page precisely never happens in this case."""
+        upstream = None
+        if (offset is None and cursor and cursor.startswith(_INV_UPSTREAM)
+                and len(cursor) > len(_INV_UPSTREAM)):
+            upstream, cursor = cursor[len(_INV_UPSTREAM):], None
         seen = None
         if offset is None:
             offset, seen = _invitations_cursor(cursor)
@@ -147,9 +160,10 @@ class _NetworkMixin:
                 f"{_INV_LIMIT_MAX} (got {limit}). Beyond that, Unipile returns an "
                 "\"Invalid querystring\" that doesn't name the bound."
             )
-        params: dict[str, Any] = {
-            "type": "sent" if direction == "sent" else "received"
-        }
+        params: dict[str, Any] = (
+            {"cursor": upstream} if upstream
+            else {"type": "sent" if direction == "sent" else "received"}
+        )
         if limit:
             params["limit"] = limit
         if offset:
@@ -157,10 +171,12 @@ class _NetworkMixin:
         out = without_open_addresses("list_invitations", self._norm(self._request(
             "GET", self._acct("/users/me/relation-requests"), params=params
         )), listed=True)
-        # Cursor fabricated ONLY if upstream doesn't return one (today it
-        # never does): the day Unipile returns a real one, it wins.
-        # Empty page = end of list → no cursor, the caller stops.
-        if isinstance(out, dict) and not out.get("next_cursor"):
+        # A cursor from upstream wins over ours, returned under `cur:`. Empty page
+        # or a cursor walk that returns none = end of list → no cursor.
+        if isinstance(out, dict) and out.get("next_cursor"):
+            nxt = f"{_INV_UPSTREAM}{out['next_cursor']}"
+            out["next_cursor"] = out["cursor"] = nxt
+        elif isinstance(out, dict) and not upstream:
             page = out.get("data")
             if isinstance(page, list) and page:
                 mark = _invitations_page_print(page)
@@ -203,7 +219,7 @@ class _NetworkMixin:
         `company_id` = the page's numeric id (digits only: it goes into the request
         unescaped); `provider_id` = the member's provider id (`ACoA…`), never a slug."""
         cid, pid = str(company_id).strip(), str(provider_id).strip()
-        if not cid.isdigit():
+        if not re.fullmatch(r"[0-9]+", cid):
             raise UnipileError(
                 "invite_to_follow_company: company_id is the page's numeric id.")
         if not re.fullmatch(r"ACo[A-Za-z0-9_-]+", pid):

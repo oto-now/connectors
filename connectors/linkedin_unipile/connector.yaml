@@ -20,8 +20,8 @@
 #   case-folded, with or without accents;
 # - the slug resolution of get_company: a 404 on a brand name retried through a
 #   company search (several calls);
-# - the cursor of list_invitations, minted by the client: the endpoint pages by
-#   offset and never returns a next cursor;
+# - the cursor of list_invitations: the client hands back the one of Unipile
+#   under a prefix, and mints one from the offset when there is none;
 # - the slug of list_member_posts: the posts route takes the provider id of a
 #   member (a slug answers 400) or the numeric id of a company; the client
 #   resolves a slug through get_profile first (two calls), the description
@@ -90,7 +90,7 @@ connector:
   logo_domain: www.linkedin.com
   terms: { url: "https://www.linkedin.com/legal/user-agreement", checked_on: "2026-12-29" }
   namespace: linkedin_unipile
-  version: 1.10.0
+  version: 1.11.0
   api_version: v2
   base_url: https://api.unipile.com/v2/{account_id}
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -321,25 +321,32 @@ functions:
     class: read
     description: >-
       List the pending invitations of the connected account, received or sent.
-      Pages by offset, not by cursor: for the next page, pass offset increased
-      by limit; an empty page ends the list. Stop too if a page repeats the
-      previous one. In French: invitations en attente, invitations linkedin
+      When the answer carries next_cursor, read the next page by passing it back
+      as cursor, with limit only: the cursor keeps the direction. Otherwise pass
+      offset increased by limit; an empty page ends the list. Stop too if a page
+      repeats the previous one. In French: invitations en attente, invitations linkedin
       reçues, invitations envoyées.
     input:
       type: object
       additionalProperties: false
-      required: [direction]
+      anyOf:
+        - required: [direction]
+        - required: [cursor]
       properties:
         direction: { enum: [received, sent], description: "Invitations received by the account, or sent by it." }
         limit: { type: integer, minimum: 1, maximum: 100, description: "Invitations per page." }
         offset: { type: integer, minimum: 0, description: "Invitations to skip: the previous offset plus limit." }
+        cursor: { type: string, personal: true, minLength: 1, description: "next_cursor of the previous page, passed with limit only." }
+      dependentSchemas:
+        cursor: { propertyNames: { enum: [cursor, limit] } }
     examples:
       - { title: Received invitations, input: { direction: received } }
       - { title: Second page of sent invitations, input: { direction: sent, limit: 100, offset: 100 } }
+      - { title: Next page by cursor, input: { cursor: 3f2b1c9a-5d4e-4f70-8a61-9b0c2d3e4f50, limit: 100 } }
     call:
       method: GET
       path: /users/me/relation-requests
-      query: { type: direction, limit: limit, offset: offset }
+      query: { type: direction, limit: limit, offset: offset, cursor: cursor }
     # The picture of a member opens without a login: it never reaches the agent.
     output:
       items: data

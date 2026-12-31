@@ -183,27 +183,35 @@ export const listInvitations = defineFunction({
   connector: "linkedin_unipile",
   class: "read",
   act: false,
-  description: "List the pending invitations of the connected account, received or sent. Pages by offset, not by cursor: for the next page, pass offset increased by limit; an empty page ends the list. Stop too if a page repeats the previous one. In French: invitations en attente, invitations linkedin reçues, invitations envoyées.",
+  description: "List the pending invitations of the connected account, received or sent. When the answer carries next_cursor, read the next page by passing it back as cursor, with limit only: the cursor keeps the direction. Otherwise pass offset increased by limit; an empty page ends the list. Stop too if a page repeats the previous one. In French: invitations en attente, invitations linkedin reçues, invitations envoyées.",
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "required": ["direction"],
+    "anyOf": [{"required": ["direction"]}, {"required": ["cursor"]}],
     "properties": {
       "direction": {"enum": ["received", "sent"], "description": "Invitations received by the account, or sent by it."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Invitations per page."},
-      "offset": {"type": "integer", "minimum": 0, "description": "Invitations to skip: the previous offset plus limit."}
-    }
+      "offset": {"type": "integer", "minimum": 0, "description": "Invitations to skip: the previous offset plus limit."},
+      "cursor": {
+        "type": "string",
+        "personal": true,
+        "minLength": 1,
+        "description": "next_cursor of the previous page, passed with limit only."
+      }
+    },
+    "dependentSchemas": {"cursor": {"propertyNames": {"enum": ["cursor", "limit"]}}}
   },
   examples: [
     { title: "Received invitations", input: {"direction": "received"} },
     { title: "Second page of sent invitations", input: {"direction": "sent", "limit": 100, "offset": 100} },
+    { title: "Next page by cursor", input: {"cursor": "3f2b1c9a-5d4e-4f70-8a61-9b0c2d3e4f50", "limit": 100} },
   ],
   refusals: [],
   request: {
     method: "GET",
     path: "/users/me/relation-requests",
     pathParams: [],
-    query: {"type": "direction", "limit": "limit", "offset": "offset"},
+    query: {"type": "direction", "limit": "limit", "offset": "offset", "cursor": "cursor"},
     body: {},
     headers: {},
   },
@@ -4265,7 +4273,7 @@ export const connector = defineConnector({
   name: "linkedin_unipile",
   label: "LinkedIn (Unipile)",
   namespace: "linkedin_unipile",
-  version: "1.10.0",
+  version: "1.11.0",
   apiVersion: "v2",
   logoDomain: "www.linkedin.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACqklEQVR42u2bMWzaQBSGf0dBCh3iUDOkyUBaS+mQSDgrQ+Is2RDZyJg1nTywA0M3Bk/NGLplbMQWVYqlSiypFFdqhlZyJYRKl1jELI7E4A4NiFSAzwRk7nz/BPgx/N+9u/eeLQue5yHKWkDExQFEHcDiqAtCoVYCoAEQKffoANAB6F4le+8LQCjUVgAYANKMLLIIoAjgEIBCsgU0hswPKv2Y1UQAWJVGAkBkGIDIqwBpFfCTKktQ5SQAwLDuYFh2NACosoTq0Q5SiXj/tyI20Wi7OD6/oQ7EQlDzVyeZJ+Z7SiXiuDrJQJUldgFUj3amEkMlAFWWhq78sEygKQsCAEhiFrF8GKIFgGHdYRaxFAGw0Wi7vnGNtktVKQy0BY7Pb6YSQy0Aw7Kxf1ofmgmNtov90zp1jVDgTtCwbGy8/xzdVngQBK2mpwJg1uo1U6qchNlycO92AQBmq9P/HAoAr5Ide10o1Ijjy5c/Ubr88cS0tvsGua1V30pTvW5C//Lr2TDmIgM2Xr5ANa9gj7CFTiXiKB5sQtt9De3iFtXrJr0AlLVlGO8yEJdigf8rLsVwlv93n3NSCKG2wsr65OYHdZZXJh7AQgWQ21p9tvmeSgdvoz0M7ckSlLXlaE+Dh9uv6O8DnIcuzN+d/veVeAxpwpWd5BxYnCfjo0qaKkvQc9u+IJR1SreA89CF+qE+spQZlk00ZU5yoM4FAO3iFmarMzbGbHXw8WsTzN0S67W1JBo8G5gB8On7H+JYs+WwByDskTp0ANMcbZnvBGeRLXwLAPzBCAfAAXAAHAAHwAFwABwABxBFCf+/MyQUaky/RORVsgLPAA6AAxgLwGHYr0MCQGcYgO5bBR4rgQn23hv65lWyCukZoAIoM7IdHADlYeZHZgCvAhwABxAZ/QUic+TrYhIotwAAAABJRU5ErkJggg==",
