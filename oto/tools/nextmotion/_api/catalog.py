@@ -19,6 +19,18 @@ from typing import Any, Dict, List, Optional
 from .._http import _body, _id, _items, _opt_id
 
 
+def _pricing_ids(answer: Any) -> set:
+    """The ids of the pricings of a treatment type as read. A missing or null list is
+    refused: what an update would delete could not be counted."""
+    row = answer.get("data") if isinstance(answer, dict) else None
+    pricings = row.get("pricings") if isinstance(row, dict) else None
+    if not isinstance(pricings, list) or \
+            not all(isinstance(p, dict) and p.get("id") for p in pricings):
+        raise ValueError("nothing was sent: Nextmotion did not return the current pricings of "
+                         "this treatment type, so what the update would delete is unknown.")
+    return {str(p["id"]).lower() for p in pricings}
+
+
 class _CatalogMixin:
 
     # ---- visit types --------------------------------------------------------
@@ -196,13 +208,42 @@ class _CatalogMixin:
         return self._post(f"/v4/clinics/{_id(clinic_id, 'clinic_id')}/treatment_types",
                           _body(body))
 
-    def update_treatment_type(self, treatment_type_id: str, *,
-                              body: Dict[str, Any]) -> Any:
-        """PUT /v4/treatment_types/{treatment_type_id} (`name` required; `pricings`
-        is the FULL list — an omitted pricing is deleted)."""
+    def update_treatment_type(self, treatment_type_id: str, *, body: Dict[str, Any],
+                              removed_pricings: int = 0) -> Any:
+        """PUT /v4/treatment_types/{treatment_type_id} (`name` required).
+
+        `pricings` is the FULL list: the API deletes every pricing left out. When it is
+        given, the treatment type is read first, and the update is refused unless the
+        number of current pricings left out is exactly `removed_pricings`: a partial list
+        deletes nothing by accident. Without `pricings`, one request, no read.
+
+        The API has no conditional write: a pricing added by someone else between that
+        read and the update is deleted without being counted.
+
+        What a pricing sent with its `id` and only some of its fields keeps of the others
+        is not stated by the public schema (read 2026-12-31) and was not verified: send
+        every field of each pricing.
+
+        Args:
+            removed_pricings: how many current pricings the caller means to delete.
+        """
+        sent = _body(body)
+        if isinstance(removed_pricings, bool) or not isinstance(removed_pricings, int) \
+                or removed_pricings < 0:
+            raise ValueError(f"removed_pricings must be an integer >= 0 — got {removed_pricings!r}.")
+        if "pricings" in sent:
+            kept = {str(p["id"]).lower() for p in _items(sent["pricings"]) if "id" in p}
+            current = _pricing_ids(self.get_treatment_type(treatment_type_id))
+            removed = len(current - kept)
+            if removed != removed_pricings:
+                raise ValueError(
+                    f"nothing was sent: this list leaves out {removed} of the {len(current)} "
+                    f"current pricings of the treatment type, which Nextmotion would delete, "
+                    f"and removed_pricings says {removed_pricings}.")
+        elif removed_pricings:
+            raise ValueError("removed_pricings needs pricings: without it, no pricing is deleted.")
         return self._put(
-            f"/v4/treatment_types/{_id(treatment_type_id, 'treatment_type_id')}",
-            _body(body))
+            f"/v4/treatment_types/{_id(treatment_type_id, 'treatment_type_id')}", sent)
 
     def delete_treatment_type(self, treatment_type_id: str) -> Any:
         """DELETE /v4/treatment_types/{treatment_type_id} — answers 204."""

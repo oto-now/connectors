@@ -49,6 +49,11 @@
 # issued_time__lte, clinic time zone); nothing filters invoiced_time. modified_time__gte
 # (UTC) exists on invoices, payments and credit notes. These invoice filters and
 # modified_time__gte are taken from the schema and were not tried against the live API.
+# The pricings of a treatment type (2026-12-31): PUT /v4/treatment_types/{id} takes their
+# FULL list and deletes those left out. A function of this file is one request: it cannot
+# read the list first, nor count what would go. So update_treatment_type has no pricings
+# here; the client has them, behind a read and a count (removed_pricings). What a pricing
+# sent with only some of its fields keeps of the others is not in the schema, not verified.
 # Credit notes are listed the same way (NextmotionClient.list_credit_notes, client only):
 # a credit note embeds the full patient, and the client keeps of it the id and the name;
 # a credit note line keeps what was credited and its amount, never its label nor details.
@@ -58,7 +63,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 3.3.0
+  version: 4.0.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -3037,9 +3042,10 @@ functions:
 - name: update_treatment_type
   class: write
   description: >-
-    pricings is the FULL list: a pricing left out is deleted. Only the arguments given are sent; a top-level
-    field cannot be set to null. In French: modifier un soin, changer les tarifs
-    d'un soin.
+    Update a treatment type's name, default visit types and display. Its pricings are not changed here:
+    Nextmotion replaces their whole list and deletes those left out, so they are changed in Nextmotion.
+    Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un
+    soin, renommer un type de traitement.
   input:
     type: object
     additionalProperties: false
@@ -3050,171 +3056,6 @@ functions:
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         description: Unique identifier of the treatment type
       name: {type: string, personal: true, maxLength: 256, description: Display name}
-      pricings:
-        type: array
-        items:
-          type: object
-          properties:
-            id:
-              type: string
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: >-
-                Optional; on create used as new pricing id if provided, omit for server-generated; on
-                update include to update existing, omit to create new (list order = position)
-            price:
-              type: string
-              format: decimal
-              pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
-              description: Price with included VAT, this is the marked price before any rebate is applied
-            rebate:
-              type: string
-              format: decimal
-              pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
-              description: >-
-                Absolute rebate amount (with VAT included) to subtract from the price, the final price
-                will be price minus rebate
-            details:
-              type: string
-              personal: true
-              description: Additional details or description for this pricing option
-            vat_rate: {type: string, format: decimal, pattern: '^-?\d{0,3}(?:\.\d{0,1})?$', description: 'VAT
-                rate as percent, eg. 10.5'}
-            subpricing:
-              type: array
-              items:
-                type: object
-                properties:
-                  kind:
-                    enum: [regular, french_healthcare_insurance, markup]
-                    type: string
-                    description: Type of sub-treatment
-                  name: {type: string, personal: true, description: Descriptive name for the subpricing item}
-                  price:
-                    type: string
-                    pattern: ^\d+(\.\d{1,2})?$
-                    description: >-
-                      Part of the treatment price as decimal string, sum of prices needs to be equal to
-                      treatment unit price
-                  rebate:
-                    type: string
-                    pattern: ^\d+(\.\d{1,2})?$
-                    description: >-
-                      Discount amount applied to the sub-item as decimal string, sum of rebates needs
-                      to be equal to treatment rebate
-                  markup:
-                    type: string
-                    pattern: ^\d+(\.\d{1,2})?$
-                    description: >-
-                      Additional markup to be applied as decimal string, sum of markups needs to be equal
-                      to treatment markup, deprecated
-                  vat_rate:
-                    type: string
-                    pattern: ^\d+(\.\d)?$
-                    description: Percentage VAT amount as decimal string (0.0 to 100.0) for the part of
-                      treatment price
-                  details: {type: string, personal: true, maxLength: 2048, description: Optional additional explanation}
-                  distributed_to:
-                    enum: [0, 1]
-                    type: [integer, 'null']
-                    description: >-
-                      Distribution destination: 0 for CLINIC, 1 for PROVIDER, null if not distributed.
-                      If set, all subpricing items must have this field.
-                  accounting_code: {type: string, maxLength: 128, description: Optional accounting code
-                      for this subpricing item.}
-                additionalProperties: false
-                required: [kind, name, price, vat_rate, details]
-              description: >-
-                List of sub-pricing items with individual prices, rebates, markups, and VAT rates; cannot
-                be provided if accounting_distribution is set
-            sessions:
-              type: integer
-              minimum: -2147483648
-              maximum: 2147483647
-              default: 1
-              description: Number of treatment sessions included in this pricing option
-            accounting_code:
-              type: string
-              maxLength: 128
-              description: Accounting code to be used for this pricing option in accounting systems
-            products:
-              type: [array, 'null']
-              items:
-                type: object
-                properties:
-                  global_product:
-                    type: string
-                    format: uuid
-                    pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-                  quantity: {type: string, format: decimal, pattern: '^-?\d{0,10}(?:\.\d{0,2})?$'}
-                additionalProperties: false
-                required: [global_product]
-              description: List of products associated with this pricing option
-            prescription_types:
-              type: [array, 'null']
-              items:
-                type: string
-                format: uuid
-                pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: List of prescription templates associated with this pricing option, in order
-            survey_form:
-              type: [string, 'null']
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: Reference to the survey form (consent form) ID to be used with this pricing
-            appointment_visit_type:
-              type: [string, 'null']
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: >-
-                Reference to the visit type ID that patients can book appointments with from the portal
-                when the treatment is paid
-            appointment_sub_visit_type:
-              type: [string, 'null']
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: >-
-                Reference to the sub-visit type ID that patients can book appointments with from the portal
-                when the treatment is paid; must belong to the visit type specified in appointment_visit_type
-            accounting_distribution:
-              type: [string, 'null']
-              format: uuid
-              pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-              description: >-
-                Reference to the accounting distribution ID for this pricing; cannot be provided if distributed_to
-                or subpricing is set
-            distributed_to:
-              oneOf:
-              - enum: [0, 1]
-                type: integer
-                description: '* `0` - CLINIC * `1` - PROVIDER (0 = clinic, 1 = provider).'
-              - {type: 'null'}
-              description: >-
-                Distribution target for sub-payments; cannot be provided if accounting_distribution is
-                set (0 = clinic, 1 = provider).
-            next_treatment_reminder_days:
-              type: integer
-              minimum: -2147483648
-              maximum: 2147483647
-              description: >-
-                Number of days after treatment completion to send a reminder for the next treatment (0
-                = no reminder); only used if send_reminder_on_invoice_paid is enabled
-            duplicate_on_invoice_paid:
-              type: boolean
-              description: Whether to automatically duplicate this treatment when the invoice is paid
-            send_reminder_on_invoice_paid:
-              type: boolean
-              description: >-
-                Whether to send a reminder when the invoice for this treatment is paid; if enabled, uses
-                next_treatment_reminder_days to determine when
-            require_products_before_invoice_create:
-              type: boolean
-              description: Whether products must be added to the treatment before an invoice can be created
-          additionalProperties: false
-          required: [vat_rate]
-        description: >-
-          Send the full list — items with id are updated, items without id are created, items omitted
-          from the list are deleted
       visit_type:
         type: string
         format: uuid
@@ -3243,7 +3084,6 @@ functions:
     path: /v4/treatment_types/{treatment_type_id}
     body:
       name: name
-      pricings: pricings
       visit_type: visit_type
       sub_visit_type: sub_visit_type
       display_in_dashboard: display_in_dashboard

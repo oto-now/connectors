@@ -3425,7 +3425,7 @@ export const updateTreatmentType = defineFunction({
   connector: "nextmotion",
   class: "write",
   act: true,
-  description: "pricings is the FULL list: a pricing left out is deleted. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un soin, changer les tarifs d'un soin.",
+  description: "Update a treatment type's name, default visit types and display. Its pricings are not changed here: Nextmotion replaces their whole list and deletes those left out, so they are changed in Nextmotion. Only the arguments given are sent; a top-level field cannot be set to null. In French: modifier un soin, renommer un type de traitement.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -3437,194 +3437,6 @@ export const updateTreatmentType = defineFunction({
         "description": "Unique identifier of the treatment type"
       },
       "name": {"type": "string", "personal": true, "maxLength": 256, "description": "Display name"},
-      "pricings": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-              "description": "Optional; on create used as new pricing id if provided, omit for server-generated; on update include to update existing, omit to create new (list order = position)"
-            },
-            "price": {
-              "type": "string",
-              "format": "decimal",
-              "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
-              "description": "Price with included VAT, this is the marked price before any rebate is applied"
-            },
-            "rebate": {
-              "type": "string",
-              "format": "decimal",
-              "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
-              "description": "Absolute rebate amount (with VAT included) to subtract from the price, the final price will be price minus rebate"
-            },
-            "details": {
-              "type": "string",
-              "personal": true,
-              "description": "Additional details or description for this pricing option"
-            },
-            "vat_rate": {
-              "type": "string",
-              "format": "decimal",
-              "pattern": "^-?\\d{0,3}(?:\\.\\d{0,1})?$",
-              "description": "VAT rate as percent, eg. 10.5"
-            },
-            "subpricing": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "enum": ["regular", "french_healthcare_insurance", "markup"],
-                    "type": "string",
-                    "description": "Type of sub-treatment"
-                  },
-                  "name": {
-                    "type": "string",
-                    "personal": true,
-                    "description": "Descriptive name for the subpricing item"
-                  },
-                  "price": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d{1,2})?$",
-                    "description": "Part of the treatment price as decimal string, sum of prices needs to be equal to treatment unit price"
-                  },
-                  "rebate": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d{1,2})?$",
-                    "description": "Discount amount applied to the sub-item as decimal string, sum of rebates needs to be equal to treatment rebate"
-                  },
-                  "markup": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d{1,2})?$",
-                    "description": "Additional markup to be applied as decimal string, sum of markups needs to be equal to treatment markup, deprecated"
-                  },
-                  "vat_rate": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d)?$",
-                    "description": "Percentage VAT amount as decimal string (0.0 to 100.0) for the part of treatment price"
-                  },
-                  "details": {
-                    "type": "string",
-                    "personal": true,
-                    "maxLength": 2048,
-                    "description": "Optional additional explanation"
-                  },
-                  "distributed_to": {
-                    "enum": [0, 1],
-                    "type": ["integer", "null"],
-                    "description": "Distribution destination: 0 for CLINIC, 1 for PROVIDER, null if not distributed. If set, all subpricing items must have this field."
-                  },
-                  "accounting_code": {
-                    "type": "string",
-                    "maxLength": 128,
-                    "description": "Optional accounting code for this subpricing item."
-                  }
-                },
-                "additionalProperties": false,
-                "required": ["kind", "name", "price", "vat_rate", "details"]
-              },
-              "description": "List of sub-pricing items with individual prices, rebates, markups, and VAT rates; cannot be provided if accounting_distribution is set"
-            },
-            "sessions": {
-              "type": "integer",
-              "minimum": -2147483648,
-              "maximum": 2147483647,
-              "default": 1,
-              "description": "Number of treatment sessions included in this pricing option"
-            },
-            "accounting_code": {
-              "type": "string",
-              "maxLength": 128,
-              "description": "Accounting code to be used for this pricing option in accounting systems"
-            },
-            "products": {
-              "type": ["array", "null"],
-              "items": {
-                "type": "object",
-                "properties": {
-                  "global_product": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                  },
-                  "quantity": {"type": "string", "format": "decimal", "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"}
-                },
-                "additionalProperties": false,
-                "required": ["global_product"]
-              },
-              "description": "List of products associated with this pricing option"
-            },
-            "prescription_types": {
-              "type": ["array", "null"],
-              "items": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-              },
-              "description": "List of prescription templates associated with this pricing option, in order"
-            },
-            "survey_form": {
-              "type": ["string", "null"],
-              "format": "uuid",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-              "description": "Reference to the survey form (consent form) ID to be used with this pricing"
-            },
-            "appointment_visit_type": {
-              "type": ["string", "null"],
-              "format": "uuid",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-              "description": "Reference to the visit type ID that patients can book appointments with from the portal when the treatment is paid"
-            },
-            "appointment_sub_visit_type": {
-              "type": ["string", "null"],
-              "format": "uuid",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-              "description": "Reference to the sub-visit type ID that patients can book appointments with from the portal when the treatment is paid; must belong to the visit type specified in appointment_visit_type"
-            },
-            "accounting_distribution": {
-              "type": ["string", "null"],
-              "format": "uuid",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-              "description": "Reference to the accounting distribution ID for this pricing; cannot be provided if distributed_to or subpricing is set"
-            },
-            "distributed_to": {
-              "oneOf": [
-                {
-                  "enum": [0, 1],
-                  "type": "integer",
-                  "description": "* `0` - CLINIC * `1` - PROVIDER (0 = clinic, 1 = provider)."
-                },
-                {"type": "null"}
-              ],
-              "description": "Distribution target for sub-payments; cannot be provided if accounting_distribution is set (0 = clinic, 1 = provider)."
-            },
-            "next_treatment_reminder_days": {
-              "type": "integer",
-              "minimum": -2147483648,
-              "maximum": 2147483647,
-              "description": "Number of days after treatment completion to send a reminder for the next treatment (0 = no reminder); only used if send_reminder_on_invoice_paid is enabled"
-            },
-            "duplicate_on_invoice_paid": {
-              "type": "boolean",
-              "description": "Whether to automatically duplicate this treatment when the invoice is paid"
-            },
-            "send_reminder_on_invoice_paid": {
-              "type": "boolean",
-              "description": "Whether to send a reminder when the invoice for this treatment is paid; if enabled, uses next_treatment_reminder_days to determine when"
-            },
-            "require_products_before_invoice_create": {
-              "type": "boolean",
-              "description": "Whether products must be added to the treatment before an invoice can be created"
-            }
-          },
-          "additionalProperties": false,
-          "required": ["vat_rate"]
-        },
-        "description": "Send the full list — items with id are updated, items without id are created, items omitted from the list are deleted"
-      },
       "visit_type": {
         "type": "string",
         "format": "uuid",
@@ -3652,7 +3464,7 @@ export const updateTreatmentType = defineFunction({
     path: "/v4/treatment_types/{treatment_type_id}",
     pathParams: ["treatment_type_id"],
     query: {},
-    body: {"name": "name", "pricings": "pricings", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "display_in_dashboard": "display_in_dashboard", "create_visit": "create_visit"},
+    body: {"name": "name", "visit_type": "visit_type", "sub_visit_type": "sub_visit_type", "display_in_dashboard": "display_in_dashboard", "create_visit": "create_visit"},
     headers: {},
   },
 })
@@ -7695,7 +7507,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "3.3.0",
+  version: "4.0.0",
   apiVersion: "v4",
   logoDomain: "nextmotion.net",
   logo: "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",
