@@ -288,3 +288,18 @@ def test_un_refus_avant_envoi_reste_une_valueerror_sans_appel_http(monkeypatch):
     with pytest.raises(ValueError) as exc:
         FullenrichClientFixture().submit([{"first_name": "Ada", "last_name": "Lovelace"}])
     assert not isinstance(exc.value, UpstreamHTTPError)
+
+
+def test_each_email_keeps_the_status_fullenrich_gives_it(monkeypatch):
+    """Une adresse devinée ne se confond plus avec une adresse vérifiée ; sans statut, elle est absente de la table."""
+    contact = {"work_emails": [{"email": "jane@example.com", "status": "DELIVERABLE"},
+                               {"email": "j.doe@example.com", "status": "CATCH_ALL"},
+                               {"email": "doe@example.com"}],
+               "personal_emails": [{"email": "jane@example.org", "status": "HIGH_PROBABILITY"}]}
+    monkeypatch.setattr(fe.requests, "get", lambda url, headers=None, timeout=None: _Resp(
+        200, {"status": "FINISHED", "data": [{"contact_info": contact}, {"contact_info": {}}]}))
+    found, empty = FullenrichClientFixture().fetch("abc123")["profiles"]
+    assert found.work_emails == ["jane@example.com", "j.doe@example.com", "doe@example.com"]
+    assert found.to_dict()["email_statuses"] == {
+        "jane@example.com": "DELIVERABLE", "j.doe@example.com": "CATCH_ALL", "jane@example.org": "HIGH_PROBABILITY"}
+    assert empty.to_dict()["email_statuses"] == {}

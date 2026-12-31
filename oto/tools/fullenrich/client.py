@@ -82,6 +82,14 @@ def _cost_credits(body) -> int | None:
     return credits
 
 
+def _email_statuses(contact: dict) -> dict[str, str]:
+    """The verification status FullEnrich gives each email found, by address, as sent: `DELIVERABLE`,
+    `HIGH_PROBABILITY`, `CATCH_ALL`, `INVALID`, `INVALID_DOMAIN` or `UNVERIFIED` (API v2 reference). An email without
+    a status is absent, never presumed good."""
+    found = [*(contact.get("work_emails") or []), *(contact.get("personal_emails") or [])]
+    return {e["email"]: e["status"] for e in found if e.get("email") and isinstance(e.get("status"), str) and e["status"]}
+
+
 class FullenrichProfile:
     """Parsed enrichment result for 1 LinkedIn profile."""
 
@@ -99,6 +107,7 @@ class FullenrichProfile:
         location: str | None = None,
         raw_data: dict | None = None,
         fetched_at: str | None = None,
+        email_statuses: dict[str, str] | None = None,
     ):
         self.linkedin_slug = linkedin_slug
         self.first_name = first_name
@@ -112,6 +121,7 @@ class FullenrichProfile:
         self.location = location
         self.raw_data = raw_data
         self.fetched_at = fetched_at
+        self.email_statuses = email_statuses or {}
 
     @property
     def found(self) -> bool:
@@ -129,6 +139,7 @@ class FullenrichProfile:
             "phones": self.phones,
             "work_emails": self.work_emails,
             "personal_emails": self.personal_emails,
+            "email_statuses": self.email_statuses,
             "location": self.location,
             "fetched_at": self.fetched_at,
         }
@@ -292,4 +303,5 @@ class FullenrichClient:
             location=location_str,
             raw_data=item,
             fetched_at=datetime.now(timezone.utc).isoformat(),
+            email_statuses=_email_statuses(contact),
         )
