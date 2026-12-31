@@ -1399,7 +1399,7 @@
               }
             },
             "keep_optional": {
-              "description": "Paths of keep whose object the vendor's reference says may be missing: absent, it is not refused. An object renamed by the vendor would then come out whole and unseen, so declare projection as well when the answer allows it. Each path is one of keep (rule 32 of the fabrique).",
+              "description": "Paths of keep whose object the vendor's reference says may be missing: absent, it is not refused. An object renamed by the vendor would then come out whole and unseen: projection is required with it, and holds it back. Each path is one of keep, at the first level (rule 32 of the fabrique).",
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,

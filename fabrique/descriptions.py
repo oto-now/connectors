@@ -1004,7 +1004,8 @@ def output_refusal(output: dict) -> tuple[str, str | None, str] | None:
     """Le premier défaut de `strip`, de `keep` et de leur exemple : la règle 18, la forme de `keep` (règle 32), puis
     l'exemple (règle 19 et la part de la règle 32 qui le juge)."""
     return ((strip_refusal(output["strip"]) if output.get("strip") else None)
-            or (keep_refusal(output.get("keep") or {}, output.get("strip"), output.get("keep_optional"))
+            or (keep_refusal(output.get("keep") or {}, output.get("strip"), output.get("keep_optional"),
+                             output.get("projection"))
                 if output.get("keep") or output.get("keep_optional") else None)
             or sample_refusal(output))
 

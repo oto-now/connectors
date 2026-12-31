@@ -586,6 +586,7 @@ export type Output = {
   /**
    * Chemins de `keep` dont l'objet peut manquer. Sans ce nom, un objet absent (une clé du chemin absente, ou un scalaire
    * en chemin) fait échouer l'appel (`keep_path_missing`) : renommé par l'éditeur, il sortirait entier.
+   * Exige `projection`, et ne nomme qu'un objet de premier niveau.
    */
   readonly keepOptional?: readonly string[]
   /** Clés de premier niveau gardées, après `strip` et `keep`. */

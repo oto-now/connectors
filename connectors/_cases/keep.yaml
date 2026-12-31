@@ -23,7 +23,7 @@
 #
 # A refused output (`refused`): an `output` block the fabrique refuses on any function, the path it names (null when the
 # refusal is on the sample itself) and the refusal. Rule 32, the same on both sides (ts/src/keep-cases.ts):
-# keep_path_malformed, keep_path_overlaps, keep_key_malformed, keep_optional_unknown. The sample, the fabrique's guard only (the host never sees
+# keep_path_malformed, keep_path_overlaps, keep_key_malformed, keep_optional_unknown, keep_optional_unprojected. The sample, the fabrique's guard only (the host never sees
 # a sample, and these are not exported): keep_path_unsampled, keep_path_absent, keep_key_unsampled, and
 # strip_sample_foreign_address, judged as for strip.
 connector:
@@ -121,21 +121,27 @@ cases:
       examples: [{ title: One invoice, input: { id: i-1 } }]
       call: { method: GET, path: "/invoices/{id}/optional" }
       output:
-        keep: { patient: [id], visit.patient: [id] }
-        keep_optional: [patient, visit.patient]
-        sample: { id: i-0, patient: { id: p-0, phone: "+33 0 00 00 00 00" }, visit: { patient: { id: p-0 } } }
+        keep: { patient: [id] }
+        keep_optional: [patient]
+        projection: [id, total, patient]
+        sample: { id: i-0, patient: { id: p-0, phone: "+33 0 00 00 00 00" } }
     answer: { id: i-1, total: 120 }
     shaped: { id: i-1, total: 120 }
 
   - name: optional_present_is_reduced
     function: *get_invoice_optional
-    answer: { id: i-1, patient: { id: p-1, first_name: Ada }, visit: { patient: { id: p-1, first_name: Ada } } }
-    shaped: { id: i-1, patient: { id: p-1 }, visit: { patient: { id: p-1 } } }
+    answer: { id: i-1, patient: { id: p-1, first_name: Ada } }
+    shaped: { id: i-1, patient: { id: p-1 } }
 
-  - name: optional_scalar_on_the_way_leads_nowhere
+  - name: optional_renamed_by_the_vendor_does_not_come_out
     function: *get_invoice_optional
-    answer: { id: i-1, visit: cancelled }
-    shaped: { id: i-1, visit: cancelled }
+    answer: { id: i-1, client: { id: p-1, first_name: Ada } }
+    shaped: { id: i-1 }
+
+  - name: optional_null
+    function: *get_invoice_optional
+    answer: { id: i-1, patient: null }
+    shaped: { id: i-1, patient: null }
 
   - name: optional_scalar_value_refused
     function: *get_invoice_optional
@@ -343,6 +349,16 @@ refused:
     output: { keep: { patient: [id] }, keep_optional: [client] }
     path: client
     refusal: keep_optional_unknown
+
+  - name: optional_without_projection
+    output: { keep: { patient: [id] }, keep_optional: [patient] }
+    path: patient
+    refusal: keep_optional_unprojected
+
+  - name: optional_below_the_first_level
+    output: { keep: { visit.patient: [id] }, keep_optional: [visit.patient], projection: [id, visit] }
+    path: visit.patient
+    refusal: keep_optional_unprojected
 
   # --- The sample, a guard of the fabrique only ----------------------------------------------------------------------
   - name: keep_without_sample
