@@ -711,6 +711,85 @@ def test_no_described_function_reads_a_treatment_record():
         assert not path.startswith("/v4/treatments/"), fn["name"]
 
 
+# --- lignes tarifaires : une liste incomplète n'efface rien sans qu'on l'ait dit -----------
+
+C3 = "00000000-0000-4000-8000-0000000000c3"
+
+
+def _type_de_soin(*ids):
+    return _Resp({"data": {"id": A, "pricings": [{"id": i, "price": "1.00"} for i in ids]}})
+
+
+def _lignes(*ids):
+    return {"name": "Soin", "pricings": [{"id": i, "vat_rate": "20.0"} for i in ids]}
+
+
+@pytest.mark.parametrize("body, removed, says", [
+    (_lignes(A), 0, "leaves out 2 of the 3"),
+    ({"name": "Soin", "pricings": []}, 0, "leaves out 3 of the 3"),
+    ({"name": "Soin", "pricings": [{"vat_rate": "20.0"}]}, 0, "leaves out 3 of the 3"),
+    (_lignes(A), 1, "leaves out 2 of the 3"),
+    (_lignes(A, B, C3), 1, "leaves out 0 of the 3"),
+])
+def test_a_partial_list_of_pricings_is_refused_before_the_write(calls, client, body, removed, says):
+    calls.responses.append(_type_de_soin(A, B, C3))
+    with pytest.raises(ValueError, match=says):
+        client.update_treatment_type(A, body=body, removed_pricings=removed)
+    assert [c["method"] for c in calls] == ["GET"]
+
+
+@pytest.mark.parametrize("body, removed", [
+    (_lignes(A, B, C3), 0), (_lignes(A.upper(), B.upper(), C3.upper()), 0), (_lignes(A), 2),
+    ({"name": "Soin", "pricings": [*_lignes(A, B, C3)["pricings"], {"vat_rate": "20.0"}]}, 0),
+])
+def test_a_full_or_announced_list_of_pricings_is_sent_as_given(calls, client, body, removed):
+    calls.responses.append(_type_de_soin(A, B, C3))
+    client.update_treatment_type(A, body=body, removed_pricings=removed)
+    assert [(c["method"], c["url"]) for c in calls] == [
+        ("GET", f"{BASE}/v4/treatment_types/{A}"), ("PUT", f"{BASE}/v4/treatment_types/{A}")]
+    assert calls[1]["json"] == body
+
+
+@pytest.mark.parametrize("answer", [
+    {"data": {"id": A}}, {"data": {"id": A, "pricings": None}}, {"data": []},
+    {"data": {"id": A, "pricings": [{"price": "1.00"}]}},
+])
+def test_unreadable_current_pricings_refuse_the_write(calls, client, answer):
+    calls.responses.append(_Resp(answer))
+    with pytest.raises(ValueError, match="did not return the current pricings"):
+        client.update_treatment_type(A, body=_lignes(A))
+    assert [c["method"] for c in calls] == ["GET"]
+
+
+def test_a_failed_read_of_the_pricings_refuses_the_write(calls, client):
+    calls.responses.append(_Resp({"errors": []}, status_code=403))
+    with pytest.raises(UpstreamHTTPError):
+        client.update_treatment_type(A, body=_lignes(A))
+    assert [c["method"] for c in calls] == ["GET"]
+
+
+@pytest.mark.parametrize("removed", [-1, True, "2", None])
+def test_removed_pricings_is_a_count(calls, client, removed):
+    with pytest.raises(ValueError, match="removed_pricings"):
+        client.update_treatment_type(A, body=_lignes(A), removed_pricings=removed)
+    assert not calls
+
+
+def test_without_pricings_one_request_and_no_count(calls, client):
+    client.update_treatment_type(A, body={"name": "Soin"})
+    assert [c["method"] for c in calls] == ["PUT"]
+    with pytest.raises(ValueError, match="needs pricings"):
+        client.update_treatment_type(A, body={"name": "Soin"}, removed_pricings=1)
+
+
+def test_no_described_update_replaces_the_pricings():
+    """Une fonction décrite n'envoie qu'une requête : elle ne peut pas compter ce qu'elle
+    effacerait. Les lignes ne se remplacent donc que par le client."""
+    fn = next(f for f in _description()["functions"] if f["name"] == "update_treatment_type")
+    assert "pricings" not in fn["input"]["properties"]
+    assert "pricings" not in fn["call"]["body"]
+
+
 # --- avoirs : liste blanche ---------------------------------------------------------------
 
 _PATIENT_COMPLET = {
