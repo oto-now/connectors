@@ -1,4 +1,4 @@
-"""La description `salesforce` 1.0.0 : celle du client existant (`oto.tools.salesforce`), sans rien y changer.
+"""La description `salesforce` 1.1.0 : celle du client existant (`oto.tools.salesforce`), sans rien y changer.
 
 Une fonction par méthode du client qui envoie une seule requête dont le format sait dire le corps, sous son nom, avec ses
 noms d'arguments et les paramètres que le client envoie à Salesforce, sous `{instance_url}/services/data/v60.0`.
@@ -10,8 +10,9 @@ noms d'arguments et les paramètres que le client envoie à Salesforce, sous `{i
 - `query_more` prend le dernier segment de `nextRecordsUrl` (`QUERY_LOCATOR`), le client le chemin entier ;
 - `delete_record` : le client fabrique `{id, success}` sur le 204 de Salesforce, que l'hôte ne fabrique pas ;
 - `describe` : la sortie garde les clés de premier niveau que garde oto 1 (`output.projection`), le client rend tout.
-Restent au client écrit à la main, nommés dans `LEFT_OUT` : les écritures dont le corps est un enregistrement libre et
-typé, la liste qui compose sa requête SOQL, les notes (deux requêtes). Les gardes ci-dessous lisent le client lui-même :
+- `create_record`, `update_record` et `upsert_record` : le corps est l'enregistrement entier, à clés libres (texte, nombre
+  ou booléen) ; `null`, que le client envoie pour vider un champ, est refusé avant l'appel.
+Restent au client écrit à la main, nommés dans `LEFT_OUT` : les écritures d'une liste d'enregistrements, la liste qui compose sa requête SOQL, les notes (deux requêtes). Les gardes ci-dessous lisent le client lui-même :
 un endpoint, un argument ou un paramètre qu'il ajoute sans la description fait échouer le test.
 """
 from __future__ import annotations
@@ -22,6 +23,7 @@ import time
 from unittest import mock
 
 import jsonschema
+import pytest
 import yaml
 
 from fabrique import python
@@ -36,30 +38,28 @@ LOGIN = "https://acme-dev.my.salesforce.com"
 INSTANCE = "https://acme-dev.my.salesforce.com"
 
 # Les méthodes publiques du client qui ne sont pas une fonction de la description, et pourquoi.
-_TYPED_BODY = "free keys of a simple value: format change decided on 2026-10-22, salesforce 1.1.0"
+_RECORD_LIST = "a list of records, each with an attributes: {type} added by the client: not said by the format"
 LEFT_OUT = {
-    "create_record": _TYPED_BODY,
-    "update_record": _TYPED_BODY,
-    "upsert_record": _TYPED_BODY,
-    "create_records": _TYPED_BODY,
-    "update_records": _TYPED_BODY,
+    "create_records": _RECORD_LIST,
+    "update_records": _RECORD_LIST,
     "list_records": "the client composes the SOQL text from fields, where and limit, with default fields: query serves it",
     "list_notes": "two requests (ContentDocumentLink, then ContentNote) and the content decoded from base64",
     "create_note": "two requests (ContentNote, then ContentDocumentLink) and the content encoded in base64",
 }
-TYPED_BODY = {"create_record", "update_record", "upsert_record", "create_records", "update_records"}
+# Les fonctions dont le corps est l'enregistrement (`data`).
+RECORD_BODY = {"create_record", "update_record", "upsert_record"}
 # Les arguments d'une méthode que sa fonction prend sous un autre nom et une autre forme : le dernier segment de
 # `nextRecordsUrl` (la fonction), le chemin entier (le client).
 QUERY_LOCATOR = {"query_more": ("query_locator", "next_records_url")}
 # Ce que fait chaque fonction : une écriture mal classée est un défaut grave.
 CLASSES = {
     "read": {"describe", "get_record", "query", "query_more", "search"},
-    "write": set(),
+    "write": RECORD_BODY,
     # Un enregistrement à la corbeille, avec ce qui en dépend.
     "sensitive": {"delete_record"},
 }
 # Ce qui peut désigner une personne : une requête SOQL ou SOSL (un nom, un courriel en condition ou en recherche).
-PERSONAL = {"query": {"soql"}, "search": {"sosl"}}
+PERSONAL = {"query": {"soql"}, "search": {"sosl"}, "upsert_record": {"external_id"}}
 # Les droits du consentement d'oto 1 (`oto_mcp/auth/salesforce.py`, `SCOPES = "api refresh_token"`).
 OTO1_SCOPES = ["api", "refresh_token"]
 # Les clés de premier niveau que garde la projection d'oto 1 (`_DESCRIBE_OBJECT_KEYS`, plus `fields`).
@@ -70,7 +70,8 @@ VALUES = {
     "sobject": "Contact", "record_id": "003000000000001AAA", "fields": "Id,FirstName,Email",
     "soql": "SELECT Id, Email FROM Contact WHERE LastName = 'Martin'",
     "sosl": "FIND {Martin} IN NAME FIELDS RETURNING Contact(Id, Name)",
-    "query_locator": "01g000000000001AAA-2000",
+    "query_locator": "01g000000000001AAA-2000", "external_id_field": "External_Id__c", "external_id": "crm-42",
+    "data": {"LastName": "Martin", "Score__c": 12.5, "HasOptedOutOfEmail": True, "Birthdate": "1990-01-31"},
 }
 
 
@@ -157,7 +158,7 @@ def _described(function: dict, arguments: dict) -> tuple:
     for argument, value in arguments.items():
         path = path.replace("{" + argument + "}", str(value))
     query = {api: str(arguments[a]) for api, a in call.get("query", {}).items() if a in arguments}
-    body = {api: arguments[a] for api, a in call["body"].items() if a in arguments} if "body" in call else None
+    body = arguments[call["body"]] if "body" in call else None
     return call["method"], _base_url() + path, query, body
 
 
@@ -169,9 +170,9 @@ def _values(function: dict) -> dict:
     return {argument: VALUES[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_0_4_and_passes_the_fabrique():
+def test_the_description_is_version_1_1_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.4"
+    assert description["connector"]["version"] == "1.1.0"
     check(description, SALESFORCE)
 
 
@@ -282,22 +283,28 @@ def test_query_more_reads_the_locator_of_next_records_url():
     assert all("pagination" not in f for f in _functions().values())
 
 
-def test_the_typed_body_and_the_composed_query_and_the_notes_stay_with_the_client():
-    """Les motifs de `LEFT_OUT`, lus sur le client : un corps qui porte des nombres, des booléens et `null` tels quels ;
-    une requête SOQL composée de trois arguments ; deux requêtes par note."""
-    record = {"LastName": "Martin", "NumberOfEmployees": 12, "HasOptedOutOfEmail": True, "Birthdate": None}
-    sent = {name: _client_calls(name, arguments)["sent"] for name, arguments in {
-        "create_record": {"sobject": "Contact", "data": record},
-        "update_record": {"sobject": "Contact", "record_id": VALUES["record_id"], "data": record},
-        "upsert_record": {"sobject": "Contact", "external_id_field": "Ext__c", "external_id": "x-1", "data": record},
-        "create_records": {"sobject": "Contact", "items": [record]},
-        "update_records": {"sobject": "Contact", "items": [{"Id": VALUES["record_id"], **record}]},
-    }.items()}
-    assert set(sent) == TYPED_BODY <= set(LEFT_OUT)
-    for name, requests in sent.items():
-        body = requests[0]["json"]
-        written = body["records"][0] if "records" in body else body
-        assert {k: written[k] for k in record} == record, name
+def test_a_record_takes_free_fields_of_a_simple_value_only():
+    """Les clés libres d'un enregistrement : un texte, un nombre ou un booléen ; `null`, un objet et une liste sont refusés
+    avant l'appel, comme un enregistrement vide. Le client, lui, envoie `null` tel quel : l'écart est nommé."""
+    for name in RECORD_BODY:
+        function = _functions()[name]
+        assert function["call"]["body"] == "data", name
+        schema = function["input"]["properties"]["data"]
+        assert schema["additionalProperties"] == {"type": ["string", "number", "boolean"], "personal": True}, name
+        for refused in ({}, {"Foo__c": None}, {"Foo__c": ["a"]}, {"attributes": {"type": "Lead"}}):
+            with pytest.raises(jsonschema.ValidationError):
+                jsonschema.validate({**_values(function), "data": refused}, function["input"])
+    emptied = {"LastName": "Martin", "Birthdate": None}
+    assert _sent_by_the_client("create_record", {"sobject": "Contact", "data": emptied})["json"] == emptied
+
+
+def test_the_record_lists_and_the_composed_query_and_the_notes_stay_with_the_client():
+    """Les motifs de `LEFT_OUT`, lus sur le client : une liste d'enregistrements où il ajoute `attributes` ; une requête
+    SOQL composée de trois arguments ; deux requêtes par note."""
+    for name, item in {"create_records": {"LastName": "Martin"},
+                       "update_records": {"Id": VALUES["record_id"], "LastName": "Martin"}}.items():
+        body = _client_calls(name, {"sobject": "Contact", "items": [item]})["sent"][0]["json"]
+        assert body == {"allOrNone": False, "records": [{"attributes": {"type": "Contact"}, **item}]}, name
     composed = _client_calls("list_records", {"sobject": "Lead", "where": "Status = 'Open'", "limit": 5})["sent"]
     assert composed[0]["params"] == {"q": f"SELECT {SalesforceClient.DEFAULT_FIELDS['Lead']} FROM Lead WHERE "
                                           "Status = 'Open' LIMIT 5"}

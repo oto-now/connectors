@@ -48,7 +48,7 @@ EXPECTED_INIT = ("(self, client_id: Optional[str] = None, client_secret: Optiona
 
 #: Méthodes publiques que la description ne porte pas (motifs : `LEFT_OUT` de `tests/test_salesforce_description.py`).
 OUTSIDE_DESCRIPTION = {
-    "create_record", "update_record", "upsert_record", "create_records", "update_records",
+    "create_records", "update_records",
     "list_records", "list_notes", "create_note",
 }
 
