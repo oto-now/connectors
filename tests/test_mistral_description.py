@@ -183,9 +183,9 @@ def _at(value, path: str):
     return value
 
 
-def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.3"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, MISTRAL)
 
 

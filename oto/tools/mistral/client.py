@@ -25,9 +25,21 @@ from .transcription import (
 TRANSCRIPTION_TIMEOUT = (10, 300)
 
 
+def _chosen_model(*candidates: Optional[str]) -> str:
+    """The first model named, or `ValueError`: a chat call has no default model."""
+    for model in candidates:
+        if model:
+            return model
+    raise ValueError(
+        "Mistral chat needs a model: none was given to the call nor to the client")
+
+
 class MistralClient:
     """
     Mistral API client.
+
+    `model` is the default of the chat methods, which raise `ValueError` when neither the
+    client nor the call names one. `transcribe` and `list_models` do not use it.
 
     Features:
     - Chat completions
@@ -38,7 +50,7 @@ class MistralClient:
 
     BASE_URL = "https://api.mistral.ai/v1"
 
-    def __init__(self, api_key: str = None, model: str = "mistral-small-latest"):
+    def __init__(self, api_key: str = None, model: Optional[str] = None):
         self.api_key = require(api_key, "MISTRAL_API_KEY")
         self.model = model
 
@@ -57,7 +69,7 @@ class MistralClient:
         model: str = None,
     ) -> Dict[str, Any]:
         payload = {
-            "model": model or self.model,
+            "model": _chosen_model(model, self.model),
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
@@ -138,7 +150,7 @@ class MistralClient:
         The agent loop (calling tools, appending results) is handled by the caller.
         """
         payload = {
-            "model": model or self.model,
+            "model": _chosen_model(model, self.model),
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
