@@ -3,8 +3,10 @@
 # (OpenAPI 3.0.3 served at /open_api/docs/schema). Bodies are restricted to the
 # administrative fields; the practitioner's comments on a patient (doctor_comments, free
 # clinical text) and the patient's photographs never come out: the patient's own functions
-# keep the administrative fields only, and a quote, an invoice, a credit note or a payment
-# keeps of its embedded patient only id, first_name and last_name (output.keep, an allow-list:
+# keep the administrative fields only (no GPS coordinates), and a quote, an invoice, a credit
+# note, a payment, an appointment or a journey keeps of its embedded patient only id,
+# first_name and last_name; an online appointment request keeps the requester's name, never
+# their contact details nor its pre-payment link (output.keep, an allow-list:
 # only the keys listed of that object come out, so a field Nextmotion adds to it does not; an
 # answer without the object, which the schema requires everywhere, fails the call);
 # no free text about a patient comes out or goes in: a call is logged
@@ -64,7 +66,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 4.1.0
+  version: 5.0.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -102,8 +104,8 @@ functions:
 - name: list_appointments
   class: read
   description: >-
-    List clinic's calendar appointments. Each appointment embeds a full nested patient object (personal
-    data); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and
+    List clinic's calendar appointments. Each appointment embeds its patient, reduced to id and name (the
+    rest is read by get_patient); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and
     WhatsApp messages) are not served. Paginated by limit and offset; the answer is {count, next, previous,
     data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous du jour.
   input:
@@ -162,12 +164,13 @@ functions:
     - data.calendar_event.appointment_reminder_whatsapp_msg
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1"}}
+    keep: {data.patient: [id, first_name, last_name]}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: get_appointment
   class: read
   description: >-
-    Retrieve a calendar appointment. The appointment embeds a full nested patient object (personal data);
-    its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp
+    Retrieve a calendar appointment. The appointment embeds its patient, reduced to id and name (the rest is
+    read by get_patient); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp
     messages) are not served. In French: détail d'un rendez-vous, lire un rendez-vous.
   input:
     type: object
@@ -198,7 +201,8 @@ functions:
     - data.calendar_event.appointment_reminder_whatsapp_msg
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1"}}
+    keep: {data.patient: [id, first_name, last_name]}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: list_appointment_billed_counts
   class: read
   description: >-
@@ -382,7 +386,8 @@ functions:
     - data.calendar_event.appointment_reminder_whatsapp_msg
     - data.calendar_event.appointment_canceled_sms
     - data.calendar_event.appointment_canceled_whatsapp_msg
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1"}}
+    keep: {data.patient: [id, first_name, last_name]}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: search_time_slots
   class: read
   description: >-
@@ -449,8 +454,9 @@ functions:
 - name: list_appointment_requests
   class: read
   description: >-
-    List clinic's appointment requests. Each request carries the requester's name, email and phone (personal
-    data). Paginated by limit and offset; the answer is {count, next, previous, data}.
+    List clinic's appointment requests. Each request carries the requester's name, the time asked for, the
+    practitioner and the visit type; their email, phone, birth date, age, gender and the pre-payment link
+    are not served (read them in Nextmotion). Paginated by limit and offset; the answer is {count, next, previous, data}.
     In French: demandes de rendez-vous, lister les demandes de rendez-vous en
     ligne.
   input:
@@ -491,11 +497,21 @@ functions:
     method: GET
     path: /v4/clinics/{clinic_id}/appointment_requests
     query: {status: status, limit: limit, offset: offset}
+  output:
+    strip:
+    - data.doctor.photograph
+    - data.doctor.preview_photograph
+    keep:
+      data: [id, created_time, modified_time, first_name, last_name, start_time,
+        start_time_utc_offset, start_time_utc_offset_seconds, end_time, end_time_utc_offset,
+        end_time_utc_offset_seconds, appointment_room_id, doctor, visit_type, sub_visit_type]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000002", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "last_name": "l-0", "email": "p-0@example.test", "phone_number": "+33100000000", "birth_date": "1990-01-01", "age": 36, "gender": 0, "start_time": "2026-01-02T09:00:00Z", "start_time_utc_offset": "+01:00", "start_time_utc_offset_seconds": 3600, "end_time": "2026-01-02T09:30:00Z", "end_time_utc_offset": "+01:00", "end_time_utc_offset_seconds": 3600, "appointment_room_id": "00000000-0000-4000-8000-000000000003", "doctor": {"id": "00000000-0000-4000-8000-000000000004", "first_name": "f-1", "last_name": "l-1", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}, "visit_type": {"id": "00000000-0000-4000-8000-000000000005"}, "sub_visit_type": {"id": "00000000-0000-4000-8000-000000000006"}, "pre_payment_message": "m-0", "pre_payment_url": "https://pay.example.test/0"}}
 - name: get_appointment_request
   class: read
   description: >-
-    Retrieve appointment request details. The request carries the requester's name, email and phone (personal
-    data). In French: détail d'une demande de rendez-vous, lire une demande de
+    Retrieve appointment request details. The request carries the requester's name, the time asked for, the
+    practitioner and the visit type; their email, phone, birth date, age, gender and the pre-payment link
+    are not served (read them in Nextmotion). In French: détail d'une demande de rendez-vous, lire une demande de
     rendez-vous.
   input:
     type: object
@@ -514,11 +530,20 @@ functions:
     when: 404
     message: No appointment request with this id visible to the key's user.
   call: {method: GET, path: '/v4/appointment_requests/{appointment_request_id}'}
+  output:
+    strip:
+    - data.doctor.photograph
+    - data.doctor.preview_photograph
+    keep:
+      data: [id, created_time, modified_time, first_name, last_name, start_time,
+        start_time_utc_offset, start_time_utc_offset_seconds, end_time, end_time_utc_offset,
+        end_time_utc_offset_seconds, appointment_room_id, doctor, visit_type, sub_visit_type]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000002", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "last_name": "l-0", "email": "p-0@example.test", "phone_number": "+33100000000", "birth_date": "1990-01-01", "age": 36, "gender": 0, "start_time": "2026-01-02T09:00:00Z", "start_time_utc_offset": "+01:00", "start_time_utc_offset_seconds": 3600, "end_time": "2026-01-02T09:30:00Z", "end_time_utc_offset": "+01:00", "end_time_utc_offset_seconds": 3600, "appointment_room_id": "00000000-0000-4000-8000-000000000003", "doctor": {"id": "00000000-0000-4000-8000-000000000004", "first_name": "f-1", "last_name": "l-1", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}, "visit_type": {"id": "00000000-0000-4000-8000-000000000005"}, "sub_visit_type": {"id": "00000000-0000-4000-8000-000000000006"}, "pre_payment_message": "m-0", "pre_payment_url": "https://pay.example.test/0"}}
 - name: list_calendar_journeys
   class: read
   description: >-
     List clinic's calendar journeys. A patient's path through the clinic on an appointment (required /
-    completed steps). Each journey embeds its patient (personal data); the free texts of its event (title,
+    completed steps). Each journey embeds its patient, reduced to id and name; the free texts of its event (title,
     subtitle, notes, texts of the SMS and WhatsApp messages), the labels of its steps and the name of its
     consultation are not served. Paginated by limit and offset; the answer is {count, next, previous, data}.
     In French: parcours patient, étapes du parcours en
@@ -631,7 +656,8 @@ functions:
     - data.calendar_event.appointment_canceled_whatsapp_msg
     - data.step_links.label
     - data.consultation.name
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}}}
+    keep: {data.patient: [id, first_name, last_name]}
+    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5"}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}, "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
 - name: list_calendar_absences
   class: read
   description: >-
@@ -4164,8 +4190,8 @@ functions:
     keep:
       data: [age, birth_date, city, country, created_time, email, first_name, gender,
         has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
-        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
-        patient_number, phone_number, postal_address, zip_code]
+        has_sms_contact_consent, id, is_archived, last_name, modified_time, patient_number,
+        phone_number, postal_address, zip_code]
     sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: create_call
   class: write
@@ -4735,8 +4761,8 @@ functions:
     keep:
       data: [age, birth_date, city, country, created_time, email, first_name, gender,
         has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
-        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
-        patient_number, phone_number, postal_address, zip_code]
+        has_sms_contact_consent, id, is_archived, last_name, modified_time, patient_number,
+        phone_number, postal_address, zip_code]
     sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: get_patient
   class: read
@@ -4762,8 +4788,8 @@ functions:
     keep:
       data: [age, birth_date, city, country, created_time, email, first_name, gender,
         has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
-        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
-        patient_number, phone_number, postal_address, zip_code]
+        has_sms_contact_consent, id, is_archived, last_name, modified_time, patient_number,
+        phone_number, postal_address, zip_code]
     sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: create_patient
   class: write
@@ -4840,8 +4866,8 @@ functions:
     keep:
       data: [age, birth_date, city, country, created_time, email, first_name, gender,
         has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
-        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
-        patient_number, phone_number, postal_address, zip_code]
+        has_sms_contact_consent, id, is_archived, last_name, modified_time, patient_number,
+        phone_number, postal_address, zip_code]
     sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: update_patient
   class: write
@@ -4915,8 +4941,8 @@ functions:
     keep:
       data: [age, birth_date, city, country, created_time, email, first_name, gender,
         has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
-        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
-        patient_number, phone_number, postal_address, zip_code]
+        has_sms_contact_consent, id, is_archived, last_name, modified_time, patient_number,
+        phone_number, postal_address, zip_code]
     sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: list_quotes
   class: read

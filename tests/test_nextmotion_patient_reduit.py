@@ -1,8 +1,9 @@
 """Nextmotion : le patient sort réduit, aucun texte libre sur un patient ne sort ni n'entre.
 
 Les commentaires du praticien sur un patient (`doctor_comments`) et ses photographies ne
-sortent par aucune fonction de la description ; un devis, une facture, un avoir ou un
-paiement ne garde de son patient que `id`, `first_name` et `last_name`. Les textes libres
+sortent par aucune fonction de la description ; un devis, une facture, un avoir, un paiement,
+un rendez-vous ou un parcours ne garde de son patient que `id`, `first_name` et `last_name` ;
+une demande de rendez-vous garde le nom du demandeur, sans ses coordonnées. Les textes libres
 liés à un patient (titre, sous-titre et notes de l'événement d'un rendez-vous ou d'un
 parcours, et textes de ses SMS et WhatsApp ; objet d'un rendez-vous ; titre, notes, texte
 libre, détail de remise, texte de modèle, détail des lignes et de leurs sous-tarifs, libellé
@@ -55,11 +56,19 @@ CHAMPS_DU_PATIENT = frozenset({
     "postal_address", "zip_code", "city", "country", "latitude", "longitude",
     "has_email_contact_consent", "has_phone_contact_consent", "has_sms_contact_consent",
     "has_post_contact_consent", "email", "preview_photograph", "photograph"})
-#: Ce qu'un document de vente garde de son patient.
+#: Ce qu'un document de vente, un rendez-vous ou un parcours garde de son patient.
 GARDE_EMBARQUE = frozenset({"id", "first_name", "last_name"})
 #: Ce que la fiche d'un patient ne sert jamais.
-JAMAIS = frozenset({"doctor_comments", "photograph", "preview_photograph"})
+JAMAIS = frozenset({"doctor_comments", "photograph", "preview_photograph", "latitude",
+                    "longitude"})
 PATIENT = "OApiPatient"
+#: Le patient d'un rendez-vous ou d'un parcours, et une demande de rendez-vous, qui porte
+#: elle-même l'identité du demandeur.
+PATIENT_AGENDA = "CalendarPatient"
+DEMANDE = "OApiAppointmentRequest"
+#: Ce qu'une demande de rendez-vous ne sert jamais.
+JAMAIS_DEMANDE = frozenset({"email", "phone_number", "birth_date", "age", "gender",
+                            "pre_payment_message", "pre_payment_url"})
 
 #: Les textes libres liés à un patient, par schéma qui les porte.
 #: Le lien vers le fichier d'un document (`document`) sort aussi : aucune adresse ouverte.
@@ -171,23 +180,26 @@ def _lie_a_un_patient(schema, parents):
 
 def _analyse(fn):
     """La réponse construite depuis l'extrait, les chemins de ses textes libres liés à un
-    patient, et les chemins de ses patients."""
+    patient, et les chemins de ses patients, avec le schéma de chacun."""
     op = _operation(fn)
     schema = _reponse(op) if op else None
     if schema is None:
-        return None, set(), set()
+        return None, set(), {}
     trouves = []
     reponse = _construit(schema, trouves=trouves)
     libres = {chemin for chemin, porteur, parents in trouves
               if chemin[-1] in TEXTES_LIBRES.get(porteur, ())
               and _lie_a_un_patient(porteur, parents)}
-    patients = {chemin[:-1] for chemin, porteur, _ in trouves if porteur == PATIENT}
+    patients = {chemin[:-1]: porteur for chemin, porteur, _ in trouves
+                if porteur in (PATIENT, PATIENT_AGENDA, DEMANDE)}
     return reponse, libres, patients
 
 
 ANALYSES = {fn["name"]: _analyse(fn) for fn in FONCTIONS}
-FICHE = sorted(n for n, (_, _, pat) in ANALYSES.items() if ("data",) in pat)
-EMBARQUE = sorted(n for n, (_, _, pat) in ANALYSES.items() if pat - {("data",)})
+FICHE = sorted(n for n, (_, _, pat) in ANALYSES.items() if pat.get(("data",)) == PATIENT)
+DEMANDES = sorted(n for n, (_, _, pat) in ANALYSES.items() if pat.get(("data",)) == DEMANDE)
+EMBARQUE = sorted(n for n, (_, _, pat) in ANALYSES.items() if set(pat) - {("data",)})
+AVEC_PATIENT = sorted(set(FICHE) | set(DEMANDES) | set(EMBARQUE))
 AVEC_TEXTE_LIBRE = sorted(n for n, (_, libres, _) in ANALYSES.items() if libres)
 
 
@@ -242,7 +254,9 @@ def test_le_patient_de_l_extrait_a_les_champs_du_test():
 def test_les_fonctions_qui_portent_un_patient_sont_deduites():
     """Garde de la déduction elle-même : une analyse vide ne prouverait rien."""
     assert {"get_patient", "list_patients", "convert_lead_to_patient"} <= set(FICHE)
-    assert {"get_quote", "pay_invoice", "create_credit_note", "list_payments"} <= set(EMBARQUE)
+    assert {"get_quote", "pay_invoice", "create_credit_note", "list_payments",
+            "list_appointments", "update_appointment", "list_calendar_journeys"} <= set(EMBARQUE)
+    assert DEMANDES == ["get_appointment_request", "list_appointment_requests"]
     assert {"get_appointment", "list_calendar_journeys", "get_quote", "get_invoice",
             "get_payment", "create_credit_note", "get_lead"} <= set(AVEC_TEXTE_LIBRE)
     assert not {"list_calendar_absences", "get_calendar_opening_hour",
@@ -250,7 +264,7 @@ def test_les_fonctions_qui_portent_un_patient_sont_deduites():
 
 
 @pytest.mark.parametrize("nom", FICHE)
-def test_la_fiche_d_un_patient_ne_sert_ni_commentaires_ni_photos(nom):
+def test_la_fiche_d_un_patient_ne_sert_ni_commentaires_ni_photos_ni_position(nom):
     sortie, items = _servi(nom)
     servis = list(_sous(sortie, items, ("data",)))
     assert servis
@@ -259,13 +273,23 @@ def test_la_fiche_d_un_patient_ne_sert_ni_commentaires_ni_photos(nom):
 
 
 @pytest.mark.parametrize("nom", EMBARQUE)
-def test_un_document_de_vente_ne_garde_que_l_id_et_le_nom_du_patient(nom):
+def test_un_patient_embarque_ne_garde_que_son_id_et_son_nom(nom):
     sortie, items = _servi(nom)
-    for chemin in ANALYSES[nom][2] - {("data",)}:
+    for chemin in set(ANALYSES[nom][2]) - {("data",)}:
         servis = list(_sous(sortie, items, chemin))
         assert servis, chemin
         for patient in servis:
             assert set(patient) == GARDE_EMBARQUE, chemin
+
+
+@pytest.mark.parametrize("nom", DEMANDES)
+def test_une_demande_de_rendez_vous_ne_sert_ni_coordonnees_ni_prepaiement(nom):
+    sortie, items = _servi(nom)
+    servies = list(_sous(sortie, items, ("data",)))
+    assert servies
+    for demande in servies:
+        assert set(demande) == set(SCHEMAS[DEMANDE]["properties"]) - JAMAIS_DEMANDE
+        assert not {"photograph", "preview_photograph"} & set(demande["doctor"])
 
 
 def _patients_bruts(nom):
@@ -274,7 +298,7 @@ def _patients_bruts(nom):
     return reponse, [p for chemin in ANALYSES[nom][2] for p in _objets(reponse, chemin)]
 
 
-@pytest.mark.parametrize("nom", sorted(set(FICHE) | set(EMBARQUE)))
+@pytest.mark.parametrize("nom", AVEC_PATIENT)
 def test_un_champ_ajoute_au_patient_par_l_editeur_ne_sort_pas(nom):
     reponse, patients = _patients_bruts(nom)
     assert patients
@@ -283,7 +307,7 @@ def test_un_champ_ajoute_au_patient_par_l_editeur_ne_sort_pas(nom):
     assert "valeur-neuve" not in json.dumps(serve.result(_fonction(nom), [reponse]))
 
 
-@pytest.mark.parametrize("nom", sorted(set(FICHE) | set(EMBARQUE)))
+@pytest.mark.parametrize("nom", AVEC_PATIENT)
 def test_un_patient_renomme_par_l_editeur_fait_echouer_l_appel(nom):
     """Sous un autre nom, il sortirait entier : l'appel échoue, sans dire la valeur."""
     reponse = copy.deepcopy(ANALYSES[nom][0])
