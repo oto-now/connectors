@@ -25,7 +25,7 @@ connector:
   logo_domain: withallo.com
   terms: { url: "https://www.withallo.com/terms-conditions", checked_on: "2026-12-29" }
   namespace: allo
-  version: 1.2.5
+  version: 1.2.6
   api_version: v2 (SMS on v1)
   base_url: https://api.withallo.com
   auth:
@@ -96,7 +96,7 @@ functions:
       additionalProperties: false
       required: [user_id]
       properties:
-        user_id: { type: string, minLength: 1, description: "usr-* id, from list_users." }
+        user_id: { type: string, minLength: 1, description: "usr-* id, from list_users.", personal: true }
     examples:
       - title: A member
         input: { user_id: usr-abc123 }
@@ -179,7 +179,7 @@ functions:
       properties:
         allo_number: *allo_number
         contact_number: &contact_number { type: string, minLength: 1, personal: true, description: "The contact's number, E.164." }
-        user_id: { type: string, minLength: 1 }
+        user_id: { type: string, minLength: 1, personal: true }
         direction: { type: string, enum: [INBOUND, OUTBOUND] }
         type: { type: string, enum: [CALL, SMS, ALL] }
         result: { type: string, enum: [ANSWERED, VOICEMAIL, TRANSFERRED] }
@@ -452,7 +452,7 @@ functions:
         contact_number: *contact_number
         content: { type: string, personal: true, minLength: 1 }
         allo_number: *allo_number
-        sender_id: { type: string, minLength: 1, description: "The member the note is written as." }
+        sender_id: { type: string, minLength: 1, description: "The member the note is written as.", personal: true }
     examples:
       - title: A note after a call
         input: { contact_number: "+33199000001", content: "Wants a demo next week." }
@@ -1165,7 +1165,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        user_id: &queue_user { type: string, minLength: 1, description: "A teammate whose queue to use." }
+        user_id: &queue_user { type: string, minLength: 1, description: "A teammate whose queue to use.", personal: true }
         email: &queue_email { type: string, format: email, personal: true, description: "A teammate's email, when no user_id." }
         page: *page
         size: *size
@@ -1454,7 +1454,7 @@ functions:
       required: [queue_id]
       properties:
         queue_id: *queue_id
-        user_id: { type: string, minLength: 1, description: "The new assignee, from list_users." }
+        user_id: { type: string, minLength: 1, description: "The new assignee, from list_users.", personal: true }
         email: { type: string, format: email, personal: true, description: "The new assignee's email, when no user_id." }
       anyOf:
         - { required: [user_id] }
@@ -1494,7 +1494,7 @@ functions:
       properties:
         date: *date
         compare_date: *date
-        user_ids: &user_ids { type: array, items: { type: string } }
+        user_ids: &user_ids { type: array, items: { type: string, personal: true } }
         allo_numbers: &allo_numbers { type: array, items: { type: string, personal: true } }
     examples:
       - title: Last week against the week before
@@ -1554,7 +1554,7 @@ functions:
         to: { type: string, minLength: 1, personal: true, description: "Recipient, E.164." }
         message: { type: string, personal: true, minLength: 1, maxLength: 1000 }
         from_number: { type: string, personal: true, minLength: 1, description: "One of the team's numbers, E.164." }
-        sender_id: { type: string, minLength: 1, description: "A Sender ID verified by Allo." }
+        sender_id: { type: string, minLength: 1, description: "A Sender ID verified by Allo.", personal: true }
       oneOf:
         - { required: [from_number] }
         - { required: [sender_id] }
@@ -2001,7 +2001,7 @@ functions:
               type: { type: string, enum: [EXTERNAL_NUMBER, MEMBER, INBOX] }
               transfer_message: { type: string, personal: true }
               target_number: { type: string, personal: true, description: "For EXTERNAL_NUMBER, E.164." }
-              target_member_id: { type: string, description: "For MEMBER, a usr-* id." }
+              target_member_id: { type: string, description: "For MEMBER, a usr-* id.", personal: true }
               target_line_number: { type: string, personal: true, description: "For INBOX, another Allo line, E.164." }
         scheduling:
           type: object

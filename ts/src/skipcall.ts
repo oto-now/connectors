@@ -725,7 +725,13 @@ export const searchCalls = defineFunction({
     "additionalProperties": false,
     "required": ["query"],
     "properties": {
-      "query": {"type": "string", "minLength": 2, "maxLength": 100, "description": "The keyword, 2 to 100 characters."},
+      "query": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "description": "The keyword, 2 to 100 characters.",
+        "personal": true
+      },
       "workspace_ids": {
         "type": "array",
         "minItems": 1,
@@ -2056,7 +2062,7 @@ export const connector = defineConnector({
   name: "skipcall",
   label: "Skipcall",
   namespace: "skipcall",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "public API v1 (OpenAPI read 2026-12)",
   logoDomain: "skipcall.io",
   terms: {"url": "https://skipcall.io/conditions-generales", "checkedOn": "2026-12-29"},

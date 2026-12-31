@@ -73,10 +73,8 @@ wttj_ats:
 allo:
   - reason: identifiant technique d'un objet du compte
     arguments: [item_id, "ids[]", entity_id, note_id, comment_id, thread_id, company_id, deal_id, queue_id,
-                session_id, user_id, "user_ids[]", template_id, summary_template_id, webhook_id, website_id, file_id,
-                calendar_id, "scheduling.calendars.*[].id", voice_id, "transfer_rules[].target_member_id"]
-  - reason: identifiant de l'expéditeur, un membre (usr-*) ou un Sender ID vérifié
-    arguments: [sender_id]
+                session_id, template_id, summary_template_id, webhook_id, website_id, file_id,
+                calendar_id, "scheduling.calendars.*[].id", voice_id]
   - reason: clé technique d'un champ
     arguments: [key, "options[].key"]
   - reason: couleur d'affichage
@@ -127,8 +125,8 @@ skipcall:
     arguments: [job_id, task_id]
   - reason: nom d'une séquence d'appels
     arguments: [name]
-  - reason: mot cherché dans les appels, ou dans les noms de champs
-    arguments: [query, search]
+  - reason: mot cherché dans les noms de champs
+    arguments: [search]
   - reason: champ de tri
     arguments: [sort.orderBy]
 
@@ -222,8 +220,11 @@ crisp:
 dataforseo:
   - reason: domaine ou page publique d'une société, d'un site
     arguments: ["exclude_targets[]", target, target1, target2, "targets.*", "targets[]", "targets[].domain", url]
-  - reason: mot-clé, ou filtre d'une mesure de référencement
-    arguments: [filters, keyword, "keywords[]", "targets[].keyword", "technologies[]"]
+  - reason: filtre ou liste de mots-clés d'une mesure de référencement
+    arguments: [filters, "keywords[]", "targets[].keyword", "technologies[]"]
+  - reason: mot-clé d'une mesure de référencement ; celui d'une recherche Google est marqué
+    arguments: [keyword]
+    functions: [keyword_suggestions, related_keywords, content_search, content_summary, my_business_info, google_reviews_post]
   - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
     arguments: [language_name, location_name, model_name]
   - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
@@ -470,8 +471,6 @@ pappers:
 pastel:
   - reason: réglage technique, sans texte écrit pour quelqu'un
     arguments: [fallback_selector, selector]
-  - reason: identifiant technique, qui ne désigne pas une personne
-    arguments: [link_id]
 
 payfit:
   - reason: identifiant technique, qui ne désigne pas une personne
@@ -546,12 +545,14 @@ slack:
     arguments: [channel, file_id, usergroup]
   - reason: nom d'un émoji
     arguments: [name]
+    functions: [add_reaction]
 
 slack_user:
   - reason: identifiant technique, qui ne désigne pas une personne
     arguments: [file_id]
   - reason: nom d'un émoji
     arguments: [name]
+    functions: [add_reaction]
 
 thejobsapi:
   - reason: "critère de recherche sur des sociétés ou des offres : secteur, lieu, mot-clé"

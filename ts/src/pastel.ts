@@ -70,7 +70,8 @@ export const getCanvas = defineFunction({
       "link_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "The id after /link/ in the canvas link."
+        "description": "The id after /link/ in the canvas link.",
+        "personal": true
       }
     }
   },
@@ -451,7 +452,7 @@ export const connector = defineConnector({
   name: "pastel",
   label: "Pastel",
   namespace: "pastel",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1",
   description: "Pastel, a visual feedback tool for websites, designs and documents: the canvases of the user and the user's team, their comments pinned on page elements, replies, status, assignment and labels. A website comment is pinned on an element by a CSS selector and an offset in percent.",
   logoDomain: "usepastel.com",

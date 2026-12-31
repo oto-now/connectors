@@ -73,7 +73,7 @@ connector:
   logo_domain: dataforseo.com
   terms: { url: "https://dataforseo.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: dataforseo
-  version: 1.0.8
+  version: 1.0.9
   api_version: v3
   base_url: https://api.dataforseo.com/v3
   auth: { kind: basic, username: login, password: password }
@@ -1385,7 +1385,7 @@ functions:
       required: [keyword]
       allOf: *location_and_language_required
       properties:
-        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google." }
+        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google.", personal: true }
         location_code: *location_code
         location_name: *location_name
         language_code: *language_code
@@ -1838,7 +1838,7 @@ functions:
         - anyOf: [{ required: [location_code] }, { required: [location_name] }, { required: [location_coordinate] }]
         - anyOf: [{ required: [language_code] }, { required: [language_name] }]
       properties:
-        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google." }
+        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google.", personal: true }
         location_code: *location_code
         location_name: *location_name
         location_coordinate: { type: string, pattern: "^-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?(,[0-9]+)?$", description: "A point: \"latitude,longitude,radius\", the radius in millimetres, 199 to 199999." }
@@ -1987,7 +1987,7 @@ functions:
         - anyOf: [{ required: [location_code] }, { required: [location_name] }, { required: [location_coordinate] }]
         - anyOf: [{ required: [language_code] }, { required: [language_name] }]
       properties:
-        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google Maps." }
+        keyword: { type: string, minLength: 1, maxLength: 700, description: "The query, as typed in Google Maps.", personal: true }
         location_code: *location_code
         location_name: *location_name
         location_coordinate: { type: string, pattern: "^-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?(,([3-9]|1[0-9]|2[01])z)?$", description: "A point and a zoom: \"latitude,longitude,zoom\", the zoom 3z to 21z, DataForSEO's 17z when omitted." }

@@ -513,7 +513,8 @@ export const createChannel = defineFunction({
         "minLength": 1,
         "maxLength": 80,
         "pattern": "^[^A-Z\\s.]+$",
-        "description": "Channel name: lowercase, no space nor period, at most 80 characters."
+        "description": "Channel name: lowercase, no space nor period, at most 80 characters.",
+        "personal": true
       },
       "is_private": {"type": "boolean", "description": "true: a private channel. Absent: a public one."}
     }
@@ -673,7 +674,8 @@ export const renameChannel = defineFunction({
         "minLength": 1,
         "maxLength": 80,
         "pattern": "^[^A-Z\\s.]+$",
-        "description": "Channel name: lowercase, no space nor period, at most 80 characters."
+        "description": "Channel name: lowercase, no space nor period, at most 80 characters.",
+        "personal": true
       }
     }
   },

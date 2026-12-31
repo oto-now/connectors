@@ -20,7 +20,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: |
 | `affinity` | Affinity | 1.0.3 | clé | non | 33 | 24 | 7 | 2 | non | 0 | non | 0 |
 | `aircall` | Aircall | 1.1.2 | clé | non | 20 | 20 | 0 | 0 | non | 20 | non | 0 |
-| `allo` | Allo | 1.2.5 | clé | non | 95 | 40 | 41 | 14 | oui | 1 | non | 0 |
+| `allo` | Allo | 1.2.6 | clé | non | 95 | 40 | 41 | 14 | oui | 1 | non | 0 |
 | `alma` | Alma | 1.0.3 | clé | non | 3 | 3 | 0 | 0 | oui | 3 | non | 0 |
 | `amplemarket` | Amplemarket | 1.0.4 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.3 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
@@ -30,7 +30,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `claap` | Claap | 1.0.5 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
 | `companies_house` | Companies House (UK) | 1.0.1 | clé | oui | 16 | 16 | 0 | 0 | oui | 0 | non | 0 |
 | `crisp` | Crisp | 1.1.5 | clé | non | 28 | 20 | 5 | 3 | oui | 28 | non | 0 |
-| `dataforseo` | DataForSEO | 1.0.8 | clé | oui | 62 | 59 | 3 | 0 | oui, avec solde | 50 | non | 0 |
+| `dataforseo` | DataForSEO | 1.0.9 | clé | oui | 62 | 59 | 3 | 0 | oui, avec solde | 50 | non | 0 |
 | `demodesk` | Demodesk | 1.0.5 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `discord` | Discord | 1.0.2 | clé | non | 4 | 3 | 0 | 1 | oui | 4 | non | 0 |
 | `dropcontact` | Dropcontact | 1.0.2 | clé | oui | 3 | 2 | 1 | 0 | oui, avec solde | 1 | non | 0 |
@@ -79,7 +79,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `outlook` | Outlook mail | 1.0.1 | connexion d'une personne (OAuth) | non | 17 | 9 | 6 | 2 | non | 17 | oui | 0 |
 | `outlook_calendar` | Outlook Calendar | 1.0.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 0 | 4 | non | 9 | oui | 0 |
 | `pappers` | Pappers | 1.0.3 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
-| `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
+| `pastel` | Pastel | 1.0.1 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
 | `payfit` | PayFit | 2.0.1 | clé | non | 22 | 16 | 0 | 6 | oui | 22 | non | 0 |
 | `pennylane` | Pennylane | 2.5.1 | clé | non | 125 | 78 | 32 | 15 | oui | 125 | non | 0 |
 | `pennylane_firm` | Pennylane (firm) | 1.1.4 | clé | non | 8 | 6 | 1 | 1 | oui | 8 | non | 0 |
@@ -93,7 +93,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `serper_scrape` | Serper (page reader) | 1.0.0 | clé | oui | 1 | 1 | 0 | 0 | non | 1 | non | 0 |
 | `sirene` | INSEE Sirene | 1.0.2 | clé | oui | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `sivan` | Sivan | 1.1.1 | clé | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
-| `skipcall` | Skipcall | 1.0.2 | clé | non | 44 | 27 | 14 | 3 | oui | 0 | non | 0 |
+| `skipcall` | Skipcall | 1.0.3 | clé | non | 44 | 27 | 14 | 3 | oui | 0 | non | 0 |
 | `slack` | Slack | 2.2.1 | clé ou connexion d'une personne (OAuth) | non | 25 | 11 | 6 | 8 | oui | 25 | non | 0 |
 | `slack_user` | Slack (personal token) | 2.2.1 | clé ou connexion d'une personne (OAuth) | non | 20 | 7 | 6 | 7 | oui | 20 | non | 0 |
 | `thejobsapi` | The Jobs API | 1.0.1 | clé | non | 1 | 0 | 1 | 0 | non | 1 | non | 0 |
