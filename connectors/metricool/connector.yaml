@@ -74,7 +74,7 @@ connector:
   logo_domain: metricool.com
   terms: { url: "https://metricool.com/legal-terms/", checked_on: "2026-12-29" }
   namespace: metricool
-  version: 2.0.0
+  version: 2.0.1
   api_version: v2
   base_url: https://app.metricool.com/api
   auth: { kind: api_key, in: header, name: X-Mc-Auth, key: user_token }
@@ -249,7 +249,7 @@ functions:
       required: [blog_id, url]
       properties:
         blog_id: *blog_id
-        url: { type: string, format: uri, pattern: "^https?://", description: "Public URL of the image or video." }
+        url: { type: string, format: uri, pattern: "^https?://", description: "Public URL of the image or video.", personal: true }
     examples:
       - title: Prepare an image
         input: { blog_id: 7654321, url: "https://example.com/visual.jpg" }
@@ -281,7 +281,7 @@ functions:
         blog_id: *blog_id
         publication_date: *local_time
         timezone: *timezone
-        text: { type: string, minLength: 1, description: "The post's text." }
+        text: { type: string, minLength: 1, description: "The post's text.", personal: true }
         providers:
           type: array
           minItems: 1
@@ -292,9 +292,9 @@ functions:
             properties:
               network: { type: string, pattern: "^[a-z]+$", description: "facebook, instagram, linkedin, twitter, tiktok, youtube, pinterest, threads, bluesky or gmb." }
           description: "The brand's networks to publish on: [{network}]."
-        media: { type: array, items: { type: string, format: uri }, description: "Media URLs from prepare_media, in order." }
-        media_alt_text: { type: array, items: { type: string }, description: "Alternative text of each media, in the same order." }
-        first_comment_text: { type: string, description: "A first comment posted under the post." }
+        media: { type: array, items: { type: string, format: uri, personal: true }, description: "Media URLs from prepare_media, in order." }
+        media_alt_text: { type: array, items: { type: string, personal: true }, description: "Alternative text of each media, in the same order." }
+        first_comment_text: { type: string, description: "A first comment posted under the post.", personal: true }
         auto_publish: { type: boolean, description: "true: Metricool publishes at the date; false: it sends a reminder to publish by hand." }
         draft: { type: boolean, description: "true: kept as a draft, not published." }
         shortener: { type: boolean, description: "Shorten the links of the text." }
@@ -311,14 +311,14 @@ functions:
           additionalProperties: false
           properties:
             type: { type: string, description: "The kind of post, as Metricool names it." }
-            title: { type: string, description: "Title of a video or reel." }
+            title: { type: string, description: "Title of a video or reel.", personal: true }
           description: "Facebook options."
         linkedin_data:
           type: object
           additionalProperties: false
           properties:
             type: { type: string, description: "The kind of LinkedIn post." }
-            documentTitle: { type: string, description: "Title of a document post." }
+            documentTitle: { type: string, description: "Title of a document post.", personal: true }
             publishImagesAsPDF: { type: boolean, description: "Publish the images as one PDF document." }
             previewIncluded: { type: boolean, description: "Show the link preview." }
           description: "LinkedIn options."
@@ -330,7 +330,7 @@ functions:
             disableComment: { type: boolean }
             disableDuet: { type: boolean }
             disableStitch: { type: boolean }
-            title: { type: string }
+            title: { type: string, personal: true }
             autoAddMusic: { type: boolean }
             photoCoverIndex: { type: integer, minimum: 0, description: "Which photo of a carousel is the cover." }
             isAigc: { type: boolean, description: "Flag the video as AI-generated content." }
@@ -339,10 +339,10 @@ functions:
           type: object
           additionalProperties: false
           properties:
-            title: { type: string }
+            title: { type: string, personal: true }
             type: { type: string, description: "The kind of video, as Metricool names it." }
             privacy: { type: string, description: "The video privacy, as Metricool names it." }
-            tags: { type: array, items: { type: string } }
+            tags: { type: array, items: { type: string, personal: true } }
             category: { type: string }
             playlistId: { type: string }
             madeForKids: { type: boolean }
@@ -354,8 +354,8 @@ functions:
           additionalProperties: false
           properties:
             boardId: { type: string, description: "Id of the board the Pin goes on." }
-            pinTitle: { type: string }
-            pinLink: { type: string, format: uri, description: "Destination link of the Pin." }
+            pinTitle: { type: string, personal: true }
+            pinLink: { type: string, format: uri, description: "Destination link of the Pin.", personal: true }
             pinNewFormat: { type: boolean }
             isAiGenerated: { type: boolean }
           description: "Pinterest options."

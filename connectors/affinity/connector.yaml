@@ -12,7 +12,7 @@ connector:
   logo_domain: affinity.co
   terms: { url: "https://www.affinity.co/legal/terms-of-use", checked_on: "2026-12-29" }
   namespace: affinity
-  version: 1.0.2
+  version: 1.0.3
   api_version: "v1 and v2 (2026-09-17)"
   base_url: https://api.affinity.co
   auth:
@@ -78,10 +78,10 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        term: { type: string, description: "Part of a name or an email." }
+        term: { type: string, description: "Part of a name or an email.", personal: true }
         with_interaction_dates: { type: boolean, description: "Add interaction dates; leaves out persons without any interaction." }
         page_size: { type: integer, minimum: 1 }
-        page_token: { type: string, description: "next_page_token of the previous page." }
+        page_token: { type: string, description: "next_page_token of the previous page.", personal: true }
     examples:
       - title: Persons matching a name
         input: { term: Jane Doe, page_size: 20 }
@@ -102,10 +102,10 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        term: { type: string, description: "Part of a name or a domain." }
+        term: { type: string, description: "Part of a name or a domain.", personal: true }
         with_interaction_dates: { type: boolean, description: "Add interaction dates; leaves out organizations without any interaction." }
         page_size: { type: integer, minimum: 1 }
-        page_token: { type: string, description: "next_page_token of the previous page." }
+        page_token: { type: string, description: "next_page_token of the previous page.", personal: true }
     examples:
       - title: Organizations matching a domain
         input: { term: acme.com }
@@ -231,7 +231,7 @@ functions:
       properties:
         entity_type: { enum: [persons, companies] }
         entity_id: { type: integer, minimum: 1 }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: The lists a company is on
@@ -255,7 +255,7 @@ functions:
       properties:
         entity_type: { enum: [persons, companies] }
         entity_id: { type: integer, minimum: 1 }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Strongest connections of a person
@@ -278,7 +278,7 @@ functions:
       required: [entity_type]
       properties:
         entity_type: { enum: [persons, companies] }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Global fields of companies
@@ -301,7 +301,7 @@ functions:
       properties:
         entity_type: { enum: [persons, companies] }
         field_id: { type: string, minLength: 1, description: "e.g. field-1234." }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Options of a company dropdown field
@@ -323,9 +323,9 @@ functions:
       additionalProperties: false
       required: [first_name, last_name]
       properties:
-        first_name: { type: string, minLength: 1, pattern: "\\S" }
-        last_name: { type: string, minLength: 1, pattern: "\\S" }
-        emails: { type: array, items: { type: string }, default: [] }
+        first_name: { type: string, minLength: 1, pattern: "\\S", personal: true }
+        last_name: { type: string, minLength: 1, pattern: "\\S", personal: true }
+        emails: { type: array, items: { type: string, personal: true }, default: [] }
         organization_ids: { type: array, items: { type: integer, minimum: 1 } }
     examples:
       - title: A person attached to a company
@@ -350,9 +350,9 @@ functions:
       minProperties: 2
       properties:
         person_id: { type: integer, minimum: 1 }
-        first_name: { type: string, minLength: 1 }
-        last_name: { type: string, minLength: 1 }
-        emails: { type: array, items: { type: string }, description: "Replaces every email of the person." }
+        first_name: { type: string, minLength: 1, personal: true }
+        last_name: { type: string, minLength: 1, personal: true }
+        emails: { type: array, items: { type: string, personal: true }, description: "Replaces every email of the person." }
         organization_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Replaces every organization of the person." }
     examples:
       - title: Add a second email to a person
@@ -376,7 +376,7 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, minLength: 1, pattern: "\\S" }
+        name: { type: string, minLength: 1, pattern: "\\S", personal: true }
         domain: { type: string }
         person_ids: { type: array, items: { type: integer, minimum: 1 } }
     examples:
@@ -401,7 +401,7 @@ functions:
       minProperties: 2
       properties:
         organization_id: { type: integer, minimum: 1 }
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         domain: { type: string }
         person_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Replaces every person of the organization." }
     examples:
@@ -425,7 +425,7 @@ functions:
       additionalProperties: false
       required: [name, list_id]
       properties:
-        name: { type: string, minLength: 1, pattern: "\\S" }
+        name: { type: string, minLength: 1, pattern: "\\S", personal: true }
         list_id: { type: integer, minimum: 1, description: "An opportunity-type list." }
         person_ids: { type: array, items: { type: integer, minimum: 1 } }
         organization_ids: { type: array, items: { type: integer, minimum: 1 } }
@@ -451,7 +451,7 @@ functions:
       minProperties: 2
       properties:
         opportunity_id: { type: integer, minimum: 1 }
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         person_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Replaces every person of the opportunity." }
         organization_ids: { type: array, items: { type: integer, minimum: 1 }, description: "Replaces every organization of the opportunity." }
     examples:
@@ -475,8 +475,8 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        term: { type: string, description: "Part of a list name." }
-        cursor: { type: string }
+        term: { type: string, description: "Part of a list name.", personal: true }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Lists whose name contains pipeline
@@ -516,7 +516,7 @@ functions:
       required: [list_id]
       properties:
         list_id: { type: integer, minimum: 1 }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Fields of a list
@@ -539,7 +539,7 @@ functions:
       properties:
         list_id: { type: integer, minimum: 1 }
         field_id: { type: string, minLength: 1, description: "e.g. field-1234." }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Options of a stage field
@@ -560,7 +560,7 @@ functions:
       required: [list_id]
       properties:
         list_id: { type: integer, minimum: 1 }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Saved views of a list
@@ -593,7 +593,7 @@ functions:
           type: array
           items: { enum: [enriched, global, list, relationship-intelligence] }
           description: "Return every field of these types."
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: First rows of a list with their list fields
@@ -616,7 +616,7 @@ functions:
       properties:
         list_id: { type: integer, minimum: 1 }
         view_id: { type: integer, minimum: 1 }
-        cursor: { type: string }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Rows of a saved view
@@ -712,8 +712,8 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        filter: { type: string, description: "e.g. createdAt>2026-01-01T00:00:00Z." }
-        cursor: { type: string }
+        filter: { type: string, description: "e.g. createdAt>2026-01-01T00:00:00Z.", personal: true }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Notes created since a date
@@ -737,8 +737,8 @@ functions:
       properties:
         entity_type: { enum: [persons, companies, opportunities] }
         entity_id: { type: integer, minimum: 1 }
-        filter: { type: string }
-        cursor: { type: string }
+        filter: { type: string, personal: true }
+        cursor: { type: string, personal: true }
         limit: { type: integer, minimum: 1, maximum: 100 }
     examples:
       - title: Notes on a company
@@ -808,7 +808,7 @@ functions:
         opportunity_id: { type: integer, minimum: 1 }
         direction: { enum: [0, 1], description: "0 sent, 1 received." }
         page_size: { type: integer, minimum: 1 }
-        page_token: { type: string }
+        page_token: { type: string, personal: true }
     examples:
       - title: Emails with a company over a quarter
         input: { type: 3, organization_id: 2002, start_time: "2026-01-01T00:00:00Z", end_time: "2026-04-01T00:00:00Z" }

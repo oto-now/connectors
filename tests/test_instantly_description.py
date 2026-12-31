@@ -193,9 +193,9 @@ def _cases():
             yield pytest.param(name, arguments, id=f"{name}: every argument #{i}")
 
 
-def test_the_description_is_version_1_1_1_and_passes_the_fabrique():
+def test_the_description_is_version_1_1_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.2"
+    assert description["connector"]["version"] == "1.1.3"
     module = connector_module(check(description, INSTANTLY))
     assert module.generated and module.skipped == []
 

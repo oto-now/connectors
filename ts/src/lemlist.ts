@@ -617,27 +617,35 @@ export const addStep = defineFunction({
           "delay": {"type": "integer", "description": "Days before the step (lemlist: 0 for the first step, 1 after)."},
           "subject": {
             "type": "string",
-            "description": "Email subject; empty on a follow-up, the email replies in the thread of the previous one."
+            "description": "Email subject; empty on a follow-up, the email replies in the thread of the previous one.",
+            "personal": true
           },
           "message": {
             "type": "string",
-            "description": "The content: email body (HTML), LinkedIn, WhatsApp or SMS message, manual or phone task notes."
+            "description": "The content: email body (HTML), LinkedIn, WhatsApp or SMS message, manual or phone task notes.",
+            "personal": true
           },
           "altMessage": {
             "type": "string",
-            "description": "The LinkedIn note sent instead of message: the premium invitation note (linkedinInvite), the note to a lead out of the network (linkedinSend, linkedinVoiceNote)."
+            "description": "The LinkedIn note sent instead of message: the premium invitation note (linkedinInvite), the note to a lead out of the network (linkedinSend, linkedinVoiceNote).",
+            "personal": true
           },
           "altMessagePremium": {
             "type": "string",
-            "description": "linkedinSend only: the out-of-network note for a Premium or Sales Navigator account."
+            "description": "linkedinSend only: the out-of-network note for a Premium or Sales Navigator account.",
+            "personal": true
           },
-          "title": {"type": "string", "description": "Title of a manual task."},
+          "title": {"type": "string", "description": "Title of a manual task.", "personal": true},
           "method": {
             "type": "string",
             "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
             "description": "HTTP method of an api step."
           },
-          "url": {"type": "string", "description": "Address an api step calls, http:// or https://."},
+          "url": {
+            "type": "string",
+            "description": "Address an api step calls, http:// or https://.",
+            "personal": true
+          },
           "conditionKey": {
             "type": "string",
             "enum": [
@@ -670,12 +678,12 @@ export const addStep = defineFunction({
           },
           "images": {
             "type": "array",
-            "items": {"type": "string", "format": "uri"},
+            "items": {"type": "string", "format": "uri", "personal": true},
             "description": "linkedinInvite or linkedinSend: public HTTPS addresses of images lemlist downloads and hosts (png, jpeg, gif)."
           },
           "videos": {
             "type": "array",
-            "items": {"type": "string", "format": "uri"},
+            "items": {"type": "string", "format": "uri", "personal": true},
             "description": "linkedinInvite or linkedinSend: public HTTPS addresses of videos lemlist downloads and hosts (mp4, mov)."
           },
           "skillName": {"type": "string", "description": "linkedinEndorse: the skill endorsed on the lead's profile."},
@@ -754,27 +762,35 @@ export const updateStep = defineFunction({
           "delay": {"type": "integer", "description": "Days before the step (lemlist: 0 for the first step, 1 after)."},
           "subject": {
             "type": "string",
-            "description": "Email subject; empty on a follow-up, the email replies in the thread of the previous one."
+            "description": "Email subject; empty on a follow-up, the email replies in the thread of the previous one.",
+            "personal": true
           },
           "message": {
             "type": "string",
-            "description": "The content: email body (HTML), LinkedIn, WhatsApp or SMS message, manual or phone task notes."
+            "description": "The content: email body (HTML), LinkedIn, WhatsApp or SMS message, manual or phone task notes.",
+            "personal": true
           },
           "altMessage": {
             "type": "string",
-            "description": "The LinkedIn note sent instead of message: the premium invitation note (linkedinInvite), the note to a lead out of the network (linkedinSend, linkedinVoiceNote)."
+            "description": "The LinkedIn note sent instead of message: the premium invitation note (linkedinInvite), the note to a lead out of the network (linkedinSend, linkedinVoiceNote).",
+            "personal": true
           },
           "altMessagePremium": {
             "type": "string",
-            "description": "linkedinSend only: the out-of-network note for a Premium or Sales Navigator account."
+            "description": "linkedinSend only: the out-of-network note for a Premium or Sales Navigator account.",
+            "personal": true
           },
-          "title": {"type": "string", "description": "Title of a manual task."},
+          "title": {"type": "string", "description": "Title of a manual task.", "personal": true},
           "method": {
             "type": "string",
             "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
             "description": "HTTP method of an api step."
           },
-          "url": {"type": "string", "description": "Address an api step calls, http:// or https://."},
+          "url": {
+            "type": "string",
+            "description": "Address an api step calls, http:// or https://.",
+            "personal": true
+          },
           "conditionKey": {
             "type": "string",
             "enum": [
@@ -807,12 +823,12 @@ export const updateStep = defineFunction({
           },
           "images": {
             "type": "array",
-            "items": {"type": "string", "format": "uri"},
+            "items": {"type": "string", "format": "uri", "personal": true},
             "description": "linkedinInvite or linkedinSend: public HTTPS addresses of images lemlist downloads and hosts (png, jpeg, gif)."
           },
           "videos": {
             "type": "array",
-            "items": {"type": "string", "format": "uri"},
+            "items": {"type": "string", "format": "uri", "personal": true},
             "description": "linkedinInvite or linkedinSend: public HTTPS addresses of videos lemlist downloads and hosts (mp4, mov)."
           },
           "skillName": {"type": "string", "description": "linkedinEndorse: the skill endorsed on the lead's profile."},
@@ -928,11 +944,16 @@ export const updateAbVariant = defineFunction({
           "subject": {
             "type": "string",
             "maxLength": 400,
-            "description": "Subject of B; empty, B replies in the thread of the previous email."
+            "description": "Subject of B; empty, B replies in the thread of the previous email.",
+            "personal": true
           },
-          "message": {"type": "string", "description": "Body of B (HTML)."},
-          "altMessage": {"type": "string", "description": "B's LinkedIn note, as altMessage of the step."},
-          "altMessagePremium": {"type": "string", "description": "linkedinSend only: B's premium out-of-network note."},
+          "message": {"type": "string", "description": "Body of B (HTML).", "personal": true},
+          "altMessage": {"type": "string", "description": "B's LinkedIn note, as altMessage of the step.", "personal": true},
+          "altMessagePremium": {
+            "type": "string",
+            "description": "linkedinSend only: B's premium out-of-network note.",
+            "personal": true
+          },
           "cc": {"type": "array", "items": {"type": "string", "minLength": 3, "personal": true}},
           "plainText": {"type": "boolean", "description": "Send B as plain text."}
         }
@@ -1413,14 +1434,14 @@ export const createLead = defineFunction({
           "email": {"type": "string", "personal": true},
           "firstName": {"type": "string", "personal": true},
           "lastName": {"type": "string", "personal": true},
-          "companyName": {"type": "string"},
-          "jobTitle": {"type": "string"},
+          "companyName": {"type": "string", "personal": true},
+          "jobTitle": {"type": "string", "personal": true},
           "linkedinUrl": {"type": "string", "personal": true, "description": "LinkedIn profile URL."},
           "picture": {"type": "string", "personal": true, "description": "Address of a profile picture."},
           "phone": {"type": "string", "personal": true},
-          "companyDomain": {"type": "string"},
+          "companyDomain": {"type": "string", "personal": true},
           "icebreaker": {"type": "string", "personal": true, "description": "A personalized opening line."},
-          "timezone": {"type": "string", "description": "The lead's IANA time zone: Europe/Paris."},
+          "timezone": {"type": "string", "description": "The lead's IANA time zone: Europe/Paris.", "personal": true},
           "contactOwner": {
             "type": "string",
             "personal": true,
@@ -1477,10 +1498,11 @@ export const updateLead = defineFunction({
           "lastName": {"type": "string", "personal": true},
           "companyName": {
             "type": "string",
-            "description": "The lead's company, renamed in place; without one, the lead is linked to a company of that name."
+            "description": "The lead's company, renamed in place; without one, the lead is linked to a company of that name.",
+            "personal": true
           },
-          "jobTitle": {"type": "string"},
-          "preferredContactMethod": {"type": "string", "description": "email or linkedIn."}
+          "jobTitle": {"type": "string", "personal": true},
+          "preferredContactMethod": {"type": "string", "description": "email or linkedIn.", "personal": true}
         }
       }
     }
@@ -1677,7 +1699,7 @@ export const enrich = defineFunction({
       "linkedin_url": {"type": "string", "minLength": 1, "personal": true, "description": "LinkedIn profile URL."},
       "first_name": {"type": "string", "minLength": 1, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "personal": true},
-      "company_name": {"type": "string", "minLength": 1},
+      "company_name": {"type": "string", "minLength": 1, "personal": true},
       "company_domain": {"type": "string", "minLength": 1},
       "find_email": {"const": true, "description": "Find a verified email. Omit otherwise."},
       "verify_email": {"const": true, "description": "Verify the email given. Omit otherwise."},
@@ -2364,7 +2386,7 @@ export const listContacts = defineFunction({
         "maxItems": 100,
         "items": {"type": "string", "minLength": 1, "personal": true}
       },
-      "search": {"type": "string", "minLength": 1},
+      "search": {"type": "string", "minLength": 1, "personal": true},
       "email": {"type": "string", "minLength": 3, "personal": true, "description": "Email address."},
       "list_id": {"type": "string", "minLength": 1, "description": "Contact list id."},
       "not_in_any_campaign": {"type": "boolean"},
@@ -2441,7 +2463,8 @@ export const upsertContact = defineFunction({
           "contactId": {
             "type": "string",
             "minLength": 1,
-            "description": "Contact id (ctc_…): updates that contact, never creates one."
+            "description": "Contact id (ctc_…): updates that contact, never creates one.",
+            "personal": true
           },
           "email": {"type": "string", "personal": true},
           "linkedinUrl": {"type": "string", "personal": true, "description": "LinkedIn profile URL."},
@@ -2450,35 +2473,49 @@ export const upsertContact = defineFunction({
           "firstName": {"type": "string", "personal": true},
           "lastName": {"type": "string", "personal": true},
           "phone": {"type": "string", "personal": true},
-          "jobTitle": {"type": "string"},
-          "jobDescription": {"type": "string"},
+          "jobTitle": {"type": "string", "personal": true},
+          "jobDescription": {"type": "string", "personal": true},
           "picture": {"type": "string", "personal": true, "description": "Address of a profile picture."},
-          "timezone": {"type": "string"},
-          "industry": {"type": "string"},
-          "languages": {"type": "string"},
-          "location": {"type": "string"},
-          "skills": {"type": "string"},
-          "summary": {"type": "string"},
-          "tagline": {"type": "string"},
-          "peopleDbSeniority": {"type": "string"},
-          "peopleDbDepartment": {"type": "string"},
-          "peopleDbConnectionCount": {"type": "string"},
+          "timezone": {"type": "string", "personal": true},
+          "industry": {"type": "string", "personal": true},
+          "languages": {"type": "string", "personal": true},
+          "location": {"type": "string", "personal": true},
+          "skills": {"type": "string", "personal": true},
+          "summary": {"type": "string", "personal": true},
+          "tagline": {"type": "string", "personal": true},
+          "peopleDbSeniority": {"type": "string", "personal": true},
+          "peopleDbDepartment": {"type": "string", "personal": true},
+          "peopleDbConnectionCount": {"type": "string", "personal": true},
           "contactOwner": {
             "type": "string",
             "personal": true,
             "description": "The owner: a user id (usr_…) or a team member's email."
           },
-          "source": {"type": "string", "description": "Origin of the record, on creation only (lemlist: api)."},
+          "source": {
+            "type": "string",
+            "description": "Origin of the record, on creation only (lemlist: api).",
+            "personal": true
+          },
           "companyId": {
             "type": "string",
             "minLength": 1,
-            "description": "Link to this company of lemlist (cpy_…), first choice."
+            "description": "Link to this company of lemlist (cpy_…), first choice.",
+            "personal": true
           },
-          "companyDomain": {"type": "string", "description": "Link to the company of lemlist with this domain."},
-          "companyLinkedinUrl": {"type": "string", "description": "Link to the company of lemlist with this LinkedIn URL."},
+          "companyDomain": {
+            "type": "string",
+            "description": "Link to the company of lemlist with this domain.",
+            "personal": true
+          },
+          "companyLinkedinUrl": {
+            "type": "string",
+            "description": "Link to the company of lemlist with this LinkedIn URL.",
+            "personal": true
+          },
           "crmId": {
             "type": "string",
-            "description": "Id of the record in the connected CRM; a closed beta of lemlist, with an admin key."
+            "description": "Id of the record in the connected CRM; a closed beta of lemlist, with an admin key.",
+            "personal": true
           }
         }
       }
@@ -2539,7 +2576,7 @@ export const listContactLists = defineFunction({
   schema: {
     "type": "object",
     "additionalProperties": false,
-    "properties": {"search": {"type": "string", "minLength": 1}}
+    "properties": {"search": {"type": "string", "minLength": 1, "personal": true}}
   },
   examples: [
     { title: "The lists", input: {} },
@@ -2628,8 +2665,8 @@ export const listCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "ids_or_domains": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-      "search": {"type": "string", "minLength": 1},
+      "ids_or_domains": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}},
+      "search": {"type": "string", "minLength": 1, "personal": true},
       "fields": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
       "offset": {"type": "integer", "minimum": 0, "description": "Records to skip."},
       "limit": {"type": "integer", "minimum": 1},
@@ -2794,7 +2831,7 @@ export const createCompanyNote = defineFunction({
     "required": ["company_id", "note"],
     "properties": {
       "company_id": {"type": "string", "minLength": 1, "description": "CRM company id."},
-      "note": {"type": "string", "minLength": 1}
+      "note": {"type": "string", "minLength": 1, "personal": true}
     }
   },
   examples: [
@@ -3095,12 +3132,12 @@ export const createDraft = defineFunction({
       "contact_id": {"type": "string", "minLength": 1, "description": "CRM contact id (ctc_…)."},
       "draft_owner": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "channel": {"type": "string", "enum": ["email", "linkedin", "whatsapp", "sms"]},
-      "content": {"type": "string", "minLength": 1},
-      "subject": {"type": "string", "minLength": 1},
+      "content": {"type": "string", "minLength": 1, "personal": true},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
       "cc": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3, "personal": true}},
-      "attachments": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+      "attachments": {"type": "array", "minItems": 1, "items": {"type": "object", "personal": true}},
       "reply_to_activity_id": {"type": "string", "minLength": 1, "description": "Activity id of the message replied to."},
-      "source_metadata": {"type": "object"}
+      "source_metadata": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -3137,10 +3174,10 @@ export const updateDraft = defineFunction({
         "additionalProperties": false,
         "description": "The keys to change, under lemlist's names.",
         "properties": {
-          "subject": {"type": "string"},
+          "subject": {"type": "string", "personal": true},
           "cc": {"type": "array", "items": {"type": "string", "minLength": 3, "personal": true}},
-          "content": {"type": "string", "description": "The content, 30 KB at most."},
-          "attachments": {"type": "array", "items": {"type": "object"}},
+          "content": {"type": "string", "description": "The content, 30 KB at most.", "personal": true},
+          "attachments": {"type": "array", "items": {"type": "object", "personal": true}},
           "replyToActivityId": {"type": "string", "minLength": 1, "description": "Activity id of the message replied to."}
         }
       }
@@ -3207,10 +3244,10 @@ export const sendInboxEmail = defineFunction({
       "send_user_id": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "send_user_email": {"type": "string", "minLength": 3, "personal": true, "description": "The sender's email."},
       "send_user_mailbox_id": {"type": "string", "minLength": 1, "description": "The sender's mailbox id."},
-      "message": {"type": "string", "minLength": 1, "description": "Body, HTML."},
+      "message": {"type": "string", "minLength": 1, "description": "Body, HTML.", "personal": true},
       "contact_id": {"type": "string", "minLength": 1, "description": "CRM contact id (ctc_…)."},
       "lead_id": {"type": "string", "minLength": 1, "description": "Lead id (lea_…)."},
-      "subject": {"type": "string", "minLength": 1},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
       "cc": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3, "personal": true}},
       "reply_to_activity_id": {"type": "string", "minLength": 1, "description": "Activity id of the message replied to."}
     }
@@ -3245,7 +3282,7 @@ export const sendLinkedinMessage = defineFunction({
       "send_user_id": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "lead_id": {"type": "string", "minLength": 1, "description": "Lead id (lea_…)."},
       "contact_id": {"type": "string", "minLength": 1, "description": "CRM contact id (ctc_…)."},
-      "message": {"type": "string", "minLength": 1}
+      "message": {"type": "string", "minLength": 1, "personal": true}
     }
   },
   examples: [
@@ -3279,7 +3316,7 @@ export const sendWhatsappMessage = defineFunction({
       "send_user_whatsapp_account_id": {"type": "string", "minLength": 1},
       "lead_id": {"type": "string", "minLength": 1, "description": "Lead id (lea_…)."},
       "contact_id": {"type": "string", "minLength": 1, "description": "CRM contact id (ctc_…)."},
-      "message": {"type": "string", "minLength": 1}
+      "message": {"type": "string", "minLength": 1, "personal": true}
     }
   },
   examples: [
@@ -3310,7 +3347,7 @@ export const listTasks = defineFunction({
     "required": ["filters"],
     "properties": {
       "page": {"type": "integer", "minimum": 1, "description": "Page number, from 1."},
-      "filters": {"type": "array", "items": {"type": "object"}}
+      "filters": {"type": "array", "items": {"type": "object", "personal": true}}
     }
   },
   examples: [
@@ -3344,11 +3381,11 @@ export const createTask = defineFunction({
       "assigned_to": {"type": "string", "minLength": 1, "description": "User id (usr_…)."},
       "due_date": {"type": "string", "minLength": 1, "description": "ISO 8601 date."},
       "record_id": {"type": "string", "minLength": 1, "description": "Contact (ctc_…) or lead (lea_…) the task hangs off."},
-      "title": {"type": "string", "minLength": 1},
-      "message": {"type": "string", "minLength": 1},
+      "title": {"type": "string", "minLength": 1, "personal": true},
+      "message": {"type": "string", "minLength": 1, "personal": true},
       "priority": {"type": "string", "description": "0 high … 2 low, empty for none."},
-      "images": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-      "videos": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      "images": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}},
+      "videos": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}}
     }
   },
   examples: [
@@ -3464,7 +3501,7 @@ export const createWatchList = defineFunction({
           "buyingIntent"
         ]
       },
-      "filters": {"type": "array", "items": {"type": "object"}},
+      "filters": {"type": "array", "items": {"type": "object", "personal": true}},
       "emoji": {"type": "string", "minLength": 1},
       "segment_type": {"type": "string", "minLength": 1, "description": "Segment of the signals: all."},
       "signal_processing_type": {"type": "string", "enum": ["manual", "create_opportunity", "push_to_campaign"]},
@@ -3554,7 +3591,10 @@ export const getWatchListFilterValues = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["filter_id"],
-    "properties": {"filter_id": {"type": "string", "minLength": 1}, "query": {"type": "string", "minLength": 1}}
+    "properties": {
+      "filter_id": {"type": "string", "minLength": 1},
+      "query": {"type": "string", "minLength": 1, "personal": true}
+    }
   },
   examples: [
     { title: "Locations matching Paris", input: {"filter_id": "location", "query": "Paris"} },
@@ -3684,7 +3724,7 @@ export const pushExternalSignals = defineFunction({
         "required": ["domain", "name"],
         "properties": {"domain": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1}}
       },
-      "custom_fields": {"type": "object"}
+      "custom_fields": {"type": "object", "personal": true}
     }
   },
   examples: [
@@ -3855,12 +3895,12 @@ export const searchPeopleDatabase = defineFunction({
             },
             "in": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to include; for a slider filter, ranges of two numbers: 2015|2024."
             },
             "out": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to exclude; [] for none, always [] for a slider filter."
             }
           }
@@ -3868,11 +3908,12 @@ export const searchPeopleDatabase = defineFunction({
       },
       "page": {"type": "integer", "minimum": 1, "description": "Page number, from 1."},
       "size": {"type": "integer", "minimum": 1, "maximum": 100},
-      "excludes": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+      "excludes": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "personal": true}},
       "search": {
         "type": "string",
         "minLength": 1,
-        "description": "Free text, on top of the filters; lemlist no longer documents it."
+        "description": "Free text, on top of the filters; lemlist no longer documents it.",
+        "personal": true
       }
     }
   },
@@ -3919,12 +3960,12 @@ export const searchCompaniesDatabase = defineFunction({
             },
             "in": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to include; for a slider filter, ranges of two numbers: 2015|2024."
             },
             "out": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to exclude; [] for none, always [] for a slider filter."
             }
           }
@@ -4025,12 +4066,12 @@ export const createPersona = defineFunction({
             },
             "in": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to include; for a slider filter, ranges of two numbers: 2015|2024."
             },
             "out": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {"type": "string", "personal": true},
               "description": "Values to exclude; [] for none, always [] for a slider filter."
             }
           }
@@ -4792,7 +4833,7 @@ export const connector = defineConnector({
   name: "lemlist",
   label: "lemlist",
   namespace: "lemlist",
-  version: "3.0.0",
+  version: "3.0.1",
   apiVersion: "v1 and v2 routes",
   logoDomain: "lemlist.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAHYElEQVR42u2bXahcVxXHf2vtc86cmTv5JG0j1RT8COpDvElDqSCE+GBRtJbCFQwRSxpqbEUFfRAsxIAPbS3Wak18ahBslURKGlrxpQ15MFY0bWpJSkhqpU0qjfnszZ25M+fsvXw4Z3LvTWrM3DtJZu51wWZmYJ8ze//3Wv+91tprC1PEhM0IWySsWG9DbhF3C9xlxjCBDyBU6XcxAsJpUY4AL0hgx/5fymsAIyPmdu4UP7m7XPi22ZQtEgCGv2X3ivJ9FT6OgHkwA4yBEBEQV3z6nKYKOzJjy9+fkDdHdpjb+ZUJEGTy5G+9zxZYhSddwt0hg5ATyl4yBSwGQA8MM8FEcK4CIeOUz9j46jbZtWazRXu3SF4CUKj9baep58YfXYVPZ01yAUVQZoGYkasjEgWfse7AVvltxxyk82XlA7YrqvLlvEEbIWGWiRlBFETJA3zmwM/lryMj5gTgU/fbPUmV7dk4mUDMLBUzvEtwIePgqHLr0cVkbsX3bEg9vxNYiEdKe5+VIoIGTx5XWeravPHuo/KKRm3ucjEfDhk2W2z+8iggwWMC92EmaoERKBiTOSACGnIEYeXqb7JcDYbNI8IcWP0OBoHgItJcWaUCN5ld5BTNcjHBEBDjQwqkc0P5L/UWTZmnzGUxkrkNAFjUS5WahOxlrUpmyDjWQ5PtCQAqkPmJgTkHTiDY+/f1Bj4v7dC6tFuDyHX/7FUFoNHCFtWxKEIFGBvHN1q4NJk6SBFotqFWwS+o4cy61ISy/7kxvPe4JJo5CNFMV77RItz/RcbWf5YUQUXgfIPsB9vJXj5KWk0KTdBy8qs+QvOhDUi9hus2xi4Bs+MnaX17G/ruOdLYzQyEaCY2n3lYVIeNd1BNKxPvWlAjvfcORv/8OkmtgmJF/1ZG2Ph5spuXMH8mdDN/GbUv3U7z8Wdhcb0wqeuiAWYQx2jboxUrfgcDVUgixClik7TXKRI7NBiEAG4ae1Dui+fShGoH2OvKAWaFGncGIqVp/Fez0QmgZBorF6zw2eUCI8yQwK9hEIIP8NYJzBUagtPuWyUGp/i3TzLm9DqTYFcrF2AoRZ7YTWrGe8tuRIJ1p8HBEBXCgX8gz/2Far1agDoQABgQKZxrED/4ayLVaauwBUPr1d5Eb9cMgAsgOFhYR2z645eOOTFoAHRI0xt9IxHX6+CiOxY3AzGbBQB04oY8dGUC4qTYOYINMACdWOCGBbRuWEDb7H/noK1wo+3cGPHxU1QqCT3NXkbXcuXHWrB2BY2HN6Dzat0dvoxn8OjvafzmRWr1KhJ6RIJ6LVc/z7F1a8nn1UiDUYEra2ZU0pjKV9finOJtEDXASjdYBbUybrArZIHOhDOPlf7DAJOgFkTWzT4eQvFcHPU+dX3NY4HDxwhOsW5igbjse+wE1spwIgOoASFAvYpse47qaIPG0kVXHscI2Nkx9Ok9JJW4MKGB5AAnMJ4R/2wXMUboxhFC0KG00IaBACDYpZPrgLCo3rX5SScXYP3uCHVmfeNCojgiAO5iEHoVyPQlCXYyPstvxq3+GK0z5wsXttwCe9L6igTlfQZURjnRj79OvuExmkeOU63EvRt4HEHiehMXRDNhNVVotcnbOb702i64vWbwwSWkzzxI66k9jO0/SjzeJsemv5WXiVU7dhL3rzNU0vg6psQ6yY3To8iRd/C3LS9WxMnUU5x6lco3vkAFumL9y/71ew3Chsdovv421ZmCoDMlPAO3ax8mQrh4IB0QfIBgKEUB1oxa7knm10g/N4w2W9NLrfcMAB9gXhV2v0S6/yjNyEGWX3oc5vTyqfLpZJVMqUi/7AJOcd/dRnz4OM04wkQKz88H8L44zOhF8+U7KXaDnmTWtBerkURwtkHytUeInt7D+UaLcVW8U8y5git60TrnAgLZa28y3osMkax8oDe+lQrkAcaa2C030Vq9nGzZEhLnJnaHHok/9BbjLx6glsTTyxMa+CjB5S0ejnro+uKkSHmfOEv6zJ9Ivb8qzpuLI4aG0j6qD7jYzY2jQlUvqRzp0Z+EMrrs22Co33L/fZEQ+T8AfQuAEebixEsCHVOUM3OnSHZqzkKNU4rxhrryttUc0nzLsQAHFeMF0bKAeG5IEIeEwDu1Oi9rgKd8m7bMkWpxM4IrkjO79/1ERvXVrXLQjB1RipqRz/pKeUXyNpnzPF78NBMX8cO8xTl1OJvNXGBkUYoj56G//UoOj4ygwog5dopfucnu1ArPBo9ZIIhMzebOgl0vj6vEeZM/fPQEdwLs3Eko7L4EYXiTrdOE7aIkvk0OqAzerdEp90cNvAhRVIW8xfOViJGXfsp4WbI+cT67Zo1Fe/dKvmqT3U7MNpcwHDyEHAiEQdolpCi8UHGgMYSMlhiP7F/Mj9giATNBijLNKSvbuUX6yRFLKktZD9xDYLVGVJGrENldpTM4A6yg83+a8rwZWw/8Qg5duDE0qUb10ilNukUOsPI79gk8K/DcYso8rO9vlo5JxL8RDlVHeWXfkzI6sbiEiwt0/wN3FTuPP6j18wAAAABJRU5ErkJggg==",

@@ -6,7 +6,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                'logo': 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAHYElEQVR42u2bXahcVxXHf2vtc86cmTv5JG0j1RT8COpDvElDqSCE+GBRtJbCFQwRSxpqbEUFfRAsxIAPbS3Wak18ahBslURKGlrxpQ15MFY0bWpJSkhqpU0qjfnszZ25M+fsvXw4Z3LvTWrM3DtJZu51wWZmYJ8ze//3Wv+91tprC1PEhM0IWySsWG9DbhF3C9xlxjCBDyBU6XcxAsJpUY4AL0hgx/5fymsAIyPmdu4UP7m7XPi22ZQtEgCGv2X3ivJ9FT6OgHkwA4yBEBEQV3z6nKYKOzJjy9+fkDdHdpjb+ZUJEGTy5G+9zxZYhSddwt0hg5ATyl4yBSwGQA8MM8FEcK4CIeOUz9j46jbZtWazRXu3SF4CUKj9baep58YfXYVPZ01yAUVQZoGYkasjEgWfse7AVvltxxyk82XlA7YrqvLlvEEbIWGWiRlBFETJA3zmwM/lryMj5gTgU/fbPUmV7dk4mUDMLBUzvEtwIePgqHLr0cVkbsX3bEg9vxNYiEdKe5+VIoIGTx5XWeravPHuo/KKRm3ucjEfDhk2W2z+8iggwWMC92EmaoERKBiTOSACGnIEYeXqb7JcDYbNI8IcWP0OBoHgItJcWaUCN5ld5BTNcjHBEBDjQwqkc0P5L/UWTZmnzGUxkrkNAFjUS5WahOxlrUpmyDjWQ5PtCQAqkPmJgTkHTiDY+/f1Bj4v7dC6tFuDyHX/7FUFoNHCFtWxKEIFGBvHN1q4NJk6SBFotqFWwS+o4cy61ISy/7kxvPe4JJo5CNFMV77RItz/RcbWf5YUQUXgfIPsB9vJXj5KWk0KTdBy8qs+QvOhDUi9hus2xi4Bs+MnaX17G/ruOdLYzQyEaCY2n3lYVIeNd1BNKxPvWlAjvfcORv/8OkmtgmJF/1ZG2Ph5spuXMH8mdDN/GbUv3U7z8Wdhcb0wqeuiAWYQx2jboxUrfgcDVUgixClik7TXKRI7NBiEAG4ae1Dui+fShGoH2OvKAWaFGncGIqVp/Fez0QmgZBorF6zw2eUCI8yQwK9hEIIP8NYJzBUagtPuWyUGp/i3TzLm9DqTYFcrF2AoRZ7YTWrGe8tuRIJ1p8HBEBXCgX8gz/2Far1agDoQABgQKZxrED/4ayLVaauwBUPr1d5Eb9cMgAsgOFhYR2z645eOOTFoAHRI0xt9IxHX6+CiOxY3AzGbBQB04oY8dGUC4qTYOYINMACdWOCGBbRuWEDb7H/noK1wo+3cGPHxU1QqCT3NXkbXcuXHWrB2BY2HN6Dzat0dvoxn8OjvafzmRWr1KhJ6RIJ6LVc/z7F1a8nn1UiDUYEra2ZU0pjKV9finOJtEDXASjdYBbUybrArZIHOhDOPlf7DAJOgFkTWzT4eQvFcHPU+dX3NY4HDxwhOsW5igbjse+wE1spwIgOoASFAvYpse47qaIPG0kVXHscI2Nkx9Ok9JJW4MKGB5AAnMJ4R/2wXMUboxhFC0KG00IaBACDYpZPrgLCo3rX5SScXYP3uCHVmfeNCojgiAO5iEHoVyPQlCXYyPstvxq3+GK0z5wsXttwCe9L6igTlfQZURjnRj79OvuExmkeOU63EvRt4HEHiehMXRDNhNVVotcnbOb702i64vWbwwSWkzzxI66k9jO0/SjzeJsemv5WXiVU7dhL3rzNU0vg6psQ6yY3To8iRd/C3LS9WxMnUU5x6lco3vkAFumL9y/71ew3Chsdovv421ZmCoDMlPAO3ax8mQrh4IB0QfIBgKEUB1oxa7knm10g/N4w2W9NLrfcMAB9gXhV2v0S6/yjNyEGWX3oc5vTyqfLpZJVMqUi/7AJOcd/dRnz4OM04wkQKz88H8L44zOhF8+U7KXaDnmTWtBerkURwtkHytUeInt7D+UaLcVW8U8y5git60TrnAgLZa28y3osMkax8oDe+lQrkAcaa2C030Vq9nGzZEhLnJnaHHok/9BbjLx6glsTTyxMa+CjB5S0ejnro+uKkSHmfOEv6zJ9Ivb8qzpuLI4aG0j6qD7jYzY2jQlUvqRzp0Z+EMrrs22Co33L/fZEQ+T8AfQuAEebixEsCHVOUM3OnSHZqzkKNU4rxhrryttUc0nzLsQAHFeMF0bKAeG5IEIeEwDu1Oi9rgKd8m7bMkWpxM4IrkjO79/1ERvXVrXLQjB1RipqRz/pKeUXyNpnzPF78NBMX8cO8xTl1OJvNXGBkUYoj56G//UoOj4ygwog5dopfucnu1ArPBo9ZIIhMzebOgl0vj6vEeZM/fPQEdwLs3Eko7L4EYXiTrdOE7aIkvk0OqAzerdEp90cNvAhRVIW8xfOViJGXfsp4WbI+cT67Zo1Fe/dKvmqT3U7MNpcwHDyEHAiEQdolpCi8UHGgMYSMlhiP7F/Mj9giATNBijLNKSvbuUX6yRFLKktZD9xDYLVGVJGrENldpTM4A6yg83+a8rwZWw/8Qg5duDE0qUb10ilNukUOsPI79gk8K/DcYso8rO9vlo5JxL8RDlVHeWXfkzI6sbiEiwt0/wN3FTuPP6j18wAAAABJRU5ErkJggg==',
                'terms': {'url': 'https://www.lemlist.com/legal/terms', 'checked_on': '2026-12-29'},
                'namespace': 'lemlist',
-               'version': '3.0.0',
+               'version': '3.0.1',
                'api_version': 'v1 and v2 routes',
                'base_url': 'https://api.lemlist.com/api',
                'auth': {'kind': 'basic', 'password': 'api_key'},
@@ -797,7 +797,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'email replies '
                                                                                             'in the thread '
                                                                                             'of the previous '
-                                                                                            'one.'},
+                                                                                            'one.',
+                                                                             'personal': True},
                                                                  'message': {'type': 'string',
                                                                              'description': 'The content: '
                                                                                             'email body '
@@ -806,7 +807,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'WhatsApp or SMS '
                                                                                             'message, manual '
                                                                                             'or phone task '
-                                                                                            'notes.'},
+                                                                                            'notes.',
+                                                                             'personal': True},
                                                                  'altMessage': {'type': 'string',
                                                                                 'description': 'The LinkedIn '
                                                                                                'note sent '
@@ -821,7 +823,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                'of the '
                                                                                                'network '
                                                                                                '(linkedinSend, '
-                                                                                               'linkedinVoiceNote).'},
+                                                                                               'linkedinVoiceNote).',
+                                                                                'personal': True},
                                                                  'altMessagePremium': {'type': 'string',
                                                                                        'description': 'linkedinSend '
                                                                                                       'only: '
@@ -833,10 +836,12 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                       'or '
                                                                                                       'Sales '
                                                                                                       'Navigator '
-                                                                                                      'account.'},
+                                                                                                      'account.',
+                                                                                       'personal': True},
                                                                  'title': {'type': 'string',
                                                                            'description': 'Title of a manual '
-                                                                                          'task.'},
+                                                                                          'task.',
+                                                                           'personal': True},
                                                                  'method': {'type': 'string',
                                                                             'enum': ['GET',
                                                                                      'POST',
@@ -848,7 +853,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                  'url': {'type': 'string',
                                                                          'description': 'Address an api step '
                                                                                         'calls, http:// or '
-                                                                                        'https://.'},
+                                                                                        'https://.',
+                                                                         'personal': True},
                                                                  'conditionKey': {'type': 'string',
                                                                                   'enum': ['hasEmailAddress',
                                                                                            'hasLinkedinUrl',
@@ -893,7 +899,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                'once moved.'},
                                                                  'images': {'type': 'array',
                                                                             'items': {'type': 'string',
-                                                                                      'format': 'uri'},
+                                                                                      'format': 'uri',
+                                                                                      'personal': True},
                                                                             'description': 'linkedinInvite '
                                                                                            'or linkedinSend: '
                                                                                            'public HTTPS '
@@ -904,7 +911,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                            'jpeg, gif).'},
                                                                  'videos': {'type': 'array',
                                                                             'items': {'type': 'string',
-                                                                                      'format': 'uri'},
+                                                                                      'format': 'uri',
+                                                                                      'personal': True},
                                                                             'description': 'linkedinInvite '
                                                                                            'or linkedinSend: '
                                                                                            'public HTTPS '
@@ -1011,7 +1019,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'email replies '
                                                                                             'in the thread '
                                                                                             'of the previous '
-                                                                                            'one.'},
+                                                                                            'one.',
+                                                                             'personal': True},
                                                                  'message': {'type': 'string',
                                                                              'description': 'The content: '
                                                                                             'email body '
@@ -1020,7 +1029,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'WhatsApp or SMS '
                                                                                             'message, manual '
                                                                                             'or phone task '
-                                                                                            'notes.'},
+                                                                                            'notes.',
+                                                                             'personal': True},
                                                                  'altMessage': {'type': 'string',
                                                                                 'description': 'The LinkedIn '
                                                                                                'note sent '
@@ -1035,7 +1045,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                'of the '
                                                                                                'network '
                                                                                                '(linkedinSend, '
-                                                                                               'linkedinVoiceNote).'},
+                                                                                               'linkedinVoiceNote).',
+                                                                                'personal': True},
                                                                  'altMessagePremium': {'type': 'string',
                                                                                        'description': 'linkedinSend '
                                                                                                       'only: '
@@ -1047,10 +1058,12 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                       'or '
                                                                                                       'Sales '
                                                                                                       'Navigator '
-                                                                                                      'account.'},
+                                                                                                      'account.',
+                                                                                       'personal': True},
                                                                  'title': {'type': 'string',
                                                                            'description': 'Title of a manual '
-                                                                                          'task.'},
+                                                                                          'task.',
+                                                                           'personal': True},
                                                                  'method': {'type': 'string',
                                                                             'enum': ['GET',
                                                                                      'POST',
@@ -1062,7 +1075,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                  'url': {'type': 'string',
                                                                          'description': 'Address an api step '
                                                                                         'calls, http:// or '
-                                                                                        'https://.'},
+                                                                                        'https://.',
+                                                                         'personal': True},
                                                                  'conditionKey': {'type': 'string',
                                                                                   'enum': ['hasEmailAddress',
                                                                                            'hasLinkedinUrl',
@@ -1107,7 +1121,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                'once moved.'},
                                                                  'images': {'type': 'array',
                                                                             'items': {'type': 'string',
-                                                                                      'format': 'uri'},
+                                                                                      'format': 'uri',
+                                                                                      'personal': True},
                                                                             'description': 'linkedinInvite '
                                                                                            'or linkedinSend: '
                                                                                            'public HTTPS '
@@ -1118,7 +1133,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                            'jpeg, gif).'},
                                                                  'videos': {'type': 'array',
                                                                             'items': {'type': 'string',
-                                                                                      'format': 'uri'},
+                                                                                      'format': 'uri',
+                                                                                      'personal': True},
                                                                             'description': 'linkedinInvite '
                                                                                            'or linkedinSend: '
                                                                                            'public HTTPS '
@@ -1228,24 +1244,26 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'empty, B '
                                                                                             'replies in the '
                                                                                             'thread of the '
-                                                                                            'previous '
-                                                                                            'email.'},
+                                                                                            'previous email.',
+                                                                             'personal': True},
                                                                  'message': {'type': 'string',
                                                                              'description': 'Body of B '
-                                                                                            '(HTML).'},
+                                                                                            '(HTML).',
+                                                                             'personal': True},
                                                                  'altMessage': {'type': 'string',
                                                                                 'description': "B's LinkedIn "
                                                                                                'note, as '
                                                                                                'altMessage '
-                                                                                               'of the '
-                                                                                               'step.'},
+                                                                                               'of the step.',
+                                                                                'personal': True},
                                                                  'altMessagePremium': {'type': 'string',
                                                                                        'description': 'linkedinSend '
                                                                                                       'only: '
                                                                                                       "B's "
                                                                                                       'premium '
                                                                                                       'out-of-network '
-                                                                                                      'note.'},
+                                                                                                      'note.',
+                                                                                       'personal': True},
                                                                  'cc': {'type': 'array',
                                                                         'items': {'type': 'string',
                                                                                   'minLength': 3,
@@ -1619,8 +1637,10 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                'personal': True},
                                                                  'lastName': {'type': 'string',
                                                                               'personal': True},
-                                                                 'companyName': {'type': 'string'},
-                                                                 'jobTitle': {'type': 'string'},
+                                                                 'companyName': {'type': 'string',
+                                                                                 'personal': True},
+                                                                 'jobTitle': {'type': 'string',
+                                                                              'personal': True},
                                                                  'linkedinUrl': {'type': 'string',
                                                                                  'personal': True,
                                                                                  'description': 'LinkedIn '
@@ -1633,7 +1653,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                             'picture.'},
                                                                  'phone': {'type': 'string',
                                                                            'personal': True},
-                                                                 'companyDomain': {'type': 'string'},
+                                                                 'companyDomain': {'type': 'string',
+                                                                                   'personal': True},
                                                                  'icebreaker': {'type': 'string',
                                                                                 'personal': True,
                                                                                 'description': 'A '
@@ -1644,7 +1665,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                               'description': "The lead's "
                                                                                              'IANA time '
                                                                                              'zone: '
-                                                                                             'Europe/Paris.'},
+                                                                                             'Europe/Paris.',
+                                                                              'personal': True},
                                                                  'contactOwner': {'type': 'string',
                                                                                   'personal': True,
                                                                                   'description': 'The owner: '
@@ -1726,12 +1748,15 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                 'lead is '
                                                                                                 'linked to a '
                                                                                                 'company of '
-                                                                                                'that name.'},
-                                                                 'jobTitle': {'type': 'string'},
+                                                                                                'that name.',
+                                                                                 'personal': True},
+                                                                 'jobTitle': {'type': 'string',
+                                                                              'personal': True},
                                                                  'preferredContactMethod': {'type': 'string',
                                                                                             'description': 'email '
                                                                                                            'or '
-                                                                                                           'linkedIn.'}}}}},
+                                                                                                           'linkedIn.',
+                                                                                            'personal': True}}}}},
                 'examples': [{'title': 'A new job title',
                               'input': {'campaign_id': 'cam_example1',
                                         'lead_id': 'lea_example1',
@@ -1883,7 +1908,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                           'description': 'LinkedIn profile URL.'},
                                          'first_name': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'last_name': {'type': 'string', 'minLength': 1, 'personal': True},
-                                         'company_name': {'type': 'string', 'minLength': 1},
+                                         'company_name': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'company_domain': {'type': 'string', 'minLength': 1},
                                          'find_email': {'const': True,
                                                         'description': 'Find a verified email. Omit '
@@ -2365,7 +2390,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                            'items': {'type': 'string',
                                                                      'minLength': 1,
                                                                      'personal': True}},
-                                         'search': {'type': 'string', 'minLength': 1},
+                                         'search': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'email': {'type': 'string',
                                                    'minLength': 3,
                                                    'personal': True,
@@ -2447,7 +2472,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                  'contact, '
                                                                                                  'never '
                                                                                                  'creates '
-                                                                                                 'one.'},
+                                                                                                 'one.',
+                                                                                  'personal': True},
                                                                     'email': {'type': 'string',
                                                                               'personal': True},
                                                                     'linkedinUrl': {'type': 'string',
@@ -2470,23 +2496,35 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                  'personal': True},
                                                                     'phone': {'type': 'string',
                                                                               'personal': True},
-                                                                    'jobTitle': {'type': 'string'},
-                                                                    'jobDescription': {'type': 'string'},
+                                                                    'jobTitle': {'type': 'string',
+                                                                                 'personal': True},
+                                                                    'jobDescription': {'type': 'string',
+                                                                                       'personal': True},
                                                                     'picture': {'type': 'string',
                                                                                 'personal': True,
                                                                                 'description': 'Address of a '
                                                                                                'profile '
                                                                                                'picture.'},
-                                                                    'timezone': {'type': 'string'},
-                                                                    'industry': {'type': 'string'},
-                                                                    'languages': {'type': 'string'},
-                                                                    'location': {'type': 'string'},
-                                                                    'skills': {'type': 'string'},
-                                                                    'summary': {'type': 'string'},
-                                                                    'tagline': {'type': 'string'},
-                                                                    'peopleDbSeniority': {'type': 'string'},
-                                                                    'peopleDbDepartment': {'type': 'string'},
-                                                                    'peopleDbConnectionCount': {'type': 'string'},
+                                                                    'timezone': {'type': 'string',
+                                                                                 'personal': True},
+                                                                    'industry': {'type': 'string',
+                                                                                 'personal': True},
+                                                                    'languages': {'type': 'string',
+                                                                                  'personal': True},
+                                                                    'location': {'type': 'string',
+                                                                                 'personal': True},
+                                                                    'skills': {'type': 'string',
+                                                                               'personal': True},
+                                                                    'summary': {'type': 'string',
+                                                                                'personal': True},
+                                                                    'tagline': {'type': 'string',
+                                                                                'personal': True},
+                                                                    'peopleDbSeniority': {'type': 'string',
+                                                                                          'personal': True},
+                                                                    'peopleDbDepartment': {'type': 'string',
+                                                                                           'personal': True},
+                                                                    'peopleDbConnectionCount': {'type': 'string',
+                                                                                                'personal': True},
                                                                     'contactOwner': {'type': 'string',
                                                                                      'personal': True,
                                                                                      'description': 'The '
@@ -2503,7 +2541,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                               'record, on '
                                                                                               'creation only '
                                                                                               '(lemlist: '
-                                                                                              'api).'},
+                                                                                              'api).',
+                                                                               'personal': True},
                                                                     'companyId': {'type': 'string',
                                                                                   'minLength': 1,
                                                                                   'description': 'Link to '
@@ -2512,7 +2551,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                  'lemlist '
                                                                                                  '(cpy_…), '
                                                                                                  'first '
-                                                                                                 'choice.'},
+                                                                                                 'choice.',
+                                                                                  'personal': True},
                                                                     'companyDomain': {'type': 'string',
                                                                                       'description': 'Link '
                                                                                                      'to the '
@@ -2521,7 +2561,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                      'lemlist '
                                                                                                      'with '
                                                                                                      'this '
-                                                                                                     'domain.'},
+                                                                                                     'domain.',
+                                                                                      'personal': True},
                                                                     'companyLinkedinUrl': {'type': 'string',
                                                                                            'description': 'Link '
                                                                                                           'to '
@@ -2532,7 +2573,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                           'with '
                                                                                                           'this '
                                                                                                           'LinkedIn '
-                                                                                                          'URL.'},
+                                                                                                          'URL.',
+                                                                                           'personal': True},
                                                                     'crmId': {'type': 'string',
                                                                               'description': 'Id of the '
                                                                                              'record in the '
@@ -2540,7 +2582,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                              'a closed beta '
                                                                                              'of lemlist, '
                                                                                              'with an admin '
-                                                                                             'key.'}}}}},
+                                                                                             'key.',
+                                                                              'personal': True}}}}},
                 'examples': [{'title': 'A contact with a custom field',
                               'input': {'contact': {'email': 'marie@example.test',
                                                     'firstName': 'Marie',
@@ -2573,7 +2616,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                'contacts, listes du crm.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
-                          'properties': {'search': {'type': 'string', 'minLength': 1}}},
+                          'properties': {'search': {'type': 'string', 'minLength': 1, 'personal': True}}},
                 'examples': [{'title': 'The lists', 'input': {}}],
                 'call': {'method': 'GET', 'path': '/contacts/lists', 'query': {'search': 'search'}},
                 'cost': {'per': 'request'}},
@@ -2625,8 +2668,10 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                           'additionalProperties': False,
                           'properties': {'ids_or_domains': {'type': 'array',
                                                             'minItems': 1,
-                                                            'items': {'type': 'string', 'minLength': 1}},
-                                         'search': {'type': 'string', 'minLength': 1},
+                                                            'items': {'type': 'string',
+                                                                      'minLength': 1,
+                                                                      'personal': True}},
+                                         'search': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'fields': {'type': 'array',
                                                     'minItems': 1,
                                                     'items': {'type': 'string', 'minLength': 1}},
@@ -2794,7 +2839,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                           'properties': {'company_id': {'type': 'string',
                                                         'minLength': 1,
                                                         'description': 'CRM company id.'},
-                                         'note': {'type': 'string', 'minLength': 1}}},
+                                         'note': {'type': 'string', 'minLength': 1, 'personal': True}}},
                 'examples': [{'title': 'A note',
                               'input': {'company_id': 'cpy_example1', 'note': 'Met at the trade show.'}}],
                 'call': {'method': 'POST', 'path': '/companies/{company_id}/notes', 'body': {'note': 'note'}},
@@ -2976,8 +3021,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                          'description': 'User id (usr_…).'},
                                          'channel': {'type': 'string',
                                                      'enum': ['email', 'linkedin', 'whatsapp', 'sms']},
-                                         'content': {'type': 'string', 'minLength': 1},
-                                         'subject': {'type': 'string', 'minLength': 1},
+                                         'content': {'type': 'string', 'minLength': 1, 'personal': True},
+                                         'subject': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'cc': {'type': 'array',
                                                 'minItems': 1,
                                                 'items': {'type': 'string',
@@ -2985,12 +3030,12 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                           'personal': True}},
                                          'attachments': {'type': 'array',
                                                          'minItems': 1,
-                                                         'items': {'type': 'object'}},
+                                                         'items': {'type': 'object', 'personal': True}},
                                          'reply_to_activity_id': {'type': 'string',
                                                                   'minLength': 1,
                                                                   'description': 'Activity id of the message '
                                                                                  'replied to.'},
-                                         'source_metadata': {'type': 'object'}}},
+                                         'source_metadata': {'type': 'object', 'personal': True}}},
                 'examples': [{'title': 'An email draft',
                               'input': {'contact_id': 'ctc_example1',
                                         'draft_owner': 'usr_example1',
@@ -3027,16 +3072,19 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                          'data': {'type': 'object',
                                                   'additionalProperties': False,
                                                   'description': "The keys to change, under lemlist's names.",
-                                                  'properties': {'subject': {'type': 'string'},
+                                                  'properties': {'subject': {'type': 'string',
+                                                                             'personal': True},
                                                                  'cc': {'type': 'array',
                                                                         'items': {'type': 'string',
                                                                                   'minLength': 3,
                                                                                   'personal': True}},
                                                                  'content': {'type': 'string',
                                                                              'description': 'The content, 30 '
-                                                                                            'KB at most.'},
+                                                                                            'KB at most.',
+                                                                             'personal': True},
                                                                  'attachments': {'type': 'array',
-                                                                                 'items': {'type': 'object'}},
+                                                                                 'items': {'type': 'object',
+                                                                                           'personal': True}},
                                                                  'replyToActivityId': {'type': 'string',
                                                                                        'minLength': 1,
                                                                                        'description': 'Activity '
@@ -3098,14 +3146,15 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                   'description': "The sender's mailbox id."},
                                          'message': {'type': 'string',
                                                      'minLength': 1,
-                                                     'description': 'Body, HTML.'},
+                                                     'description': 'Body, HTML.',
+                                                     'personal': True},
                                          'contact_id': {'type': 'string',
                                                         'minLength': 1,
                                                         'description': 'CRM contact id (ctc_…).'},
                                          'lead_id': {'type': 'string',
                                                      'minLength': 1,
                                                      'description': 'Lead id (lea_…).'},
-                                         'subject': {'type': 'string', 'minLength': 1},
+                                         'subject': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'cc': {'type': 'array',
                                                 'minItems': 1,
                                                 'items': {'type': 'string',
@@ -3151,7 +3200,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                          'contact_id': {'type': 'string',
                                                         'minLength': 1,
                                                         'description': 'CRM contact id (ctc_…).'},
-                                         'message': {'type': 'string', 'minLength': 1}}},
+                                         'message': {'type': 'string', 'minLength': 1, 'personal': True}}},
                 'examples': [{'title': 'A LinkedIn message',
                               'input': {'send_user_id': 'usr_example1',
                                         'lead_id': 'lea_example1',
@@ -3186,7 +3235,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                          'contact_id': {'type': 'string',
                                                         'minLength': 1,
                                                         'description': 'CRM contact id (ctc_…).'},
-                                         'message': {'type': 'string', 'minLength': 1}}},
+                                         'message': {'type': 'string', 'minLength': 1, 'personal': True}}},
                 'examples': [{'title': 'A WhatsApp message',
                               'input': {'send_user_id': 'usr_example1',
                                         'send_user_whatsapp_account_id': 'wa_example1',
@@ -3213,7 +3262,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                           'properties': {'page': {'type': 'integer',
                                                   'minimum': 1,
                                                   'description': 'Page number, from 1.'},
-                                         'filters': {'type': 'array', 'items': {'type': 'object'}}}},
+                                         'filters': {'type': 'array',
+                                                     'items': {'type': 'object', 'personal': True}}}},
                 'examples': [{'title': 'All tasks', 'input': {'filters': []}}],
                 'call': {'method': 'GET',
                          'path': '/tasks',
@@ -3240,16 +3290,20 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                        'minLength': 1,
                                                        'description': 'Contact (ctc_…) or lead (lea_…) the '
                                                                       'task hangs off.'},
-                                         'title': {'type': 'string', 'minLength': 1},
-                                         'message': {'type': 'string', 'minLength': 1},
+                                         'title': {'type': 'string', 'minLength': 1, 'personal': True},
+                                         'message': {'type': 'string', 'minLength': 1, 'personal': True},
                                          'priority': {'type': 'string',
                                                       'description': '0 high … 2 low, empty for none.'},
                                          'images': {'type': 'array',
                                                     'minItems': 1,
-                                                    'items': {'type': 'string', 'minLength': 1}},
+                                                    'items': {'type': 'string',
+                                                              'minLength': 1,
+                                                              'personal': True}},
                                          'videos': {'type': 'array',
                                                     'minItems': 1,
-                                                    'items': {'type': 'string', 'minLength': 1}}}},
+                                                    'items': {'type': 'string',
+                                                              'minLength': 1,
+                                                              'personal': True}}}},
                 'examples': [{'title': 'Call a contact tomorrow',
                               'input': {'task_type': 'phone',
                                         'assigned_to': 'usr_example1',
@@ -3340,7 +3394,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                            'externalSignalContact',
                                                            'externalSignalCompany',
                                                            'buyingIntent']},
-                                         'filters': {'type': 'array', 'items': {'type': 'object'}},
+                                         'filters': {'type': 'array',
+                                                     'items': {'type': 'object', 'personal': True}},
                                          'emoji': {'type': 'string', 'minLength': 1},
                                          'segment_type': {'type': 'string',
                                                           'minLength': 1,
@@ -3412,7 +3467,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                           'additionalProperties': False,
                           'required': ['filter_id'],
                           'properties': {'filter_id': {'type': 'string', 'minLength': 1},
-                                         'query': {'type': 'string', 'minLength': 1}}},
+                                         'query': {'type': 'string', 'minLength': 1, 'personal': True}}},
                 'examples': [{'title': 'Locations matching Paris',
                               'input': {'filter_id': 'location', 'query': 'Paris'}}],
                 'call': {'method': 'GET',
@@ -3504,7 +3559,7 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                'minLength': 1},
                                                                     'name': {'type': 'string',
                                                                              'minLength': 1}}},
-                                         'custom_fields': {'type': 'object'}}},
+                                         'custom_fields': {'type': 'object', 'personal': True}}},
                 'examples': [{'title': 'A signal on one person',
                               'input': {'watch_list_id': 'wl_example1',
                                         'contact': {'linkedinUrl': 'https://www.example.test/in/marie'},
@@ -3617,7 +3672,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                           'filter: '
                                                                                                           'country.'},
                                                                               'in': {'type': 'array',
-                                                                                     'items': {'type': 'string'},
+                                                                                     'items': {'type': 'string',
+                                                                                               'personal': True},
                                                                                      'description': 'Values '
                                                                                                     'to '
                                                                                                     'include; '
@@ -3629,7 +3685,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                     'numbers: '
                                                                                                     '2015|2024.'},
                                                                               'out': {'type': 'array',
-                                                                                      'items': {'type': 'string'},
+                                                                                      'items': {'type': 'string',
+                                                                                                'personal': True},
                                                                                       'description': 'Values '
                                                                                                      'to '
                                                                                                      'exclude; '
@@ -3646,11 +3703,14 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                          'size': {'type': 'integer', 'minimum': 1, 'maximum': 100},
                                          'excludes': {'type': 'array',
                                                       'minItems': 1,
-                                                      'items': {'type': 'string', 'minLength': 1}},
+                                                      'items': {'type': 'string',
+                                                                'minLength': 1,
+                                                                'personal': True}},
                                          'search': {'type': 'string',
                                                     'minLength': 1,
                                                     'description': 'Free text, on top of the filters; '
-                                                                   'lemlist no longer documents it.'}}},
+                                                                   'lemlist no longer documents it.',
+                                                    'personal': True}}},
                 'examples': [{'title': 'People in France, India left out',
                               'input': {'filters': [{'filterId': 'country',
                                                      'in': ['France'],
@@ -3693,7 +3753,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                           'filter: '
                                                                                                           'country.'},
                                                                               'in': {'type': 'array',
-                                                                                     'items': {'type': 'string'},
+                                                                                     'items': {'type': 'string',
+                                                                                               'personal': True},
                                                                                      'description': 'Values '
                                                                                                     'to '
                                                                                                     'include; '
@@ -3705,7 +3766,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                     'numbers: '
                                                                                                     '2015|2024.'},
                                                                               'out': {'type': 'array',
-                                                                                      'items': {'type': 'string'},
+                                                                                      'items': {'type': 'string',
+                                                                                                'personal': True},
                                                                                       'description': 'Values '
                                                                                                      'to '
                                                                                                      'exclude; '
@@ -3767,7 +3829,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                           'filter: '
                                                                                                           'country.'},
                                                                               'in': {'type': 'array',
-                                                                                     'items': {'type': 'string'},
+                                                                                     'items': {'type': 'string',
+                                                                                               'personal': True},
                                                                                      'description': 'Values '
                                                                                                     'to '
                                                                                                     'include; '
@@ -3779,7 +3842,8 @@ DESCRIPTION = {'connector': {'name': 'lemlist',
                                                                                                     'numbers: '
                                                                                                     '2015|2024.'},
                                                                               'out': {'type': 'array',
-                                                                                      'items': {'type': 'string'},
+                                                                                      'items': {'type': 'string',
+                                                                                                'personal': True},
                                                                                       'description': 'Values '
                                                                                                      'to '
                                                                                                      'exclude; '

@@ -175,7 +175,7 @@ export const upsertContact = defineFunction({
       },
       "list_ids": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}, "description": "List ids."},
       "update_enabled": {"type": "boolean", "description": "true: update the contact when it exists; false: refuse it."},
-      "ext_id": {"type": "string", "minLength": 1, "description": "Your own id for the contact."},
+      "ext_id": {"type": "string", "minLength": 1, "description": "Your own id for the contact.", "personal": true},
       "email_blacklisted": {"type": "boolean", "description": "true: no email goes to it anymore."},
       "sms_blacklisted": {"type": "boolean", "description": "true: no SMS goes to it anymore."}
     }
@@ -235,7 +235,7 @@ export const updateContact = defineFunction({
       },
       "email_blacklisted": {"type": "boolean", "description": "true: no email goes to it; false: allowed again."},
       "sms_blacklisted": {"type": "boolean", "description": "true: no SMS goes to it; false: allowed again."},
-      "ext_id": {"type": "string", "minLength": 1, "description": "A new EXT_ID for the contact."}
+      "ext_id": {"type": "string", "minLength": 1, "description": "A new EXT_ID for the contact.", "personal": true}
     }
   },
   examples: [
@@ -763,7 +763,7 @@ export const addToList = defineFunction({
         "type": "array",
         "minItems": 1,
         "maxItems": 150,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Contact EXT_IDs, 150 at most."
       }
     }
@@ -820,7 +820,7 @@ export const removeFromList = defineFunction({
         "type": "array",
         "minItems": 1,
         "maxItems": 150,
-        "items": {"type": "string", "minLength": 1},
+        "items": {"type": "string", "minLength": 1, "personal": true},
         "description": "Contact EXT_IDs, 150 at most."
       },
       "all_contacts": {"const": true, "description": "true: empty the whole list. Omit otherwise."}
@@ -966,7 +966,7 @@ export const sendEmail = defineFunction({
       "headers": {
         "type": "object",
         "minProperties": 1,
-        "additionalProperties": {"type": "string"},
+        "additionalProperties": {"type": "string", "personal": true},
         "description": "Custom email headers."
       },
       "tags": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
@@ -1357,7 +1357,7 @@ export const createTemplate = defineFunction({
     "required": ["template_name", "subject", "sender", "is_active"],
     "properties": {
       "template_name": {"type": "string", "minLength": 1},
-      "subject": {"type": "string", "minLength": 1},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
       "sender": {
         "type": "object",
         "additionalProperties": false,
@@ -1369,10 +1369,15 @@ export const createTemplate = defineFunction({
         },
         "description": "A verified sender: its email (and a name), or its id."
       },
-      "html_content": {"type": "string", "minLength": 1},
+      "html_content": {"type": "string", "minLength": 1, "personal": true},
       "html_url": {"type": "string", "minLength": 1, "description": "Address of the HTML body, instead of html_content."},
       "reply_to": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
-      "to_field": {"type": "string", "minLength": 1, "description": "The To field, e.g. {{contact.FIRSTNAME}}."},
+      "to_field": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The To field, e.g. {{contact.FIRSTNAME}}.",
+        "personal": true
+      },
       "tag": {"type": "string", "minLength": 1},
       "is_active": {"type": "boolean", "description": "Active at once."},
       "attachment_url": {"type": "string", "minLength": 1, "description": "Address of a file attached to each email."}
@@ -1406,7 +1411,7 @@ export const updateTemplate = defineFunction({
     "properties": {
       "template_id": {"type": "integer", "minimum": 1, "description": "Template id."},
       "template_name": {"type": "string", "minLength": 1},
-      "subject": {"type": "string", "minLength": 1},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
       "sender": {
         "type": "object",
         "additionalProperties": false,
@@ -1418,10 +1423,10 @@ export const updateTemplate = defineFunction({
         },
         "description": "A verified sender: its email (and a name), or its id."
       },
-      "html_content": {"type": "string", "minLength": 1},
+      "html_content": {"type": "string", "minLength": 1, "personal": true},
       "html_url": {"type": "string", "minLength": 1},
       "reply_to": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
-      "to_field": {"type": "string", "minLength": 1},
+      "to_field": {"type": "string", "minLength": 1, "personal": true},
       "tag": {"type": "string", "minLength": 1},
       "is_active": {"type": "boolean"}
     }
@@ -1536,8 +1541,8 @@ export const createCampaign = defineFunction({
         },
         "description": "A verified sender: its email (and a name), or its id."
       },
-      "subject": {"type": "string", "minLength": 1},
-      "html_content": {"type": "string", "minLength": 1},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
+      "html_content": {"type": "string", "minLength": 1, "personal": true},
       "html_url": {"type": "string", "minLength": 1},
       "template_id": {"type": "integer", "minimum": 1, "description": "An active template whose content is copied."},
       "recipients": {
@@ -1552,7 +1557,7 @@ export const createCampaign = defineFunction({
         }
       },
       "reply_to": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
-      "preview_text": {"type": "string", "minLength": 1, "description": "The preheader."},
+      "preview_text": {"type": "string", "minLength": 1, "description": "The preheader.", "personal": true},
       "tag": {"type": "string", "minLength": 1},
       "params": {
         "type": "object",
@@ -1595,9 +1600,9 @@ export const updateCampaign = defineFunction({
         "minProperties": 1,
         "properties": {
           "name": {"type": "string", "minLength": 1},
-          "subject": {"type": "string", "minLength": 1},
-          "previewText": {"type": "string", "minLength": 1},
-          "htmlContent": {"type": "string", "minLength": 1},
+          "subject": {"type": "string", "minLength": 1, "personal": true},
+          "previewText": {"type": "string", "minLength": 1, "personal": true},
+          "htmlContent": {"type": "string", "minLength": 1, "personal": true},
           "htmlUrl": {"type": "string", "minLength": 1},
           "sender": {
             "type": "object",
@@ -1623,15 +1628,15 @@ export const updateCampaign = defineFunction({
           },
           "replyTo": {"type": "string", "minLength": 1, "personal": true, "description": "Reply-to email."},
           "tag": {"type": "string", "minLength": 1},
-          "toField": {"type": "string", "minLength": 1},
+          "toField": {"type": "string", "minLength": 1, "personal": true},
           "params": {
             "type": "object",
             "minProperties": 1,
             "additionalProperties": {"personal": true},
             "description": "Values for {{params.NAME}}."
           },
-          "header": {"type": "string", "minLength": 1},
-          "footer": {"type": "string", "minLength": 1},
+          "header": {"type": "string", "minLength": 1, "personal": true},
+          "footer": {"type": "string", "minLength": 1, "personal": true},
           "mirrorActive": {"type": "boolean"},
           "inlineImageActivation": {"type": "boolean"},
           "utmCampaign": {"type": "string", "minLength": 1}
@@ -1756,7 +1761,7 @@ export const crmListDeals = defineFunction({
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "description": "Page size, 50 by default."},
       "offset": {"type": "integer", "minimum": 0, "description": "Index of the first record, 0 by default."},
-      "deal_name": {"type": "string", "minLength": 1},
+      "deal_name": {"type": "string", "minLength": 1, "personal": true},
       "deal_owner": {"type": "string", "minLength": 1, "personal": true, "description": "Owner: an account email."},
       "deal_stage": {"type": "string", "minLength": 1, "description": "Stage id."},
       "pipeline": {"type": "string", "minLength": 1, "description": "Pipeline id."},
@@ -1835,7 +1840,7 @@ export const crmCreateDeal = defineFunction({
         "additionalProperties": false,
         "required": ["name"],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "attributes": {
             "type": "object",
             "minProperties": 1,
@@ -1881,7 +1886,7 @@ export const crmUpdateDeal = defineFunction({
         "additionalProperties": false,
         "minProperties": 1,
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "attributes": {
             "type": "object",
             "minProperties": 1,
@@ -2039,7 +2044,7 @@ export const crmCreateCompany = defineFunction({
         "additionalProperties": false,
         "required": ["name"],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "attributes": {
             "type": "object",
             "minProperties": 1,
@@ -2086,7 +2091,7 @@ export const crmUpdateCompany = defineFunction({
         "additionalProperties": false,
         "minProperties": 1,
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "attributes": {
             "type": "object",
             "minProperties": 1,
@@ -2240,7 +2245,7 @@ export const crmCreateTask = defineFunction({
         "additionalProperties": false,
         "required": ["name", "taskTypeId", "date"],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "taskTypeId": {"type": "string", "minLength": 1},
           "date": {"type": "string", "minLength": 1, "description": "Due date-time, ISO 8601."},
           "duration": {"type": "integer", "minimum": 0, "description": "Milliseconds."},
@@ -2296,7 +2301,7 @@ export const crmUpdateTask = defineFunction({
         "additionalProperties": false,
         "minProperties": 1,
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1, "personal": true},
           "taskTypeId": {"type": "string", "minLength": 1},
           "date": {"type": "string", "minLength": 1, "description": "Due date-time, ISO 8601."},
           "duration": {"type": "integer", "minimum": 0, "description": "Milliseconds."},
@@ -2550,7 +2555,7 @@ export const connector = defineConnector({
   name: "brevo",
   label: "Brevo",
   namespace: "brevo",
-  version: "2.1.2",
+  version: "2.1.3",
   apiVersion: "v3",
   description: "Brevo (ex Sendinblue), email marketing and transactional email: contacts and their attributes, contact lists and folders, segments, newsletters and email campaigns with their statistics, transactional emails and their events, templates, senders, the remaining email and SMS credits of the account, and the Brevo CRM (deals, companies, tasks, notes). En français : emailing, newsletter, listes de diffusion, listes de contacts, abonnés, désabonnés, campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.",
   logoDomain: "brevo.com",

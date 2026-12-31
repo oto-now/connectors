@@ -30,7 +30,7 @@ connector:
   logo_domain: mailpool.ai
   terms: { url: "https://mailpool.ai/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: mailpool
-  version: 2.0.4
+  version: 2.0.5
   api_version: v1
   base_url: https://app.mailpool.io/v1/api
   auth:
@@ -155,7 +155,7 @@ functions:
       required: [domain_id, email]
       properties:
         domain_id: *domain_id
-        email: { type: string, format: email, description: "Report address." }
+        email: { type: string, format: email, description: "Report address.", personal: true }
     examples:
       - title: Send DMARC reports to one address
         input: { domain_id: 1201, email: "dmarc@example.com" }
@@ -408,11 +408,12 @@ functions:
       required: [mailbox_id, first_name, last_name, signature, forward_to]
       properties:
         mailbox_id: *mailbox_id
-        first_name: { type: string, minLength: 1, description: "Sender first name: the current one unless it changes." }
-        last_name: { type: string, minLength: 1, description: "Sender last name: the current one unless it changes." }
-        signature: { type: string, description: "Email signature: the current one unless it changes." }
-        forward_to: { type: string, description: "Address incoming mail is forwarded to: the current one unless it changes." }
+        first_name: { type: string, minLength: 1, description: "Sender first name: the current one unless it changes.", personal: true }
+        last_name: { type: string, minLength: 1, description: "Sender last name: the current one unless it changes.", personal: true }
+        signature: { type: string, description: "Email signature: the current one unless it changes.", personal: true }
+        forward_to: { type: string, description: "Address incoming mail is forwarded to: the current one unless it changes.", personal: true }
         avatar:
+          personal: true
           type: [string, "null"]
           description: "Avatar image URL, Google and Outlook mailboxes only; null removes it."
     examples:

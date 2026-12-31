@@ -147,7 +147,8 @@ export const prepareMedia = defineFunction({
         "type": "string",
         "format": "uri",
         "pattern": "^https?://",
-        "description": "Public URL of the image or video."
+        "description": "Public URL of the image or video.",
+        "personal": true
       }
     }
   },
@@ -190,7 +191,7 @@ export const createScheduledPost = defineFunction({
         "pattern": "^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$",
         "description": "IANA timezone of the times given and returned: Europe/Paris."
       },
-      "text": {"type": "string", "minLength": 1, "description": "The post's text."},
+      "text": {"type": "string", "minLength": 1, "description": "The post's text.", "personal": true},
       "providers": {
         "type": "array",
         "minItems": 1,
@@ -210,15 +211,15 @@ export const createScheduledPost = defineFunction({
       },
       "media": {
         "type": "array",
-        "items": {"type": "string", "format": "uri"},
+        "items": {"type": "string", "format": "uri", "personal": true},
         "description": "Media URLs from prepare_media, in order."
       },
       "media_alt_text": {
         "type": "array",
-        "items": {"type": "string"},
+        "items": {"type": "string", "personal": true},
         "description": "Alternative text of each media, in the same order."
       },
-      "first_comment_text": {"type": "string", "description": "A first comment posted under the post."},
+      "first_comment_text": {"type": "string", "description": "A first comment posted under the post.", "personal": true},
       "auto_publish": {
         "type": "boolean",
         "description": "true: Metricool publishes at the date; false: it sends a reminder to publish by hand."
@@ -240,7 +241,7 @@ export const createScheduledPost = defineFunction({
         "additionalProperties": false,
         "properties": {
           "type": {"type": "string", "description": "The kind of post, as Metricool names it."},
-          "title": {"type": "string", "description": "Title of a video or reel."}
+          "title": {"type": "string", "description": "Title of a video or reel.", "personal": true}
         },
         "description": "Facebook options."
       },
@@ -249,7 +250,7 @@ export const createScheduledPost = defineFunction({
         "additionalProperties": false,
         "properties": {
           "type": {"type": "string", "description": "The kind of LinkedIn post."},
-          "documentTitle": {"type": "string", "description": "Title of a document post."},
+          "documentTitle": {"type": "string", "description": "Title of a document post.", "personal": true},
           "publishImagesAsPDF": {"type": "boolean", "description": "Publish the images as one PDF document."},
           "previewIncluded": {"type": "boolean", "description": "Show the link preview."}
         },
@@ -263,7 +264,7 @@ export const createScheduledPost = defineFunction({
           "disableComment": {"type": "boolean"},
           "disableDuet": {"type": "boolean"},
           "disableStitch": {"type": "boolean"},
-          "title": {"type": "string"},
+          "title": {"type": "string", "personal": true},
           "autoAddMusic": {"type": "boolean"},
           "photoCoverIndex": {"type": "integer", "minimum": 0, "description": "Which photo of a carousel is the cover."},
           "isAigc": {"type": "boolean", "description": "Flag the video as AI-generated content."}
@@ -274,10 +275,10 @@ export const createScheduledPost = defineFunction({
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "title": {"type": "string"},
+          "title": {"type": "string", "personal": true},
           "type": {"type": "string", "description": "The kind of video, as Metricool names it."},
           "privacy": {"type": "string", "description": "The video privacy, as Metricool names it."},
-          "tags": {"type": "array", "items": {"type": "string"}},
+          "tags": {"type": "array", "items": {"type": "string", "personal": true}},
           "category": {"type": "string"},
           "playlistId": {"type": "string"},
           "madeForKids": {"type": "boolean"},
@@ -291,8 +292,8 @@ export const createScheduledPost = defineFunction({
         "additionalProperties": false,
         "properties": {
           "boardId": {"type": "string", "description": "Id of the board the Pin goes on."},
-          "pinTitle": {"type": "string"},
-          "pinLink": {"type": "string", "format": "uri", "description": "Destination link of the Pin."},
+          "pinTitle": {"type": "string", "personal": true},
+          "pinLink": {"type": "string", "format": "uri", "description": "Destination link of the Pin.", "personal": true},
           "pinNewFormat": {"type": "boolean"},
           "isAiGenerated": {"type": "boolean"}
         },
@@ -696,7 +697,7 @@ export const connector = defineConnector({
   name: "metricool",
   label: "Metricool",
   namespace: "metricool",
-  version: "2.0.0",
+  version: "2.0.1",
   apiVersion: "v2",
   description: "Metricool, a social media management tool: the brands of an account and their connected networks, the planner (list, schedule, reschedule and delete posts on Instagram, Facebook, LinkedIn, X, TikTok, YouTube, Pinterest, Threads, Bluesky and Google Business Profile), the best hours to publish, and statistics per network (metric series and totals, Instagram and LinkedIn posts with their figures). The account keeps its user id beside its token.",
   logoDomain: "metricool.com",

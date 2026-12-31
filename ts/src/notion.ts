@@ -11,7 +11,11 @@ export const searchWorkspace = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "query": {"type": "string", "description": "Text to match; empty lists everything the integration can see."},
+      "query": {
+        "type": "string",
+        "description": "Text to match; empty lists everything the integration can see.",
+        "personal": true
+      },
       "filter": {
         "type": "object",
         "additionalProperties": false,
@@ -26,7 +30,7 @@ export const searchWorkspace = defineFunction({
         "properties": {"direction": {"enum": ["ascending", "descending"]}, "timestamp": {"const": "last_edited_time"}},
         "description": "Sort by last edit; omit for relevance."
       },
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -107,7 +111,7 @@ export const listBlockChildren = defineFunction({
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 50)."},
       "max_pages": {
         "type": "integer",
@@ -152,6 +156,7 @@ export const queryDataSource = defineFunction({
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
       "filter": {
+        "personal": true,
         "type": "object",
         "description": "Notion filter object, e.g. {\"property\": \"Status\", \"select\": {\"equals\": \"Done\"}}."
       },
@@ -161,7 +166,7 @@ export const queryDataSource = defineFunction({
         "description": "Notion sorts, e.g. [{\"property\": \"Due\", \"direction\": \"ascending\"}]."
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -231,6 +236,7 @@ export const createPage = defineFunction({
         "description": "{page_id} for a sub-page, {type: data_source_id, data_source_id} for a database row."
       },
       "properties": {
+        "personal": true,
         "type": "object",
         "description": "Property values. Under a page: {\"title\": {\"title\": [{\"text\": {\"content\": \"...\"}}]}}. In a database: keyed by column name."
       },
@@ -238,7 +244,7 @@ export const createPage = defineFunction({
         "type": "array",
         "minItems": 1,
         "maxItems": 100,
-        "items": {"type": "object"},
+        "items": {"type": "object", "personal": true},
         "description": "Notion block objects, at most 100."
       }
     }
@@ -276,7 +282,7 @@ export const updatePage = defineFunction({
         "pattern": "^([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
-      "properties": {"type": "object", "description": "Property values to set, keyed by property name."},
+      "properties": {"type": "object", "description": "Property values to set, keyed by property name.", "personal": true},
       "in_trash": {"type": "boolean"},
       "icon": {"type": "object", "description": "e.g. {\"type\": \"emoji\", \"emoji\": \"...\"}."},
       "cover": {
@@ -384,7 +390,7 @@ export const appendBlockChildren = defineFunction({
         "type": "array",
         "minItems": 1,
         "maxItems": 100,
-        "items": {"type": "object"},
+        "items": {"type": "object", "personal": true},
         "description": "Notion block objects, at most 100."
       },
       "position": {
@@ -537,8 +543,8 @@ export const editPageMarkdown = defineFunction({
               "additionalProperties": false,
               "required": ["old_str", "new_str"],
               "properties": {
-                "old_str": {"type": "string", "minLength": 1},
-                "new_str": {"type": "string"},
+                "old_str": {"type": "string", "minLength": 1, "personal": true},
+                "new_str": {"type": "string", "personal": true},
                 "replace_all_matches": {"type": "boolean", "default": false}
               }
             }
@@ -550,14 +556,17 @@ export const editPageMarkdown = defineFunction({
         "type": "object",
         "additionalProperties": false,
         "required": ["new_str"],
-        "properties": {"new_str": {"type": "string"}, "allow_deleting_content": {"type": "boolean", "default": false}}
+        "properties": {
+          "new_str": {"type": "string", "personal": true},
+          "allow_deleting_content": {"type": "boolean", "default": false}
+        }
       },
       "insert_content": {
         "type": "object",
         "additionalProperties": false,
         "required": ["content", "position"],
         "properties": {
-          "content": {"type": "string", "minLength": 1},
+          "content": {"type": "string", "minLength": 1, "personal": true},
           "position": {
             "type": "object",
             "additionalProperties": false,
@@ -618,7 +627,7 @@ export const listComments = defineFunction({
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -659,7 +668,7 @@ export const addComment = defineFunction({
     "additionalProperties": false,
     "required": ["text"],
     "properties": {
-      "text": {"type": "string", "minLength": 1},
+      "text": {"type": "string", "minLength": 1, "personal": true},
       "parent": {
         "oneOf": [
           {
@@ -727,7 +736,7 @@ export const updateComment = defineFunction({
         "pattern": "^([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
-      "text": {"type": "string", "minLength": 1}
+      "text": {"type": "string", "minLength": 1, "personal": true}
     }
   },
   examples: [
@@ -809,7 +818,7 @@ export const createDatabase = defineFunction({
       },
       "title": {
         "type": "array",
-        "items": {"type": "object"},
+        "items": {"type": "object", "personal": true},
         "description": "Rich text, e.g. [{\"type\": \"text\", \"text\": {\"content\": \"Tasks\"}}]."
       },
       "is_inline": {
@@ -823,6 +832,7 @@ export const createDatabase = defineFunction({
         "required": ["properties"],
         "properties": {
           "properties": {
+            "personal": true,
             "type": "object",
             "description": "Column schema, e.g. {\"Name\": {\"title\": {}}, \"Status\": {\"select\": {\"options\": [{\"name\": \"Todo\"}]}}, \"Due\": {\"date\": {}}}."
           }
@@ -868,7 +878,7 @@ export const listViews = defineFunction({
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -957,7 +967,7 @@ export const createView = defineFunction({
       "type": {
         "enum": ["table", "board", "list", "calendar", "timeline", "gallery", "form", "chart", "map", "dashboard"]
       },
-      "filter": {"type": "object"},
+      "filter": {"type": "object", "personal": true},
       "sorts": {"type": "array", "items": {"type": "object"}},
       "configuration": {"type": "object"}
     }
@@ -995,7 +1005,7 @@ export const updateView = defineFunction({
         "description": "Notion id: 32 hexadecimal characters, dashes allowed."
       },
       "name": {"type": "string", "minLength": 1},
-      "filter": {"type": ["object", "null"]},
+      "filter": {"type": ["object", "null"], "personal": true},
       "sorts": {"type": ["array", "null"], "items": {"type": "object"}},
       "configuration": {"type": "object"}
     }
@@ -1060,7 +1070,7 @@ export const listUsers = defineFunction({
     "additionalProperties": false,
     "properties": {
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "start_cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "start_cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -1092,7 +1102,7 @@ export const connector = defineConnector({
   name: "notion",
   label: "Notion",
   namespace: "notion",
-  version: "1.1.2",
+  version: "1.1.3",
   apiVersion: "2025-09-03",
   logoDomain: "notion.com",
   logo: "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",

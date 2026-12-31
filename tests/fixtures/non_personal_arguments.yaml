@@ -93,3 +93,47 @@ zeendoc:
   - reason: noms techniques des champs qui trient ou que rend une recherche
     arguments: [order_by, columns]
     functions: [search_documents]
+
+affinity:
+  - reason: domaine d'une société
+    arguments: [domain]
+  - reason: identifiant technique d'un champ
+    arguments: [field_id, "field_ids[]"]
+
+aircall: []
+
+claap:
+  - reason: identifiant technique d'un canal, d'une vue ou d'un enregistrement
+    arguments: [channel_id, view_id, recording_id]
+  - reason: borne de date
+    arguments: [created_after, created_before]
+
+fullenrich:
+  - reason: identifiant technique d'un enrichissement
+    arguments: [enrichment_id]
+
+mailpool:
+  - reason: domaine d'envoi, ou adresse où il renvoie
+    arguments: [domain, url]
+
+openai: []
+
+pennylane:
+  - reason: code analytique, numéro de compte ou numéro de pièce comptable
+    arguments: [analytical_code, number, piece_number]
+  - reason: unité de vente
+    arguments: [unit, "invoice_lines[].unit", "invoice_lines.create[].unit", "invoice_lines.update[].unit"]
+  - reason: code d'un taux de TVA
+    arguments: [vat_rate, "invoice_lines[].vat_rate", "invoice_lines.create[].vat_rate", "invoice_lines.update[].vat_rate"]
+
+pennylane_firm: []
+
+skipcall:
+  - reason: identifiant technique d'un travail ou d'une tâche
+    arguments: [job_id, task_id]
+  - reason: nom d'une séquence d'appels
+    arguments: [name]
+  - reason: mot cherché dans les appels, ou dans les noms de champs
+    arguments: [query, search]
+  - reason: champ de tri
+    arguments: [sort.orderBy]

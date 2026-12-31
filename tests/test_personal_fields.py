@@ -1,7 +1,7 @@
 """Chaque argument qui peut porter un texte libre ou désigner une personne est déclaré : `personal: true` dans la
 description, ou inscrit à `tests/fixtures/non_personal_arguments.yaml` avec la raison qui le laisse visible.
 
-L'essai porte sur les connecteurs que ce fichier nomme. Est jugé, à toute profondeur de l'entrée d'une fonction :
+L'essai entier porte sur les connecteurs que ce fichier nomme ; `DECLARED` tient les autres déjà relus. Est jugé, à toute profondeur de l'entrée d'une fonction :
 - tout argument dont la forme n'est pas fermée : un texte sans liste de valeurs, sans format technique et sans motif
   qui exclut un nom, une adresse, un numéro et un lien ; un objet aux clés libres ;
 - tout argument dont le nom dit une personne (naissance, sexe, téléphone), même fermé.
@@ -137,3 +137,40 @@ def test_a_removed_mark_is_seen(connector):
     assert marked
     for function in marked:
         assert _undeclared(_without_marks(function["input"])) - _undeclared(function["input"]), function["name"]
+
+
+#: Les connecteurs que la liste des exemptions ne couvre pas encore : ce qui y dit une personne, ou porte un texte écrit
+#: pour elle, se nomme ici (`fnmatch`, `[` et `]` lus tels quels).
+DECLARED = {
+    "brevo": ("html_content", "subject", "preview_text", "headers.*", "to_field", "ext_id", "deal_name", "payload.name",
+              "fields.htmlContent", "fields.subject", "fields.previewText"),
+    "dataforseo": ("user_prompt",),
+    "heyreach": ("message", "subject", "leads[].position", "leads[].companyName"),
+    "hubspot": ("custom_properties.*", "filter_groups[].filters[].value", "filter_groups[].filters[].highValue",
+                "filter_branch"),
+    "instantly": ("html", "text", "subject", "sequences[].steps[].variants[].body",
+                  "sequences[].steps[].variants[].subject", "company_name", "job_title", "leads[].job_title", "search"),
+    "klaviyo": ("data.attributes.email", "data.attributes.phone_number", "data.attributes.first_name",
+                "data.attributes.last_name", "data.attributes.location.*", "data.attributes.properties",
+                "data.attributes.profile.*", "data.attributes.profiles.*", "filter", "profile_id"),
+    "lemlist": ("message", "content", "subject", "note", "title", "custom_fields", "search", "contact.*", "lead.*",
+                "data.message", "data.altMessage", "data.content", "data.subject", "step.message", "step.altMessage",
+                "step.subject", "filters[].in[]", "filters[].out[]"),
+    "linear": ("body", "description", "title", "name"),
+    "metricool": ("text", "first_comment_text", "media[]", "media_alt_text[]", "*.title"),
+    "notion": ("children[]", "properties", "query", "text", "title[]", "insert_content.content",
+               "replace_content.new_str", "update_content.*"),
+    "qonto": ("email", "name", "query", "iban", "iban[]", "ibans[]", "tax_identification_number", "vat_number"),
+}
+
+
+@pytest.mark.parametrize("connector", sorted(DECLARED))
+def test_the_declared_arguments_stay_marked(connector):
+    inputs = [function["input"] for function in _functions(connector)]
+    visible = {argument for schema in inputs for argument in _undeclared(schema)}
+    known = {argument for schema in inputs for argument in _undeclared(_without_marks(schema))}
+    for name in DECLARED[connector]:
+        pattern = name.replace("[", "[[]")
+        assert any(fnmatchcase(argument, pattern) for argument in known), f"{connector} : {name} n'existe pas"
+        left = sorted(argument for argument in visible if fnmatchcase(argument, pattern))
+        assert not left, f"{connector} : sans marque, {left}"
