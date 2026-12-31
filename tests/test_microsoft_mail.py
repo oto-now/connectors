@@ -364,9 +364,10 @@ def test_refus_sur_sa_propre_boite_inchange(calls, client):
     assert not isinstance(e.value, MailboxAccessError)
 
 
-def test_autre_erreur_sur_une_boite_non_requalifiee(calls, client):
-    from oto.tools.microsoft import MailboxAccessError
-    calls.responses.append(_Resp({"error": {"code": "TooManyRequests"}}, status_code=429))
+def test_autre_erreur_sur_une_boite_non_requalifiee(calls, client, monkeypatch):
+    from oto.tools.microsoft import MailboxAccessError, _transport
+    monkeypatch.setattr(_transport, "_sleep", lambda s: None)
+    calls.responses.extend([_Resp({"error": {"code": "TooManyRequests"}}, status_code=429)] * 3)
     with pytest.raises(UpstreamHTTPError) as e:
         client.list_folders(mailbox=BOITE)
     assert e.value.status_code == 429 and not isinstance(e.value, MailboxAccessError)
