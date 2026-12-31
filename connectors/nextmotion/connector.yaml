@@ -15,10 +15,11 @@
 # an appointment also its subject; a quote, an invoice (embedded in a payment too) and a
 # credit note lose their title, notes, free text, rebate details, template text, the
 # details of their lines and sub-prices, a credit note line its label, and the link to their
-# document: they come out by an allow-list (output.keep) at each level, the document, its lines and
-# their sub-prices, the issuer of a credit note, the invoice of a payment, so a field Nextmotion adds
-# there does not come out, nor two values whose shape the schema does not say (the subpayment of a
-# payment, the properties of a label). No photograph of a practitioner comes out of an appointment, a
+# document. All of these, and an appointment request, come out by an allow-list (output.keep) at each
+# level (the lines of a document and their sub-prices, the event of an appointment and its
+# practitioners, the steps of a journey…), so a field Nextmotion adds there does not come out, nor a
+# value whose shape the schema does not say (the subpayment of a payment, the properties of a label,
+# the week days of a recurrence, the step lists of a journey and of a visit type). No photograph of a practitioner comes out of an appointment, a
 # journey or a credit note; a journey loses the labels of its steps and the name of its consultation, a logged
 # call its notes, summary, transcript and recording; a lead loses its notes; the
 # answers to a document's questionnaire are not sent. No function sends a message (email,
@@ -70,7 +71,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 6.0.0
+  version: 7.0.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -157,21 +158,31 @@ functions:
     path: /v4/clinics/{clinic_id}/calendar_appointments
     query: {date: date, patient: patient_id, limit: limit, offset: offset}
   output:
-    strip:
-    - data.calendar_event.doctors.photograph
-    - data.calendar_event.doctors.preview_photograph
-    - data.calendar_event.title
-    - data.calendar_event.subtitle
-    - data.calendar_event.notes
-    - data.subject
-    - data.calendar_event.appointment_scheduled_sms
-    - data.calendar_event.appointment_scheduled_whatsapp_msg
-    - data.calendar_event.appointment_reminder_sms
-    - data.calendar_event.appointment_reminder_whatsapp_msg
-    - data.calendar_event.appointment_canceled_sms
-    - data.calendar_event.appointment_canceled_whatsapp_msg
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    keep: &appointment_kept
+      data: [calendar_event, created_time, custom_status, device, id, journey, modified_time, patient, request,
+        room, status, statuses, sub_visit_type, visit, visit_type]
+      data.patient: [id, first_name, last_name]
+      data.calendar_event: [appointment_devices, appointment_room_id, appointment_rooms, clinic_id, color,
+        created_time, custom_recurrence_end_date, custom_recurrence_interval,
+        custom_recurrence_month_by_day_number, custom_recurrence_step, doctors, duration_minutes, end_time,
+        end_time_utc_offset, end_time_utc_offset_seconds, id, initial_end_time, initial_start_time,
+        modified_time, recurrence, resource_ids, start_time, start_time_utc_offset,
+        start_time_utc_offset_seconds, treatment_session_status, type]
+      data.calendar_event.appointment_devices: [color, created_time, id, modified_time, name]
+      data.calendar_event.appointment_rooms: [color, created_time, id, modified_time, name]
+      data.calendar_event.doctors: [color, created_time, id, modified_tme, prefixed_name]
+      data.custom_status: [color, created_time, id, is_system, modified_time, name, system_name, type]
+      data.device: [color, created_time, id, modified_time, name]
+      data.room: [color, created_time, id, modified_time, name]
+      data.journey: [created_time, id, modified_time]
+      data.request: [created_time, id, modified_time, status]
+      data.visit_type: [bolt_note, category, color, created_time, duration_minutes, has_bolt_note,
+        has_provider_sign, has_quickfill_note_tmpl, id, modified_time, price, subject]
+      data.visit_type.bolt_note: [created_time, id, modified_time, name]
+      data.visit_type.category: [created_time, id, modified_time, name, position, speciality]
+      data.sub_visit_type: [color, created_time, display_in_agenda, display_in_dashboard, duration_minutes,
+        has_bolt_note, has_bolt_note_fields_tmpl, id, modified_time, price, subject]
+    sample: &appointment_sample {"data": {"calendar_event": {"appointment_canceled_sms": "a-0", "appointment_canceled_whatsapp_msg": "a-0", "appointment_devices": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}], "appointment_reminder_sms": "a-0", "appointment_reminder_whatsapp_msg": "a-0", "appointment_room_id": "00000000-0000-4000-8000-000000000000", "appointment_rooms": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}], "appointment_scheduled_sms": "a-0", "appointment_scheduled_whatsapp_msg": "a-0", "clinic_id": "00000000-0000-4000-8000-000000000000", "color": "c-0", "created_time": "2026-01-01T00:00:00Z", "custom_recurrence_end_date": "c-0", "custom_recurrence_interval": "c-0", "custom_recurrence_month_by_day_number": false, "custom_recurrence_step": 0, "custom_recurrence_week_days": "c-0", "doctors": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_tme": "m-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "status": 1, "width": 0}, "prefixed_name": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "status": 1, "width": 0}}], "duration_minutes": 0, "end_time": "2026-01-01T00:00:00Z", "end_time_utc_offset": "e-0", "end_time_utc_offset_seconds": 0, "id": "00000000-0000-4000-8000-000000000000", "initial_end_time": "2026-01-01T00:00:00Z", "initial_start_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "notes": "n-0", "recurrence": "r-0", "resource_ids": ["r-0"], "start_time": "2026-01-01T00:00:00Z", "start_time_utc_offset": "s-0", "start_time_utc_offset_seconds": 0, "subtitle": "s-0", "title": "t-0", "treatment_session_status": "t-0", "type": "t-0"}, "created_time": "2026-01-01T00:00:00Z", "custom_status": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "is_system": false, "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "properties": "p-0", "system_name": "s-0", "type": "patient"}, "device": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "id": "00000000-0000-4000-8000-000000000000", "journey": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z"}, "modified_time": "2026-01-01T00:00:00Z", "patient": {"age": 0, "allow_appointment_requests": false, "birth_date": "1990-01-01", "created_time": "2026-01-01T00:00:00Z", "email": "p-0@example.test", "first_name": "f-0", "gender": 0, "id": "00000000-0000-4000-8000-000000000000", "is_active": false, "last_name": "l-0", "modified_time": "2026-01-01T00:00:00Z", "phone_number": "p-0", "zip_code": "z-0"}, "request": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "status": "s-0"}, "room": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "status": "s-0", "statuses": ["none"], "sub_visit_type": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "display_in_agenda": false, "display_in_dashboard": false, "duration_minutes": 0, "has_bolt_note": false, "has_bolt_note_fields_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}, "subject": "s-0", "visit": "v-0", "visit_type": {"bolt_note": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "category": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "speciality": "aesthetic_doctor"}, "color": "c-0", "created_time": "2026-01-01T00:00:00Z", "duration_minutes": 0, "has_bolt_note": false, "has_provider_sign": false, "has_quickfill_note_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "journey_steps_order": "j-0", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}}}
 - name: get_appointment
   class: read
   description: >-
@@ -196,21 +207,8 @@ functions:
     message: No appointment with this id visible to the key's user.
   call: {method: GET, path: '/v4/calendar_appointments/{appointment_id}'}
   output:
-    strip:
-    - data.calendar_event.doctors.photograph
-    - data.calendar_event.doctors.preview_photograph
-    - data.calendar_event.title
-    - data.calendar_event.subtitle
-    - data.calendar_event.notes
-    - data.subject
-    - data.calendar_event.appointment_scheduled_sms
-    - data.calendar_event.appointment_scheduled_whatsapp_msg
-    - data.calendar_event.appointment_reminder_sms
-    - data.calendar_event.appointment_reminder_whatsapp_msg
-    - data.calendar_event.appointment_canceled_sms
-    - data.calendar_event.appointment_canceled_whatsapp_msg
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    keep: *appointment_kept
+    sample: *appointment_sample
 - name: list_appointment_billed_counts
   class: read
   description: >-
@@ -383,21 +381,8 @@ functions:
       statuses: statuses
     constants: {body: {send_appointment_modified_email: false, send_appointment_modified_sms: false}}
   output:
-    strip:
-    - data.calendar_event.doctors.photograph
-    - data.calendar_event.doctors.preview_photograph
-    - data.calendar_event.title
-    - data.calendar_event.subtitle
-    - data.calendar_event.notes
-    - data.subject
-    - data.calendar_event.appointment_scheduled_sms
-    - data.calendar_event.appointment_scheduled_whatsapp_msg
-    - data.calendar_event.appointment_reminder_sms
-    - data.calendar_event.appointment_reminder_whatsapp_msg
-    - data.calendar_event.appointment_canceled_sms
-    - data.calendar_event.appointment_canceled_whatsapp_msg
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "subject": "s-1", "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    keep: *appointment_kept
+    sample: *appointment_sample
 - name: search_time_slots
   class: read
   description: >-
@@ -508,14 +493,18 @@ functions:
     path: /v4/clinics/{clinic_id}/appointment_requests
     query: {status: status, limit: limit, offset: offset}
   output:
-    strip:
-    - data.doctor.photograph
-    - data.doctor.preview_photograph
-    keep:
-      data: [id, created_time, modified_time, first_name, last_name, start_time,
-        start_time_utc_offset, start_time_utc_offset_seconds, end_time, end_time_utc_offset,
-        end_time_utc_offset_seconds, appointment_room_id, doctor, visit_type, sub_visit_type]
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000002", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "last_name": "l-0", "email": "p-0@example.test", "phone_number": "+33100000000", "birth_date": "1990-01-01", "age": 36, "gender": 0, "start_time": "2026-01-02T09:00:00Z", "start_time_utc_offset": "+01:00", "start_time_utc_offset_seconds": 3600, "end_time": "2026-01-02T09:30:00Z", "end_time_utc_offset": "+01:00", "end_time_utc_offset_seconds": 3600, "appointment_room_id": "00000000-0000-4000-8000-000000000003", "doctor": {"id": "00000000-0000-4000-8000-000000000004", "first_name": "f-1", "last_name": "l-1", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}, "visit_type": {"id": "00000000-0000-4000-8000-000000000005"}, "sub_visit_type": {"id": "00000000-0000-4000-8000-000000000006"}, "pre_payment_message": "m-0", "pre_payment_url": "https://pay.example.test/0"}}
+    keep: &request_kept
+      data: [appointment_room_id, created_time, doctor, end_time, end_time_utc_offset,
+        end_time_utc_offset_seconds, first_name, id, last_name, modified_time, start_time,
+        start_time_utc_offset, start_time_utc_offset_seconds, sub_visit_type, visit_type]
+      data.doctor: [id, first_name, last_name, prefixed_name, kind, is_disabled]
+      data.visit_type: [bolt_note, category, color, created_time, duration_minutes, has_bolt_note,
+        has_provider_sign, has_quickfill_note_tmpl, id, modified_time, price, subject]
+      data.visit_type.bolt_note: [created_time, id, modified_time, name]
+      data.visit_type.category: [created_time, id, modified_time, name, position, speciality]
+      data.sub_visit_type: [color, created_time, display_in_agenda, display_in_dashboard, duration_minutes,
+        has_bolt_note, has_bolt_note_fields_tmpl, id, modified_time, price, subject]
+    sample: &request_sample {"data": {"age": 0, "appointment_room_id": "00000000-0000-4000-8000-000000000000", "birth_date": "1990-01-01", "created_time": "2026-01-01T00:00:00Z", "doctor": {"created_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "id": "00000000-0000-4000-8000-000000000000", "is_disabled": false, "kind": 5, "last_name": "l-0", "modified_time": "2026-01-01T00:00:00Z", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}, "preferred_language": "p-0", "prefixed_name": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "width": 0}}, "email": "p-0@example.test", "end_time": "2026-01-01T00:00:00Z", "end_time_utc_offset": "e-0", "end_time_utc_offset_seconds": 0, "first_name": "f-0", "gender": 0, "id": "00000000-0000-4000-8000-000000000000", "last_name": "l-0", "modified_time": "2026-01-01T00:00:00Z", "phone_number": "p-0", "pre_payment_message": "p-0", "pre_payment_url": "p-0", "start_time": "2026-01-01T00:00:00Z", "start_time_utc_offset": "s-0", "start_time_utc_offset_seconds": 0, "sub_visit_type": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "display_in_agenda": false, "display_in_dashboard": false, "duration_minutes": 0, "has_bolt_note": false, "has_bolt_note_fields_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}, "visit_type": {"bolt_note": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "category": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "speciality": "aesthetic_doctor"}, "color": "c-0", "created_time": "2026-01-01T00:00:00Z", "duration_minutes": 0, "has_bolt_note": false, "has_provider_sign": false, "has_quickfill_note_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "journey_steps_order": "j-0", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}}}
 - name: get_appointment_request
   class: read
   description: >-
@@ -541,19 +530,14 @@ functions:
     message: No appointment request with this id visible to the key's user.
   call: {method: GET, path: '/v4/appointment_requests/{appointment_request_id}'}
   output:
-    strip:
-    - data.doctor.photograph
-    - data.doctor.preview_photograph
-    keep:
-      data: [id, created_time, modified_time, first_name, last_name, start_time,
-        start_time_utc_offset, start_time_utc_offset_seconds, end_time, end_time_utc_offset,
-        end_time_utc_offset_seconds, appointment_room_id, doctor, visit_type, sub_visit_type]
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000002", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "first_name": "f-0", "last_name": "l-0", "email": "p-0@example.test", "phone_number": "+33100000000", "birth_date": "1990-01-01", "age": 36, "gender": 0, "start_time": "2026-01-02T09:00:00Z", "start_time_utc_offset": "+01:00", "start_time_utc_offset_seconds": 3600, "end_time": "2026-01-02T09:30:00Z", "end_time_utc_offset": "+01:00", "end_time_utc_offset_seconds": 3600, "appointment_room_id": "00000000-0000-4000-8000-000000000003", "doctor": {"id": "00000000-0000-4000-8000-000000000004", "first_name": "f-1", "last_name": "l-1", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}, "visit_type": {"id": "00000000-0000-4000-8000-000000000005"}, "sub_visit_type": {"id": "00000000-0000-4000-8000-000000000006"}, "pre_payment_message": "m-0", "pre_payment_url": "https://pay.example.test/0"}}
+    keep: *request_kept
+    sample: *request_sample
 - name: list_calendar_journeys
   class: read
   description: >-
-    List clinic's calendar journeys. A patient's path through the clinic on an appointment (required /
-    completed steps). Each journey embeds its patient, reduced to id and name; the free texts of its event (title,
+    List clinic's calendar journeys. A patient's path through the clinic on an appointment: step_links gives
+    each step and whether it is satisfied; the lists of required, completed, skipped and not applicable steps
+    are not served. Each journey embeds its patient, reduced to id and name; the free texts of its event (title,
     subtitle, notes, texts of the SMS and WhatsApp messages), the labels of its steps and the name of its
     consultation are not served. Paginated by limit and offset; the answer is {count, next, previous, data}.
     In French: parcours patient, étapes du parcours en
@@ -654,22 +638,29 @@ functions:
       limit: limit
       offset: offset
   output:
-    strip:
-    - data.calendar_event.doctors.photograph
-    - data.calendar_event.doctors.preview_photograph
-    - data.calendar_event.title
-    - data.calendar_event.subtitle
-    - data.calendar_event.notes
-    - data.calendar_event.appointment_scheduled_sms
-    - data.calendar_event.appointment_scheduled_whatsapp_msg
-    - data.calendar_event.appointment_reminder_sms
-    - data.calendar_event.appointment_reminder_whatsapp_msg
-    - data.calendar_event.appointment_canceled_sms
-    - data.calendar_event.appointment_canceled_whatsapp_msg
-    - data.step_links.label
-    - data.consultation.name
-    keep: {data.patient: [id, first_name, last_name]}
-    sample: {"data": {"calendar_event": {"id": "e-0", "title": "t-0", "subtitle": "s-0", "notes": "n-0", "appointment_scheduled_sms": "m-0", "appointment_scheduled_whatsapp_msg": "m-1", "appointment_reminder_sms": "m-2", "appointment_reminder_whatsapp_msg": "m-3", "appointment_canceled_sms": "m-4", "appointment_canceled_whatsapp_msg": "m-5", "doctors": [{"id": "00000000-0000-4000-8000-000000000004", "prefixed_name": "n-0", "photograph": {"id": "f-2", "media_file": "https://files.example.test/p2.jpg"}, "preview_photograph": {"id": "f-3", "media_file": "https://files.example.test/p3.jpg"}}]}, "step_links": [{"label": "x-0"}], "consultation": {"name": "x-1"}, "patient": {"id": "00000000-0000-4000-8000-000000000001", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "birth_date": "1990-01-01", "age": 36, "gender": 0, "email": "p-0@example.test", "phone_number": "+33100000000", "zip_code": "00000", "is_active": true, "allow_appointment_requests": false}}}
+    keep:
+      data: [appointment_room, calendar_appointment, calendar_event, consultation, created_time, id,
+        modified_time, patient, step_links, sub_visit_type, visit_type]
+      data.patient: [id, first_name, last_name]
+      data.calendar_event: [appointment_devices, appointment_room_id, appointment_rooms, clinic_id, color,
+        created_time, custom_recurrence_end_date, custom_recurrence_interval,
+        custom_recurrence_month_by_day_number, custom_recurrence_step, doctors, duration_minutes, end_time,
+        end_time_utc_offset, end_time_utc_offset_seconds, id, initial_end_time, initial_start_time,
+        modified_time, recurrence, resource_ids, start_time, start_time_utc_offset,
+        start_time_utc_offset_seconds, treatment_session_status, type]
+      data.calendar_event.appointment_devices: [color, created_time, id, modified_time, name]
+      data.calendar_event.appointment_rooms: [color, created_time, id, modified_time, name]
+      data.calendar_event.doctors: [color, created_time, id, modified_tme, prefixed_name]
+      data.appointment_room: [color, created_time, id, modified_time, name]
+      data.consultation: [created_time, id, modified_time]
+      data.step_links: [id, object_id, object_type, satisfied, step]
+      data.visit_type: [bolt_note, category, color, created_time, duration_minutes, has_bolt_note,
+        has_provider_sign, has_quickfill_note_tmpl, id, modified_time, price, subject]
+      data.visit_type.bolt_note: [created_time, id, modified_time, name]
+      data.visit_type.category: [created_time, id, modified_time, name, position, speciality]
+      data.sub_visit_type: [color, created_time, display_in_agenda, display_in_dashboard, duration_minutes,
+        has_bolt_note, has_bolt_note_fields_tmpl, id, modified_time, price, subject]
+    sample: {"data": {"appointment_room": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "calendar_appointment": "c-0", "calendar_event": {"appointment_canceled_sms": "a-0", "appointment_canceled_whatsapp_msg": "a-0", "appointment_devices": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}], "appointment_reminder_sms": "a-0", "appointment_reminder_whatsapp_msg": "a-0", "appointment_room_id": "00000000-0000-4000-8000-000000000000", "appointment_rooms": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}], "appointment_scheduled_sms": "a-0", "appointment_scheduled_whatsapp_msg": "a-0", "clinic_id": "00000000-0000-4000-8000-000000000000", "color": "c-0", "created_time": "2026-01-01T00:00:00Z", "custom_recurrence_end_date": "c-0", "custom_recurrence_interval": "c-0", "custom_recurrence_month_by_day_number": false, "custom_recurrence_step": 0, "custom_recurrence_week_days": "c-0", "doctors": [{"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_tme": "m-0", "photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "status": 1, "width": 0}, "prefixed_name": "p-0", "preview_photograph": {"file_size": 0, "file_uti": "f-0", "height": 0, "id": "00000000-0000-4000-8000-000000000000", "media_file": "https://files.example.test/f0.pdf", "status": 1, "width": 0}}], "duration_minutes": 0, "end_time": "2026-01-01T00:00:00Z", "end_time_utc_offset": "e-0", "end_time_utc_offset_seconds": 0, "id": "00000000-0000-4000-8000-000000000000", "initial_end_time": "2026-01-01T00:00:00Z", "initial_start_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "notes": "n-0", "recurrence": "r-0", "resource_ids": ["r-0"], "start_time": "2026-01-01T00:00:00Z", "start_time_utc_offset": "s-0", "start_time_utc_offset_seconds": 0, "subtitle": "s-0", "title": "t-0", "treatment_session_status": "t-0", "type": "t-0"}, "completed_steps": "c-0", "consultation": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "not_applicable_steps": "n-0", "patient": {"age": 0, "allow_appointment_requests": false, "birth_date": "1990-01-01", "created_time": "2026-01-01T00:00:00Z", "email": "p-0@example.test", "first_name": "f-0", "gender": 0, "id": "00000000-0000-4000-8000-000000000000", "is_active": false, "last_name": "l-0", "modified_time": "2026-01-01T00:00:00Z", "phone_number": "p-0", "zip_code": "z-0"}, "required_steps": "r-0", "skipped_steps": "s-0", "step_links": [{"id": "00000000-0000-4000-8000-000000000000", "label": "l-0", "object_id": "00000000-0000-4000-8000-000000000000", "object_type": "quote", "satisfied": false, "step": "patient_info"}], "sub_visit_type": {"color": "c-0", "created_time": "2026-01-01T00:00:00Z", "display_in_agenda": false, "display_in_dashboard": false, "duration_minutes": 0, "has_bolt_note": false, "has_bolt_note_fields_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}, "visit_type": {"bolt_note": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0"}, "category": {"created_time": "2026-01-01T00:00:00Z", "id": "00000000-0000-4000-8000-000000000000", "modified_time": "2026-01-01T00:00:00Z", "name": "n-0", "position": 0, "speciality": "aesthetic_doctor"}, "color": "c-0", "created_time": "2026-01-01T00:00:00Z", "duration_minutes": 0, "has_bolt_note": false, "has_provider_sign": false, "has_quickfill_note_tmpl": false, "id": "00000000-0000-4000-8000-000000000000", "journey_steps_order": "j-0", "modified_time": "2026-01-01T00:00:00Z", "price": "0.00", "subject": "s-0"}}}
 - name: list_calendar_absences
   class: read
   description: >-

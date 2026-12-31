@@ -4,7 +4,8 @@ Les commentaires du praticien sur un patient (`doctor_comments`) et ses photogra
 sortent par aucune fonction de la description ; un devis, une facture, un avoir, un paiement,
 un rendez-vous ou un parcours ne garde de son patient que `id`, `first_name` et `last_name` ;
 une demande de rendez-vous garde le nom du demandeur, sans ses coordonnées. Un document de
-vente et ses objets (lignes, sous-tarifs, émetteur…) ne sortent que par liste blanche. Les textes libres
+vente, un rendez-vous, un parcours, une demande de rendez-vous et tous leurs objets (lignes,
+événement, praticiens, étapes…) ne sortent que par liste blanche. Les textes libres
 liés à un patient (titre, sous-titre et notes de l'événement d'un rendez-vous ou d'un
 parcours, et textes de ses SMS et WhatsApp ; objet d'un rendez-vous ; titre, notes, texte
 libre, détail de remise, texte de modèle, détail des lignes et de leurs sous-tarifs, libellé
@@ -15,8 +16,8 @@ s'envoient pas, ni les réponses au questionnaire d'un document (`autocomplete`)
 fonction n'envoie de message au patient (e-mail, SMS, WhatsApp) ni n'en écrit le contenu :
 modèles de messages et e-mails après soin se lisent seulement.
 
-Le patient et les documents de vente gardent une liste blanche de champs (`output.keep`), les
-autres textes libres partent par une liste de chemins (`output.strip`) : ces tests les jouent sur une réponse
+Tout ce qui porte un patient garde une liste blanche de champs (`output.keep`), les autres
+textes libres partent par une liste de chemins (`output.strip`) : ces tests les jouent sur une réponse
 construite depuis l'extrait du schéma public (`fixtures/nextmotion_openapi_subset.json`,
 servi à /open_api/docs/schema, relu le 2026-12-31 : pour chaque fonction décrite, son
 opération avec corps de requête et réponses 200/201/204, et les schémas qu'elles atteignent ;
@@ -320,8 +321,13 @@ def test_un_patient_renomme_par_l_editeur_fait_echouer_l_appel(nom):
     assert "v-" not in str(refus.value)
 
 
-VENTES = sorted(n for n, (_, _, pat) in ANALYSES.items()
-                if PATIENT in {pat[c] for c in set(pat) - {("data",)}})
+def _sans_forme(nom):
+    """Les champs de la réponse dont le schéma ne dit pas la forme (`{"readOnly": true}`)."""
+    trouves = []
+    _construit(_reponse(_operation(_fonction(nom))), trouves=trouves)
+    return {chemin for chemin, porteur, _ in trouves
+            if porteur in SCHEMAS
+            and not set(SCHEMAS[porteur]["properties"][chemin[-1]]) - {"readOnly", "description"}}
 
 
 def _marque(valeur):
@@ -335,18 +341,32 @@ def _marque(valeur):
         valeur["champ_neuf"] = "valeur-neuve"
 
 
-@pytest.mark.parametrize("nom", VENTES)
-def test_un_champ_ajoute_a_un_document_de_vente_ne_sort_pas_a_aucune_profondeur(nom):
-    """Chaque objet d'un devis, d'une facture, d'un avoir ou d'un paiement est borné : le
-    document, son patient, ses lignes, leurs sous-tarifs, son émetteur, sa facture."""
-    assert {"get_quote", "pay_invoice", "create_credit_note", "list_payments"} <= set(VENTES)
+@pytest.mark.parametrize("nom", AVEC_PATIENT)
+def test_un_champ_ajoute_ne_sort_a_aucune_profondeur(nom):
+    """Chaque objet d'une réponse qui porte un patient est borné : un document de vente et ses
+    lignes, un rendez-vous, son événement et ses praticiens, un parcours et ses étapes…"""
     reponse = copy.deepcopy(ANALYSES[nom][0])
     _marque(reponse["data"])
     assert "valeur-neuve" not in json.dumps(serve.result(_fonction(nom), [reponse]))
 
 
+@pytest.mark.parametrize("nom", AVEC_PATIENT)
+def test_une_valeur_sans_forme_dite_ne_sort_pas(nom):
+    """Une liste blanche ne peut pas borner une valeur dont le schéma ne dit rien."""
+    sortie, items = _servi(nom)
+    for chemin in _sans_forme(nom):
+        assert not any(chemin[-1] in o for o in _sous(sortie, items, chemin[:-1])
+                       if isinstance(o, dict)), chemin
+
+
+def test_les_valeurs_sans_forme_dite_sont_deduites():
+    assert ("data", "completed_steps") in _sans_forme("list_calendar_journeys")
+    assert ("data", "subpayment") in _sans_forme("get_payment")
+
+
 @pytest.mark.parametrize("nom", ["list_appointments", "get_appointment", "update_appointment",
-                                 "list_calendar_journeys", "create_credit_note"])
+                                 "list_calendar_journeys", "create_credit_note",
+                                 "list_appointment_requests", "get_appointment_request"])
 def test_aucune_photographie_d_un_praticien_ne_sort(nom):
     assert "photograph" in json.dumps(ANALYSES[nom][0])
     assert "photograph" not in json.dumps(_servi(nom)[0])
