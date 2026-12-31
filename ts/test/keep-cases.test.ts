@@ -6,6 +6,7 @@ import { Ajv2020 } from "ajv/dist/2020.js"
 import { describe, expect, it } from "vitest"
 import { connector, keepAnswerRefusals, keepCases, keepRefusals, keepRefusedOutputs } from "../src/keep-cases"
 import { connectors } from "../src"
+import { keepRefusal } from "../src/custom-api/rules"
 import type { Output } from "../src/types"
 
 const ajv = new Ajv2020({ strictTypes: false, strictTuples: false, validateFormats: false })
@@ -47,6 +48,15 @@ describe("keep cases", () => {
     expect(optional?.keepOptional).toEqual(["patient"])
     // `output.sample` est une garde de la fabrique : jamais dans une définition générée.
     for (const fn of connector.functions) expect(Object.keys(fn.output ?? {})).not.toContain("sample")
+  })
+
+  it("should be judged by the TypeScript copy of rule 32 as by the fabrique", () => {
+    for (const fn of connector.functions) {
+      const output: Output | undefined = fn.output
+      expect(keepRefusal(output?.keep ?? {}, output?.strip), fn.name).toBeNull()
+    }
+    const shared = keepRefusedOutputs.filter((r) => r.output.keepOptional === undefined)
+    for (const r of shared) expect(keepRefusal(r.output.keep ?? {}, r.output.strip)?.slice(0, 2), r.name).toEqual([r.refusal, r.path])
   })
 
   it.each(keepRefusedOutputs.map((r) => [r.name, r] as const))("%s: one refusal, on a path it declares", (_name, r) => {

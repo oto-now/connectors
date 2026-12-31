@@ -369,7 +369,8 @@ export function stripRefusal(paths: readonly string[]): [string, string, string]
 
 /**
  * Règle 32 : le premier défaut d'une table `keep`, `[code, chemin, raison]`, ou `null`. `strip`, les chemins que la sortie
- * retire avant : un objet retiré n'a rien à garder.
+ * retire avant : un objet retiré n'a rien à garder. Un chemin sous un autre est admis si l'objet du dessus le plus proche
+ * garde la clé qui y mène : il réduit encore, jamais il n'élargit.
  */
 export function keepRefusal(
   keep: { readonly [path: string]: readonly string[] },
@@ -381,9 +382,12 @@ export function keepRefusal(
       return ["keep_path_malformed", path, "a path is keys separated by dots, each non-empty (no leading, trailing or doubled dot)"]
   }
   for (const path of paths) {
-    const above = paths.find((other) => path.startsWith(`${other}.`))
-    if (above !== undefined)
-      return ["keep_path_overlaps", path, `lies under ${repr(above)}, another path of keep, which keeps only the keys it lists`]
+    const above = paths.filter((other) => path.startsWith(`${other}.`)).sort((a, b) => b.length - a.length)[0]
+    if (above !== undefined) {
+      const towards = path.slice(above.length + 1).split(".")[0] ?? ""
+      if (!(keep[above] ?? []).includes(towards))
+        return ["keep_path_overlaps", path, `lies under ${repr(above)}, another path of keep, whose list does not hold ${repr(towards)}: add it there`]
+    }
     const removed = strip.find((other) => path === other || path.startsWith(`${other}.`))
     if (removed !== undefined)
       return ["keep_path_overlaps", path, `is or lies under ${repr(removed)} of strip, which is already removed whole`]

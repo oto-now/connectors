@@ -155,3 +155,4 @@ Le rapport à blanc, `python -m oto.connectors.custom_api.rapport <export.json> 
 - 2026-12-30 : `connector.terms` admis par le profil, facultatif : l'accord avant de brancher un compte vaut aussi pour un connecteur personnalisé — décidé par le mainteneur.
 - 2026-12-31 : `output.keep_optional` admis par le profil avec `keep`, même règle 32 — proposé (issue #356), à valider par le mainteneur.
 - 2026-12-31 : `output.keep_optional` exige `projection` dans le profil aussi, même règle 32 — proposé (issue #356), à valider par le mainteneur.
+- 2026-12-31 : un chemin d'`output.keep` sous un autre admis dans le profil aussi, même règle 32 — proposé, à valider par le mainteneur.
