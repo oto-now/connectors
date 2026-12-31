@@ -54,7 +54,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.4.0
+  version: 2.5.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:

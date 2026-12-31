@@ -16,6 +16,7 @@ from googleapiclient.discovery import build
 from oto.tools.common.bounded_read import FileTooLarge, check_max_bytes
 from oto.tools.common.credentials import require
 
+from ._forwarding import ForwardingMixin
 from ._reply import (
     REPLY_HEADERS, latest_of, reply_recipients, reply_subject, threading_headers,
 )
@@ -74,7 +75,7 @@ def _api_id(value: Optional[str], name: str = 'message_id') -> None:
         raise GmailClientError(refusal)
 
 
-class GmailClient:
+class GmailClient(ForwardingMixin):
     """Gmail API client.
 
     Args:
