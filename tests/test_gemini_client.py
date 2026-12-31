@@ -135,3 +135,20 @@ def test_create_image_leve_une_erreur_amont_typee(monkeypatch):
 def test_create_image_refuse_un_prompt_vide(bad):
     with pytest.raises(ValueError):
         mod.GeminiClient(api_key="k").create_image(bad, "m")
+
+
+def test_un_appel_de_texte_nomme_son_modele(monkeypatch):
+    """Aucun repli sur le modèle d'image : sans modèle, rien ne part."""
+    vus = _capture(monkeypatch, _Rep(200, {"candidates": [
+        {"content": {"parts": [{"text": "ok"}]}}]}))
+    msg = [{"role": "user", "content": "bonjour"}]
+    sans = mod.GeminiClient(api_key="k")
+    with pytest.raises(ValueError, match="needs a model"):
+        sans.chat(msg)
+    with pytest.raises(ValueError, match="needs a model"):
+        sans.complete("consigne", "bonjour")
+    assert vus == []
+    sans.chat(msg, model="un-modele")
+    assert mod.GeminiClient(api_key="k", model="celui-du-client").complete("c", "b") == "ok"
+    assert [u.rsplit("/", 1)[1] for u, _ in vus] == [
+        "un-modele:generateContent", "celui-du-client:generateContent"]

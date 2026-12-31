@@ -35,6 +35,9 @@ from ..common.errors import raise_for_upstream
 from ..common.path_segment import path_segment
 from ..http.client import refuse_redirect
 
+# Stable, never a preview nor a "latest" alias. Google publishes no dated name for it.
+DEFAULT_IMAGE_MODEL = "gemini-3-pro-image"
+
 
 class GeminiClient:
     """
@@ -44,11 +47,15 @@ class GeminiClient:
     - Chat completions (text)
     - Image generation (Gemini 3 Pro Image)
     - Style reference support for image generation
+
+    `model` is the default of the text methods (`chat`, `complete`), which raise
+    `ValueError` when neither the client nor the call names one. The image methods do
+    not use it.
     """
 
     BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
-    def __init__(self, api_key: str = None, model: str = "gemini-3-pro-image"):
+    def __init__(self, api_key: str = None, model: Optional[str] = None):
         self.api_key = require(api_key, "GEMINI_API_KEY")
         self.model = model
 
@@ -175,11 +182,19 @@ class GeminiClient:
             messages: List of dicts with 'role' ('user'/'model') and 'content'
             temperature: Sampling temperature
             max_tokens: Maximum output tokens
-            model: Override default model
+            model: The text model, when the client names none. Never an image model:
+                those do not support `maxOutputTokens`.
 
         Returns:
             Full API response dict
+
+        Raises:
+            ValueError before any call when neither the call nor the client names a model.
         """
+        chosen = model or self.model
+        if not chosen:
+            raise ValueError(
+                "Gemini chat needs a model: none was given to the call nor to the client")
         contents = []
         system_instruction = None
 
@@ -205,7 +220,7 @@ class GeminiClient:
                 "parts": [{"text": system_instruction}]
             }
 
-        resp = self._post(self._url(model or self.model, "generateContent"), payload, 60)
+        resp = self._post(self._url(chosen, "generateContent"), payload, 60)
         raise_for_upstream(resp, service="gemini")
 
         return resp.json()
@@ -234,7 +249,7 @@ class GeminiClient:
         style_guidelines: str = None,
         reference_image_path: str = None,
         output_dir: str = None,
-        model: str = "gemini-3-pro-image",
+        model: str = DEFAULT_IMAGE_MODEL,
     ) -> Dict[str, Any]:
         """
         Generate an image using Gemini.
@@ -315,7 +330,7 @@ class GeminiClient:
         prompt: str,
         image_b64: str,
         image_mime: str = "image/jpeg",
-        model: str = "gemini-3-pro-image",
+        model: str = DEFAULT_IMAGE_MODEL,
         reference_images: List[Dict[str, str]] | None = None,
         image_size: str | None = None,
     ) -> Dict[str, Any]:

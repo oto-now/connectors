@@ -15,7 +15,7 @@ from files_fake import answer as received
 from oto.connectors import descriptions, engine
 from oto.connectors.files import FileOutputError, file_output
 from oto.connectors.serve import refusal
-from oto.tools.gemini.client import GeminiClient
+from oto.tools.gemini.client import DEFAULT_IMAGE_MODEL, GeminiClient
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 KEY = {"api_key": "test-key-not-real"}
@@ -122,9 +122,10 @@ def test_a_missing_quota_says_that_billing_is_needed(description):
 def test_no_model_shut_down_or_about_to_be_is_served(description):
     served = _function(description, "generate_image")["input"]["properties"]["model"]["enum"]
     assert SHUT_DOWN & set(served) == set()
-    assert GeminiClient(api_key="k").model in served
+    assert DEFAULT_IMAGE_MODEL in served
 
 
 def test_the_client_names_no_model_shut_down():
     for method in (GeminiClient.generate_image, GeminiClient.edit_image):
-        assert inspect.signature(method).parameters["model"].default not in SHUT_DOWN
+        assert inspect.signature(method).parameters["model"].default == DEFAULT_IMAGE_MODEL
+    assert DEFAULT_IMAGE_MODEL not in SHUT_DOWN
