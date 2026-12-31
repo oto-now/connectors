@@ -80,6 +80,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `outlook_calendar` | Outlook Calendar | 1.0.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 0 | 4 | non | 9 | oui | 0 |
 | `pappers` | Pappers | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 3 | non | 0 |
 | `pastel` | Pastel | 1.0.0 | clé | non | 12 | 6 | 1 | 5 | oui | 12 | non | 0 |
+| `payfit` | PayFit | 1.0.0 | clé | non | 22 | 16 | 0 | 6 | oui | 22 | non | 0 |
 | `pennylane` | Pennylane | 2.5.0 | clé | non | 125 | 78 | 32 | 15 | oui | 125 | non | 0 |
 | `pennylane_firm` | Pennylane (firm) | 1.1.3 | clé | non | 8 | 6 | 1 | 1 | oui | 8 | non | 0 |
 | `pharow` | Pharow | 1.0.0 | clé | non | 8 | 3 | 5 | 0 | oui, avec solde | 7 | non | 0 |
@@ -105,7 +106,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.3 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.2 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.2 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 87** |  |  |  |  | 1928 | 1222 | 430 | 276 |  | 1221 |  | 0 |
+| **total : 88** |  |  |  |  | 1950 | 1238 | 430 | 282 |  | 1243 |  | 0 |
 
 ## Par type
 
@@ -117,4 +118,4 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 63 | 1660 |
+| clé | 64 | 1682 |
