@@ -40,7 +40,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `fod` | France Open Data | 3.3.1 | clé ou connexion d'une personne (OAuth) | oui | 106 | 106 | 0 | 0 | oui | 106 | non | 0 |
 | `folk` | folk | 1.0.4 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 2.0.2 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
-| `gemini` | Google Gemini Images | 1.1.3 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
+| `gemini` | Google Gemini Images | 2.0.0 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `gmail` | Gmail | 2.4.0 | connexion d'une personne (OAuth) | non | 16 | 9 | 4 | 3 | non | 16 | oui | 0 |
 | `gocardless` | GoCardless | 1.0.2 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
@@ -68,7 +68,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `metricool` | Metricool | 2.0.0 | clé | non | 13 | 9 | 1 | 3 | oui | 13 | non | 0 |
 | `microsoft` | Microsoft 365 (SharePoint, OneDrive) | 4.0.1 | connexion d'une personne (OAuth) | non | 13 | 13 | 0 | 0 | non | 13 | non | 0 |
 | `microsoft_app` | Microsoft 365 mail (application access) | 1.0.4 | application du client (OAuth entre machines) | non | 6 | 4 | 1 | 1 | non | 0 | non | 0 |
-| `mistral` | Mistral AI | 1.0.3 | clé de l'hôte | oui | 1 | 1 | 0 | 0 | non | 1 | non | 0 |
+| `mistral` | Mistral AI | 2.0.0 | clé de l'hôte | oui | 1 | 1 | 0 | 0 | non | 1 | non | 0 |
 | `modjo` | Modjo | 2.0.2 | clé | non | 29 | 26 | 2 | 1 | oui | 29 | non | 0 |
 | `mux` | Mux | 1.0.2 | clé | non | 5 | 3 | 2 | 0 | oui | 5 | non | 0 |
 | `nextmotion` | Nextmotion | 4.0.0 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |

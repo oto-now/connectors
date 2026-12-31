@@ -203,3 +203,39 @@ def test_list_models_est_borne_et_authentifie(monkeypatch, c):
     assert vu["url"] == "https://api.mistral.ai/v1/models"
     assert vu["headers"] == {"Authorization": "Bearer test-key"}
     assert vu["timeout"]
+
+
+# --- chat : aucun modèle par défaut -------------------------------------------
+
+_CHATS = {
+    "chat": lambda c, **k: c.chat([], **k),
+    "chat_with_tools": lambda c, **k: c.chat_with_tools([], [], **k),
+    "complete": lambda c, **k: c.complete("s", "u", **k),
+    "complete_json": lambda c, **k: c.complete_json("s", "u", **k),
+}
+
+
+@pytest.fixture
+def chat_calls(monkeypatch):
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(kwargs["json"]["model"])
+        return _Resp({"choices": [{"message": {"content": "{}"}}]})
+    monkeypatch.setattr(mistral_client.requests, "post", post)
+    return sent
+
+
+@pytest.mark.parametrize("method", _CHATS)
+def test_un_chat_sans_modele_leve_avant_tout_appel(chat_calls, method):
+    with pytest.raises(ValueError, match="needs a model"):
+        _CHATS[method](MistralClient(api_key="k"))
+    assert chat_calls == []
+
+
+@pytest.mark.parametrize("method", _CHATS)
+def test_le_modele_de_l_appel_l_emporte_sur_celui_du_client(chat_calls, method):
+    client = MistralClient(api_key="k", model="mistral-small-2603")
+    _CHATS[method](client)
+    _CHATS[method](client, model="mistral-large-2512")
+    assert chat_calls == ["mistral-small-2603", "mistral-large-2512"]

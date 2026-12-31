@@ -4,6 +4,8 @@
 # 1.0.0: one method of the existing client (oto.tools.mistral, MistralClient.transcribe), the client unchanged.
 # 1.0.1: the audio may also be a file on a page the caller reads (its link /f/<id>), never consumed; the served text
 # says both kinds of file. Needs oto-core from its commit 9e58c01.
+# 2.0.0: the Python client has no default chat model any more: a chat call names its model, on the client or on the
+# call, or raises. The function described here is unchanged.
 #
 # The key is the host application's (holder: host), the same for every organization: no organization sets a key of
 # its own (decided by the maintainer on 2026-10-22; platform is the only mode). A refused key or a billing block
@@ -40,7 +42,7 @@ connector:
   logo_domain: mistral.ai
   terms: { url: "https://legal.mistral.ai/terms/commercial-terms-of-service", checked_on: "2026-12-29" }
   namespace: mistral
-  version: 1.0.3
+  version: 2.0.0
   api_version: v1
   base_url: https://api.mistral.ai/v1
   auth: { kind: bearer, token: api_key }

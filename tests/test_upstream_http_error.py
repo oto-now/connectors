@@ -180,11 +180,11 @@ def _client_cases():
         ("ashby", "POST", lambda k: AshbyClient(api_key=k).call("candidate.info", {})),
         ("attio", "GET", lambda k: AttioClient(api_key=k)._request(
             "GET", "objects/companies", params={"limit": 1})),
-        ("gemini", "POST", lambda k: GeminiClient(api_key=k).chat(msg)),
+        ("gemini", "POST", lambda k: GeminiClient(api_key=k, model="m").chat(msg)),
         ("greenhouse", "GET", lambda k: GreenhouseClient(api_key=k).get_candidate(1)),
         ("groq", "POST", lambda k: GroqClient(api_key=k).chat(msg)),
         ("lighton", "GET", lambda k: LightOnClient(api_key=k).list_workspaces()),
-        ("Mistral", "POST", lambda k: MistralClient(api_key=k).chat(msg)),
+        ("Mistral", "POST", lambda k: MistralClient(api_key=k, model="mistral-small-2603").chat(msg)),
         ("n8n", "GET", lambda k: N8nClient(api_key=k, base_url="https://n8n.example.org")
          .get_workflow("1")),
         ("recruitee", "GET", lambda k: RecruiteeClient(api_token=k, company_id="c1")
