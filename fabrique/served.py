@@ -7,7 +7,8 @@ connecteur, `<nom>.py`, qui porte `DESCRIPTION`, chargé à la demande, et `__in
 est une garde de la fabrique (règle 19), jamais un contrat ; et sans `confirm.reads` : le moteur Python ne fait pas ces
 lectures, et un hôte Python ne reçoit pas une promesse qu'il ne tient pas. Pour la même raison, le connecteur y est sans
 `accounts_never_shared` ni `send_limits`, et ses fonctions sans `send` ni `sends` : l'hôte Python partage un compte selon ses
-propres règles, ne plafonne aucun envoi et n'en tient pas la liste. Un connecteur qui a un `logo.png` y porte
+propres règles, ne plafonne aucun envoi et n'en tient pas la liste. Une fonction servie en TypeScript seulement
+(`fabrique/forward.py`, `typescript_only`) y est absente : aucun outil n'y échoue à l'appel. Un connecteur qui a un `logo.png` y porte
 `connector.logo`, le fichier en base64 (`fabrique/logo.py`). `call` y reste : le moteur Python
 (`oto/connectors/engine/`) en compose la requête. Chaque `input` y est l'entrée servie, celle de la sortie TypeScript
 (`all_pages` et `max_pages` ajoutés à une fonction qui pagine). Les fonctions pures qui les lisent sont dans
@@ -20,6 +21,7 @@ import copy
 import pprint
 
 from .descriptions import REPO, Description, DescriptionError
+from .forward import typescript_only
 from .typescript import NotGenerated, served_input
 
 OUTPUT = REPO / "oto" / "connectors" / "descriptions"
@@ -31,9 +33,11 @@ NOT_HELD = {"connector": ("accounts_never_shared", "send_limits"), "function": (
 
 
 def served(description: Description) -> dict:
-    """La description servie : sans `output.sample` ni ce que l'hôte Python ne tient pas (`confirm.reads`, `NOT_HELD`),
+    """La description servie : sans `output.sample` ni ce que l'hôte Python ne tient pas (`confirm.reads`, `NOT_HELD`,
+    les fonctions `typescript_only`),
     l'entrée de chaque fonction telle qu'elle est servie, `call` gardé."""
     data = copy.deepcopy(description.data)
+    data["functions"] = [function for function in data["functions"] if not typescript_only(function)]
     if description.logo is not None:
         data["connector"] = _with_logo(data["connector"], description.logo)
     for key in NOT_HELD["connector"]:

@@ -480,6 +480,21 @@ export type BuiltMessage = {
   readonly html?: string
   readonly attachments?: string
   readonly maxBytes?: number
+  readonly forward?: ForwardedMessage
+}
+
+/** D'où vient l'argument d'une lecture d'un transfert : un argument requis de la fonction, une constante, un champ de la partie. */
+export type ForwardSource = { readonly argument: string } | { readonly value: string | number | boolean } | { readonly part: string }
+
+/**
+ * Le message du compte que ce message transfère (docs/conception/corps-de-requete.md, « Transférer un message ») : `message`,
+ * la lecture qui le rend en arbre de parties, à `mail` ; `files`, celle qui rend les octets d'une pièce, `max` au plus. L'hôte
+ * les fait sur le compte de l'appel, avant de composer, tout ou rien ; `maxBytes` borne alors les textes et toutes les pièces
+ * ensemble. Une fonction qui en déclare un écrit un brouillon et n'est servie qu'en TypeScript.
+ */
+export type ForwardedMessage = {
+  readonly message: { readonly function: string; readonly arguments: { readonly [name: string]: ForwardSource }; readonly mail: string }
+  readonly files: { readonly function: string; readonly arguments: { readonly [name: string]: ForwardSource }; readonly max: number }
 }
 
 /**

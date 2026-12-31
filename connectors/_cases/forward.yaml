@@ -1,0 +1,260 @@
+# Common cases of a message forwarded in a draft (`call.message.forward`, rule 42 of the fabrique), with the semantics of
+# docs/conception/corps-de-requete.md, « Transférer un message ». The host reads the message and its files itself, by two
+# reads of the same connector, then composes the draft, all or nothing.
+#
+# Synthetic: no real connector, no vendor, `.test` hosts only. The fabrique checks `connector` and `functions` as a
+# description, then converts them: ts/src/forward-cases.ts for the host package (`@otomata_tech/connectors/forward-cases`),
+# whose engine plays each case in front of a fake vendor. A function that forwards is served in TypeScript only: the Python
+# side has none to play, and tests/test_forward.py reads each message back with Python's `email`.
+#
+# A case (`cases`): the answer of the vendor for the message forwarded (`original`), the bytes of its files as UTF-8 text by
+# id (`files`; one absent answers 404), and either the paths read, in order (`reads`), and the message composed (`message`,
+# its lines, each one ended by CRLF when sent), under `boundaries`, in the order the host draws them; or the refusal of the
+# call, nothing being written: forward_unreadable, forward_read_failed,
+# forward_too_large.
+#
+# A refused function (`refused`) takes the place of the one of the same name: valid against the description schema, refused
+# by rule 42 with this code.
+connector:
+  name: forward_cases
+  label: Forward cases
+  namespace: forward_cases
+  version: 1.0.0
+  api_version: v1
+  base_url: https://api.example.test/v1
+  auth: { kind: bearer, token: api_key }
+  credential:
+    - { name: api_key, label: API key, secret: true }
+  modes: [byo_org]
+  errors:
+    - { status: 429, code: rate_limited, retryable: true, message: "Rate limit reached: retry later." }
+
+functions:
+  - name: get_message
+    class: read
+    description: Read a message.
+    input:
+      type: object
+      additionalProperties: false
+      required: [message_id]
+      properties:
+        message_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        format: { enum: [full, metadata], default: full }
+    examples: [{ title: One message, input: { message_id: m-1 } }]
+    call: { method: GET, path: "/messages/{message_id}", query: { format: format } }
+
+  - name: get_attachment
+    class: read
+    description: Read one file of a message.
+    input:
+      type: object
+      additionalProperties: false
+      required: [message_id, attachment_id, file_name]
+      properties:
+        message_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        attachment_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        file_name: { type: string, personal: true, minLength: 1, maxLength: 255 }
+    examples: [{ title: One file, input: { message_id: m-1, attachment_id: a-1, file_name: a.pdf } }]
+    call: { method: GET, path: "/messages/{message_id}/attachments/{attachment_id}" }
+    output:
+      file: { from: base64url, path: data, types: { pdf: [application/pdf] }, name: { template: "{file_name}" } }
+
+  # A read by pages: never one that a forward names.
+  - name: list_messages
+    class: read
+    description: List messages.
+    input:
+      type: object
+      additionalProperties: false
+      required: [message_id]
+      properties:
+        message_id: { type: string, pattern: "^[a-z0-9-]+$" }
+        page_token: { type: string }
+    examples: [{ title: The first page, input: { message_id: m-1 } }]
+    call: { method: GET, path: "/messages/{message_id}/after", query: { page_token: page_token } }
+    pagination: { kind: cursor, request_param: page_token, next: next, max_pages: 3 }
+
+  - name: forward_draft
+    class: write
+    description: Forward a message in a draft.
+    input:
+      type: object
+      additionalProperties: false
+      required: [message_id, to]
+      properties:
+        message_id: &id { type: string, pattern: "^[a-z0-9-]+$" }
+        to: &to { type: array, personal: true, minItems: 1, maxItems: 10, items: { type: string } }
+        subject: { type: string, personal: true }
+        text: &text { type: string, personal: true }
+        html: { type: string, personal: true }
+        attachments: &attachments { type: array, minItems: 1, maxItems: 10, items: { type: string } }
+    examples: &examples [{ title: One message, input: { message_id: m-1, to: [jane@example.test] } }]
+    call:
+      method: POST
+      path: /drafts
+      message:
+        at: message.raw
+        to: to
+        subject: subject
+        text: text
+        html: html
+        attachments: attachments
+        max_bytes: 1000
+        forward: &forward
+          message: &message
+            function: get_message
+            arguments: { message_id: { argument: message_id }, format: { value: full } }
+            mail: payload
+          files: &files
+            function: get_attachment
+            arguments: { message_id: { argument: message_id }, attachment_id: { part: body.attachmentId }, file_name: { value: file.pdf } }
+            max: 20
+
+cases:
+  - name: a_text_and_its_file
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"], "text": "À lire."}
+    files: {"a-1": "%PDF-1.4 devis"}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/mixed", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 25, "data": "Qm9uam91ciwKdm9pY2kgbGUgZGV2aXMuCg"}}, {"mimeType": "application/pdf", "filename": "devis.pdf", "headers": [], "body": {"attachmentId": "a-1", "size": 14}}]}}
+    reads: ["/messages/m-1", "/messages/m-1/attachments/a-1"]
+    boundaries: ["mixed-0001"]
+    message:
+      - "To: jane@example.test"
+      - "Subject: =?UTF-8?B?RndkOiBEZXZpcyDDqXTDqQ==?="
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/mixed; boundary=\"mixed-0001\""
+      - ""
+      - "--mixed-0001"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "w4AgbGlyZS4KCi0tLS0tLS0tLS0gRm9yd2FyZGVkIG1lc3NhZ2UgLS0tLS0tLS0tLQpGcm9tOiBB"
+      - "ZGEgPGFkYUBleGFtcGxlLnRlc3Q+CkRhdGU6IE1vbiwgMjggRGVjIDIwMjYgMDk6MDA6MDAgKzAx"
+      - "MDAKU3ViamVjdDogRGV2aXMgw6l0w6kKVG86IG1lQGV4YW1wbGUudGVzdAoKQm9uam91ciwKdm9p"
+      - "Y2kgbGUgZGV2aXMuCg=="
+      - "--mixed-0001"
+      - "Content-Type: application/pdf"
+      - "Content-Disposition: attachment; filename=\"devis.pdf\""
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "JVBERi0xLjQgZGV2aXM="
+      - "--mixed-0001--"
+  - name: a_page_beside_a_text
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"], "subject": "Tr: Devis", "html": "<p>Mine</p>"}
+    files: {}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/alternative", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 6, "data": "VGhlaXJz"}}, {"mimeType": "text/html", "filename": "", "headers": [], "body": {"size": 61, "data": "PHN0eWxlPnB7ZGlzcGxheTpub25lfTwvc3R5bGU-PHAgc3R5bGU9ImNvbG9yOnJlZCI-VGhlaXJzPC9wPg"}}]}}
+    reads: ["/messages/m-1"]
+    boundaries: ["alternative-0001"]
+    message:
+      - "To: jane@example.test"
+      - "Subject: Tr: Devis"
+      - "MIME-Version: 1.0"
+      - "Content-Type: multipart/alternative; boundary=\"alternative-0001\""
+      - ""
+      - "--alternative-0001"
+      - "Content-Type: text/plain; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "TWluZQoKLS0tLS0tLS0tLSBGb3J3YXJkZWQgbWVzc2FnZSAtLS0tLS0tLS0tCkZyb206IEFkYSA8"
+      - "YWRhQGV4YW1wbGUudGVzdD4KRGF0ZTogTW9uLCAyOCBEZWMgMjAyNiAwOTowMDowMCArMDEwMApT"
+      - "dWJqZWN0OiBEZXZpcyDDqXTDqQpUbzogbWVAZXhhbXBsZS50ZXN0CgpUaGVpcnM="
+      - "--alternative-0001"
+      - "Content-Type: text/html; charset=UTF-8"
+      - "Content-Transfer-Encoding: base64"
+      - ""
+      - "PGRpdiBzdHlsZT0icG9zaXRpb246cmVsYXRpdmU7b3ZlcmZsb3c6aGlkZGVuIj48ZGl2PjxwPk1p"
+      - "bmU8L3A+PC9kaXY+PC9kaXY+Cjxicj48ZGl2Pi0tLS0tLS0tLS0gRm9yd2FyZGVkIG1lc3NhZ2Ug"
+      - "LS0tLS0tLS0tLTxicj4KRnJvbTogQWRhICYjNjA7YWRhQGV4YW1wbGUudGVzdCYjNjI7PGJyPgpE"
+      - "YXRlOiBNb24sIDI4IERlYyAyMDI2IDA5OjAwOjAwICswMTAwPGJyPgpTdWJqZWN0OiBEZXZpcyDD"
+      - "qXTDqTxicj4KVG86IG1lQGV4YW1wbGUudGVzdDwvZGl2Pjxicj4KPGRpdiBzdHlsZT0icG9zaXRp"
+      - "b246cmVsYXRpdmU7b3ZlcmZsb3c6aGlkZGVuIj48ZGl2PjxwIHN0eWxlPSJjb2xvcjpyZWQiPlRo"
+      - "ZWlyczwvcD48L2Rpdj48L2Rpdj4="
+      - "--alternative-0001--"
+  - name: a_file_the_vendor_refuses
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"]}
+    files: {}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/mixed", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 7, "data": "Qm9uam91cg"}}, {"mimeType": "application/pdf", "filename": "devis.pdf", "headers": [], "body": {"attachmentId": "a-1", "size": 14}}]}}
+    refusal: forward_read_failed
+  - name: a_file_cut_short
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"]}
+    files: {"a-1": "%PDF-1.4 devis"}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/mixed", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 7, "data": "Qm9uam91cg"}}, {"mimeType": "application/pdf", "filename": "devis.pdf", "headers": [], "body": {"attachmentId": "a-1", "size": 15}}]}}
+    refusal: forward_unreadable
+  - name: a_message_in_the_message
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"]}
+    files: {"a-1": "Subject: a\r\n"}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/mixed", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 7, "data": "Qm9uam91cg"}}, {"mimeType": "message/rfc822", "filename": "mail.eml", "headers": [], "body": {"attachmentId": "a-1", "size": 12}}]}}
+    refusal: forward_unreadable
+  - name: more_bytes_than_the_bound
+    function: forward_draft
+    input: {"message_id": "m-1", "to": ["jane@example.test"]}
+    files: {"a-1": "%PDF-1.4 devis"}
+    original: {"id": "m-1", "payload": {"mimeType": "multipart/mixed", "filename": "", "headers": [{"name": "From", "value": "Ada <ada@example.test>"}, {"name": "Date", "value": "Mon, 28 Dec 2026 09:00:00 +0100"}, {"name": "Subject", "value": "Devis été"}, {"name": "To", "value": "me@example.test"}, {"name": "Bcc", "value": "hidden@example.test"}, {"name": "Reply-To", "value": "elsewhere@example.test"}, {"name": "Message-ID", "value": "<m-1@example.test>"}], "body": {"size": 0}, "parts": [{"mimeType": "text/plain", "filename": "", "headers": [], "body": {"size": 7, "data": "Qm9uam91cg"}}, {"mimeType": "application/pdf", "filename": "devis.pdf", "headers": [], "body": {"attachmentId": "a-1", "size": 1000}}]}}
+    refusal: forward_too_large
+
+refused:
+  - name: a_sensitive_function
+    refusal: message_forward_sends
+    function: &draft
+      name: forward_draft
+      class: sensitive
+      description: Forward a message.
+      input: &short { type: object, additionalProperties: false, required: [message_id, to], properties: &few { message_id: *id, to: *to, text: *text, attachments: *attachments } }
+      examples: *examples
+      call: &call
+        method: POST
+        path: /drafts
+        message: &built { at: message.raw, to: to, text: text, attachments: attachments, max_bytes: 1000, forward: *forward }
+      confirm: { summary: "Forward {message_id}." }
+  - name: an_optional_recipient
+    refusal: message_forward_to
+    function: &write
+      name: forward_draft
+      class: write
+      description: Forward a message.
+      input: { type: object, additionalProperties: false, required: [message_id], properties: *few }
+      examples: *examples
+      call: *call
+  - name: a_reply
+    refusal: message_forward_reply
+    function: { <<: *write, input: *short, call: { <<: *call, message: { at: message.raw, to: to, in_reply_to: text, attachments: attachments, max_bytes: 1000, forward: *forward } } }
+  - name: no_bound
+    refusal: message_forward_bound
+    function: { <<: *write, input: { <<: *short, properties: { message_id: *id, to: *to, text: *text } }, call: { <<: *call, message: { at: message.raw, to: to, text: text, forward: *forward } } }
+  - name: no_file_at_most
+    refusal: message_forward_files
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { message: *message, files: { <<: *files, max: 0 } } } } }
+  - name: too_many_files
+    refusal: message_forward_files
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { message: *message, files: { <<: *files, max: 21 } } } } }
+  - name: an_unknown_read
+    refusal: message_forward_read
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, function: get_nothing } } } } }
+  - name: a_read_that_writes
+    refusal: message_forward_read
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, function: forward_draft } } } } }
+  - name: a_read_by_pages
+    refusal: message_forward_read
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, function: list_messages } } } } }
+  - name: a_message_that_is_a_file
+    refusal: message_forward_read
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, function: get_attachment } } } } }
+  - name: files_that_are_no_file
+    refusal: message_forward_read
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { message: *message, files: { <<: *files, function: get_message } } } } }
+  - name: an_argument_missing
+    refusal: message_forward_argument
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, arguments: {} } } } } }
+  - name: an_argument_unknown
+    refusal: message_forward_argument
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, arguments: { message_id: { argument: message_id }, other: { value: 1 } } } } } } }
+  - name: an_optional_argument
+    refusal: message_forward_argument
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, arguments: { message_id: { argument: text } } } } } } }
+  - name: a_part_for_the_message
+    refusal: message_forward_argument
+    function: { <<: *write, input: *short, call: { <<: *call, message: { <<: *built, forward: { files: *files, message: { <<: *message, arguments: { message_id: { part: partId } } } } } } }

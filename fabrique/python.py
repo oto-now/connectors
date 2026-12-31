@@ -7,13 +7,14 @@ description. Les fonctions pures de `oto/connectors/cost.py` le lisent avec la s
 et son délai en secondes (`timeout_s`, le sien ou celui du connecteur), que lit `oto/connectors/files.py`. Une lecture
 libre (règle 28) y porte `free_read: True`, seulement quand elle le déclare. Une seule
 source : la lib ne relit aucun fichier YAML à l'exécution, et `python -m fabrique --check` échoue quand le module commité
-ne suit plus les descriptions.
+ne suit plus les descriptions. Une fonction servie en TypeScript seulement (`fabrique/forward.py`) n'y est pas.
 """
 from __future__ import annotations
 
 import pprint
 
 from .descriptions import DEFAULT_TIMEOUT_S, REPO, Description, output_file
+from .forward import typescript_only
 
 OUTPUT = REPO / "oto" / "connectors" / "declared.py"
 RELATIVE = "oto/connectors/declared.py"
@@ -44,7 +45,8 @@ def declared(descriptions: list[Description]) -> dict[str, dict[str, dict]]:
     for description in descriptions:
         connector = description.data["connector"]
         functions = {f["name"]: _entry(connector, f) for f in description.data["functions"]
-                     if "cost" in f or "async" in f or output_file(f) is not None or f.get("free_read") is True}
+                     if not typescript_only(f)
+                     and ("cost" in f or "async" in f or output_file(f) is not None or f.get("free_read") is True)}
         if functions:
             table[description.name] = functions
     return table

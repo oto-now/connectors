@@ -27,6 +27,11 @@
 # of a list of headers, which no path designates by name. A reply stays in its
 # thread when threadId, In-Reply-To and References are set and the subject
 # matches (Gmail's rule).
+# Forwarding (create_forward_draft, rule 42): the host reads the mail and its files
+# itself (get_message, format full, then get_attachment for each file), and writes
+# a draft that carries them, all or nothing. Served in TypeScript only: no Python
+# client forwards. Not tried against the real API: Google does not say whether the
+# announced size of a text is the one it returns, so it is not compared.
 # The signature of the mailbox is a setting (sendAs), which Gmail's web page adds
 # and the API leaves to the caller: list_send_as reads it, the agent places it in
 # the draft, and the person sees it there before anything is sent. It takes no
@@ -54,7 +59,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.4.0
+  version: 2.5.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -584,6 +589,74 @@ functions:
         html: html
         attachments: attachments
         max_bytes: 5242880
+    cost: { per: request }
+
+  - name: create_forward_draft
+    class: write
+    scopes: ["https://www.googleapis.com/auth/gmail.modify"]
+    description: >-
+      Forward a mail in a new draft, with its content and every file attached to
+      it; nothing is sent: send_draft sends it, after a confirmation. Give the
+      message id, the recipients, and in text or html what to write above the
+      mail; never copy its content nor its files, they are read and added here.
+      Recipients never come from the mail forwarded. All or nothing: refused,
+      with nothing written, when a file cannot be read whole, when the mail is
+      encrypted or has another mail attached to it, or beyond 5 MB and 20 files
+      in all, texts included. The layout may be simplified, and a text that the
+      mail kept hidden can show. The draft is a new conversation, not a reply.
+      update_draft replaces the whole draft, the mail forwarded and its files
+      included: to change it, forward again and delete the first draft.
+      Returns the draft id and its message id, and the list of the files. In
+      French: transférer un email, faire suivre un mail, transférer un mail avec
+      ses pièces jointes.
+    input:
+      type: object
+      additionalProperties: false
+      required: [message_id, to]
+      properties:
+        message_id: *message_id
+        to: *to
+        cc: *cc
+        bcc: *bcc
+        subject:
+          type: string
+          personal: true
+          maxLength: 900
+          description: "Subject. Left out: the subject of the mail forwarded, with \"Fwd: \" in front."
+        text: *text
+        html: *html
+        attachments: *attachments
+    examples:
+      - title: Forward a mail with a word above it
+        input:
+          message_id: 18f2a3b4c5d6e7f8
+          to: [Jane Doe <jane@acme.example>]
+          text: "Bonjour Jane,\n\nVoici le devis reçu ce matin.\n"
+    call:
+      method: POST
+      path: /users/me/drafts
+      message:
+        at: message.raw
+        to: to
+        cc: cc
+        bcc: bcc
+        subject: subject
+        text: text
+        html: html
+        attachments: attachments
+        max_bytes: 5242880
+        forward:
+          message:
+            function: get_message
+            arguments: { message_id: { argument: message_id }, format: { value: full } }
+            mail: payload
+          files:
+            function: get_attachment
+            arguments:
+              message_id: { argument: message_id }
+              attachment_id: { part: body.attachmentId }
+              file_name: { value: attachment.pdf }
+            max: 20
     cost: { per: request }
 
   - name: update_draft

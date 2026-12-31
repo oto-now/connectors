@@ -50,6 +50,14 @@ def message_arguments(call: dict) -> dict[str, str]:
     return {field: message[field] for field in MESSAGE_FIELDS if field in message}
 
 
+def forward_arguments(call: dict) -> list[str]:
+    """Les arguments que nomment les deux lectures d'un transfert (`call.message.forward`, règle 42 de la fabrique), une fois
+    chacun : leur place est ces lectures, que l'hôte fait avant de composer."""
+    forward = (call.get("message") or {}).get("forward") or {}
+    named = [source["argument"] for read in forward.values() for source in read["arguments"].values() if "argument" in source]
+    return list(dict.fromkeys(named))
+
+
 def argument_table(call: dict, kind: str) -> dict:
     """La table d'une place de `call` (`query`, `body`, `headers`, `files`) : nom côté API → argument ; vide quand la place
     est absente, ou quand le corps est un argument entier (`body_argument`), qui n'a pas de nom côté API. Celle du corps

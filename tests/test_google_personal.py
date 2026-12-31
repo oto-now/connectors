@@ -21,6 +21,7 @@ PERSONAL = {
         "list_drafts": {"query", "page_token"},
         "get_attachment": {"file_name"},
         "create_draft": {"to", "cc", "bcc", "subject", "text", "html", "in_reply_to", "references"},
+        "create_forward_draft": {"to", "cc", "bcc", "subject", "text", "html"},
         "update_draft": {"to", "cc", "bcc", "subject", "text", "html", "in_reply_to", "references"},
     },
     "google_calendar": {

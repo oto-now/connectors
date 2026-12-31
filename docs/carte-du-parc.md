@@ -41,7 +41,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `folk` | folk | 1.0.4 | clé | non | 62 | 23 | 21 | 18 | oui | 62 | non | 0 |
 | `fullenrich` | FullEnrich | 2.0.2 | clé | non | 2 | 1 | 1 | 0 | non | 1 | non | 0 |
 | `gemini` | Google Gemini Images | 2.0.0 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
-| `gmail` | Gmail | 2.4.0 | connexion d'une personne (OAuth) | non | 16 | 9 | 4 | 3 | non | 16 | oui | 0 |
+| `gmail` | Gmail | 2.5.0 | connexion d'une personne (OAuth) | non | 17 | 9 | 5 | 3 | non | 17 | oui | 0 |
 | `gocardless` | GoCardless | 1.0.2 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `google_calendar` | Google Calendar | 1.2.0 | connexion d'une personne (OAuth) | non | 7 | 4 | 0 | 3 | non | 7 | oui | 0 |
 | `google_docs` | Google Docs | 1.0.2 | connexion d'une personne (OAuth) | non | 5 | 1 | 3 | 1 | non | 5 | oui | 0 |
@@ -106,16 +106,22 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohoanalytics` | Zoho Analytics | 1.0.3 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.2 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.2 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
-| **total : 88** |  |  |  |  | 1950 | 1238 | 430 | 282 |  | 1243 |  | 0 |
+| **total : 88** |  |  |  |  | 1951 | 1238 | 431 | 282 |  | 1244 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 17 | 299 |
+| connexion d'une personne (OAuth) | 17 | 300 |
 | application du client (OAuth entre machines) | 6 | 45 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
 | clé | 64 | 1682 |
+
+## Servies en TypeScript seulement
+
+Absentes de la sortie Python, dont le client ne sait pas les faire (`fabrique/forward.py`) :
+
+- `gmail.create_forward_draft`

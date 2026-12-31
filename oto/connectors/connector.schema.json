@@ -178,6 +178,21 @@
         }
       ]
     },
+    "forward_arguments": {
+      "description": "Each argument of the read, every required one included, and where it comes from: argument, a required argument of the function; value, a constant; part, for the read of the files only, the dotted path of a field of the part (body.attachmentId).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "argument": { "type": "string" },
+          "value": { "type": ["string", "number", "boolean"] },
+          "part": { "$ref": "#/$defs/dotted_path" }
+        }
+      }
+    },
     "dotted_path": {
       "description": "Dotted path of a value in a JSON response, a list index as a number: credits.remaining, accounts.0.balance. Each segment is non-empty, without space.",
       "type": "string",
@@ -1329,6 +1344,36 @@
                   "description": "With attachments only: the total of the decoded bytes of the attachments, for one call, from 1 to 26214400 (25 MiB), 4194304 (4 MiB) by default. Beyond, the call is refused before anything is sent (file_too_large).",
                   "type": "integer",
                   "default": 4194304
+                },
+                "forward": {
+                  "description": "The message of the account that this message forwards, with its content and its files (rule 42): two reads of the same connector, made by the host on the account of the call before it composes, all or nothing. The function writes a draft, never sends; to is required, never taken from the message forwarded. max_bytes then bounds the texts and every file together. Served in TypeScript only.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["message", "files"],
+                  "properties": {
+                    "message": {
+                      "description": "The read that gives the message forwarded as a tree of parts (mimeType, filename, headers, body, parts), at the dotted path mail.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["function", "arguments", "mail"],
+                      "properties": {
+                        "function": { "$ref": "#/$defs/identifier" },
+                        "arguments": { "$ref": "#/$defs/forward_arguments" },
+                        "mail": { "$ref": "#/$defs/dotted_path" }
+                      }
+                    },
+                    "files": {
+                      "description": "The read that gives the bytes of one file, encoded in its answer (output.file, base64 or base64url); max files at most, from 1 to 20.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["function", "arguments", "max"],
+                      "properties": {
+                        "function": { "$ref": "#/$defs/identifier" },
+                        "arguments": { "$ref": "#/$defs/forward_arguments" },
+                        "max": { "type": "integer" }
+                      }
+                    }
+                  }
                 }
               }
             },
