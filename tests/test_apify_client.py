@@ -232,3 +232,11 @@ def test_a_long_poll_that_fails_late_is_not_replayed(file_de_reponses, monkeypat
         _client().run_status("run-1", wait_for_finish=60)
     assert e.value.status_code == 504
     assert len(file_de_reponses["envois"]) == 1 and file_de_reponses["attentes"] == []
+
+
+@pytest.mark.parametrize("depart", ["run", "run_sync_dataset_items"])
+def test_a_start_forces_a_permission_level_only_when_asked(capture, depart):
+    getattr(_client(), depart)("a/b", force_permission_level="LIMITED_PERMISSIONS")
+    assert capture["kwargs"]["params"]["forcePermissionLevel"] == "LIMITED_PERMISSIONS"
+    getattr(_client(), depart)("a/b")
+    assert "forcePermissionLevel" not in capture["kwargs"]["params"]

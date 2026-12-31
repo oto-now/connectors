@@ -185,6 +185,7 @@ class ApifyClient:
         memory_mbytes: Optional[int] = None,
         max_total_charge_usd: Optional[float] = None,
         build: Optional[str] = None,
+        force_permission_level: Optional[str] = None,
         timeout: int = 310,
     ) -> Any:
         """POST /actors/{id}/run-sync-get-dataset-items — launches AND returns the results.
@@ -200,6 +201,8 @@ class ApifyClient:
             limit / offset / fields: pagination and projection of the output.
             timeout_secs / memory_mbytes: run budget on Apify's side.
             max_total_charge_usd: cost ceiling for the run.
+            force_permission_level: `LIMITED_PERMISSIONS` or `FULL_PERMISSIONS`, in place
+                of the actor's own level for this run.
 
         Returns: the LIST of dataset items (not a `{data: …}` envelope).
         """
@@ -208,6 +211,7 @@ class ApifyClient:
             "fields": ",".join(fields) if fields else None,
             "timeout": timeout_secs, "memory": memory_mbytes,
             "maxTotalChargeUsd": max_total_charge_usd, "build": build,
+            "forcePermissionLevel": force_permission_level,
         })
         return self._request(
             "POST", f"/actors/{self._actor_path_id(actor_id)}/run-sync-get-dataset-items",
@@ -223,6 +227,7 @@ class ApifyClient:
         memory_mbytes: Optional[int] = None,
         max_total_charge_usd: Optional[float] = None,
         build: Optional[str] = None,
+        force_permission_level: Optional[str] = None,
         wait_for_finish: Optional[int] = None,
         timeout: int = 90,
     ) -> Dict[str, Any]:
@@ -231,6 +236,8 @@ class ApifyClient:
         Args:
             wait_for_finish: max seconds to wait before handing control back (≤60) —
                 handy to catch a very short run without re-polling.
+            force_permission_level: `LIMITED_PERMISSIONS` or `FULL_PERMISSIONS`, in place
+                of the actor's own level for this run.
 
         Returns: `{data: {id, actId, status, defaultDatasetId, startedAt, …}}` —
             `id` for `run_status`, `defaultDatasetId` for `dataset_items`.
@@ -238,6 +245,7 @@ class ApifyClient:
         params = self._compact({
             "maxItems": max_items, "timeout": timeout_secs, "memory": memory_mbytes,
             "maxTotalChargeUsd": max_total_charge_usd, "build": build,
+            "forcePermissionLevel": force_permission_level,
             "waitForFinish": wait_for_finish,
         })
         return self._request(
