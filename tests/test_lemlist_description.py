@@ -222,7 +222,7 @@ VALUES = {
     "subject": "Next week", "cc": ["cc@example.test"], "attachments": [{"name": "a.pdf"}],
     "reply_to_activity_id": "act_example2", "source_metadata": {"origin": "agent"}, "send_user_id": "usr_example1",
     "send_user_email": "me@example.test", "send_user_mailbox_id": "mbx_example1", "message": "Thanks!",
-    "send_user_whatsapp_account_id": "wa_example1", "filters": [{"filterId": "location", "in": ["Paris"]}],
+    "send_user_whatsapp_account_id": "wa_example1", "filters": [{"filterId": "location", "in": ["Paris"], "out": []}],
     "task_type": "phone", "assigned_to": "usr_example1", "due_date": "2026-10-22T09:00:00Z",
     "record_id": "ctc_example1", "title": "Call back", "priority": "0", "images": ["https://img.example.test/a.png"],
     "videos": ["https://img.example.test/a.mp4"], "ids": ["tsk_example1"], "emoji": "x",
@@ -436,7 +436,7 @@ def _values(name: str, function: dict) -> dict:
 
 def test_the_description_is_version_2_0_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.0.2"
+    assert description["connector"]["version"] == "3.0.0"
     check(description, LEMLIST)
 
 
@@ -566,9 +566,26 @@ def test_the_people_search_refuses_its_only_paid_filter_and_stays_free():
     validator = jsonschema.Draft202012Validator(_functions()["search_people_database"]["input"])
     paid = {"filterId": "linkedinPostEngagement", "in": ["https://www.linkedin.com/posts/example"], "out": []}
     assert not validator.is_valid({"filters": [paid]})
-    assert not validator.is_valid({"filters": [{"filterId": "country", "in": ["France"]}, paid]})
+    assert not validator.is_valid({"filters": [{"filterId": "country", "in": ["France"], "out": []}, paid]})
     assert validator.is_valid({"filters": [{"filterId": "country", "in": ["France"], "out": []}]})
     assert "unit" not in _functions()["search_people_database"]["cost"]
+
+
+def test_a_database_filter_has_its_three_keys_and_the_client_fills_a_missing_list():
+    """lemlist refuse (400) un filtre sans `in` ou sans `out`, et une recherche sans filtre : le schéma aussi, avant l'appel ;
+    le client, lui, complète la liste absente par `[]`."""
+    for name in ("search_people_database", "search_companies_database"):
+        validator = jsonschema.Draft202012Validator(_functions()[name]["input"])
+        assert validator.is_valid({"filters": [{"filterId": "country", "in": ["France"], "out": []}]}), name
+        for refused in ({}, {"filters": []}, {"filters": [{"filterId": "country", "in": ["France"]}]},
+                        {"filters": [{"filterId": "country", "in": "France", "out": []}]},
+                        {"filters": [{"filterId": "country", "values": ["France"], "in": [], "out": []}]}):
+            assert not validator.is_valid(refused), (name, refused)
+    given = [{"filterId": "country", "in": ["France"]}, {"filterId": "skills", "out": ["Haskell"]}]
+    assert LemlistClient._database_filters(given) == [
+        {"filterId": "country", "in": ["France"], "out": []}, {"filterId": "skills", "in": [], "out": ["Haskell"]}]
+    assert given[0] == {"filterId": "country", "in": ["France"]}, "the caller's list is left as it was"
+    assert LemlistClient._database_filters(None) is None
 
 
 def test_only_the_401_marks_the_account_as_a_refused_key():
