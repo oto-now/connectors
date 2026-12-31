@@ -18,6 +18,10 @@
 #   - keep_path_missing: a key of the path is absent, or a value on the way is a scalar, and keep_optional does not name
 #     the path. An object the vendor renames is refused instead of coming out whole. null and an empty list hold nothing.
 #
+# A path under another (`data`, then `data.patient`) reduces further what the object above keeps: the shortest path is
+# applied first, whatever the order written, and the nearest object above must keep the key that leads to it, refused
+# otherwise (keep_path_overlaps).
+#
 # Every function carries `output.sample`, a made-up raw answer the fabrique judges each path and each kept key against
 # (rule 32); the generated TypeScript does not carry it.
 #
@@ -253,6 +257,132 @@ cases:
     answer: { invoices: [{ id: i-1, patient: { id: p-1, last_name: Example } }, { id: i-3 }] }
     refusal: keep_path_missing
 
+  # --- A path under another: the object above first, whatever the order written ----------------------------------------
+  - name: nested_objects_both_reduced
+    function: &get_wrapped_invoice
+      name: get_wrapped_invoice
+      class: read
+      description: Get one invoice wrapped in data, the invoice and its patient both reduced.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/wrapped-invoices/{id}" }
+      output:
+        keep: { data: [id, total, patient], data.patient: [id, last_name] }
+        sample: &wrapped_sample
+          data: { id: i-0, total: 1, note: none, patient: { id: p-0, last_name: Made-up, phone: "+33 0 00 00 00 00" } }
+    answer: &wrapped_answer
+      data:
+        id: i-1
+        risk: high
+        patient: { last_name: Example, id: p-1, birth_date: "1990-05-04" }
+        total: 120
+      page: 1
+    shaped: &wrapped_shaped { data: { id: i-1, patient: { last_name: Example, id: p-1 }, total: 120 }, page: 1 }
+
+  - name: nested_objects_written_deepest_first
+    function: &get_wrapped_invoice_reversed
+      name: get_wrapped_invoice_reversed
+      class: read
+      description: Get one invoice wrapped in data, the same reductions written in the other order.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/wrapped-invoices/{id}/reversed" }
+      output:
+        keep: { data.patient: [id, last_name], data: [id, total, patient] }
+        sample: *wrapped_sample
+    answer: *wrapped_answer
+    shaped: *wrapped_shaped
+
+  - name: nested_object_renamed_by_the_vendor_refused
+    function: *get_wrapped_invoice
+    answer: &wrapped_renamed { data: { id: i-1, total: 120, client: { id: p-1, last_name: Example } } }
+    refusal: keep_path_missing
+
+  - name: nested_object_renamed_written_deepest_first_refused
+    function: *get_wrapped_invoice_reversed
+    answer: *wrapped_renamed
+    refusal: keep_path_missing
+
+  - name: nested_object_scalar_refused
+    function: *get_wrapped_invoice
+    answer: { data: { id: i-1, patient: "Ada Example" } }
+    refusal: keep_not_an_object
+
+  - name: nested_object_null
+    function: *get_wrapped_invoice
+    answer: { data: { id: i-1, risk: high, patient: null } }
+    shaped: { data: { id: i-1, patient: null } }
+
+  - name: object_above_null
+    function: *get_wrapped_invoice
+    answer: { data: null }
+    shaped: { data: null }
+
+  - name: three_levels_through_a_list
+    function: &get_statement
+      name: get_statement
+      class: read
+      description: Get one statement, its invoices and the patient of each reduced.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One statement, input: { id: s-1 } }]
+      call: { method: GET, path: "/statements/{id}" }
+      output:
+        keep: { data.invoices.patient: [id], data: [id, invoices], data.invoices: [id, patient] }
+        sample: { data: { id: s-0, note: none, invoices: [{ id: i-0, note: none, patient: { id: p-0, last_name: Made-up } }] } }
+    answer:
+      data:
+        id: s-1
+        owner: { last_name: Example }
+        invoices:
+          - { id: i-1, risk: high, patient: { id: p-1, last_name: Example } }
+          - { id: i-2, patient: null }
+    shaped: { data: { id: s-1, invoices: [{ id: i-1, patient: { id: p-1 } }, { id: i-2, patient: null }] } }
+
+  - name: three_levels_empty_list
+    function: *get_statement
+    answer: { data: { id: s-1, invoices: [], note: none } }
+    shaped: { data: { id: s-1, invoices: [] } }
+
+  - name: three_levels_absent_in_one_element_refused
+    function: *get_statement
+    answer: { data: { id: s-1, invoices: [{ id: i-1, patient: { id: p-1 } }, { id: i-2 }] } }
+    refusal: keep_path_missing
+
+  - name: path_two_levels_under_another
+    function:
+      name: get_visit
+      class: read
+      description: Get one visit wrapped in data, reduced, its room left as is but for the nurse of the room.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One visit, input: { id: v-1 } }]
+      call: { method: GET, path: "/visits/{id}" }
+      output:
+        keep: { data: [id, room], data.room.nurse: [id] }
+        sample: { data: { id: v-0, room: { floor: 1, nurse: { id: n-0, name: Made-up } } } }
+    answer: { data: { id: v-1, notes: none, room: { floor: 2, nurse: { id: n-1, name: Ada } } } }
+    shaped: { data: { id: v-1, room: { floor: 2, nurse: { id: n-1 } } } }
+
+  - name: nested_under_an_optional_object
+    function: &get_invoice_optional_nested
+      name: get_invoice_optional_nested
+      class: read
+      description: Get one invoice that may have no patient, the patient and their address reduced.
+      input: { type: object, additionalProperties: false, required: [id], properties: { id: { type: string } } }
+      examples: [{ title: One invoice, input: { id: i-1 } }]
+      call: { method: GET, path: "/invoices/{id}/optional-nested" }
+      output:
+        keep: { patient: [id, address], patient.address: [city] }
+        keep_optional: [patient]
+        projection: [id, patient]
+        sample: { id: i-0, patient: { id: p-0, address: { city: Paris, street: none } } }
+    answer: { id: i-1, patient: { id: p-1, phone: "+33 0 00 00 00 00", address: { city: Paris, street: 1 rue Exemple } } }
+    shaped: { id: i-1, patient: { id: p-1, address: { city: Paris } } }
+
+  - name: nested_under_an_optional_object_absent_refused
+    function: *get_invoice_optional_nested
+    answer: { id: i-1 }
+    refusal: keep_path_missing
+
   # --- Several paths, and strip, keep, projection together -----------------------------------------------------------
   - name: two_sibling_paths
     function:
@@ -316,8 +446,23 @@ refused:
     refusal: keep_path_malformed
 
   - name: path_under_another
-    output: { keep: { patient.address: [city], patient: [id, address] } }
+    output: { keep: { patient.address: [city], patient: [id] } }
     path: patient.address
+    refusal: keep_path_overlaps
+
+  - name: path_two_levels_under_another_that_does_not_lead_to_it
+    output: { keep: { patient: [id, address], patient.visit.address: [city] } }
+    path: patient.visit.address
+    refusal: keep_path_overlaps
+
+  - name: path_judged_against_the_nearest_above
+    output: { keep: { data: [patient], data.patient: [id], data.patient.address: [city] } }
+    path: data.patient.address
+    refusal: keep_path_overlaps
+
+  - name: nested_path_under_a_strip_path
+    output: { strip: [data.patient], keep: { data: [id, patient], data.patient: [id] } }
+    path: data.patient
     refusal: keep_path_overlaps
 
   - name: path_equal_to_a_strip_path

@@ -613,7 +613,8 @@ export type Output = {
    * déclaré, à la réponse entière sinon ; une liste rencontrée, en chemin ou à la place désignée, se traverse, chacun
    * de ses éléments réduit. Une valeur nulle reste telle quelle, un objet absent fait échouer l'appel (`keepOptional`) ; toute autre valeur qui n'est pas un objet
    * fait échouer l'appel (`keep_not_an_object`), jamais passée telle quelle : une garde de donnée personnelle. Cas
-   * communs : `./keep-cases`.
+   * communs : `./keep-cases`. Un chemin sous un autre réduit encore ce que l'objet du dessus garde, du plus court au plus
+   * long quel que soit l'ordre d'écriture ; l'objet du dessus le plus proche doit garder la clé qui y mène (règle 32).
    */
   readonly keep?: Readonly<Record<string, readonly string[]>>
   /**

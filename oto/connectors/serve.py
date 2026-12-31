@@ -156,8 +156,9 @@ def shaped(record: Any, output: Optional[dict]) -> Any:
     output = output or {}
     for path in output.get("strip", []):
         record = _without(record, path.split("."))
-    for path, kept in (output.get("keep") or {}).items():
-        record = _kept(record, path.split("."), kept, path, path in output.get("keep_optional", []))
+    keep = output.get("keep") or {}
+    for path in sorted(keep, key=lambda path: (path.count("."), path)):  # the object above first, whatever the order written
+        record = _kept(record, path.split("."), keep[path], path, path in output.get("keep_optional", []))
     projection = output.get("projection")
     if projection is None or not isinstance(record, dict):
         return record

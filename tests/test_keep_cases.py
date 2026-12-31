@@ -11,6 +11,7 @@ TypeScript.
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 import re
 
@@ -70,6 +71,36 @@ def test_keep_case_by_serve_leaves_the_answer_intact(case):
 def test_keep_case_keeps_the_order_of_the_object_received(case):
     """Les clés gardées sortent dans l'ordre de l'objet reçu, jamais dans celui de la liste de `keep`."""
     assert json.dumps(shaped(case["answer"], case["function"]["output"])) == json.dumps(case["shaped"])
+
+
+@pytest.mark.parametrize("case", LOADED.cases, ids=[case["name"] for case in LOADED.cases])
+def test_the_order_of_the_table_never_changes_the_outcome(case):
+    output = case["function"]["output"]
+    outcomes = []
+    for order in itertools.permutations(output["keep"].items()):
+        try:
+            outcomes.append(shaped(case["answer"], {**output, "keep": dict(order)}))
+        except serve.ServeError as refused:
+            outcomes.append(str(refused))
+    assert all(outcome == outcomes[0] for outcome in outcomes)
+
+
+def test_a_nested_path_only_reduces():
+    """Ce que l'objet du dessus retire ne revient jamais par un chemin du dessous."""
+    for case in SHAPED:
+        output = case["function"]["output"]
+        for path in output["keep"]:
+            if any(path.startswith(f"{other}.") for other in output["keep"]):
+                without = {**output, "keep": {other: kept for other, kept in output["keep"].items() if other != path}}
+                assert _leaves(case["shaped"]) <= _leaves(shaped(case["answer"], without)), case["name"]
+
+
+def _leaves(value, at=()) -> set:
+    if isinstance(value, dict):
+        return {at} | {leaf for key, inner in value.items() for leaf in _leaves(inner, (*at, key))}
+    if isinstance(value, list):
+        return {leaf for index, inner in enumerate(value) for leaf in _leaves(inner, (*at, index))}
+    return {(*at, repr(value))}
 
 
 @pytest.mark.parametrize("case", REFUSED_ANSWERS, ids=[case["name"] for case in REFUSED_ANSWERS])
@@ -146,6 +177,12 @@ def test_strip_path_under_a_keep_path_is_admitted():
     description = keep_cases.carrying(LOADED, {"strip": ["patient.notes"], "keep": {"patient": ["id", "notes"]},
                                                "sample": {"patient": {"id": "p-0", "notes": "n-0"}}})
     check_rules(description, "connectors/_cases/keep.yaml")
+
+
+def test_overlap_says_the_key_to_add():
+    description = keep_cases.carrying(LOADED, {"keep": {"data": ["id"], "data.patient": ["id"]}})
+    with pytest.raises(DescriptionError, match="'data', another path of keep, whose list does not hold 'patient': add it there"):
+        check_rules(description, "connectors/_cases/keep.yaml")
 
 
 def test_refused_output_that_the_fabrique_accepts_is_refused_at_load(tmp_path):

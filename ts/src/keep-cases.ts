@@ -131,6 +131,141 @@ export const listInvoices = defineFunction({
   output: { items: "invoices", keep: {"patient": ["id", "last_name"]} },
 })
 
+export const getWrappedInvoice = defineFunction({
+  name: "keep_cases.get_wrapped_invoice",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one invoice wrapped in data, the invoice and its patient both reduced.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One invoice", input: {"id": "i-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/wrapped-invoices/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"data": ["id", "total", "patient"], "data.patient": ["id", "last_name"]} },
+})
+
+export const getWrappedInvoiceReversed = defineFunction({
+  name: "keep_cases.get_wrapped_invoice_reversed",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one invoice wrapped in data, the same reductions written in the other order.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One invoice", input: {"id": "i-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/wrapped-invoices/{id}/reversed",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"data.patient": ["id", "last_name"], "data": ["id", "total", "patient"]} },
+})
+
+export const getStatement = defineFunction({
+  name: "keep_cases.get_statement",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one statement, its invoices and the patient of each reduced.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One statement", input: {"id": "s-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/statements/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"data.invoices.patient": ["id"], "data": ["id", "invoices"], "data.invoices": ["id", "patient"]} },
+})
+
+export const getVisit = defineFunction({
+  name: "keep_cases.get_visit",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one visit wrapped in data, reduced, its room left as is but for the nurse of the room.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One visit", input: {"id": "v-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/visits/{id}",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"data": ["id", "room"], "data.room.nurse": ["id"]} },
+})
+
+export const getInvoiceOptionalNested = defineFunction({
+  name: "keep_cases.get_invoice_optional_nested",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one invoice that may have no patient, the patient and their address reduced.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One invoice", input: {"id": "i-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/invoices/{id}/optional-nested",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"patient": ["id", "address"], "patient.address": ["city"]}, keepOptional: ["patient"], projection: ["id", "patient"] },
+})
+
 export const getTransfer = defineFunction({
   name: "keep_cases.get_transfer",
   connector: "keep_cases",
@@ -205,6 +340,11 @@ export const connector = defineConnector({
     getAppointment,
     getCarePlan,
     listInvoices,
+    getWrappedInvoice,
+    getWrappedInvoiceReversed,
+    getStatement,
+    getVisit,
+    getInvoiceOptionalNested,
     getTransfer,
     getInvoiceSummary,
   ],
@@ -447,6 +587,114 @@ export const keepCases: readonly KeepCase[] = [
     refusal: "keep_path_missing",
   },
   {
+    name: "nested_objects_both_reduced",
+    function: getWrappedInvoice,
+    answer: {
+      "data": {
+        "id": "i-1",
+        "risk": "high",
+        "patient": {"last_name": "Example", "id": "p-1", "birth_date": "1990-05-04"},
+        "total": 120
+      },
+      "page": 1
+    },
+    shaped: {"data": {"id": "i-1", "patient": {"last_name": "Example", "id": "p-1"}, "total": 120}, "page": 1},
+  },
+  {
+    name: "nested_objects_written_deepest_first",
+    function: getWrappedInvoiceReversed,
+    answer: {
+      "data": {
+        "id": "i-1",
+        "risk": "high",
+        "patient": {"last_name": "Example", "id": "p-1", "birth_date": "1990-05-04"},
+        "total": 120
+      },
+      "page": 1
+    },
+    shaped: {"data": {"id": "i-1", "patient": {"last_name": "Example", "id": "p-1"}, "total": 120}, "page": 1},
+  },
+  {
+    name: "nested_object_renamed_by_the_vendor_refused",
+    function: getWrappedInvoice,
+    answer: {"data": {"id": "i-1", "total": 120, "client": {"id": "p-1", "last_name": "Example"}}},
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "nested_object_renamed_written_deepest_first_refused",
+    function: getWrappedInvoiceReversed,
+    answer: {"data": {"id": "i-1", "total": 120, "client": {"id": "p-1", "last_name": "Example"}}},
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "nested_object_scalar_refused",
+    function: getWrappedInvoice,
+    answer: {"data": {"id": "i-1", "patient": "Ada Example"}},
+    refusal: "keep_not_an_object",
+  },
+  {
+    name: "nested_object_null",
+    function: getWrappedInvoice,
+    answer: {"data": {"id": "i-1", "risk": "high", "patient": null}},
+    shaped: {"data": {"id": "i-1", "patient": null}},
+  },
+  {
+    name: "object_above_null",
+    function: getWrappedInvoice,
+    answer: {"data": null},
+    shaped: {"data": null},
+  },
+  {
+    name: "three_levels_through_a_list",
+    function: getStatement,
+    answer: {
+      "data": {
+        "id": "s-1",
+        "owner": {"last_name": "Example"},
+        "invoices": [
+          {"id": "i-1", "risk": "high", "patient": {"id": "p-1", "last_name": "Example"}},
+          {"id": "i-2", "patient": null}
+        ]
+      }
+    },
+    shaped: {
+      "data": {"id": "s-1", "invoices": [{"id": "i-1", "patient": {"id": "p-1"}}, {"id": "i-2", "patient": null}]}
+    },
+  },
+  {
+    name: "three_levels_empty_list",
+    function: getStatement,
+    answer: {"data": {"id": "s-1", "invoices": [], "note": "none"}},
+    shaped: {"data": {"id": "s-1", "invoices": []}},
+  },
+  {
+    name: "three_levels_absent_in_one_element_refused",
+    function: getStatement,
+    answer: {"data": {"id": "s-1", "invoices": [{"id": "i-1", "patient": {"id": "p-1"}}, {"id": "i-2"}]}},
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "path_two_levels_under_another",
+    function: getVisit,
+    answer: {"data": {"id": "v-1", "notes": "none", "room": {"floor": 2, "nurse": {"id": "n-1", "name": "Ada"}}}},
+    shaped: {"data": {"id": "v-1", "room": {"floor": 2, "nurse": {"id": "n-1"}}}},
+  },
+  {
+    name: "nested_under_an_optional_object",
+    function: getInvoiceOptionalNested,
+    answer: {
+      "id": "i-1",
+      "patient": {"id": "p-1", "phone": "+33 0 00 00 00 00", "address": {"city": "Paris", "street": "1 rue Exemple"}}
+    },
+    shaped: {"id": "i-1", "patient": {"id": "p-1", "address": {"city": "Paris"}}},
+  },
+  {
+    name: "nested_under_an_optional_object_absent_refused",
+    function: getInvoiceOptionalNested,
+    answer: {"id": "i-1"},
+    refusal: "keep_path_missing",
+  },
+  {
     name: "two_sibling_paths",
     function: getTransfer,
     answer: {
@@ -497,8 +745,26 @@ export const keepRefusedOutputs: readonly KeepRefusedOutput[] = [
   },
   {
     name: "path_under_another",
-    output: { keep: {"patient.address": ["city"], "patient": ["id", "address"]} },
+    output: { keep: {"patient.address": ["city"], "patient": ["id"]} },
     path: "patient.address",
+    refusal: "keep_path_overlaps",
+  },
+  {
+    name: "path_two_levels_under_another_that_does_not_lead_to_it",
+    output: { keep: {"patient": ["id", "address"], "patient.visit.address": ["city"]} },
+    path: "patient.visit.address",
+    refusal: "keep_path_overlaps",
+  },
+  {
+    name: "path_judged_against_the_nearest_above",
+    output: { keep: {"data": ["patient"], "data.patient": ["id"], "data.patient.address": ["city"]} },
+    path: "data.patient.address",
+    refusal: "keep_path_overlaps",
+  },
+  {
+    name: "nested_path_under_a_strip_path",
+    output: { strip: ["data.patient"], keep: {"data": ["id", "patient"], "data.patient": ["id"]} },
+    path: "data.patient",
     refusal: "keep_path_overlaps",
   },
   {

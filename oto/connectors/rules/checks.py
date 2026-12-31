@@ -282,17 +282,19 @@ def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None,
                  optional: list[str] | None = None, projection: list[str] | None = None) -> tuple[str, str, str] | None:
     """Le premier défaut d'une table `keep`, `(code, chemin, raison)`, ou `None` : la règle 32 hors de toute description,
     que les cas communs rejouent. `strip`, les chemins que la sortie retire avant : un objet retiré n'a rien à garder.
-    `projection`, les clés de premier niveau gardées après : elle seule retient un objet facultatif renommé."""
+    `projection`, les clés de premier niveau gardées après : elle seule retient un objet facultatif renommé. Un chemin sous
+    un autre est admis si l'objet du dessus le plus proche garde la clé qui y mène : il réduit encore, jamais il n'élargit."""
     paths = list(keep)
     for path in paths:
         if any(key == "" for key in path.split(".")):
             return ("keep_path_malformed", path,
                     "a path is keys separated by dots, each non-empty (no leading, trailing or doubled dot)")
     for path in paths:
-        above = next((other for other in paths if path.startswith(other + ".")), None)
-        if above is not None:
+        above = max((other for other in paths if path.startswith(other + ".")), key=len, default=None)
+        towards = path[len(above) + 1:].split(".")[0] if above is not None else None
+        if above is not None and towards not in keep[above]:
             return ("keep_path_overlaps", path,
-                    f"lies under {above!r}, another path of keep, which keeps only the keys it lists")
+                    f"lies under {above!r}, another path of keep, whose list does not hold {towards!r}: add it there")
         removed = next((other for other in strip or [] if path == other or path.startswith(other + ".")), None)
         if removed is not None:
             return ("keep_path_overlaps", path, f"is or lies under {removed!r} of strip, which is already removed whole")
