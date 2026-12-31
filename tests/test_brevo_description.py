@@ -205,7 +205,8 @@ PERSONAL = {
     "update_contact": [("identifier",), ("attributes", "additionalProperties")],
     "contact_campaign_stats": [("identifier",)],
     "upsert_contact": [("email",), ("attributes", "additionalProperties")],
-    "import_contacts": [("json_body", "items", "properties", "email"),
+    "export_contacts": [("notify_url",)],
+    "import_contacts": [("notify_url",), ("file_url",), ("json_body", "items", "properties", "email"),
                         ("json_body", "items", "properties", "attributes", "additionalProperties"), ("file_body",)],
     "add_to_list": [("emails", "items")],
     "remove_from_list": [("emails", "items")],
@@ -431,9 +432,9 @@ def _node(function: dict, path: tuple) -> dict:
     return node
 
 
-def test_the_description_is_version_2_1_3_and_passes_the_fabrique():
+def test_the_description_is_version_2_1_4_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "2.1.3"
+    assert description["connector"]["version"] == "2.1.4"
     check(description, BREVO)
 
 

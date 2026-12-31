@@ -66,7 +66,7 @@ connector:
   logo_domain: linear.app
   terms: { url: "https://linear.app/terms", checked_on: "2026-12-29" }
   namespace: linear
-  version: 1.0.3
+  version: 1.0.4
   api_version: GraphQL (unversioned)
   base_url: https://api.linear.app
   auth: { kind: api_key, in: header, name: Authorization, key: api_key }
@@ -834,7 +834,7 @@ functions:
       additionalProperties: false
       required: [url, resource_types]
       properties:
-        url: &webhook_url { type: string, pattern: "^https://", description: "The publicly reachable https address that receives the events." }
+        url: &webhook_url { type: string, pattern: "^https://", description: "The publicly reachable https address that receives the events.", personal: true }
         team_id: *team_id
         resource_types: &resource_types { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Linear's resource types, such as Issue or Comment." }
         enabled: { type: boolean, description: "False to create it disabled; enabled by default at Linear." }

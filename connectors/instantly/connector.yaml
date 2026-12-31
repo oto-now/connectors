@@ -90,7 +90,7 @@ connector:
   logo_domain: instantly.ai
   terms: { url: "https://instantly.ai/terms", checked_on: "2026-12-29" }
   namespace: instantly
-  version: 1.1.3
+  version: 1.1.4
   api_version: v2
   base_url: https://api.instantly.ai/api/v2
   auth: { kind: bearer, token: api_key }
@@ -1346,7 +1346,7 @@ functions:
       required: [target_hook_url]
       anyOf: [{ required: [event_type] }, { required: [custom_interest_value] }]
       properties:
-        target_hook_url: { type: string, pattern: "^https://[^\\s/]+(/\\S*)?$" }
+        target_hook_url: { type: string, pattern: "^https://[^\\s/]+(/\\S*)?$", personal: true }
         event_type: *event_type
         custom_interest_value: { type: integer, description: "A custom label's interest_status (list_lead_labels)." }
         campaign: *uuid

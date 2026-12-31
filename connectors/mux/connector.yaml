@@ -8,7 +8,7 @@ connector:
   logo_domain: mux.com
   terms: { url: "https://www.mux.com/terms", checked_on: "2026-12-29" }
   namespace: mux
-  version: 1.0.2
+  version: 1.0.3
   api_version: video v1
   base_url: https://api.mux.com
   auth:
@@ -161,7 +161,7 @@ functions:
             additionalProperties: false
             required: [url]
             properties:
-              url: { type: string, pattern: "^https://" }
+              url: { type: string, pattern: "^https://", personal: true }
         playback_policy: { type: array, items: { type: string, enum: [public, signed] }, minItems: 1 }
         video_quality: { type: string, enum: [basic, plus, premium] }
         max_resolution_tier: { type: string, enum: [1080p, 1440p, 2160p] }

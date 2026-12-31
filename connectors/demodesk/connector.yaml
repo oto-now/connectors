@@ -59,7 +59,7 @@ connector:
   logo_domain: demodesk.ai
   terms: { url: "https://demodesk.ai/legal/terms-of-use", checked_on: "2026-12-29" }
   namespace: demodesk
-  version: 1.0.3
+  version: 1.0.4
   api_version: v2
   base_url: https://demodesk.com/api/v2
   auth: { kind: bearer, token: api_key }
@@ -281,7 +281,7 @@ functions:
       additionalProperties: false
       required: [token]
       properties:
-        token: &token { type: string, minLength: 1, description: "The recording token (recordingToken of list_recordings, or one of a meeting's recordingTokens)." }
+        token: &token { type: string, minLength: 1, description: "The recording token (recordingToken of list_recordings, or one of a meeting's recordingTokens).", personal: true }
     examples:
       - { title: One call, input: { token: d0584dc4e31be4a0 } }
     call: { method: GET, path: "/recordings/{token}" }
@@ -337,7 +337,7 @@ functions:
           minItems: 1
           maxItems: 25
           uniqueItems: true
-          items: { type: string, minLength: 1 }
+          items: { type: string, minLength: 1, personal: true }
           description: "Recording tokens, 1 to 25, from list_recordings or a meeting's recordingTokens."
         format: { type: string, enum: [json, plaintext], description: "plaintext: one text per call; json (default): paragraphs and sentences." }
         lang: *lang

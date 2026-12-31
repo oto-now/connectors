@@ -168,7 +168,7 @@ connector:
   logo_domain: lemlist.com
   terms: { url: "https://www.lemlist.com/legal/terms", checked_on: "2026-12-29" }
   namespace: lemlist
-  version: 3.0.1
+  version: 3.0.2
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:
@@ -3349,9 +3349,9 @@ functions:
       additionalProperties: false
       required: [target_url]
       properties:
-        target_url: { type: string, pattern: "^https://", description: "Address lemlist posts the events to." }
+        target_url: { type: string, pattern: "^https://", description: "Address lemlist posts the events to.", personal: true }
         type: { type: string, minLength: 1, description: "One event name: emailsReplied, linkedinInviteAccepted…" }
-        secret: { type: string, minLength: 1, description: "Secret lemlist signs the events with." }
+        secret: { type: string, minLength: 1, description: "Secret lemlist signs the events with.", personal: true }
         campaign_id: *campaign_id
         is_first: { type: boolean }
         zap_id: { type: string, minLength: 1 }

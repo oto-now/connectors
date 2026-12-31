@@ -212,9 +212,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_3_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_3_2_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.3.1"
+    assert description["connector"]["version"] == "1.3.2"
     check(description, PIPECORN)
 
 
@@ -325,13 +325,14 @@ def test_no_lookup_serves_a_contact_field():
     assert "output" not in functions["company_stack"]
 
 
-def test_every_field_that_names_a_person_is_personal():
+def test_every_field_that_names_a_person_or_receives_the_result_is_personal():
     functions = _functions()
     personal = {n: {p for p, s in f["input"]["properties"].items() if s.get("personal")} for n, f in functions.items()}
     assert {n: p for n, p in personal.items() if p} == {
         "submit_enrichment": {"linkedin_url", "firstname", "lastname"},
         "enrich_person": {"linkedin_url", "first_name", "last_name"},
-        "advanced_search": {"first_name", "last_name"}}
+        "advanced_search": {"first_name", "last_name", "webhook_url"}, "search_companies": {"webhook_url"},
+        "create_list": {"webhook_url"}, "update_list": {"webhook_url"}}
 
 
 def test_the_probe_reads_the_enrichment_balance_and_costs_nothing():

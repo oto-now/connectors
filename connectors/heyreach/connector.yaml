@@ -97,7 +97,7 @@ connector:
   logo_domain: heyreach.io
   terms: { url: "https://www.heyreach.io/terms-of-service", checked_on: "2026-12-29" }
   namespace: heyreach
-  version: 1.0.6
+  version: 1.0.7
   api_version: public API (Postman collection, 2026-11)
   base_url: https://api.heyreach.io/api/public
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -994,7 +994,7 @@ functions:
       required: [webhook_name, webhook_url, event_type]
       properties:
         webhook_name: { type: string, minLength: 1 }
-        webhook_url: { type: string, pattern: "^https://[^\\s]+$", description: "The receiving address, https." }
+        webhook_url: { type: string, pattern: "^https://[^\\s]+$", description: "The receiving address, https.", personal: true }
         event_type:
           enum: [CONNECTION_REQUEST_SENT, CONNECTION_REQUEST_ACCEPTED, MESSAGE_SENT, MESSAGE_REPLY_RECEIVED,
                  INMAIL_SENT, INMAIL_REPLY_RECEIVED, EVERY_MESSAGE_REPLY_RECEIVED, FOLLOW_SENT, LIKED_POST,

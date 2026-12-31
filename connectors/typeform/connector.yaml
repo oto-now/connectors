@@ -26,7 +26,7 @@ connector:
   logo_domain: typeform.com
   terms: { url: "https://www.typeform.com/legal/service-terms-and-conditions", checked_on: "2026-12-29" }
   namespace: typeform
-  version: 1.2.3
+  version: 1.2.4
   api_version: Create API, Responses API and Webhooks API (unversioned)
   base_urls:
     setting: region
@@ -489,7 +489,7 @@ functions:
       properties:
         form_id: *form_id
         tag: *tag
-        url: { type: string, format: uri, pattern: "^https://", description: "https endpoint that receives the responses." }
+        url: { type: string, format: uri, pattern: "^https://", description: "https endpoint that receives the responses.", personal: true }
         enabled: { type: boolean, description: "true to start sending at once." }
         event_types:
           type: object
@@ -499,7 +499,7 @@ functions:
             form_response: { type: boolean }
             form_response_partial: { type: boolean }
           description: "Events sent to the webhook."
-        secret: { type: string, minLength: 1, description: "Key that signs the payloads (HMAC SHA256); never returned." }
+        secret: { type: string, minLength: 1, description: "Key that signs the payloads (HMAC SHA256); never returned.", personal: true }
         verify_ssl: { type: boolean, description: "true to have Typeform check the endpoint's certificate." }
     examples:
       - title: Send submitted responses to an endpoint
