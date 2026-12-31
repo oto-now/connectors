@@ -29,7 +29,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `brevo` | Brevo | 2.1.2 | clé | non | 63 | 37 | 16 | 10 | oui | 63 | non | 0 |
 | `claap` | Claap | 1.0.4 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
 | `companies_house` | Companies House (UK) | 1.0.0 | clé | oui | 16 | 16 | 0 | 0 | oui | 0 | non | 0 |
-| `crisp` | Crisp | 1.1.3 | clé | non | 28 | 20 | 5 | 3 | oui | 28 | non | 0 |
+| `crisp` | Crisp | 1.1.4 | clé | non | 28 | 20 | 5 | 3 | oui | 28 | non | 0 |
 | `dataforseo` | DataForSEO | 1.0.7 | clé | oui | 62 | 59 | 3 | 0 | oui, avec solde | 50 | non | 0 |
 | `demodesk` | Demodesk | 1.0.3 | clé | non | 9 | 9 | 0 | 0 | oui | 0 | non | 0 |
 | `discord` | Discord | 1.0.2 | clé | non | 4 | 3 | 0 | 1 | oui | 4 | non | 0 |
@@ -58,7 +58,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `instantly` | Instantly | 1.1.2 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.1 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.3 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
-| `lemlist` | lemlist | 2.0.2 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
+| `lemlist` | lemlist | 3.0.0 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
 | `linear` | Linear | 1.0.2 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.11.0 | clé de l'hôte | oui | 59 | 38 | 6 | 15 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.3 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |

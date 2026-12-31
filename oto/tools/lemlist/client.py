@@ -2622,6 +2622,15 @@ class LemlistClient:
     # lemlist's SHARED base (cold outreach), distinct from the
     # `contacts`/`companies` CRM which, for its part, contains ONLY your data.
 
+    @staticmethod
+    def _database_filters(filters: Optional[List[Any]]) -> Optional[List[Any]]:
+        """The filters with their three keys. lemlist wants `filterId`, `in` and
+        `out` on each one, an empty list for what is not used, and answers 400
+        "Parameter filters is invalid" otherwise: a missing list is filled here."""
+        if filters is None:
+            return None
+        return [{"in": [], "out": [], **f} if isinstance(f, dict) else f for f in filters]
+
     def search_people_database(
         self, *, filters: List[dict] = None, page: int = None,
         size: int = None, excludes: List[str] = None, search: str = None,
@@ -2636,7 +2645,7 @@ class LemlistClient:
         (`database_views`)."""
         view = database_views.view_of(fields, compact)
         body = {k: v for k, v in {
-            "filters": filters, "page": page, "size": size,
+            "filters": self._database_filters(filters), "page": page, "size": size,
             "excludes": excludes, "search": search,
         }.items() if v is not None}
         return database_views.shape_page(
@@ -2655,7 +2664,7 @@ class LemlistClient:
         lemlist's own (`database_views`)."""
         view = database_views.view_of(fields, compact)
         body = {k: v for k, v in
-                {"filters": filters, "page": page, "size": size}.items()
+                {"filters": self._database_filters(filters), "page": page, "size": size}.items()
                 if v is not None}
         return database_views.shape_page(
             self._request("POST", "database/companies", json=body), view, "companies")
@@ -2675,7 +2684,7 @@ class LemlistClient:
         if mode not in ("leads", "companies"):
             raise ValueError(f"mode is 'leads' or 'companies', got {mode!r}")
         return self._request("POST", "database/personas", json={
-            "name": name, "filters": filters, "mode": mode})
+            "name": name, "filters": self._database_filters(filters), "mode": mode})
 
     def delete_persona(self, persona_id: str) -> Dict[str, Any]:
         """Delete a persona."""

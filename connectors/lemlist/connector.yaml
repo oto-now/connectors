@@ -23,6 +23,10 @@
 # https://developer.lemlist.com/api-reference/endpoints/calls/get-call, read on 2026-12-14): the host is not pinned.
 # Nothing described changes.
 #
+# 3.0.0: a filter of the shared database has its three keys, filterId, in and out, as lemlist documents it (read on
+# 2026-12-31), and a search needs one filter at least: anything else answers 400 "Parameter filters is invalid". The
+# client fills a missing in or out with []. create_persona takes the same filters.
+#
 # 1.7.1: search_people_database refuses, in its filters, the filterId linkedinPostEngagement. The people database
 # searches are free except that filter, at 50 credits a search ("This is the only People database filter that uses
 # credits. All other People database searches are free.", https://help.lemlist.com/en/articles/8944295, read on
@@ -164,7 +168,7 @@ connector:
   logo_domain: lemlist.com
   terms: { url: "https://www.lemlist.com/legal/terms", checked_on: "2026-12-29" }
   namespace: lemlist
-  version: 2.0.2
+  version: 3.0.0
   api_version: v1 and v2 routes
   base_url: https://api.lemlist.com/api
   auth:
@@ -231,7 +235,8 @@ functions:
     class: read
     description: >-
       Get one campaign: settings, senders, sequenceId and scheduleIds, the
-      status shown in the app. In French: détail d'une campagne, paramètres
+      status shown in the app. lemlist does not document auto-review in the
+      answer: if autoReview is missing, it is unknown, not off. In French: détail d'une campagne, paramètres
       d'une campagne.
     input:
       type: object
@@ -2822,26 +2827,39 @@ functions:
   - name: search_people_database
     class: read
     description: >-
-      Search the shared people database by filters (vocabulary from
-      get_database_filters) or free text, one page. Free: the paid LinkedIn
-      post engagement filter (linkedinPostEngagement) is refused. In French:
+      Search the shared people database by filters, one page. Read
+      get_database_filters first: it names each filter and its values. A
+      filter always has its three keys, filterId, in and out, with an empty
+      list for what is not used. Free: the paid LinkedIn post engagement
+      filter (linkedinPostEngagement) is refused. In French:
       chercher des personnes dans la base lemlist, trouver des prospects dans
       la base.
     input:
       type: object
       additionalProperties: false
+      required: [filters]
       properties:
         # linkedinPostEngagement costs 50 credits a search (header, 1.7.1): refused, the search stays free.
         filters:
           type: array
-          items: { type: object, not: { required: [filterId], properties: { filterId: { const: linkedinPostEngagement } } } }
+          minItems: 1
+          items: &db_filter
+            type: object
+            additionalProperties: false
+            required: [filterId, in, out]
+            properties:
+              filterId: { type: string, minLength: 1, not: { const: linkedinPostEngagement }, description: "Id of the filter: country." }
+              in: { type: array, items: { type: string }, description: "Values to include; for a slider filter, ranges of two numbers: 2015|2024." }
+              out: { type: array, items: { type: string }, description: "Values to exclude; [] for none, always [] for a slider filter." }
         page: *page
-        size: { type: integer, minimum: 1 }
+        size: { type: integer, minimum: 1, maximum: 100 }
         excludes: { type: array, minItems: 1, items: { type: string, minLength: 1 } }
-        search: { type: string, minLength: 1 }
+        search: { type: string, minLength: 1, description: "Free text, on top of the filters; lemlist no longer documents it." }
     examples:
-      - title: Free text search
-        input: { search: sales director, size: 25 }
+      - title: People in France, India left out
+        input: { filters: [{ filterId: country, in: [France], out: [India] }], size: 25 }
+      - title: Companies founded from 2015 to 2024
+        input: { filters: [{ filterId: currentCompanyFounded, in: ["2015|2024"], out: [] }], size: 25 }
     call:
       method: POST
       path: /database/people
@@ -2850,17 +2868,18 @@ functions:
 
   - name: search_companies_database
     class: read
-    description: "Search the shared companies database by filters (vocabulary from get_database_filters), one page. In French: chercher des entreprises dans la base lemlist, trouver des sociétés cibles."
+    description: "Search the shared companies database by filters, one page. Read get_database_filters first: it names each filter and its values. A filter always has its three keys, filterId, in and out, with an empty list for what is not used. In French: chercher des entreprises dans la base lemlist, trouver des sociétés cibles."
     input:
       type: object
       additionalProperties: false
+      required: [filters]
       properties:
-        filters: &db_filters { type: array, items: { type: object } }
+        filters: &db_filters { type: array, minItems: 1, items: *db_filter }
         page: *page
-        size: { type: integer, minimum: 1 }
+        size: { type: integer, minimum: 1, maximum: 500 }
     examples:
-      - title: A page of companies
-        input: { filters: [], size: 25 }
+      - title: Companies in France
+        input: { filters: [{ filterId: country, in: [France], out: [] }], size: 25 }
     call:
       method: POST
       path: /database/companies
@@ -2907,7 +2926,7 @@ functions:
         mode: *persona_mode
     examples:
       - title: A persona
-        input: { name: Sales directors, filters: [], mode: leads }
+        input: { name: Sales people in France, filters: [{ filterId: country, in: [France], out: [] }, { filterId: department, in: [Sales], out: [] }], mode: leads }
     call:
       method: POST
       path: /database/personas
