@@ -28,6 +28,33 @@ export const getInvoice = defineFunction({
   output: { keep: {"patient": ["id", "first_name", "last_name"]} },
 })
 
+export const getInvoiceOptional = defineFunction({
+  name: "keep_cases.get_invoice_optional",
+  connector: "keep_cases",
+  class: "read",
+  act: false,
+  description: "Get one invoice that may have no patient, the patient reduced to an id.",
+  schema: {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id"],
+    "properties": {"id": {"type": "string"}}
+  },
+  examples: [
+    { title: "One invoice", input: {"id": "i-1"} },
+  ],
+  refusals: [],
+  request: {
+    method: "GET",
+    path: "/invoices/{id}/optional",
+    pathParams: ["id"],
+    query: {},
+    body: {},
+    headers: {},
+  },
+  output: { keep: {"patient": ["id"], "visit.patient": ["id"]}, keepOptional: ["patient", "visit.patient"] },
+})
+
 export const getAppointment = defineFunction({
   name: "keep_cases.get_appointment",
   connector: "keep_cases",
@@ -174,6 +201,7 @@ export const connector = defineConnector({
   ],
   functions: [
     getInvoice,
+    getInvoiceOptional,
     getAppointment,
     getCarePlan,
     listInvoices,
@@ -183,12 +211,13 @@ export const connector = defineConnector({
 })
 
 /** The refusals of output.keep (rule 32 of the fabrique), the same on both sides. */
-export const keepRefusals = ["keep_path_malformed", "keep_path_overlaps", "keep_key_malformed"] as const
+export const keepRefusals = ["keep_path_malformed", "keep_path_overlaps", "keep_key_malformed", "keep_optional_unknown"] as const
 
 export type KeepRefusal = (typeof keepRefusals)[number]
 
-/** The refusal of an answer whose value at a path of output.keep is not an object, the same on both sides. */
-export const keepAnswerRefusals = ["keep_not_an_object"] as const
+/** The refusals of an answer, the same on both sides: a value at a path of output.keep that is not an object; an object
+ * of output.keep that is not there, when keepOptional does not name its path. */
+export const keepAnswerRefusals = ["keep_not_an_object", "keep_path_missing"] as const
 
 export type KeepAnswerRefusal = (typeof keepAnswerRefusals)[number]
 
@@ -252,10 +281,19 @@ export const keepCases: readonly KeepCase[] = [
     shaped: {"id": "i-1", "patient": {}},
   },
   {
-    name: "value_absent",
+    name: "value_absent_refused",
     function: getInvoice,
     answer: {"id": "i-1", "total": 120},
-    shaped: {"id": "i-1", "total": 120},
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "object_renamed_by_the_vendor_refused",
+    function: getInvoice,
+    answer: {
+      "id": "i-1",
+      "client": {"id": "p-1", "first_name": "Ada", "last_name": "Example", "birth_date": "1990-05-04"}
+    },
+    refusal: "keep_path_missing",
   },
   {
     name: "value_null",
@@ -279,7 +317,41 @@ export const keepCases: readonly KeepCase[] = [
     name: "answer_not_an_object",
     function: getInvoice,
     answer: "done",
-    shaped: "done",
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "answer_null",
+    function: getInvoice,
+    answer: null,
+    shaped: null,
+  },
+  {
+    name: "optional_absent",
+    function: getInvoiceOptional,
+    answer: {"id": "i-1", "total": 120},
+    shaped: {"id": "i-1", "total": 120},
+  },
+  {
+    name: "optional_present_is_reduced",
+    function: getInvoiceOptional,
+    answer: {
+      "id": "i-1",
+      "patient": {"id": "p-1", "first_name": "Ada"},
+      "visit": {"patient": {"id": "p-1", "first_name": "Ada"}}
+    },
+    shaped: {"id": "i-1", "patient": {"id": "p-1"}, "visit": {"patient": {"id": "p-1"}}},
+  },
+  {
+    name: "optional_scalar_on_the_way_leads_nowhere",
+    function: getInvoiceOptional,
+    answer: {"id": "i-1", "visit": "cancelled"},
+    shaped: {"id": "i-1", "visit": "cancelled"},
+  },
+  {
+    name: "optional_scalar_value_refused",
+    function: getInvoiceOptional,
+    answer: {"id": "i-1", "patient": "Ada Example"},
+    refusal: "keep_not_an_object",
   },
   {
     name: "list_of_objects_reduced",
@@ -313,33 +385,46 @@ export const keepCases: readonly KeepCase[] = [
       "id": "c-1",
       "sessions": [
         {"date": "2026-01-05", "patient": {"id": "p-1", "phone": "+33 0 00 00 00 00"}},
-        {"date": "2026-01-12", "patient": null},
-        {"date": "2026-01-19"}
+        {"date": "2026-01-12", "patient": null}
       ]
     },
     shaped: {
       "id": "c-1",
-      "sessions": [
-        {"date": "2026-01-05", "patient": {"id": "p-1"}},
-        {"date": "2026-01-12", "patient": null},
-        {"date": "2026-01-19"}
-      ]
+      "sessions": [{"date": "2026-01-05", "patient": {"id": "p-1"}}, {"date": "2026-01-12", "patient": null}]
     },
   },
   {
-    name: "scalar_on_the_way_leads_nowhere",
+    name: "absent_in_one_element_refused",
+    function: getCarePlan,
+    answer: {"id": "c-1", "sessions": [{"date": "2026-01-05", "patient": {"id": "p-1"}}, {"date": "2026-01-19"}]},
+    refusal: "keep_path_missing",
+  },
+  {
+    name: "empty_list_on_the_way",
+    function: getCarePlan,
+    answer: {"id": "c-1", "sessions": []},
+    shaped: {"id": "c-1", "sessions": []},
+  },
+  {
+    name: "null_on_the_way",
+    function: getCarePlan,
+    answer: {"id": "c-1", "sessions": null},
+    shaped: {"id": "c-1", "sessions": null},
+  },
+  {
+    name: "scalar_on_the_way_refused",
     function: getCarePlan,
     answer: {
       "id": "c-1",
       "sessions": [{"date": "2026-01-05", "patient": {"id": "p-1", "phone": "+33 0 00 00 00 00"}}, "cancelled"]
     },
-    shaped: {"id": "c-1", "sessions": [{"date": "2026-01-05", "patient": {"id": "p-1"}}, "cancelled"]},
+    refusal: "keep_path_missing",
   },
   {
-    name: "parent_absent_on_the_way",
+    name: "parent_absent_on_the_way_refused",
     function: getCarePlan,
     answer: {"id": "c-1"},
-    shaped: {"id": "c-1"},
+    refusal: "keep_path_missing",
   },
   {
     name: "relative_to_items",
@@ -347,16 +432,17 @@ export const keepCases: readonly KeepCase[] = [
     answer: {
       "invoices": [
         {"id": "i-1", "patient": {"id": "p-1", "first_name": "Ada", "last_name": "Example"}},
-        {"id": "i-2", "patient": null},
-        {"id": "i-3"}
+        {"id": "i-2", "patient": null}
       ],
       "patient": {"id": "p-9", "first_name": "not an element"}
     },
-    shaped: [
-      {"id": "i-1", "patient": {"id": "p-1", "last_name": "Example"}},
-      {"id": "i-2", "patient": null},
-      {"id": "i-3"}
-    ],
+    shaped: [{"id": "i-1", "patient": {"id": "p-1", "last_name": "Example"}}, {"id": "i-2", "patient": null}],
+  },
+  {
+    name: "absent_in_one_item_refused",
+    function: listInvoices,
+    answer: {"invoices": [{"id": "i-1", "patient": {"id": "p-1", "last_name": "Example"}}, {"id": "i-3"}]},
+    refusal: "keep_path_missing",
   },
   {
     name: "two_sibling_paths",
@@ -442,5 +528,11 @@ export const keepRefusedOutputs: readonly KeepRefusedOutput[] = [
     output: { keep: {"patient": ["id", ""]} },
     path: "patient",
     refusal: "keep_key_malformed",
+  },
+  {
+    name: "optional_path_not_kept",
+    output: { keep: {"patient": ["id"]}, keepOptional: ["client"] },
+    path: "client",
+    refusal: "keep_optional_unknown",
   },
 ]

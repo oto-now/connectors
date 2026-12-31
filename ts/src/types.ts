@@ -573,11 +573,16 @@ export type Output = {
    * d'un chemin de `strip`) vers la liste des clés que cet objet garde, dans l'ordre de l'objet reçu (une clé listée et
    * absente n'est pas ajoutée). Après `strip`, avant `projection` ; relatif à chaque élément de `items` quand il est
    * déclaré, à la réponse entière sinon ; une liste rencontrée, en chemin ou à la place désignée, se traverse, chacun
-   * de ses éléments réduit. Une valeur absente ou nulle reste telle quelle ; toute autre valeur qui n'est pas un objet
+   * de ses éléments réduit. Une valeur nulle reste telle quelle, un objet absent fait échouer l'appel (`keepOptional`) ; toute autre valeur qui n'est pas un objet
    * fait échouer l'appel (`keep_not_an_object`), jamais passée telle quelle : une garde de donnée personnelle. Cas
    * communs : `./keep-cases`.
    */
   readonly keep?: Readonly<Record<string, readonly string[]>>
+  /**
+   * Chemins de `keep` dont l'objet peut manquer. Sans ce nom, un objet absent (une clé du chemin absente, ou un scalaire
+   * en chemin) fait échouer l'appel (`keep_path_missing`) : renommé par l'éditeur, il sortirait entier.
+   */
+  readonly keepOptional?: readonly string[]
   /** Clés de premier niveau gardées, après `strip` et `keep`. */
   readonly projection?: readonly string[]
   /** Forme d'un enregistrement, après `items`, `strip`, `keep` et `projection`. */

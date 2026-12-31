@@ -270,10 +270,11 @@ def strip_refusal(paths: list[str]) -> tuple[str, str, str] | None:
 
 # Les refus de la règle 32, les mêmes des deux côtés (cas communs `connectors/_cases/keep.yaml`), dans l'ordre où ils se
 # jugent.
-KEEP_REFUSALS = ("keep_path_malformed", "keep_path_overlaps", "keep_key_malformed")
+KEEP_REFUSALS = ("keep_path_malformed", "keep_path_overlaps", "keep_key_malformed", "keep_optional_unknown")
 
 
-def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None) -> tuple[str, str, str] | None:
+def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None,
+                 optional: list[str] | None = None) -> tuple[str, str, str] | None:
     """Le premier défaut d'une table `keep`, `(code, chemin, raison)`, ou `None` : la règle 32 hors de toute description,
     que les cas communs rejouent. `strip`, les chemins que la sortie retire avant : un objet retiré n'a rien à garder."""
     paths = list(keep)
@@ -293,6 +294,9 @@ def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None) -> 
         bad = next((key for key in keep[path] if key == "" or "." in key), None)
         if bad is not None:
             return ("keep_key_malformed", path, f"the kept key {bad!r} is not a key of the object: non-empty, without a dot")
+    unknown = next((path for path in optional or [] if path not in keep), None)
+    if unknown is not None:
+        return ("keep_optional_unknown", unknown, "keep_optional names a path that keep does not declare")
     return None
 
 

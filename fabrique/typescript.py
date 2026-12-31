@@ -39,6 +39,11 @@ class NotGenerated(ValueError):
     """Une fonction que la fabrique ne génère pas : la raison est nommée en tête du module."""
 
 
+# Les clés d'`output` qui sortent telles quelles, et leur nom en TypeScript.
+OUTPUT_KEYS = (("items", "items"), ("strip", "strip"), ("keep", "keep"), ("keep_optional", "keepOptional"),
+               ("projection", "projection"))
+
+
 def js(value: Any) -> str:
     """Un littéral JavaScript : JSON en est un sous-ensemble."""
     return json.dumps(value, ensure_ascii=False)
@@ -228,7 +233,7 @@ def function_definition(connector: str, function: dict, requires: Sequence[str] 
         entries.append(("pagination", _pagination(function["pagination"])))
     if "output" in function:
         output = function["output"]
-        out = [(key, js(output[key])) for key in ("items", "strip", "keep", "projection") if key in output]
+        out = [(ts, js(output[key])) for key, ts in OUTPUT_KEYS if key in output]
         if "schema" in output:
             out.append(("schema", js(output["schema"])))
         file = output_file(function)

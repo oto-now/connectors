@@ -692,7 +692,7 @@ PAGE_OR_SCRIPT_TYPES = frozenset({
     "application/ecmascript", "text/jscript", "text/livescript", "text/vbscript", "application/wasm",
 })
 # Les sorties qu'un fichier exclut : il est toute la sortie de la fonction.
-NOT_WITH_FILE = ("items", "strip", "keep", "projection", "schema")
+NOT_WITH_FILE = ("items", "strip", "keep", "keep_optional", "projection", "schema")
 EXTENSION_AT_END = re.compile(r"\.([a-z0-9]{1,16})$")
 # La plus grande borne de cet argument : un nom de fichier a 255 caractères au plus, des deux côtés.
 FILE_NAME_MAX_LENGTH = 255
@@ -999,7 +999,8 @@ def output_refusal(output: dict) -> tuple[str, str | None, str] | None:
     """Le premier défaut de `strip`, de `keep` et de leur exemple : la règle 18, la forme de `keep` (règle 32), puis
     l'exemple (règle 19 et la part de la règle 32 qui le juge)."""
     return ((strip_refusal(output["strip"]) if output.get("strip") else None)
-            or (keep_refusal(output["keep"], output.get("strip")) if output.get("keep") else None)
+            or (keep_refusal(output.get("keep") or {}, output.get("strip"), output.get("keep_optional"))
+                if output.get("keep") or output.get("keep_optional") else None)
             or sample_refusal(output))
 
 
