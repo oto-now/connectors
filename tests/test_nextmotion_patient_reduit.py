@@ -15,7 +15,7 @@ modèles de messages et e-mails après soin se lisent seulement.
 
 Le retrait est une liste de chemins (`output.strip`) : ces tests la jouent sur une réponse
 construite depuis l'extrait du schéma public (`fixtures/nextmotion_openapi_subset.json`,
-servi à /open_api/docs/schema, relu le 2026-12-04 : pour chaque fonction décrite, son
+servi à /open_api/docs/schema, relu le 2026-12-31 : pour chaque fonction décrite, son
 opération avec corps de requête et réponses 200/201/204, et les schémas qu'elles atteignent ;
 `nextmotion_extrait.py` l'écrit, et une CI hebdomadaire le confronte au schéma vivant). Un
 objet anonyme se nomme par son porteur et son champ ; chaque option d'un `oneOf` ou d'un
@@ -67,7 +67,8 @@ MESSAGES = {f"appointment_{quand}_{canal}" for quand in ("scheduled", "reminder"
 TEXTES_LIBRES = {
     "CalendarEvent": {"title", "subtitle", "notes"} | MESSAGES,
     "CalendarAppointment": {"subject"},
-    "OApiQuote": {"title", "notes", "free_text", "rebate_details", "template_text", "document"},
+    "OApiQuote": {"title", "notes", "free_text", "rebate_details", "template_text", "document",
+                  "custom_reject_reason"},
     "OApiQuotedTreatment": {"details"},
     "OApiInvoice": {"title", "free_text", "rebate_details", "document"},
     "OApiInvoicedTreatment": {"details"},
@@ -153,8 +154,11 @@ def _construit(schema, chemin=(), nom=None, parents=(), trouves=None, pile=()):
             trouves.append((chemin + (champ,), nom, parents))
             valeur[champ] = _construit(sous, chemin + (champ,), None, parents + (nom,), trouves, pile)
         return valeur
+    genre = schema.get("type")
+    if isinstance(genre, list):  # `["string", "null"]` : la valeur, pas son absence
+        genre = next(g for g in genre if g != "null")
     return {"integer": 0, "number": 0.0, "boolean": False}.get(
-        schema.get("type"), f"v-{chemin[-1] if chemin else 'x'}")
+        genre, f"v-{chemin[-1] if chemin else 'x'}")
 
 
 def _lie_a_un_patient(schema, parents):
