@@ -37,7 +37,7 @@ connector:
   logo_domain: klaviyo.com
   terms: { url: "https://www.klaviyo.com/legal/terms-of-service", checked_on: "2026-12-29" }
   namespace: klaviyo
-  version: 1.0.3
+  version: 1.0.4
   api_version: "2026-07-15"
   base_url: https://a.klaviyo.com/api
   auth:
@@ -115,6 +115,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -137,6 +138,7 @@ functions:
           description: "Sort key; a leading - sorts descending."
         page_size: &page_size_100 { type: integer, minimum: 1, maximum: 100, default: 20 }
         page_cursor: &page_cursor
+          personal: true
           type: string
           minLength: 1
           description: "The page[cursor] value read in links.next of the previous page."
@@ -178,6 +180,7 @@ functions:
       required: [profile_id]
       properties:
         profile_id: &profile_id
+          personal: true
           type: string
           pattern: "^[A-Za-z0-9]+$"
           description: "Klaviyo profile id (26 characters, 01H...), not an email address."
@@ -225,20 +228,20 @@ functions:
             - { properties: { attributes: { anyOf: [{ required: [email] }, { required: [phone_number] }, { required: [external_id] }] } } }
           properties:
             type: { const: profile }
-            id: { type: string, pattern: "^[A-Za-z0-9]+$", description: "Profile id: update this profile." }
+            id: { type: string, pattern: "^[A-Za-z0-9]+$", description: "Profile id: update this profile.", personal: true }
             attributes: &profile_attributes
               type: object
               additionalProperties: false
               properties:
-                email: &nullable_text { type: [string, "null"] }
-                phone_number: { type: [string, "null"], description: "E.164, e.g. +33612345678." }
-                external_id: { type: [string, "null"], description: "Id of the person in another system." }
+                email: &nullable_text { type: [string, "null"], personal: true }
+                phone_number: { type: [string, "null"], description: "E.164, e.g. +33612345678.", personal: true }
+                external_id: { type: [string, "null"], description: "Id of the person in another system.", personal: true }
                 first_name: *nullable_text
                 last_name: *nullable_text
                 organization: *nullable_text
                 title: *nullable_text
-                locale: { type: [string, "null"], description: "IETF BCP 47, e.g. fr-FR." }
-                image: { type: [string, "null"], description: "URL of a picture." }
+                locale: { type: [string, "null"], description: "IETF BCP 47, e.g. fr-FR.", personal: true }
+                image: { type: [string, "null"], description: "URL of a picture.", personal: true }
                 location:
                   type: object
                   additionalProperties: false
@@ -249,11 +252,11 @@ functions:
                     region: *nullable_text
                     zip: *nullable_text
                     country: *nullable_text
-                    timezone: { type: [string, "null"], description: "IANA time zone, e.g. Europe/Paris." }
+                    timezone: { type: [string, "null"], description: "IANA time zone, e.g. Europe/Paris.", personal: true }
                     ip: *nullable_text
-                    latitude: &coordinate { type: [string, number, "null"] }
+                    latitude: &coordinate { type: [string, number, "null"], personal: true }
                     longitude: *coordinate
-                properties: { type: [object, "null"], description: "Custom properties, merged into the existing ones." }
+                properties: { type: [object, "null"], description: "Custom properties, merged into the existing ones.", personal: true }
             meta:
               type: object
               additionalProperties: false
@@ -262,9 +265,10 @@ functions:
                   type: object
                   additionalProperties: false
                   properties:
-                    append: { type: object, description: "Values appended to array properties: {property: value or [values]}." }
-                    unappend: { type: object, description: "Values removed from array properties." }
+                    append: { type: object, description: "Values appended to array properties: {property: value or [values]}.", personal: true }
+                    unappend: { type: object, description: "Values removed from array properties.", personal: true }
                     unset:
+                      personal: true
                       anyOf: [{ type: string }, { type: array, items: { type: string } }]
                       description: "Property name or names removed entirely."
     examples:
@@ -305,6 +309,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -373,6 +378,7 @@ functions:
       properties:
         list_id: *list_id
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -419,7 +425,7 @@ functions:
             required: [type, id]
             properties:
               type: { const: profile }
-              id: { type: string, pattern: "^[A-Za-z0-9]+$" }
+              id: { type: string, pattern: "^[A-Za-z0-9]+$", personal: true }
           description: "The profiles, each {type: profile, id}."
     examples:
       - title: Add one profile to a list
@@ -477,6 +483,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -541,6 +548,7 @@ functions:
       properties:
         segment_id: *segment_id
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -659,6 +667,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -733,6 +742,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: "Fields: integration.name, integration.category (equals). E.g. equals(integration.name,'Shopify')."
@@ -786,6 +796,7 @@ functions:
       additionalProperties: false
       properties:
         filter:
+          personal: true
           type: string
           minLength: 1
           description: >-
@@ -839,11 +850,11 @@ functions:
               additionalProperties: false
               required: [properties, metric, profile]
               properties:
-                properties: { type: object, description: "Event properties (at most 400), e.g. {order_id, items}." }
+                properties: { type: object, description: "Event properties (at most 400), e.g. {order_id, items}.", personal: true }
                 time: { type: string, format: date-time, description: "When it happened (ISO 8601); now by default." }
                 value: { type: number, description: "Monetary value, e.g. the order amount." }
                 value_currency: { type: string, pattern: "^[A-Z]{3}$", description: "ISO 4217 code of value." }
-                unique_id: { type: string, minLength: 1, description: "Deduplicates events of the same profile and metric." }
+                unique_id: { type: string, minLength: 1, description: "Deduplicates events of the same profile and metric.", personal: true }
                 backfill: { type: boolean, description: "True records a past event without starting flows." }
                 metric:
                   type: object
@@ -876,7 +887,7 @@ functions:
                         - { required: [attributes], properties: { attributes: { anyOf: [{ required: [email] }, { required: [phone_number] }, { required: [external_id] }] } } }
                       properties:
                         type: { const: profile }
-                        id: { type: string, pattern: "^[A-Za-z0-9]+$" }
+                        id: { type: string, pattern: "^[A-Za-z0-9]+$", personal: true }
                         attributes: *profile_attributes
     examples:
       - title: A past order, recorded without starting flows
@@ -938,7 +949,7 @@ functions:
                 filter:
                   type: array
                   minItems: 2
-                  items: { type: string, minLength: 1 }
+                  items: { type: string, minLength: 1, personal: true }
                   description: >-
                     One clause per item, the datetime range required:
                     ["greater-or-equal(datetime,2026-09-01T00:00:00)",
@@ -959,7 +970,7 @@ functions:
                   description: "Dimensions to group by, e.g. $attributed_flow or $message."
                 timezone: { type: string, minLength: 1, default: UTC, description: "IANA time zone of the buckets, e.g. Europe/Paris (case-sensitive)." }
                 page_size: { type: integer, minimum: 1, default: 500 }
-                page_cursor: { type: string, minLength: 1, description: "Cursor of the next page, read in links.next of the previous one." }
+                page_cursor: { type: string, minLength: 1, description: "Cursor of the next page, read in links.next of the previous one.", personal: true }
                 sort: { type: string, minLength: 1, description: "A by dimension, - for descending, e.g. -$message." }
                 return_fields: { type: array, minItems: 1, items: { type: string } }
     examples:
@@ -1050,13 +1061,14 @@ functions:
                            send_channel, tag_id, tag_name, text_message_format, variation, variation_name]
                   description: "Must keep campaign_id and campaign_message_id; campaign_id, campaign_message_id, send_channel by default."
                 filter:
+                  personal: true
                   type: string
                   minLength: 1
                   description: >-
                     E.g. equals(send_channel,"email"), or
                     contains-any(campaign_id,["01J...","01K..."]); clauses
                     ANDed by a comma, one per attribute.
-        page_cursor: &report_cursor { type: string, minLength: 1, description: "The page_cursor value read in links.next of the previous page." }
+        page_cursor: &report_cursor { type: string, minLength: 1, description: "The page_cursor value read in links.next of the previous page.", personal: true }
     examples:
       - title: Email campaign performance over the last 30 days
         input:
@@ -1113,6 +1125,7 @@ functions:
                            text_message_format, variation, variation_name]
                   description: "Must keep flow_id and flow_message_id; flow_id, flow_message_id, send_channel by default."
                 filter:
+                  personal: true
                   type: string
                   minLength: 1
                   description: >-
@@ -1185,15 +1198,15 @@ functions:
                         required: [type, attributes]
                         properties:
                           type: { const: profile }
-                          id: { type: string, pattern: "^[A-Za-z0-9]+$" }
+                          id: { type: string, pattern: "^[A-Za-z0-9]+$", personal: true }
                           attributes:
                             type: object
                             additionalProperties: false
                             required: [subscriptions]
                             anyOf: [{ required: [email] }, { required: [phone_number] }]
                             properties:
-                              email: { type: string, minLength: 3 }
-                              phone_number: { type: string, pattern: "^\\+[1-9][0-9]{6,14}$", description: "E.164." }
+                              email: { type: string, minLength: 3, personal: true }
+                              phone_number: { type: string, pattern: "^\\+[1-9][0-9]{6,14}$", description: "E.164.", personal: true }
                               subscriptions:
                                 type: object
                                 additionalProperties: false
@@ -1301,8 +1314,8 @@ functions:
                             required: [subscriptions]
                             anyOf: [{ required: [email] }, { required: [phone_number] }]
                             properties:
-                              email: { type: string, minLength: 3 }
-                              phone_number: { type: string, pattern: "^\\+[1-9][0-9]{6,14}$", description: "E.164." }
+                              email: { type: string, minLength: 3, personal: true }
+                              phone_number: { type: string, pattern: "^\\+[1-9][0-9]{6,14}$", description: "E.164.", personal: true }
                               subscriptions:
                                 type: object
                                 additionalProperties: false

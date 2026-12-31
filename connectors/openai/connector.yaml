@@ -58,7 +58,7 @@ connector:
   logo_domain: openai.com
   terms: { url: "https://openai.com/policies/services-agreement/", checked_on: "2026-12-29" }
   namespace: openai
-  version: 2.1.0
+  version: 2.1.1
   api_version: v1
   base_url: https://api.openai.com/v1
   auth: { kind: bearer, token: api_key }
@@ -117,7 +117,7 @@ functions:
       additionalProperties: false
       required: [prompt, model]
       properties:
-        prompt: { type: string, minLength: 1, maxLength: 32000, description: "What to draw." }
+        prompt: { type: string, minLength: 1, maxLength: 32000, description: "What to draw.", personal: true }
         model: &model
           type: string
           enum: [gpt-image-2.5-sunburst, gpt-image-2.5-sunburst-2026-09-08,
@@ -180,7 +180,7 @@ functions:
       additionalProperties: false
       required: [prompt, model, image]
       properties:
-        prompt: { type: string, minLength: 1, maxLength: 32000, description: "The change to make." }
+        prompt: { type: string, minLength: 1, maxLength: 32000, description: "The change to make.", personal: true }
         model: *model
         image: { type: string, format: uuid, description: "Id of the image to edit: a transit file of yours, or a file on a page you can read (from its link /f/<id>)." }
         mask: { type: string, format: uuid, description: "Id of a PNG mask of the same size as image, transparent where to edit: a transit file of yours, or a file on a page you can read (from its link /f/<id>)." }

@@ -64,7 +64,7 @@ connector:
   logo_domain: skipcall.io
   terms: { url: "https://skipcall.io/conditions-generales", checked_on: "2026-12-29" }
   namespace: skipcall
-  version: 1.0.1
+  version: 1.0.2
   api_version: public API v1 (OpenAPI read 2026-12)
   base_url: https://api-public.skipcall.app
   auth: { kind: bearer, token: api_key }
@@ -375,7 +375,7 @@ functions:
           type: object
           minProperties: 1
           maxProperties: 10
-          additionalProperties: { type: object, minProperties: 1 }
+          additionalProperties: { type: object, minProperties: 1, personal: true }
           description: "Skipcall's filters, by field: {\"createdAt\": {\"op\": \"between\", \"from\": \"2026-12-01\", \"to\": \"2026-12-15\"}}, {\"createdAt\": {\"op\": \"gt\", \"from\": \"2026-12-01\"}}, {\"organizationMembershipId\": {\"op\": \"eq\", \"value\": [\"<id>\"]}}."
         sort:
           type: object
@@ -576,7 +576,7 @@ functions:
       properties:
         sequence_id: *sequence_id
         status: { enum: [CONNECTED, RESPONDER, ERROR, CANCELLED, RUNNING, MISSING_NUMBER] }
-        tag: { type: string, minLength: 1, maxLength: 100, description: "A result tag label." }
+        tag: { type: string, minLength: 1, maxLength: 100, description: "A result tag label.", personal: true }
         page: *page
         limit: *limit
     examples:
@@ -722,21 +722,22 @@ functions:
         first_name: &first_name { type: string, minLength: 1, maxLength: 100, personal: true }
         last_name: &last_name { type: string, minLength: 1, maxLength: 100, personal: true }
         phone_numbers: &phone_numbers
+          personal: true
           type: array
           minItems: 1
           maxItems: 20
           description: "E.164 numbers, e.g. +33612345678."
           items: { type: string, pattern: "^\\+[1-9][0-9]{6,14}$", personal: true }
         email: &email { type: string, format: email, maxLength: 254, personal: true }
-        company: &company { type: string, minLength: 1, maxLength: 200 }
-        role: &role { type: string, minLength: 1, maxLength: 200, description: "Job title." }
-        city: &city { type: string, minLength: 1, maxLength: 200 }
-        country: &country { type: string, minLength: 1, maxLength: 200 }
-        website: &website { type: string, format: uri, maxLength: 2048 }
+        company: &company { type: string, minLength: 1, maxLength: 200, personal: true }
+        role: &role { type: string, minLength: 1, maxLength: 200, description: "Job title.", personal: true }
+        city: &city { type: string, minLength: 1, maxLength: 200, personal: true }
+        country: &country { type: string, minLength: 1, maxLength: 200, personal: true }
+        website: &website { type: string, format: uri, maxLength: 2048, personal: true }
         linkedin_url: &linkedin_url { type: string, format: uri, maxLength: 2048, personal: true }
         linkedin_sales_url: &linkedin_sales_url { type: string, format: uri, maxLength: 2048, personal: true }
         allow_phone_calls: &allow_phone_calls { type: boolean, description: "false: the contact refuses calls (true by default)." }
-        custom_fields: &custom_fields { type: object, minProperties: 1, maxProperties: 100, additionalProperties: { type: string, maxLength: 10000 }, description: "Values by custom field slug (from list_custom_fields)." }
+        custom_fields: &custom_fields { type: object, minProperties: 1, maxProperties: 100, additionalProperties: { type: string, maxLength: 10000, personal: true }, description: "Values by custom field slug (from list_custom_fields)." }
     examples:
       - title: A new prospect
         input: { first_name: Jane, last_name: Doe, phone_numbers: ["+33600000000"], company: Example,
@@ -876,7 +877,7 @@ functions:
       properties:
         workspace_id: *target_workspace
         scheduled_at: *zoned
-        title: { type: string, minLength: 1, maxLength: 255 }
+        title: { type: string, minLength: 1, maxLength: 255, personal: true }
         notes: { type: string, minLength: 1, maxLength: 10000, personal: true }
         assignee_id: *assignee_id
         contact_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, pattern: *uuid }, description: "Contacts of the workspace (UUIDs)." }

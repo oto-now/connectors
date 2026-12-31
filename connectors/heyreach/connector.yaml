@@ -97,7 +97,7 @@ connector:
   logo_domain: heyreach.io
   terms: { url: "https://www.heyreach.io/terms-of-service", checked_on: "2026-12-29" }
   namespace: heyreach
-  version: 1.0.5
+  version: 1.0.6
   api_version: public API (Postman collection, 2026-11)
   base_url: https://api.heyreach.io/api/public
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -494,7 +494,7 @@ functions:
       not: { required: [lead_profile_url, lead_linkedin_id] }
       properties:
         limit: { type: integer, minimum: 1, maximum: 100, description: "Conversations per page, 1 to 100 (default 10)." }
-        cursor: { type: string, minLength: 1, description: "nextCursor of the previous page, as given." }
+        cursor: { type: string, minLength: 1, description: "nextCursor of the previous page, as given.", personal: true }
         last_message_from: { type: string, format: date-time, pattern: "T.*(Z|z|[+-][0-9]{2}:[0-9]{2})$", description: "Lower bound on lastMessageAt, ISO 8601 date-time with its offset." }
         last_message_to: { type: string, format: date-time, pattern: "T.*(Z|z|[+-][0-9]{2}:[0-9]{2})$", description: "Upper bound on lastMessageAt (default now)." }
         linkedin_account_ids: { type: array, minItems: 1, items: { type: integer, minimum: 1 }, description: "Only these senders." }
@@ -502,8 +502,8 @@ functions:
         search: { type: string, minLength: 1, personal: true, description: "Text searched in the conversations." }
         lead_linkedin_id: *linkedin_id
         lead_profile_url: *profile_url
-        tags: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Leads with at least one of these tags (case-insensitive)." }
-        latest_auto_tag_names: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Leads whose latest auto tag is one of these." }
+        tags: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Leads with at least one of these tags (case-insensitive)." }
+        latest_auto_tag_names: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true }, description: "Leads whose latest auto tag is one of these." }
         seen: { type: boolean, description: "true: read conversations only; false: unread only." }
     examples:
       - { title: Unread conversations, input: { limit: 50, seen: false } }
@@ -726,8 +726,8 @@ functions:
                   lastName: { type: string, personal: true }
                   location: { type: string, personal: true }
                   summary: { type: string, personal: true }
-                  companyName: { type: string }
-                  position: { type: string }
+                  companyName: { type: string, personal: true }
+                  position: { type: string, personal: true }
                   about: { type: string, personal: true }
                   emailAddress: { type: string, personal: true }
                   customUserFields:
@@ -893,8 +893,8 @@ functions:
       properties:
         linkedin_account_id: *linkedin_account_id
         conversation_id: *conversation_id
-        message: { type: string, minLength: 1 }
-        subject: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1, personal: true }
+        subject: { type: string, minLength: 1, personal: true }
     examples:
       - { title: Answer a reply, input: { linkedin_account_id: 3001, conversation_id: "2-c0nv3rs4t10n", message: "Thanks Jane, Tuesday 10am works." } }
     call:
@@ -944,7 +944,7 @@ functions:
       properties: &tag_input
         lead_profile_url: *profile_url
         lead_linkedin_id: *linkedin_id
-        tags: { type: array, minItems: 1, items: { type: string, minLength: 1 } }
+        tags: { type: array, minItems: 1, items: { type: string, minLength: 1, personal: true } }
         create_tag_if_not_existing: { type: boolean, description: "true: create the tags that do not exist yet." }
     examples:
       - { title: Tag a hot lead, input: { lead_profile_url: "https://www.linkedin.com/in/jane-doe/", tags: [hot], create_tag_if_not_existing: true } }

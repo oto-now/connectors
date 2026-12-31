@@ -41,7 +41,7 @@ connector:
   logo_domain: pennylane.com
   terms: { url: "https://www.pennylane.com/fr/conditions-generales", checked_on: "2026-12-29" }
   namespace: pennylane_firm
-  version: 1.1.3
+  version: 1.1.4
   api_version: v1
   base_url: https://app.pennylane.com/api/external/firm/v1
   auth:
@@ -100,7 +100,7 @@ functions:
             properties:
               field: { enum: [client_code] }
               operator: { enum: [eq, not_eq, in, not_in] }
-              value: &clause_value { type: [string, integer, array], items: { type: [string, integer] } }
+              value: &clause_value { type: [string, integer, array], items: { type: [string, integer], personal: true } }
             allOf:
               - &in_takes_a_list
                 if: { properties: { operator: { enum: [in, not_in] } } }
@@ -208,7 +208,7 @@ functions:
             and not_in take a list. Field: id (lt, lteq, gt, gteq, eq,
             not_eq, in, not_in).
         limit: &limit { type: integer, minimum: 1, maximum: 100, default: 100 }
-        cursor: &cursor { type: string, description: "next_cursor of the previous page." }
+        cursor: &cursor { type: string, description: "next_cursor of the previous page.", personal: true }
     examples:
       - title: The whole folder tree of a company
         input: { company_id: 1234 }
@@ -289,7 +289,7 @@ functions:
       required: [company_id, name]
       properties:
         company_id: *company_id
-        name: { type: string, minLength: 1, description: "Folder name." }
+        name: { type: string, minLength: 1, description: "Folder name.", personal: true }
         parent_folder_id: { type: integer, minimum: 1, description: "Parent folder id; the folder goes at the root without it." }
     examples:
       - title: A folder under an existing one
@@ -324,7 +324,7 @@ functions:
         company_id: *company_id
         parent_folder_id: { type: integer, minimum: 1, description: "Folder that receives the file: nothing is uploaded at the root." }
         file: { type: string, format: uuid, description: "Id of the file to upload: a transit file of yours, or a file on a page you can read (from its link /f/<id>)." }
-        name: { type: string, minLength: 1, maxLength: 255, description: "Name shown in the DMS; the file's own name without it." }
+        name: { type: string, minLength: 1, maxLength: 255, description: "Name shown in the DMS; the file's own name without it.", personal: true }
     examples:
       - title: A file into an existing folder
         input: { company_id: 1234, parent_folder_id: 567, file: "0f8fad5b-d9cb-469f-a165-70867728950e" }
@@ -362,7 +362,7 @@ functions:
       properties:
         company_id: *company_id
         start_date: { type: string, format: date-time, description: "RFC 3339, within the last four weeks. Never with cursor." }
-        cursor: { type: string, description: "next_cursor of the previous page. Never with start_date." }
+        cursor: { type: string, description: "next_cursor of the previous page. Never with start_date.", personal: true }
         limit: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
     examples:
       - title: Changes since a given time

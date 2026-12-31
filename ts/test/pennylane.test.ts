@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import { pennylane } from "../src"
 
 const ajv = new Ajv2020({ strictTypes: false, strictTuples: false, validateFormats: false })
+ajv.addKeyword({ keyword: "personal", schemaType: "boolean" })
 
 describe("pennylane definitions", () => {
   it("should declare the third party's rate and a probe that needs non-empty scopes", () => {

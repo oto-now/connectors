@@ -34,7 +34,7 @@ export const listFiscalYears = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id", "start", "-start"], "description": "Prefix with - for descending order."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -83,7 +83,10 @@ export const listLedgerAccounts = defineFunction({
           "properties": {
             "field": {"enum": ["id", "number", "enabled"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -96,7 +99,7 @@ export const listLedgerAccounts = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), number (start_with, eq, in), enabled (eq)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 1000},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -145,7 +148,10 @@ export const listJournals = defineFunction({
           "properties": {
             "field": {"enum": ["type"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -158,7 +164,7 @@ export const listJournals = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Field: type (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -207,7 +213,10 @@ export const listCategories = defineFunction({
           "properties": {
             "field": {"enum": ["id", "category_group_id", "label", "analytical_code"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -220,7 +229,7 @@ export const listCategories = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id and category_group_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), label (start_with, eq, in), analytical_code (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -260,7 +269,7 @@ export const listCategoryGroups = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -301,7 +310,7 @@ export const listSupplierInvoiceCategories = defineFunction({
     "properties": {
       "supplier_invoice_id": {"type": "integer"},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -342,7 +351,7 @@ export const listCustomerInvoiceCategories = defineFunction({
     "properties": {
       "customer_invoice_id": {"type": "integer"},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -383,7 +392,7 @@ export const listLedgerEntryLineCategories = defineFunction({
     "properties": {
       "ledger_entry_line_id": {"type": "integer"},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -422,7 +431,7 @@ export const listInvoiceTemplates = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -470,7 +479,10 @@ export const listProducts = defineFunction({
           "properties": {
             "field": {"enum": ["id", "label", "reference", "external_reference"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -483,7 +495,7 @@ export const listProducts = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), label and reference (eq, in), external_reference (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -552,7 +564,7 @@ export const createProduct = defineFunction({
     "additionalProperties": false,
     "required": ["label", "price_before_tax", "vat_rate"],
     "properties": {
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "price_before_tax": {
         "type": "string",
         "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -564,9 +576,9 @@ export const createProduct = defineFunction({
         "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
       },
       "unit": {"type": "string", "description": "e.g. day, hour, piece."},
-      "description": {"type": "string", "maxLength": 5000},
-      "reference": {"type": "string"},
-      "external_reference": {"type": "string", "description": "Your own unique value."},
+      "description": {"type": "string", "maxLength": 5000, "personal": true},
+      "reference": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "description": "Your own unique value.", "personal": true},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "ledger_account_id": {"type": "integer", "minimum": 1}
     }
@@ -608,7 +620,10 @@ export const listCustomers = defineFunction({
               "enum": ["id", "customer_type", "ledger_account_id", "name", "external_reference", "reg_no", "emails"]
             },
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -621,7 +636,7 @@ export const listCustomers = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), customer_type and ledger_account_id (eq, not_eq), name (start_with, eq), external_reference (start_with, eq, not_eq, in, not_in), reg_no (eq, not_eq, in, not_in), emails (in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -662,15 +677,15 @@ export const createCustomer = defineFunction({
     "additionalProperties": false,
     "required": ["name", "billing_address"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "billing_address": {
         "type": "object",
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -679,25 +694,25 @@ export const createCustomer = defineFunction({
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
       "emails": {
         "type": "array",
-        "items": {"type": "string", "format": "email"},
+        "items": {"type": "string", "format": "email", "personal": true},
         "description": "Recipients of the invoices."
       },
-      "external_reference": {"type": "string", "description": "Your own unique value, e.g. the id in your CRM."},
-      "vat_number": {"type": "string"},
-      "reg_no": {"type": "string", "description": "Registration number (SIREN in France)."},
-      "phone": {"type": "string"},
-      "recipient": {"type": "string", "description": "Person the invoices are addressed to."},
-      "billing_iban": {"type": "string"},
+      "external_reference": {"type": "string", "description": "Your own unique value, e.g. the id in your CRM.", "personal": true},
+      "vat_number": {"type": "string", "personal": true},
+      "reg_no": {"type": "string", "description": "Registration number (SIREN in France).", "personal": true},
+      "phone": {"type": "string", "personal": true},
+      "recipient": {"type": "string", "description": "Person the invoices are addressed to.", "personal": true},
+      "billing_iban": {"type": "string", "personal": true},
       "billing_language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]},
-      "notes": {"type": "string"}
+      "notes": {"type": "string", "personal": true}
     }
   },
   examples: [
@@ -730,15 +745,15 @@ export const updateCustomer = defineFunction({
     "minProperties": 2,
     "properties": {
       "customer_id": {"type": "integer", "minimum": 1},
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "billing_address": {
         "type": "object",
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -747,25 +762,25 @@ export const updateCustomer = defineFunction({
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
       "emails": {
         "type": "array",
-        "items": {"type": "string", "format": "email"},
+        "items": {"type": "string", "format": "email", "personal": true},
         "description": "Recipients of the invoices."
       },
-      "external_reference": {"type": "string"},
-      "vat_number": {"type": "string"},
-      "reg_no": {"type": "string"},
-      "phone": {"type": "string"},
-      "recipient": {"type": "string"},
-      "billing_iban": {"type": "string"},
+      "external_reference": {"type": "string", "personal": true},
+      "vat_number": {"type": "string", "personal": true},
+      "reg_no": {"type": "string", "personal": true},
+      "phone": {"type": "string", "personal": true},
+      "recipient": {"type": "string", "personal": true},
+      "billing_iban": {"type": "string", "personal": true},
       "billing_language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]},
-      "notes": {"type": "string"}
+      "notes": {"type": "string", "personal": true}
     }
   },
   examples: [
@@ -805,7 +820,10 @@ export const listSuppliers = defineFunction({
           "properties": {
             "field": {"enum": ["id", "ledger_account_id", "name", "external_reference", "emails"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -818,7 +836,7 @@ export const listSuppliers = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), ledger_account_id (eq, not_eq), name (start_with), external_reference (eq, not_eq, in, not_in), emails (in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -887,24 +905,24 @@ export const createSupplier = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "reg_no": {"type": "string", "pattern": "^[0-9]{9}$", "description": "SIREN, French companies only."},
       "establishment_no": {"type": "string", "pattern": "^[0-9]{14}$", "description": "SIRET, French companies only."},
-      "vat_number": {"type": "string"},
+      "vat_number": {"type": "string", "personal": true},
       "postal_address": {
         "type": "object",
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
-      "emails": {"type": "array", "items": {"type": "string", "format": "email"}},
-      "iban": {"type": "string"},
-      "external_reference": {"type": "string", "description": "Your own unique value."},
+      "emails": {"type": "array", "items": {"type": "string", "format": "email", "personal": true}},
+      "iban": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "description": "Your own unique value.", "personal": true},
       "supplier_payment_method": {
         "enum": [
           "automatic_transfer",
@@ -970,7 +988,10 @@ export const listCustomerInvoices = defineFunction({
               ]
             },
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -983,7 +1004,7 @@ export const listCustomerInvoices = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, date, customer_id, quote_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), invoice_number (eq, not_eq, in, not_in), draft and credit_note (eq, boolean), external_reference (eq), category_id (in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -1026,7 +1047,7 @@ export const listCustomerInvoiceLines = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -1080,7 +1101,7 @@ export const createCustomerInvoice = defineFunction({
               "properties": {
                 "product_id": {"type": "integer", "minimum": 1},
                 "quantity": {"type": "number"},
-                "label": {"type": "string"},
+                "label": {"type": "string", "personal": true},
                 "raw_currency_unit_price": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -1092,7 +1113,7 @@ export const createCustomerInvoice = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             },
             {
@@ -1100,7 +1121,7 @@ export const createCustomerInvoice = defineFunction({
               "additionalProperties": false,
               "required": ["label", "quantity", "unit", "raw_currency_unit_price", "vat_rate"],
               "properties": {
-                "label": {"type": "string", "minLength": 1},
+                "label": {"type": "string", "minLength": 1, "personal": true},
                 "quantity": {"type": "number"},
                 "unit": {"type": "string"},
                 "raw_currency_unit_price": {
@@ -1113,17 +1134,29 @@ export const createCustomerInvoice = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             }
           ]
         }
       },
-      "external_reference": {"type": "string", "description": "Trace of the source, unique; look it up before creating again."},
-      "pdf_invoice_free_text": {"type": "string", "description": "Free text printed on the PDF, visible to the customer."},
-      "pdf_invoice_subject": {"type": "string", "description": "Title printed on the PDF."},
+      "external_reference": {
+        "type": "string",
+        "description": "Trace of the source, unique; look it up before creating again.",
+        "personal": true
+      },
+      "pdf_invoice_free_text": {
+        "personal": true,
+        "type": "string",
+        "description": "Free text printed on the PDF, visible to the customer."
+      },
+      "pdf_invoice_subject": {"type": "string", "description": "Title printed on the PDF.", "personal": true},
       "customer_invoice_template_id": {"type": "integer", "minimum": 1, "description": "Rendering template, from list_invoice_templates."},
-      "label": {"type": "string", "description": "Label of the accounting entry; generated when absent."},
+      "label": {
+        "type": "string",
+        "description": "Label of the accounting entry; generated when absent.",
+        "personal": true
+      },
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]},
       "installments": {
@@ -1203,7 +1236,7 @@ export const createCreditNote = defineFunction({
               "properties": {
                 "product_id": {"type": "integer", "minimum": 1},
                 "quantity": {"type": "number", "exclusiveMaximum": 0, "description": "Negative: the credited quantity."},
-                "label": {"type": "string"},
+                "label": {"type": "string", "personal": true},
                 "raw_currency_unit_price": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -1215,7 +1248,7 @@ export const createCreditNote = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             },
             {
@@ -1223,7 +1256,7 @@ export const createCreditNote = defineFunction({
               "additionalProperties": false,
               "required": ["label", "quantity", "unit", "raw_currency_unit_price", "vat_rate"],
               "properties": {
-                "label": {"type": "string", "minLength": 1},
+                "label": {"type": "string", "minLength": 1, "personal": true},
                 "quantity": {"type": "number", "exclusiveMaximum": 0, "description": "Negative: the credited quantity."},
                 "unit": {"type": "string"},
                 "raw_currency_unit_price": {
@@ -1236,7 +1269,7 @@ export const createCreditNote = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             }
           ]
@@ -1244,9 +1277,14 @@ export const createCreditNote = defineFunction({
       },
       "external_reference": {
         "type": "string",
-        "description": "Source event, e.g. a failed payment id; keeps one credit note per event."
+        "description": "Source event, e.g. a failed payment id; keeps one credit note per event.",
+        "personal": true
       },
-      "pdf_invoice_free_text": {"type": "string", "description": "Free text printed on the PDF, visible to the customer."},
+      "pdf_invoice_free_text": {
+        "personal": true,
+        "type": "string",
+        "description": "Free text printed on the PDF, visible to the customer."
+      },
       "customer_invoice_template_id": {"type": "integer", "minimum": 1, "description": "Rendering template, from list_invoice_templates."},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."}
     }
@@ -1315,10 +1353,14 @@ export const updateCustomerInvoice = defineFunction({
       "deadline": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
       "customer_id": {"type": "integer", "minimum": 1},
       "customer_invoice_template_id": {"type": "integer", "minimum": 1, "description": "Rendering template, from list_invoice_templates."},
-      "pdf_invoice_free_text": {"type": "string", "description": "Free text printed on the PDF, visible to the customer."},
-      "pdf_invoice_subject": {"type": "string"},
-      "label": {"type": "string"},
-      "external_reference": {"type": "string"},
+      "pdf_invoice_free_text": {
+        "personal": true,
+        "type": "string",
+        "description": "Free text printed on the PDF, visible to the customer."
+      },
+      "pdf_invoice_subject": {"type": "string", "personal": true},
+      "label": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "personal": true},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]},
       "invoice_lines": {
@@ -1337,7 +1379,7 @@ export const updateCustomerInvoice = defineFunction({
                   "properties": {
                     "product_id": {"type": "integer", "minimum": 1},
                     "quantity": {"type": "number"},
-                    "label": {"type": "string"},
+                    "label": {"type": "string", "personal": true},
                     "raw_currency_unit_price": {
                       "type": "string",
                       "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -1349,7 +1391,7 @@ export const updateCustomerInvoice = defineFunction({
                       "pattern": "^[A-Za-z0-9_]+$",
                       "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                     },
-                    "description": {"type": "string"}
+                    "description": {"type": "string", "personal": true}
                   }
                 },
                 {
@@ -1357,7 +1399,7 @@ export const updateCustomerInvoice = defineFunction({
                   "additionalProperties": false,
                   "required": ["label", "quantity", "unit", "raw_currency_unit_price", "vat_rate"],
                   "properties": {
-                    "label": {"type": "string", "minLength": 1},
+                    "label": {"type": "string", "minLength": 1, "personal": true},
                     "quantity": {"type": "number"},
                     "unit": {"type": "string"},
                     "raw_currency_unit_price": {
@@ -1370,7 +1412,7 @@ export const updateCustomerInvoice = defineFunction({
                       "pattern": "^[A-Za-z0-9_]+$",
                       "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                     },
-                    "description": {"type": "string"}
+                    "description": {"type": "string", "personal": true}
                   }
                 }
               ]
@@ -1387,7 +1429,7 @@ export const updateCustomerInvoice = defineFunction({
                 "id": {"type": "integer", "minimum": 1},
                 "product_id": {"type": "integer", "minimum": 1},
                 "quantity": {"type": "number"},
-                "label": {"type": "string"},
+                "label": {"type": "string", "personal": true},
                 "raw_currency_unit_price": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -1399,7 +1441,7 @@ export const updateCustomerInvoice = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             }
           },
@@ -1635,7 +1677,10 @@ export const listQuotes = defineFunction({
           "properties": {
             "field": {"enum": ["id", "customer_id", "status"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -1648,7 +1693,7 @@ export const listQuotes = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id and customer_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), status (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -1753,7 +1798,7 @@ export const listQuoteLines = defineFunction({
     "properties": {
       "quote_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -1807,7 +1852,7 @@ export const createQuote = defineFunction({
               "properties": {
                 "product_id": {"type": "integer", "minimum": 1},
                 "quantity": {"type": "number"},
-                "label": {"type": "string"},
+                "label": {"type": "string", "personal": true},
                 "raw_currency_unit_price": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -1819,7 +1864,7 @@ export const createQuote = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             },
             {
@@ -1827,7 +1872,7 @@ export const createQuote = defineFunction({
               "additionalProperties": false,
               "required": ["label", "quantity", "unit", "raw_currency_unit_price", "vat_rate"],
               "properties": {
-                "label": {"type": "string", "minLength": 1},
+                "label": {"type": "string", "minLength": 1, "personal": true},
                 "quantity": {"type": "number"},
                 "unit": {"type": "string"},
                 "raw_currency_unit_price": {
@@ -1840,18 +1885,19 @@ export const createQuote = defineFunction({
                   "pattern": "^[A-Za-z0-9_]+$",
                   "description": "Pennylane VAT code, never a percentage: FR_200 (20%), FR_100 (10%), FR_55 (5.5%), FR_21 (2.1%), exempt. Reverse-charge codes: intracom_21, intracom_55, intracom_85, intracom_100, extracom, crossborder, FR_85_construction, FR_100_construction, FR_200_construction."
                 },
-                "description": {"type": "string"}
+                "description": {"type": "string", "personal": true}
               }
             }
           ]
         }
       },
-      "external_reference": {"type": "string", "description": "Trace of the source, unique."},
+      "external_reference": {"type": "string", "description": "Trace of the source, unique.", "personal": true},
       "pdf_invoice_free_text": {
         "type": "string",
-        "description": "Free text printed on the PDF: terms, the customer's order reference..."
+        "description": "Free text printed on the PDF: terms, the customer's order reference...",
+        "personal": true
       },
-      "pdf_invoice_subject": {"type": "string", "description": "Title printed on the PDF."},
+      "pdf_invoice_subject": {"type": "string", "description": "Title printed on the PDF.", "personal": true},
       "quote_template_id": {"type": "integer", "minimum": 1, "description": "Rendering template of the quote."},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]}
@@ -1916,7 +1962,7 @@ export const createInvoiceFromQuote = defineFunction({
     "required": ["quote_id"],
     "properties": {
       "quote_id": {"type": "integer", "minimum": 1},
-      "external_reference": {"type": "string", "description": "Reference of the invoice created."},
+      "external_reference": {"type": "string", "description": "Reference of the invoice created.", "personal": true},
       "customer_invoice_template_id": {"type": "integer", "minimum": 1, "description": "Rendering template, from list_invoice_templates."}
     }
   },
@@ -1966,7 +2012,10 @@ export const listSupplierInvoices = defineFunction({
               ]
             },
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -1980,7 +2029,7 @@ export const listSupplierInvoices = defineFunction({
       },
       "sort": {"enum": ["id", "-id", "date", "-date"], "description": "Prefix with - for descending order."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -2051,7 +2100,7 @@ export const listSupplierInvoiceLines = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -2289,10 +2338,10 @@ export const updateSupplierInvoice = defineFunction({
     "minProperties": 2,
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string"},
+      "label": {"type": "string", "personal": true},
       "date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
       "deadline": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
-      "invoice_number": {"type": "string", "description": "The supplier's invoice number."},
+      "invoice_number": {"type": "string", "description": "The supplier's invoice number.", "personal": true},
       "supplier_id": {"type": "integer", "minimum": 1},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "currency_amount_before_tax": {
@@ -2310,7 +2359,7 @@ export const updateSupplierInvoice = defineFunction({
         "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
         "description": "Decimal amount as a string, e.g. \"700.00\"."
       },
-      "external_reference": {"type": "string"},
+      "external_reference": {"type": "string", "personal": true},
       "invoice_lines": {
         "type": "object",
         "additionalProperties": false,
@@ -2323,8 +2372,8 @@ export const updateSupplierInvoice = defineFunction({
               "additionalProperties": false,
               "required": ["label", "currency_amount", "currency_tax", "vat_rate"],
               "properties": {
-                "label": {"type": "string"},
-                "description": {"type": "string"},
+                "label": {"type": "string", "personal": true},
+                "description": {"type": "string", "personal": true},
                 "currency_amount": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -2353,8 +2402,8 @@ export const updateSupplierInvoice = defineFunction({
               "minProperties": 2,
               "properties": {
                 "id": {"type": "integer", "minimum": 1},
-                "label": {"type": "string"},
-                "description": {"type": "string"},
+                "label": {"type": "string", "personal": true},
+                "description": {"type": "string", "personal": true},
                 "currency_amount": {
                   "type": "string",
                   "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -2457,7 +2506,10 @@ export const listLedgerEntries = defineFunction({
           "properties": {
             "field": {"enum": ["id", "journal_id", "date"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -2471,7 +2523,7 @@ export const listLedgerEntries = defineFunction({
       },
       "sort": {"enum": ["id", "-id", "date", "-date"], "description": "Prefix with - for descending order."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -2551,7 +2603,10 @@ export const listLedgerEntryLines = defineFunction({
           "properties": {
             "field": {"enum": ["ledger_account_id"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -2564,7 +2619,7 @@ export const listLedgerEntryLines = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Field: ledger_account_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -2608,7 +2663,7 @@ export const listLetteredLines = defineFunction({
     "properties": {
       "line_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -2648,7 +2703,7 @@ export const createLedgerEntry = defineFunction({
     "required": ["date", "label", "journal_id", "ledger_entry_lines"],
     "properties": {
       "date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "journal_id": {"type": "integer", "minimum": 1},
       "ledger_entry_lines": {
         "type": "array",
@@ -2670,7 +2725,7 @@ export const createLedgerEntry = defineFunction({
               "description": "Decimal amount as a string, e.g. \"700.00\"."
             },
             "ledger_account_id": {"type": "integer", "minimum": 1},
-            "label": {"type": "string"}
+            "label": {"type": "string", "personal": true}
           }
         }
       },
@@ -2714,7 +2769,7 @@ export const updateLedgerEntry = defineFunction({
     "properties": {
       "entry_id": {"type": "integer", "minimum": 1},
       "date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "journal_id": {"type": "integer", "minimum": 1},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
       "piece_number": {"type": "string"},
@@ -2741,7 +2796,7 @@ export const updateLedgerEntry = defineFunction({
                   "description": "Decimal amount as a string, e.g. \"700.00\"."
                 },
                 "ledger_account_id": {"type": "integer", "minimum": 1},
-                "label": {"type": "string"}
+                "label": {"type": "string", "personal": true}
               }
             }
           },
@@ -2765,7 +2820,7 @@ export const updateLedgerEntry = defineFunction({
                   "description": "Decimal amount as a string, e.g. \"700.00\"."
                 },
                 "ledger_account_id": {"type": "integer", "minimum": 1},
-                "label": {"type": "string"}
+                "label": {"type": "string", "personal": true}
               }
             }
           },
@@ -2910,7 +2965,10 @@ export const listTransactions = defineFunction({
           "properties": {
             "field": {"enum": ["id", "bank_account_id", "journal_id", "date"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -2923,7 +2981,7 @@ export const listTransactions = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, bank_account_id, journal_id (eq, not_eq, in, not_in), date (eq, not_eq, gt, lt, lteq, gteq)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -2970,7 +3028,7 @@ export const getTrialBalance = defineFunction({
         "description": "true: include the auxiliary accounts, one per supplier (401...) and per customer (411...), for a balance or a general ledger by third party. A line carries the account number, not its id: list_ledger_accounts filtered on number gives the id, and search_ledger_entry_lines filtered on that ledger_account_id gives the account's lines. Omit for the general accounts only."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 1000},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3064,7 +3122,7 @@ export const listBankAccounts = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3142,7 +3200,10 @@ export const listBankEstablishments = defineFunction({
           "properties": {
             "field": {"enum": ["id"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -3155,7 +3216,7 @@ export const listBankEstablishments = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Field: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3226,7 +3287,7 @@ export const createTransaction = defineFunction({
     "required": ["bank_account_id", "label", "date", "amount"],
     "properties": {
       "bank_account_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "date": {"type": "string", "format": "date", "description": "YYYY-MM-DD."},
       "amount": {
         "type": "string",
@@ -3302,7 +3363,7 @@ export const listTransactionCategories = defineFunction({
     "properties": {
       "transaction_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3343,7 +3404,7 @@ export const listTransactionMatchedInvoices = defineFunction({
     "properties": {
       "transaction_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3404,7 +3465,11 @@ export const listChanges = defineFunction({
         "description": "RFC 3339, within the last four weeks; never with cursor."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 1000},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page; never with start_date."},
+      "cursor": {
+        "type": "string",
+        "description": "next_cursor of the previous page; never with start_date.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3481,7 +3546,7 @@ export const listCustomerInvoicePayments = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3523,7 +3588,7 @@ export const listSupplierInvoicePayments = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3565,7 +3630,7 @@ export const listCustomerInvoiceInstallments = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["deadline", "-deadline"], "description": "deadline ascending by default."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3666,7 +3731,7 @@ export const listCustomerInvoiceMatchedTransactions = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3708,7 +3773,7 @@ export const listSupplierInvoiceMatchedTransactions = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3835,7 +3900,7 @@ export const listCustomerInvoiceAppendices = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3876,7 +3941,7 @@ export const listCustomerInvoiceCustomHeaderFields = defineFunction({
     "properties": {
       "invoice_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -3918,7 +3983,7 @@ export const listCategoryGroupCategories = defineFunction({
     "properties": {
       "category_group_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -3984,7 +4049,7 @@ export const createCategoryGroup = defineFunction({
     "additionalProperties": false,
     "required": ["label"],
     "properties": {
-      "label": {"type": "string", "minLength": 1, "maxLength": 2000},
+      "label": {"type": "string", "minLength": 1, "maxLength": 2000, "personal": true},
       "kind": {"enum": ["profit_and_loss", "treasury", "building"]}
     }
   },
@@ -4015,7 +4080,7 @@ export const updateCategoryGroup = defineFunction({
     "required": ["category_group_id", "label"],
     "properties": {
       "category_group_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string", "minLength": 1, "maxLength": 2000},
+      "label": {"type": "string", "minLength": 1, "maxLength": 2000, "personal": true},
       "kind": {"enum": ["profit_and_loss", "treasury", "building"]}
     }
   },
@@ -4072,7 +4137,7 @@ export const createCategory = defineFunction({
     "additionalProperties": false,
     "required": ["label", "category_group_id"],
     "properties": {
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "category_group_id": {"type": "integer", "minimum": 1},
       "direction": {"enum": ["cash_in", "cash_out"], "description": "Treasury axes only."},
       "analytical_code": {"type": "string"},
@@ -4107,7 +4172,7 @@ export const updateCategory = defineFunction({
     "minProperties": 2,
     "properties": {
       "category_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "direction": {"enum": ["cash_in", "cash_out"], "description": "Treasury axes only."},
       "analytical_code": {"type": "string"},
       "ledger_account_id": {"type": "integer", "minimum": 1}
@@ -4167,7 +4232,7 @@ export const createJournal = defineFunction({
     "required": ["code", "label"],
     "properties": {
       "code": {"type": "string", "pattern": "^[A-Za-z]{2,5}$", "description": "2 to 5 letters."},
-      "label": {"type": "string", "minLength": 1}
+      "label": {"type": "string", "minLength": 1, "personal": true}
     }
   },
   examples: [
@@ -4224,7 +4289,7 @@ export const createLedgerAccount = defineFunction({
     "required": ["number", "label"],
     "properties": {
       "number": {"type": "string", "pattern": "^\\S+$", "description": "e.g. 6226 or 401ACME."},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "vat_rate": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_]+$",
@@ -4261,7 +4326,7 @@ export const updateLedgerAccount = defineFunction({
     "minProperties": 2,
     "properties": {
       "ledger_account_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string", "minLength": 1},
+      "label": {"type": "string", "minLength": 1, "personal": true},
       "letterable": {"type": "boolean"}
     }
   },
@@ -4293,9 +4358,9 @@ export const updateProduct = defineFunction({
     "minProperties": 2,
     "properties": {
       "product_id": {"type": "integer", "minimum": 1},
-      "label": {"type": "string", "minLength": 1},
-      "description": {"type": "string", "maxLength": 5000},
-      "external_reference": {"type": "string"},
+      "label": {"type": "string", "minLength": 1, "personal": true},
+      "description": {"type": "string", "maxLength": 5000, "personal": true},
+      "external_reference": {"type": "string", "personal": true},
       "price_before_tax": {
         "type": "string",
         "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
@@ -4308,7 +4373,7 @@ export const updateProduct = defineFunction({
       },
       "unit": {"type": "string"},
       "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, EUR by default."},
-      "reference": {"type": "string"},
+      "reference": {"type": "string", "personal": true},
       "ledger_account_id": {"type": "integer", "minimum": 1},
       "substance": {"enum": ["goods", "services"]}
     }
@@ -4341,7 +4406,7 @@ export const listNumberings = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -4498,8 +4563,8 @@ export const createIndividualCustomer = defineFunction({
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
           "address": {"type": "string", "personal": true},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -4509,8 +4574,8 @@ export const createIndividualCustomer = defineFunction({
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
           "address": {"type": "string", "personal": true},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -4536,9 +4601,9 @@ export const createIndividualCustomer = defineFunction({
       },
       "billing_iban": {"type": "string", "personal": true},
       "recipient": {"type": "string", "personal": true},
-      "reference": {"type": "string"},
-      "notes": {"type": "string"},
-      "external_reference": {"type": "string", "description": "Your own unique value."},
+      "reference": {"type": "string", "personal": true},
+      "notes": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "description": "Your own unique value.", "personal": true},
       "billing_language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]}
     }
   },
@@ -4578,8 +4643,8 @@ export const updateIndividualCustomer = defineFunction({
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
           "address": {"type": "string", "personal": true},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -4589,8 +4654,8 @@ export const updateIndividualCustomer = defineFunction({
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
           "address": {"type": "string", "personal": true},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
@@ -4616,9 +4681,9 @@ export const updateIndividualCustomer = defineFunction({
       },
       "billing_iban": {"type": "string", "personal": true},
       "recipient": {"type": "string", "personal": true},
-      "reference": {"type": "string"},
-      "notes": {"type": "string"},
-      "external_reference": {"type": "string"},
+      "reference": {"type": "string", "personal": true},
+      "notes": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "personal": true},
       "billing_language": {"enum": ["fr_FR", "en_GB", "de_DE", "es_ES"]}
     }
   },
@@ -4652,7 +4717,7 @@ export const listCustomerContacts = defineFunction({
     "properties": {
       "customer_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -4725,7 +4790,12 @@ export const createCustomerContact = defineFunction({
       "first_name": {"type": "string", "pattern": "\\S", "maxLength": 2000, "personal": true},
       "last_name": {"type": "string", "pattern": "\\S", "maxLength": 2000, "personal": true},
       "email": {"type": "string", "format": "email", "maxLength": 2000, "personal": true},
-      "role": {"type": "string", "maxLength": 2000, "description": "Role within the customer's organisation."},
+      "role": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "Role within the customer's organisation.",
+        "personal": true
+      },
       "telephone_number": {"type": "string", "maxLength": 1744, "personal": true},
       "mobile_number": {"type": "string", "maxLength": 1744, "personal": true}
     }
@@ -4762,7 +4832,7 @@ export const updateCustomerContact = defineFunction({
       "first_name": {"type": "string", "pattern": "\\S", "maxLength": 2000, "personal": true},
       "last_name": {"type": "string", "pattern": "\\S", "maxLength": 2000, "personal": true},
       "email": {"type": "string", "format": "email", "maxLength": 2000, "personal": true},
-      "role": {"type": "string", "maxLength": 2000},
+      "role": {"type": "string", "maxLength": 2000, "personal": true},
       "telephone_number": {"type": "string", "maxLength": 1744, "personal": true},
       "mobile_number": {"type": "string", "maxLength": 1744, "personal": true}
     }
@@ -4827,24 +4897,24 @@ export const updateSupplier = defineFunction({
     "minProperties": 2,
     "properties": {
       "supplier_id": {"type": "integer", "minimum": 1},
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "reg_no": {"type": "string", "pattern": "^[0-9]{9}$", "description": "SIREN, French companies only."},
       "establishment_no": {"type": ["string", "null"], "pattern": "^[0-9]{14}$", "description": "SIRET, French companies only."},
-      "vat_number": {"type": "string"},
+      "vat_number": {"type": "string", "personal": true},
       "postal_address": {
         "type": "object",
         "additionalProperties": false,
         "required": ["address", "postal_code", "city", "country_alpha2"],
         "properties": {
-          "address": {"type": "string"},
-          "postal_code": {"type": "string"},
-          "city": {"type": "string"},
+          "address": {"type": "string", "personal": true},
+          "postal_code": {"type": "string", "personal": true},
+          "city": {"type": "string", "personal": true},
           "country_alpha2": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2, e.g. FR."}
         }
       },
-      "emails": {"type": "array", "items": {"type": "string", "format": "email"}},
-      "iban": {"type": "string"},
-      "external_reference": {"type": "string"},
+      "emails": {"type": "array", "items": {"type": "string", "format": "email", "personal": true}},
+      "iban": {"type": "string", "personal": true},
+      "external_reference": {"type": "string", "personal": true},
       "supplier_payment_method": {
         "enum": [
           "automatic_transfer",
@@ -5080,7 +5150,10 @@ export const listBillingSubscriptions = defineFunction({
           "properties": {
             "field": {"enum": ["id", "start", "customer_id", "status"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -5093,7 +5166,7 @@ export const listBillingSubscriptions = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, start, customer_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), status (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5163,7 +5236,7 @@ export const listBillingSubscriptionLines = defineFunction({
     "properties": {
       "billing_subscription_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5212,7 +5285,10 @@ export const listCommercialDocuments = defineFunction({
           "properties": {
             "field": {"enum": ["id", "customer_id", "document_type"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -5225,7 +5301,7 @@ export const listCommercialDocuments = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, customer_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), document_type (eq, not_eq, in, not_in: proforma, shipping_order, purchasing_order)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5297,7 +5373,7 @@ export const listCommercialDocumentLines = defineFunction({
     "properties": {
       "commercial_document_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5339,7 +5415,7 @@ export const listCommercialDocumentAppendices = defineFunction({
     "properties": {
       "commercial_document_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -5458,7 +5534,7 @@ export const listQuoteAppendices = defineFunction({
     "properties": {
       "quote_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -5506,7 +5582,10 @@ export const listPurchaseRequests = defineFunction({
           "properties": {
             "field": {"enum": ["id", "reviewed_by_id", "user_id", "supplier_id"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -5519,7 +5598,7 @@ export const listPurchaseRequests = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id (lt, lteq, gt, gteq, eq, not_eq, in, not_in), reviewed_by_id, user_id, supplier_id (eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5596,7 +5675,10 @@ export const listSepaMandates = defineFunction({
           "properties": {
             "field": {"enum": ["id", "customer_id"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in", "start_with"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -5609,7 +5691,7 @@ export const listSepaMandates = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, customer_id (lt, lteq, gt, gteq, eq, not_eq, in, not_in)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id"], "description": "Prefix with - for descending order (the default)."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
@@ -5686,7 +5768,10 @@ export const searchLedgerEntryLines = defineFunction({
           "properties": {
             "field": {"enum": ["id", "journal_id", "ledger_account_id", "ledger_entry_id", "date"]},
             "operator": {"enum": ["lt", "lteq", "gt", "gteq", "eq", "not_eq", "in", "not_in"]},
-            "value": {"type": ["string", "number", "boolean", "array"], "items": {"type": ["string", "number"]}}
+            "value": {
+              "type": ["string", "number", "boolean", "array"],
+              "items": {"type": ["string", "number"], "personal": true}
+            }
           },
           "allOf": [
             {
@@ -5699,7 +5784,7 @@ export const searchLedgerEntryLines = defineFunction({
         "description": "Clauses that must all hold, each {field, operator, value}; in and not_in take a list. Fields: id, journal_id, ledger_account_id, ledger_entry_id, date; operators lt, lteq, gt, gteq, eq, not_eq, in, not_in."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "sort": {"enum": ["id", "-id", "date", "-date"], "description": "Prefix with - for descending order."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
@@ -5769,7 +5854,7 @@ export const listLedgerEntryDocuments = defineFunction({
     "properties": {
       "entry_id": {"type": "integer", "minimum": 1},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
-      "cursor": {"type": "string", "description": "next_cursor of the previous page."},
+      "cursor": {"type": "string", "description": "next_cursor of the previous page.", "personal": true},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -5803,7 +5888,7 @@ export const connector = defineConnector({
   name: "pennylane",
   label: "Pennylane",
   namespace: "pennylane",
-  version: "2.5.0",
+  version: "2.5.1",
   apiVersion: "v2",
   logoDomain: "pennylane.com",
   logo: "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",

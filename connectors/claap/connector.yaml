@@ -6,7 +6,7 @@ connector:
   logo_domain: claap.io
   terms: { url: "https://www.claap.io/legal/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: claap
-  version: 1.0.4
+  version: 1.0.5
   api_version: v1
   base_url: https://api.claap.io/v1
   auth:
@@ -52,15 +52,15 @@ functions:
       dependentRequired:
         labels: [channel_id]
       properties:
-        recorder_email: { type: string, minLength: 1, description: "Only recordings by this author (email)." }
-        recorder_id: { type: string, minLength: 1, description: "Only recordings by this author (Claap user id)." }
+        recorder_email: { type: string, minLength: 1, description: "Only recordings by this author (email).", personal: true }
+        recorder_id: { type: string, minLength: 1, description: "Only recordings by this author (Claap user id).", personal: true }
         created_after: { type: string, minLength: 1, description: "ISO 8601 date or date-time lower bound (2026-09-01, 2026-09-01T13:00Z)." }
         created_before: { type: string, minLength: 1, description: "ISO 8601 date or date-time upper bound." }
         channel_id: { type: string, minLength: 1, description: "Only recordings of this folder (channel)." }
         labels:
           type: array
           minItems: 1
-          items: { type: string, pattern: "^[^,]+$" }
+          items: { type: string, pattern: "^[^,]+$", personal: true }
           description: "Label names, any match. Claap accepts labels only together with channel_id."
         sources:
           type: array
@@ -75,7 +75,7 @@ functions:
           type: string
           enum: [created_asc, created_desc, duration_asc, duration_desc, title_asc, title_desc]
           description: "Overrides the view's sort; created_desc when omitted and no view is set."
-        cursor: { type: string, minLength: 1, description: "pagination.nextCursor of the previous page." }
+        cursor: { type: string, minLength: 1, description: "pagination.nextCursor of the previous page.", personal: true }
         limit: { type: integer, minimum: 1, maximum: 100, default: 20 }
     examples:
       - title: One person's latest recordings

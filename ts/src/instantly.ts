@@ -34,7 +34,7 @@ export const listCampaigns = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1, "description": "Matches the campaign name."},
+      "search": {"type": "string", "minLength": 1, "description": "Matches the campaign name.", "personal": true},
       "status": {
         "type": "integer",
         "enum": [0, 1, 2, 3, 4, -1, -2, -99],
@@ -46,7 +46,12 @@ export const listCampaigns = defineFunction({
         "description": "Comma-separated tag ids: campaigns with any of them."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -423,7 +428,12 @@ export const listLeads = defineFunction({
       "in_list": {"type": "boolean", "description": "Only leads in a list (true) or in none (false)."},
       "distinct_contacts": {"type": "boolean", "description": "One row per email; the cursor is then an email."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -497,10 +507,15 @@ export const listLeadLists = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1},
+      "search": {"type": "string", "minLength": 1, "personal": true},
       "has_enrichment_task": {"type": "boolean"},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -573,10 +588,15 @@ export const listLeadLabels = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "search": {"type": "string", "minLength": 1},
+      "search": {"type": "string", "minLength": 1, "personal": true},
       "interest_status": {"type": "string", "enum": ["positive", "neutral", "negative"]},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -691,7 +711,12 @@ export const listEmails = defineFunction({
       },
       "sort_order": {"type": "string", "enum": ["asc", "desc"]},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -798,7 +823,12 @@ export const listAccounts = defineFunction({
         "description": "Comma-separated tag ids: accounts with any of them."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -895,7 +925,12 @@ export const listWebhooks = defineFunction({
         ]
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "starting_after": {"type": "string", "minLength": 1, "description": "next_starting_after of the previous page."},
+      "starting_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "next_starting_after of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -977,10 +1012,10 @@ export const addLeads = defineFunction({
             "email": {"type": "string", "pattern": "^\\S+@\\S+$", "personal": true},
             "first_name": {"type": "string", "personal": true},
             "last_name": {"type": "string", "personal": true},
-            "company_name": {"type": "string"},
-            "job_title": {"type": "string"},
+            "company_name": {"type": "string", "personal": true},
+            "job_title": {"type": "string", "personal": true},
             "phone": {"type": "string", "personal": true},
-            "website": {"type": "string"},
+            "website": {"type": "string", "personal": true},
             "personalization": {"type": "string", "personal": true, "description": "The {{personalization}} line."},
             "custom_variables": {
               "type": "object",
@@ -1040,10 +1075,10 @@ export const createLead = defineFunction({
       "email": {"type": "string", "pattern": "^\\S+@\\S+$", "personal": true},
       "first_name": {"type": "string", "personal": true},
       "last_name": {"type": "string", "personal": true},
-      "company_name": {"type": "string"},
-      "job_title": {"type": "string"},
+      "company_name": {"type": "string", "personal": true},
+      "job_title": {"type": "string", "personal": true},
       "phone": {"type": "string", "personal": true},
-      "website": {"type": "string"},
+      "website": {"type": "string", "personal": true},
       "personalization": {"type": "string", "personal": true, "description": "The {{personalization}} line."},
       "custom_variables": {
         "type": "object",
@@ -1094,12 +1129,12 @@ export const updateLead = defineFunction({
       },
       "first_name": {"type": "string", "personal": true},
       "last_name": {"type": "string", "personal": true},
-      "company_name": {"type": "string"},
-      "job_title": {"type": "string"},
+      "company_name": {"type": "string", "personal": true},
+      "job_title": {"type": "string", "personal": true},
       "phone": {"type": "string", "personal": true},
-      "website": {"type": "string"},
+      "website": {"type": "string", "personal": true},
       "personalization": {"type": "string", "personal": true},
-      "pl_value_lead": {"type": "string", "description": "Potential value of the lead."},
+      "pl_value_lead": {"type": "string", "description": "Potential value of the lead.", "personal": true},
       "custom_variables": {
         "type": "object",
         "additionalProperties": {"type": ["string", "number", "boolean"], "personal": true},
@@ -1609,9 +1644,15 @@ export const createCampaign = defineFunction({
                       "properties": {
                         "subject": {
                           "type": "string",
-                          "description": "Empty on a later step: it goes in the same thread."
+                          "description": "Empty on a later step: it goes in the same thread.",
+                          "personal": true
                         },
-                        "body": {"type": "string", "minLength": 1, "description": "HTML; <br/> for a line break."},
+                        "body": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "HTML; <br/> for a line break.",
+                          "personal": true
+                        },
                         "v_disabled": {"type": "boolean"}
                       }
                     }
@@ -1871,9 +1912,15 @@ export const updateCampaign = defineFunction({
                       "properties": {
                         "subject": {
                           "type": "string",
-                          "description": "Empty on a later step: it goes in the same thread."
+                          "description": "Empty on a later step: it goes in the same thread.",
+                          "personal": true
                         },
-                        "body": {"type": "string", "minLength": 1, "description": "HTML; <br/> for a line break."},
+                        "body": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "HTML; <br/> for a line break.",
+                          "personal": true
+                        },
                         "v_disabled": {"type": "boolean"}
                       }
                     }
@@ -1948,9 +1995,9 @@ export const replyToEmail = defineFunction({
         "personal": true,
         "description": "The sending account, an email connected to the workspace."
       },
-      "subject": {"type": "string", "minLength": 1},
-      "text": {"type": "string", "minLength": 1},
-      "html": {"type": "string", "minLength": 1, "description": "Line breaks as <br/>."},
+      "subject": {"type": "string", "minLength": 1, "personal": true},
+      "text": {"type": "string", "minLength": 1, "personal": true},
+      "html": {"type": "string", "minLength": 1, "description": "Line breaks as <br/>.", "personal": true},
       "cc_address_email_list": {"type": "string", "minLength": 3, "personal": true},
       "bcc_address_email_list": {"type": "string", "minLength": 3, "personal": true}
     }
@@ -2109,7 +2156,7 @@ export const connector = defineConnector({
   name: "instantly",
   label: "Instantly",
   namespace: "instantly",
-  version: "1.1.2",
+  version: "1.1.3",
   apiVersion: "v2",
   logoDomain: "instantly.ai",
   logo: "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",

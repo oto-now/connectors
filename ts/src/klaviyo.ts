@@ -34,6 +34,7 @@ export const listProfiles = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Filter expression; clauses joined by a comma are ANDed. Fields: id, email, phone_number, external_id (equals, any); created, updated (greater-than, less-than); subscriptions.email.marketing.suppression.reason (equals) and .timestamp (greater-or-equal, greater-than, less-or-equal, less-than); subscriptions.email.marketing.list_suppressions.reason, .list_id (equals) and .timestamp (same comparisons). Strings are quoted, datetimes are not: equals(email,\"jane@example.com\"), greater-than(updated,2026-09-01T00:00:00Z), any(email,[\"a@example.com\",\"b@example.com\"])."
@@ -57,6 +58,7 @@ export const listProfiles = defineFunction({
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -98,6 +100,7 @@ export const getProfile = defineFunction({
     "required": ["profile_id"],
     "properties": {
       "profile_id": {
+        "personal": true,
         "type": "string",
         "pattern": "^[A-Za-z0-9]+$",
         "description": "Klaviyo profile id (26 characters, 01H...), not an email address."
@@ -162,37 +165,54 @@ export const createOrUpdateProfile = defineFunction({
         ],
         "properties": {
           "type": {"const": "profile"},
-          "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "description": "Profile id: update this profile."},
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]+$",
+            "description": "Profile id: update this profile.",
+            "personal": true
+          },
           "attributes": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "email": {"type": ["string", "null"]},
-              "phone_number": {"type": ["string", "null"], "description": "E.164, e.g. +33612345678."},
-              "external_id": {"type": ["string", "null"], "description": "Id of the person in another system."},
-              "first_name": {"type": ["string", "null"]},
-              "last_name": {"type": ["string", "null"]},
-              "organization": {"type": ["string", "null"]},
-              "title": {"type": ["string", "null"]},
-              "locale": {"type": ["string", "null"], "description": "IETF BCP 47, e.g. fr-FR."},
-              "image": {"type": ["string", "null"], "description": "URL of a picture."},
+              "email": {"type": ["string", "null"], "personal": true},
+              "phone_number": {"type": ["string", "null"], "description": "E.164, e.g. +33612345678.", "personal": true},
+              "external_id": {
+                "type": ["string", "null"],
+                "description": "Id of the person in another system.",
+                "personal": true
+              },
+              "first_name": {"type": ["string", "null"], "personal": true},
+              "last_name": {"type": ["string", "null"], "personal": true},
+              "organization": {"type": ["string", "null"], "personal": true},
+              "title": {"type": ["string", "null"], "personal": true},
+              "locale": {"type": ["string", "null"], "description": "IETF BCP 47, e.g. fr-FR.", "personal": true},
+              "image": {"type": ["string", "null"], "description": "URL of a picture.", "personal": true},
               "location": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "address1": {"type": ["string", "null"]},
-                  "address2": {"type": ["string", "null"]},
-                  "city": {"type": ["string", "null"]},
-                  "region": {"type": ["string", "null"]},
-                  "zip": {"type": ["string", "null"]},
-                  "country": {"type": ["string", "null"]},
-                  "timezone": {"type": ["string", "null"], "description": "IANA time zone, e.g. Europe/Paris."},
-                  "ip": {"type": ["string", "null"]},
-                  "latitude": {"type": ["string", "number", "null"]},
-                  "longitude": {"type": ["string", "number", "null"]}
+                  "address1": {"type": ["string", "null"], "personal": true},
+                  "address2": {"type": ["string", "null"], "personal": true},
+                  "city": {"type": ["string", "null"], "personal": true},
+                  "region": {"type": ["string", "null"], "personal": true},
+                  "zip": {"type": ["string", "null"], "personal": true},
+                  "country": {"type": ["string", "null"], "personal": true},
+                  "timezone": {
+                    "type": ["string", "null"],
+                    "description": "IANA time zone, e.g. Europe/Paris.",
+                    "personal": true
+                  },
+                  "ip": {"type": ["string", "null"], "personal": true},
+                  "latitude": {"type": ["string", "number", "null"], "personal": true},
+                  "longitude": {"type": ["string", "number", "null"], "personal": true}
                 }
               },
-              "properties": {"type": ["object", "null"], "description": "Custom properties, merged into the existing ones."}
+              "properties": {
+                "type": ["object", "null"],
+                "description": "Custom properties, merged into the existing ones.",
+                "personal": true
+              }
             }
           },
           "meta": {
@@ -205,10 +225,12 @@ export const createOrUpdateProfile = defineFunction({
                 "properties": {
                   "append": {
                     "type": "object",
-                    "description": "Values appended to array properties: {property: value or [values]}."
+                    "description": "Values appended to array properties: {property: value or [values]}.",
+                    "personal": true
                   },
-                  "unappend": {"type": "object", "description": "Values removed from array properties."},
+                  "unappend": {"type": "object", "description": "Values removed from array properties.", "personal": true},
                   "unset": {
+                    "personal": true,
                     "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
                     "description": "Property name or names removed entirely."
                   }
@@ -249,6 +271,7 @@ export const listLists = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: name, id (equals, any); created, updated (greater-than). E.g. equals(name,\"Newsletter\")."
@@ -256,6 +279,7 @@ export const listLists = defineFunction({
       "sort": {"enum": ["created", "-created", "id", "-id", "name", "-name", "updated", "-updated"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 10, "default": 10},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -330,6 +354,7 @@ export const listProfilesInList = defineFunction({
         "description": "Klaviyo list id (6 characters, e.g. Y6nRLr), from list_lists."
       },
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: email, phone_number, push_token (equals, any); joined_group_at (greater-or-equal, greater-than, less-or-equal, less-than). E.g. greater-than(joined_group_at,2026-09-01T00:00:00Z)."
@@ -337,6 +362,7 @@ export const listProfilesInList = defineFunction({
       "sort": {"enum": ["joined_group_at", "-joined_group_at"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -384,7 +410,10 @@ export const addProfilesToList = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["type", "id"],
-          "properties": {"type": {"const": "profile"}, "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$"}}
+          "properties": {
+            "type": {"const": "profile"},
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true}
+          }
         },
         "description": "The profiles, each {type: profile, id}."
       }
@@ -432,7 +461,10 @@ export const removeProfilesFromList = defineFunction({
           "type": "object",
           "additionalProperties": false,
           "required": ["type", "id"],
-          "properties": {"type": {"const": "profile"}, "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$"}}
+          "properties": {
+            "type": {"const": "profile"},
+            "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true}
+          }
         },
         "description": "The profiles, each {type: profile, id}."
       }
@@ -466,6 +498,7 @@ export const listSegments = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: name, id (equals, any); created, updated (greater-than); is_active (equals, any); is_starred (equals). E.g. equals(is_active,true)."
@@ -473,6 +506,7 @@ export const listSegments = defineFunction({
       "sort": {"enum": ["created", "-created", "id", "-id", "name", "-name", "updated", "-updated"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 10, "default": 10},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -547,6 +581,7 @@ export const listProfilesInSegment = defineFunction({
         "description": "Klaviyo segment id, from list_segments."
       },
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: profile_id, email, phone_number, push_token (equals, any); joined_group_at (greater-or-equal, greater-than, less-or-equal, less-than). E.g. equals(email,\"jane@example.com\")."
@@ -554,6 +589,7 @@ export const listProfilesInSegment = defineFunction({
       "sort": {"enum": ["joined_group_at", "-joined_group_at"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -609,6 +645,7 @@ export const listCampaigns = defineFunction({
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -690,6 +727,7 @@ export const listFlows = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: id (any); name (contains, ends-with, equals, starts-with); status (equals); archived (equals); created, updated (equals, greater-or-equal, greater-than, less-or-equal, less-than); trigger_type (equals: 'Metric', 'Added to List', 'Date Based', 'Price Drop', 'Low Inventory', 'Unconfigured'). E.g. equals(status,'live')."
@@ -712,6 +750,7 @@ export const listFlows = defineFunction({
       },
       "page_size": {"type": "integer", "minimum": 1, "maximum": 50, "default": 50},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -776,11 +815,13 @@ export const listMetrics = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: integration.name, integration.category (equals). E.g. equals(integration.name,'Shopify')."
       },
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -848,6 +889,7 @@ export const listEvents = defineFunction({
     "additionalProperties": false,
     "properties": {
       "filter": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "Fields: metric_id, profile_id (equals); datetime (ISO 8601) and timestamp (Unix seconds) (greater-or-equal, greater-than, less-or-equal, less-than); profile, metric (has). E.g. equals(metric_id,\"UxxK4u\"),greater-or-equal(datetime,2026-09-01T00:00:00Z)."
@@ -855,6 +897,7 @@ export const listEvents = defineFunction({
       "sort": {"enum": ["datetime", "-datetime", "timestamp", "-timestamp"]},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 200},
       "page_cursor": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "description": "The page[cursor] value read in links.next of the previous page."
@@ -899,7 +942,11 @@ export const createEvent = defineFunction({
             "additionalProperties": false,
             "required": ["properties", "metric", "profile"],
             "properties": {
-              "properties": {"type": "object", "description": "Event properties (at most 400), e.g. {order_id, items}."},
+              "properties": {
+                "type": "object",
+                "description": "Event properties (at most 400), e.g. {order_id, items}.",
+                "personal": true
+              },
               "time": {
                 "type": "string",
                 "format": "date-time",
@@ -910,7 +957,8 @@ export const createEvent = defineFunction({
               "unique_id": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Deduplicates events of the same profile and metric."
+                "description": "Deduplicates events of the same profile and metric.",
+                "personal": true
               },
               "backfill": {"type": "boolean", "description": "True records a past event without starting flows."},
               "metric": {
@@ -967,42 +1015,56 @@ export const createEvent = defineFunction({
                     ],
                     "properties": {
                       "type": {"const": "profile"},
-                      "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+                      "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true},
                       "attributes": {
                         "type": "object",
                         "additionalProperties": false,
                         "properties": {
-                          "email": {"type": ["string", "null"]},
-                          "phone_number": {"type": ["string", "null"], "description": "E.164, e.g. +33612345678."},
-                          "external_id": {"type": ["string", "null"], "description": "Id of the person in another system."},
-                          "first_name": {"type": ["string", "null"]},
-                          "last_name": {"type": ["string", "null"]},
-                          "organization": {"type": ["string", "null"]},
-                          "title": {"type": ["string", "null"]},
-                          "locale": {"type": ["string", "null"], "description": "IETF BCP 47, e.g. fr-FR."},
-                          "image": {"type": ["string", "null"], "description": "URL of a picture."},
+                          "email": {"type": ["string", "null"], "personal": true},
+                          "phone_number": {
+                            "type": ["string", "null"],
+                            "description": "E.164, e.g. +33612345678.",
+                            "personal": true
+                          },
+                          "external_id": {
+                            "type": ["string", "null"],
+                            "description": "Id of the person in another system.",
+                            "personal": true
+                          },
+                          "first_name": {"type": ["string", "null"], "personal": true},
+                          "last_name": {"type": ["string", "null"], "personal": true},
+                          "organization": {"type": ["string", "null"], "personal": true},
+                          "title": {"type": ["string", "null"], "personal": true},
+                          "locale": {
+                            "type": ["string", "null"],
+                            "description": "IETF BCP 47, e.g. fr-FR.",
+                            "personal": true
+                          },
+                          "image": {"type": ["string", "null"], "description": "URL of a picture.", "personal": true},
                           "location": {
                             "type": "object",
                             "additionalProperties": false,
                             "properties": {
-                              "address1": {"type": ["string", "null"]},
-                              "address2": {"type": ["string", "null"]},
-                              "city": {"type": ["string", "null"]},
-                              "region": {"type": ["string", "null"]},
-                              "zip": {"type": ["string", "null"]},
-                              "country": {"type": ["string", "null"]},
+                              "address1": {"type": ["string", "null"], "personal": true},
+                              "address2": {"type": ["string", "null"], "personal": true},
+                              "city": {"type": ["string", "null"], "personal": true},
+                              "region": {"type": ["string", "null"], "personal": true},
+                              "zip": {"type": ["string", "null"], "personal": true},
+                              "country": {"type": ["string", "null"], "personal": true},
                               "timezone": {
                                 "type": ["string", "null"],
-                                "description": "IANA time zone, e.g. Europe/Paris."
+                                "description": "IANA time zone, e.g. Europe/Paris.",
+                                "personal": true
                               },
-                              "ip": {"type": ["string", "null"]},
-                              "latitude": {"type": ["string", "number", "null"]},
-                              "longitude": {"type": ["string", "number", "null"]}
+                              "ip": {"type": ["string", "null"], "personal": true},
+                              "latitude": {"type": ["string", "number", "null"], "personal": true},
+                              "longitude": {"type": ["string", "number", "null"], "personal": true}
                             }
                           },
                           "properties": {
                             "type": ["object", "null"],
-                            "description": "Custom properties, merged into the existing ones."
+                            "description": "Custom properties, merged into the existing ones.",
+                            "personal": true
                           }
                         }
                       }
@@ -1069,7 +1131,7 @@ export const queryMetricAggregates = defineFunction({
               "filter": {
                 "type": "array",
                 "minItems": 2,
-                "items": {"type": "string", "minLength": 1},
+                "items": {"type": "string", "minLength": 1, "personal": true},
                 "description": "One clause per item, the datetime range required: [\"greater-or-equal(datetime,2026-09-01T00:00:00)\", \"less-than(datetime,2026-10-01T00:00:00)\"], plus e.g. 'equals($attributed_flow,\"Ab12Cd\")'."
               },
               "by": {
@@ -1128,7 +1190,8 @@ export const queryMetricAggregates = defineFunction({
               "page_cursor": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Cursor of the next page, read in links.next of the previous one."
+                "description": "Cursor of the next page, read in links.next of the previous one.",
+                "personal": true
               },
               "sort": {
                 "type": "string",
@@ -1285,6 +1348,7 @@ export const queryCampaignValues = defineFunction({
                 "description": "Must keep campaign_id and campaign_message_id; campaign_id, campaign_message_id, send_channel by default."
               },
               "filter": {
+                "personal": true,
                 "type": "string",
                 "minLength": 1,
                 "description": "E.g. equals(send_channel,\"email\"), or contains-any(campaign_id,[\"01J...\",\"01K...\"]); clauses ANDed by a comma, one per attribute."
@@ -1296,7 +1360,8 @@ export const queryCampaignValues = defineFunction({
       "page_cursor": {
         "type": "string",
         "minLength": 1,
-        "description": "The page_cursor value read in links.next of the previous page."
+        "description": "The page_cursor value read in links.next of the previous page.",
+        "personal": true
       }
     }
   },
@@ -1442,6 +1507,7 @@ export const queryFlowValues = defineFunction({
                 "description": "Must keep flow_id and flow_message_id; flow_id, flow_message_id, send_channel by default."
               },
               "filter": {
+                "personal": true,
                 "type": "string",
                 "minLength": 1,
                 "description": "E.g. equals(flow_id,\"Ab12Cd\"); clauses ANDed by a comma, one per attribute."
@@ -1453,7 +1519,8 @@ export const queryFlowValues = defineFunction({
       "page_cursor": {
         "type": "string",
         "minLength": 1,
-        "description": "The page_cursor value read in links.next of the previous page."
+        "description": "The page_cursor value read in links.next of the previous page.",
+        "personal": true
       }
     }
   },
@@ -1515,15 +1582,20 @@ export const subscribeProfiles = defineFunction({
                       "required": ["type", "attributes"],
                       "properties": {
                         "type": {"const": "profile"},
-                        "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+                        "id": {"type": "string", "pattern": "^[A-Za-z0-9]+$", "personal": true},
                         "attributes": {
                           "type": "object",
                           "additionalProperties": false,
                           "required": ["subscriptions"],
                           "anyOf": [{"required": ["email"]}, {"required": ["phone_number"]}],
                           "properties": {
-                            "email": {"type": "string", "minLength": 3},
-                            "phone_number": {"type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "description": "E.164."},
+                            "email": {"type": "string", "minLength": 3, "personal": true},
+                            "phone_number": {
+                              "type": "string",
+                              "pattern": "^\\+[1-9][0-9]{6,14}$",
+                              "description": "E.164.",
+                              "personal": true
+                            },
                             "subscriptions": {
                               "type": "object",
                               "additionalProperties": false,
@@ -1670,8 +1742,13 @@ export const unsubscribeProfiles = defineFunction({
                           "required": ["subscriptions"],
                           "anyOf": [{"required": ["email"]}, {"required": ["phone_number"]}],
                           "properties": {
-                            "email": {"type": "string", "minLength": 3},
-                            "phone_number": {"type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "description": "E.164."},
+                            "email": {"type": "string", "minLength": 3, "personal": true},
+                            "phone_number": {
+                              "type": "string",
+                              "pattern": "^\\+[1-9][0-9]{6,14}$",
+                              "description": "E.164.",
+                              "personal": true
+                            },
                             "subscriptions": {
                               "type": "object",
                               "additionalProperties": false,
@@ -1765,7 +1842,7 @@ export const connector = defineConnector({
   name: "klaviyo",
   label: "Klaviyo",
   namespace: "klaviyo",
-  version: "1.0.3",
+  version: "1.0.4",
   apiVersion: "2026-07-15",
   logoDomain: "klaviyo.com",
   logo: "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",

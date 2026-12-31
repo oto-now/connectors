@@ -52,7 +52,8 @@ ANSWER = {
     "list_users": "users", "create_webhook": "webhookCreate", "update_webhook": "webhookUpdate",
     "delete_webhook": "webhookDelete",
 }
-PERSONAL = {"assignee_id", "lead_id", "user_id"}
+#: Une personne, un texte écrit pour quelqu'un, ou un curseur de page.
+PERSONAL = {"assignee_id", "lead_id", "user_id", "body", "description", "title", "name", "after"}
 # Plus étroit que le client, qui laisse passer : chaque cas est refusé par le schéma, envoyé par le client.
 NARROWER = {
     "list_comments": [{"issue_id": "i-0", "first": 251}, {"issue_id": "i-0", "first": 0}],
@@ -165,9 +166,9 @@ def _argument_sets(function: dict):
         yield required | {argument: VALUES[argument]}
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.2"
+    assert description["connector"]["version"] == "1.0.3"
     check(description, LINEAR)
 
 

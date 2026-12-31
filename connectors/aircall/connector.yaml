@@ -9,7 +9,7 @@ connector:
   logo_domain: aircall.io
   terms: { url: "https://aircall.io/terms-of-use/sas/", checked_on: "2026-12-29" }
   namespace: aircall
-  version: 1.1.1
+  version: 1.1.2
   api_version: v1 (users on v2)
   base_url: https://api.aircall.io
   auth:
@@ -121,6 +121,7 @@ functions:
           minimum: 0
           description: "The agent who made or received the calls (see list_users)."
         phone_number:
+          personal: true
           type: string
           minLength: 1
           description: "The external number of the calls, E.164."
@@ -389,6 +390,7 @@ functions:
       required: [user]
       properties:
         user:
+          personal: true
           type: string
           pattern: "^([0-9]+|[^@\\s/]+@[^@\\s/]+)$"
           description: "The user's numeric id or email address."
@@ -531,8 +533,8 @@ functions:
         - required: [phone_number]
         - required: [email]
       properties:
-        phone_number: { type: string, minLength: 1, description: "A phone number of the contact." }
-        email: { type: string, minLength: 1, description: "An email address of the contact." }
+        phone_number: { type: string, minLength: 1, description: "A phone number of the contact.", personal: true }
+        email: { type: string, minLength: 1, description: "An email address of the contact.", personal: true }
         date_from: *date_from
         date_to: *date_to
         order: *order

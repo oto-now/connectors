@@ -90,7 +90,7 @@ connector:
   logo_domain: instantly.ai
   terms: { url: "https://instantly.ai/terms", checked_on: "2026-12-29" }
   namespace: instantly
-  version: 1.1.2
+  version: 1.1.3
   api_version: v2
   base_url: https://api.instantly.ai/api/v2
   auth: { kind: bearer, token: api_key }
@@ -157,14 +157,14 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: { type: string, minLength: 1, description: "Matches the campaign name." }
+        search: { type: string, minLength: 1, description: "Matches the campaign name.", personal: true }
         status: &campaign_status
           type: integer
           enum: [0, 1, 2, 3, 4, -1, -2, -99]
           description: "0 draft, 1 active, 2 paused, 3 completed, 4 running subsequences, -1 accounts unhealthy, -2 bounce protect, -99 account suspended."
         tag_ids: { type: string, pattern: "^[0-9a-fA-F-]{36}(,[0-9a-fA-F-]{36})*$", description: "Comma-separated tag ids: campaigns with any of them." }
         limit: &limit { type: integer, minimum: 1, maximum: 100, description: "Items per page, 1 to 100." }
-        starting_after: &cursor { type: string, minLength: 1, description: "next_starting_after of the previous page." }
+        starting_after: &cursor { type: string, minLength: 1, description: "next_starting_after of the previous page.", personal: true }
     examples:
       - { title: The active campaigns, input: { status: 1 } }
       - { title: Campaigns named like a word, input: { search: webinar, limit: 50 } }
@@ -439,7 +439,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: { type: string, minLength: 1 }
+        search: { type: string, minLength: 1, personal: true }
         has_enrichment_task: { type: boolean }
         limit: *limit
         starting_after: *cursor
@@ -484,7 +484,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        search: { type: string, minLength: 1 }
+        search: { type: string, minLength: 1, personal: true }
         interest_status: { type: string, enum: [positive, neutral, negative] }
         limit: *limit
         starting_after: *cursor
@@ -767,10 +767,10 @@ functions:
               email: { type: string, pattern: "^\\S+@\\S+$", personal: true }
               first_name: { type: string, personal: true }
               last_name: { type: string, personal: true }
-              company_name: { type: string }
-              job_title: { type: string }
+              company_name: { type: string, personal: true }
+              job_title: { type: string, personal: true }
               phone: { type: string, personal: true }
-              website: { type: string }
+              website: { type: string, personal: true }
               personalization: { type: string, personal: true, description: "The {{personalization}} line." }
               custom_variables: &custom_variables
                 type: object
@@ -823,10 +823,10 @@ functions:
         email: { type: string, pattern: "^\\S+@\\S+$", personal: true }
         first_name: { type: string, personal: true }
         last_name: { type: string, personal: true }
-        company_name: { type: string }
-        job_title: { type: string }
+        company_name: { type: string, personal: true }
+        job_title: { type: string, personal: true }
         phone: { type: string, personal: true }
-        website: { type: string }
+        website: { type: string, personal: true }
         personalization: { type: string, personal: true, description: "The {{personalization}} line." }
         custom_variables: *custom_variables
         blocklist_id: *uuid
@@ -866,12 +866,12 @@ functions:
         lead_id: *uuid
         first_name: { type: string, personal: true }
         last_name: { type: string, personal: true }
-        company_name: { type: string }
-        job_title: { type: string }
+        company_name: { type: string, personal: true }
+        job_title: { type: string, personal: true }
         phone: { type: string, personal: true }
-        website: { type: string }
+        website: { type: string, personal: true }
         personalization: { type: string, personal: true }
-        pl_value_lead: { type: string, description: "Potential value of the lead." }
+        pl_value_lead: { type: string, description: "Potential value of the lead.", personal: true }
         custom_variables: *custom_variables
     examples:
       - { title: A new job title and a variable, input: { lead_id: 0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c, job_title: Head of Sales, custom_variables: { tier: A } } }
@@ -1161,8 +1161,8 @@ functions:
                         additionalProperties: false
                         required: [subject, body]
                         properties:
-                          subject: { type: string, description: "Empty on a later step: it goes in the same thread." }
-                          body: { type: string, minLength: 1, description: "HTML; <br/> for a line break." }
+                          subject: { type: string, description: "Empty on a later step: it goes in the same thread.", personal: true }
+                          body: { type: string, minLength: 1, description: "HTML; <br/> for a line break.", personal: true }
                           v_disabled: { type: boolean }
         email_list: &email_list { type: array, minItems: 1, items: { type: string, pattern: "^\\S+@\\S+$", personal: true }, description: "The sending accounts, by email (list_accounts)." }
         daily_limit: &daily_limit { type: number, minimum: 0, description: "Emails a day, at most, for the campaign." }
@@ -1279,9 +1279,9 @@ functions:
       properties:
         reply_to_uuid: *uuid
         eaccount: { type: string, pattern: "^\\S+@\\S+$", personal: true, description: "The sending account, an email connected to the workspace." }
-        subject: { type: string, minLength: 1 }
-        text: { type: string, minLength: 1 }
-        html: { type: string, minLength: 1, description: "Line breaks as <br/>." }
+        subject: { type: string, minLength: 1, personal: true }
+        text: { type: string, minLength: 1, personal: true }
+        html: { type: string, minLength: 1, description: "Line breaks as <br/>.", personal: true }
         cc_address_email_list: { type: string, minLength: 3, personal: true }
         bcc_address_email_list: { type: string, minLength: 3, personal: true }
     examples:

@@ -41,7 +41,7 @@ connector:
   logo_domain: fullenrich.com
   terms: { url: "https://fullenrich.com/tos", checked_on: "2026-12-29" }
   namespace: fullenrich
-  version: 2.0.2
+  version: 2.0.3
   api_version: v2
   base_url: https://app.fullenrich.com/api/v2
   auth:
@@ -108,7 +108,7 @@ functions:
               first_name: { type: string, minLength: 1, personal: true }
               last_name: { type: string, minLength: 1, personal: true }
               domain: { type: string, pattern: "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", description: "Company website domain, without scheme: example.com." }
-              company_name: { type: string, minLength: 1 }
+              company_name: { type: string, minLength: 1, personal: true }
               linkedin_url: { type: string, pattern: "^https://([a-z]{2,3}\\.)?linkedin\\.com/in/\\S+$", personal: true, description: "LinkedIn profile URL, standard or Sales Navigator; it also returns the full profile." }
               enrich_fields:
                 type: array
@@ -118,7 +118,7 @@ functions:
               custom:
                 type: object
                 maxProperties: 10
-                additionalProperties: { type: string, maxLength: 100 }
+                additionalProperties: { type: string, maxLength: 100, personal: true }
                 description: "Returned unchanged with the result: an id of yours, as strings."
         silent_fail: { type: boolean, default: false, description: "Skip a contact with invalid input instead of failing the whole job." }
     examples:

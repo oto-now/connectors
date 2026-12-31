@@ -66,7 +66,7 @@ connector:
   logo_domain: linear.app
   terms: { url: "https://linear.app/terms", checked_on: "2026-12-29" }
   namespace: linear
-  version: 1.0.2
+  version: 1.0.3
   api_version: GraphQL (unversioned)
   base_url: https://api.linear.app
   auth: { kind: api_key, in: header, name: Authorization, key: api_key }
@@ -142,9 +142,9 @@ functions:
       additionalProperties: false
       required: [title, team_id]
       properties:
-        title: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1, personal: true }
         team_id: &team_id { type: string, minLength: 1, description: "The team's id, from list_teams." }
-        description: &issue_description { type: string, description: "Markdown." }
+        description: &issue_description { type: string, description: "Markdown.", personal: true }
         assignee_id: &assignee_id { type: string, minLength: 1, personal: true, description: "The id of the user to assign, from list_users." }
         state_id: &state_id { type: string, minLength: 1, description: "A workflow state of the team, from list_workflow_states." }
         priority: &priority { type: integer, minimum: 0, maximum: 4, description: "0 none, 1 urgent, 2 high, 3 normal, 4 low." }
@@ -191,7 +191,7 @@ functions:
       minProperties: 2
       properties:
         issue_id: *issue_id
-        title: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1, personal: true }
         description: *issue_description
         assignee_id: *assignee_id
         state_id: *state_id
@@ -317,7 +317,7 @@ functions:
       properties:
         issue_id: { type: string, minLength: 1, description: "The issue's id." }
         first: &first { type: integer, minimum: 1, maximum: 250, description: "Items per page, 50 by default at Linear, at most 250." }
-        after: &after { type: string, minLength: 1, description: "The endCursor of the previous page." }
+        after: &after { type: string, minLength: 1, description: "The endCursor of the previous page.", personal: true }
     examples:
       - { title: The comments of an issue, input: { issue_id: i-0 } }
       - { title: The next page, input: { issue_id: i-0, first: 100, after: cursor-0 } }
@@ -350,7 +350,7 @@ functions:
       required: [issue_id, body]
       properties:
         issue_id: { type: string, minLength: 1, description: "The issue's id." }
-        body: &comment_body { type: string, minLength: 1, description: "Markdown." }
+        body: &comment_body { type: string, minLength: 1, description: "Markdown.", personal: true }
         parent_id: { type: string, minLength: 1, description: "The comment this one answers." }
     examples:
       - { title: A comment, input: { issue_id: i-0, body: "Reproduced on Safari 18." } }
@@ -459,9 +459,9 @@ functions:
       additionalProperties: false
       required: [name, team_ids]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         team_ids: { type: array, minItems: 1, items: { type: string, minLength: 1 }, description: "Team ids, from list_teams." }
-        description: &project_description { type: string }
+        description: &project_description { type: string, personal: true }
         status_id: &status_id { type: string, minLength: 1, description: "A project status id, as get_project returns it in status.id." }
         lead_id: &lead_id { type: string, minLength: 1, personal: true, description: "The id of the user who leads the project, from list_users." }
         target_date: &target_date { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", description: "YYYY-MM-DD." }
@@ -500,7 +500,7 @@ functions:
       minProperties: 2
       properties:
         project_id: *project_id
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         description: *project_description
         status_id: *status_id
         lead_id: *lead_id
@@ -697,10 +697,10 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         team_id: *team_id
         color: { type: string, pattern: "^#[0-9A-Fa-f]{6}$", description: "A hex color, #RRGGBB." }
-        description: { type: string }
+        description: { type: string, personal: true }
     examples:
       - { title: A team label, input: { name: Regression, team_id: t-0, color: "#EB5757" } }
     refusals: [*no_result]

@@ -53,10 +53,10 @@ export const searchPersons = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "term": {"type": "string", "description": "Part of a name or an email."},
+      "term": {"type": "string", "description": "Part of a name or an email.", "personal": true},
       "with_interaction_dates": {"type": "boolean", "description": "Add interaction dates; leaves out persons without any interaction."},
       "page_size": {"type": "integer", "minimum": 1},
-      "page_token": {"type": "string", "description": "next_page_token of the previous page."}
+      "page_token": {"type": "string", "description": "next_page_token of the previous page.", "personal": true}
     }
   },
   examples: [
@@ -83,13 +83,13 @@ export const searchOrganizations = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "term": {"type": "string", "description": "Part of a name or a domain."},
+      "term": {"type": "string", "description": "Part of a name or a domain.", "personal": true},
       "with_interaction_dates": {
         "type": "boolean",
         "description": "Add interaction dates; leaves out organizations without any interaction."
       },
       "page_size": {"type": "integer", "minimum": 1},
-      "page_token": {"type": "string", "description": "next_page_token of the previous page."}
+      "page_token": {"type": "string", "description": "next_page_token of the previous page.", "personal": true}
     }
   },
   examples: [
@@ -256,7 +256,7 @@ export const listEntityListEntries = defineFunction({
     "properties": {
       "entity_type": {"enum": ["persons", "companies"]},
       "entity_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -287,7 +287,7 @@ export const listRelationships = defineFunction({
     "properties": {
       "entity_type": {"enum": ["persons", "companies"]},
       "entity_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -317,7 +317,7 @@ export const listGlobalFields = defineFunction({
     "required": ["entity_type"],
     "properties": {
       "entity_type": {"enum": ["persons", "companies"]},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -348,7 +348,7 @@ export const listGlobalFieldDropdownOptions = defineFunction({
     "properties": {
       "entity_type": {"enum": ["persons", "companies"]},
       "field_id": {"type": "string", "minLength": 1, "description": "e.g. field-1234."},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -377,9 +377,9 @@ export const createPerson = defineFunction({
     "additionalProperties": false,
     "required": ["first_name", "last_name"],
     "properties": {
-      "first_name": {"type": "string", "minLength": 1, "pattern": "\\S"},
-      "last_name": {"type": "string", "minLength": 1, "pattern": "\\S"},
-      "emails": {"type": "array", "items": {"type": "string"}, "default": []},
+      "first_name": {"type": "string", "minLength": 1, "pattern": "\\S", "personal": true},
+      "last_name": {"type": "string", "minLength": 1, "pattern": "\\S", "personal": true},
+      "emails": {"type": "array", "items": {"type": "string", "personal": true}, "default": []},
       "organization_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}}
     }
   },
@@ -410,9 +410,13 @@ export const updatePerson = defineFunction({
     "minProperties": 2,
     "properties": {
       "person_id": {"type": "integer", "minimum": 1},
-      "first_name": {"type": "string", "minLength": 1},
-      "last_name": {"type": "string", "minLength": 1},
-      "emails": {"type": "array", "items": {"type": "string"}, "description": "Replaces every email of the person."},
+      "first_name": {"type": "string", "minLength": 1, "personal": true},
+      "last_name": {"type": "string", "minLength": 1, "personal": true},
+      "emails": {
+        "type": "array",
+        "items": {"type": "string", "personal": true},
+        "description": "Replaces every email of the person."
+      },
       "organization_ids": {
         "type": "array",
         "items": {"type": "integer", "minimum": 1},
@@ -447,7 +451,7 @@ export const createOrganization = defineFunction({
     "additionalProperties": false,
     "required": ["name"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "name": {"type": "string", "minLength": 1, "pattern": "\\S", "personal": true},
       "domain": {"type": "string"},
       "person_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}}
     }
@@ -479,7 +483,7 @@ export const updateOrganization = defineFunction({
     "minProperties": 2,
     "properties": {
       "organization_id": {"type": "integer", "minimum": 1},
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "domain": {"type": "string"},
       "person_ids": {
         "type": "array",
@@ -515,7 +519,7 @@ export const createOpportunity = defineFunction({
     "additionalProperties": false,
     "required": ["name", "list_id"],
     "properties": {
-      "name": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "name": {"type": "string", "minLength": 1, "pattern": "\\S", "personal": true},
       "list_id": {"type": "integer", "minimum": 1, "description": "An opportunity-type list."},
       "person_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}},
       "organization_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}}
@@ -548,7 +552,7 @@ export const updateOpportunity = defineFunction({
     "minProperties": 2,
     "properties": {
       "opportunity_id": {"type": "integer", "minimum": 1},
-      "name": {"type": "string", "minLength": 1},
+      "name": {"type": "string", "minLength": 1, "personal": true},
       "person_ids": {
         "type": "array",
         "items": {"type": "integer", "minimum": 1},
@@ -587,8 +591,8 @@ export const listLists = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "term": {"type": "string", "description": "Part of a list name."},
-      "cursor": {"type": "string"},
+      "term": {"type": "string", "description": "Part of a list name.", "personal": true},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -646,7 +650,7 @@ export const listListFields = defineFunction({
     "required": ["list_id"],
     "properties": {
       "list_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -677,7 +681,7 @@ export const listListFieldDropdownOptions = defineFunction({
     "properties": {
       "list_id": {"type": "integer", "minimum": 1},
       "field_id": {"type": "string", "minLength": 1, "description": "e.g. field-1234."},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -707,7 +711,7 @@ export const listSavedViews = defineFunction({
     "required": ["list_id"],
     "properties": {
       "list_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -747,7 +751,7 @@ export const listListEntries = defineFunction({
         "items": {"enum": ["enriched", "global", "list", "relationship-intelligence"]},
         "description": "Return every field of these types."
       },
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -778,7 +782,7 @@ export const listSavedViewEntries = defineFunction({
     "properties": {
       "list_id": {"type": "integer", "minimum": 1},
       "view_id": {"type": "integer", "minimum": 1},
-      "cursor": {"type": "string"},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -901,8 +905,8 @@ export const listNotes = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "filter": {"type": "string", "description": "e.g. createdAt>2026-01-01T00:00:00Z."},
-      "cursor": {"type": "string"},
+      "filter": {"type": "string", "description": "e.g. createdAt>2026-01-01T00:00:00Z.", "personal": true},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -933,8 +937,8 @@ export const listEntityNotes = defineFunction({
     "properties": {
       "entity_type": {"enum": ["persons", "companies", "opportunities"]},
       "entity_id": {"type": "integer", "minimum": 1},
-      "filter": {"type": "string"},
-      "cursor": {"type": "string"},
+      "filter": {"type": "string", "personal": true},
+      "cursor": {"type": "string", "personal": true},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100}
     }
   },
@@ -1029,7 +1033,7 @@ export const listInteractions = defineFunction({
       "opportunity_id": {"type": "integer", "minimum": 1},
       "direction": {"enum": [0, 1], "description": "0 sent, 1 received."},
       "page_size": {"type": "integer", "minimum": 1},
-      "page_token": {"type": "string"}
+      "page_token": {"type": "string", "personal": true}
     }
   },
   examples: [
@@ -1050,7 +1054,7 @@ export const connector = defineConnector({
   name: "affinity",
   label: "Affinity",
   namespace: "affinity",
-  version: "1.0.2",
+  version: "1.0.3",
   apiVersion: "v1 and v2 (2026-09-17)",
   logoDomain: "affinity.co",
   logo: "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",

@@ -73,7 +73,7 @@ connector:
   logo_domain: dataforseo.com
   terms: { url: "https://dataforseo.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: dataforseo
-  version: 1.0.7
+  version: 1.0.8
   api_version: v3
   base_url: https://api.dataforseo.com/v3
   auth: { kind: basic, username: login, password: password }
@@ -1339,7 +1339,7 @@ functions:
       required: [engine, user_prompt, model_name]
       properties:
         engine: &engine { type: string, enum: [chat_gpt, claude, gemini, perplexity], description: "The AI engine." }
-        user_prompt: { type: string, minLength: 1, maxLength: 500, description: "The question, up to 500 characters." }
+        user_prompt: { type: string, minLength: 1, maxLength: 500, description: "The question, up to 500 characters.", personal: true }
         model_name: { type: string, minLength: 1, description: "A model of the engine, from llm_models." }
         web_search: { type: boolean, description: "Whether the model searches the web before answering." }
         web_search_country_iso_code: { type: string, pattern: "^[A-Z]{2}$", description: "Country of the web search, two capital letters: FR, US." }

@@ -79,7 +79,7 @@ connector:
   logo_domain: pennylane.com
   terms: { url: "https://www.pennylane.com/fr/conditions-generales", checked_on: "2026-12-29" }
   namespace: pennylane
-  version: 2.5.0
+  version: 2.5.1
   api_version: v2
   base_url: https://app.pennylane.com/api/external/v2
   auth:
@@ -142,7 +142,7 @@ functions:
       additionalProperties: false
       properties:
         limit: &limit { type: integer, minimum: 1, maximum: 100, default: 100 }
-        cursor: &cursor { type: string, description: "next_cursor of the previous page." }
+        cursor: &cursor { type: string, description: "next_cursor of the previous page.", personal: true }
         sort: { enum: [id, -id, start, -start], description: "Prefix with - for descending order." }
     examples:
       - title: Fiscal years by start date, oldest first
@@ -182,7 +182,7 @@ functions:
             properties:
               field: { enum: [id, number, enabled] }
               operator: &operator { enum: [lt, lteq, gt, gteq, eq, not_eq, in, not_in, start_with] }
-              value: &clause_value { type: [string, number, boolean, array], items: { type: [string, number] } }
+              value: &clause_value { type: [string, number, boolean, array], items: { type: [string, number], personal: true } }
             allOf:
               - &in_takes_a_list
                 if: { properties: { operator: { enum: [in, not_in] } } }
@@ -493,7 +493,7 @@ functions:
       additionalProperties: false
       required: [label, price_before_tax, vat_rate]
       properties:
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         price_before_tax: &decimal
           type: string
           pattern: "^-?[0-9]+(\\.[0-9]+)?$"
@@ -508,9 +508,9 @@ functions:
             crossborder, FR_85_construction, FR_100_construction,
             FR_200_construction.
         unit: { type: string, description: "e.g. day, hour, piece." }
-        description: { type: string, maxLength: 5000 }
-        reference: { type: string }
-        external_reference: { type: string, description: "Your own unique value." }
+        description: { type: string, maxLength: 5000, personal: true }
+        reference: { type: string, personal: true }
+        external_reference: { type: string, description: "Your own unique value.", personal: true }
         currency: &currency { type: string, pattern: "^[A-Z]{3}$", description: "ISO 4217, EUR by default." }
         ledger_account_id: *id
     examples:
@@ -588,29 +588,29 @@ functions:
       additionalProperties: false
       required: [name, billing_address]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         billing_address: &address
           type: object
           additionalProperties: false
           required: [address, postal_code, city, country_alpha2]
           properties:
-            address: { type: string }
-            postal_code: { type: string }
-            city: { type: string }
+            address: { type: string, personal: true }
+            postal_code: { type: string, personal: true }
+            city: { type: string, personal: true }
             country_alpha2: { type: string, pattern: "^[A-Z]{2}$", description: "ISO 3166-1 alpha-2, e.g. FR." }
         delivery_address: *address
         emails: &emails
           type: array
-          items: { type: string, format: email }
+          items: { type: string, format: email, personal: true }
           description: "Recipients of the invoices."
-        external_reference: { type: string, description: "Your own unique value, e.g. the id in your CRM." }
-        vat_number: { type: string }
-        reg_no: { type: string, description: "Registration number (SIREN in France)." }
-        phone: { type: string }
-        recipient: { type: string, description: "Person the invoices are addressed to." }
-        billing_iban: { type: string }
+        external_reference: { type: string, description: "Your own unique value, e.g. the id in your CRM.", personal: true }
+        vat_number: { type: string, personal: true }
+        reg_no: { type: string, description: "Registration number (SIREN in France).", personal: true }
+        phone: { type: string, personal: true }
+        recipient: { type: string, description: "Person the invoices are addressed to.", personal: true }
+        billing_iban: { type: string, personal: true }
         billing_language: &language { enum: [fr_FR, en_GB, de_DE, es_ES] }
-        notes: { type: string }
+        notes: { type: string, personal: true }
     examples:
       - title: A French company customer
         input:
@@ -644,18 +644,18 @@ functions:
       minProperties: 2
       properties:
         customer_id: *id
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         billing_address: *address
         delivery_address: *address
         emails: *emails
-        external_reference: { type: string }
-        vat_number: { type: string }
-        reg_no: { type: string }
-        phone: { type: string }
-        recipient: { type: string }
-        billing_iban: { type: string }
+        external_reference: { type: string, personal: true }
+        vat_number: { type: string, personal: true }
+        reg_no: { type: string, personal: true }
+        phone: { type: string, personal: true }
+        recipient: { type: string, personal: true }
+        billing_iban: { type: string, personal: true }
         billing_language: *language
-        notes: { type: string }
+        notes: { type: string, personal: true }
     examples:
       - title: Add a billing email and an external reference
         input: { customer_id: 3001, emails: [billing@acme.example], external_reference: CRM-12345 }
@@ -744,14 +744,14 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         reg_no: { type: string, pattern: "^[0-9]{9}$", description: "SIREN, French companies only." }
         establishment_no: { type: string, pattern: "^[0-9]{14}$", description: "SIRET, French companies only." }
-        vat_number: { type: string }
+        vat_number: { type: string, personal: true }
         postal_address: *address
-        emails: { type: array, items: { type: string, format: email } }
-        iban: { type: string }
-        external_reference: { type: string, description: "Your own unique value." }
+        emails: { type: array, items: { type: string, format: email, personal: true } }
+        iban: { type: string, personal: true }
+        external_reference: { type: string, description: "Your own unique value.", personal: true }
         supplier_payment_method:
           enum: [automatic_transfer, manual_transfer, automatic_debiting, bill_of_exchange,
                  check, cash, card, other]
@@ -895,31 +895,32 @@ functions:
                 properties:
                   product_id: *id
                   quantity: { type: number }
-                  label: { type: string }
+                  label: { type: string, personal: true }
                   raw_currency_unit_price: *decimal
                   unit: { type: string }
                   vat_rate: *vat_rate
-                  description: { type: string }
+                  description: { type: string, personal: true }
               - type: object
                 additionalProperties: false
                 required: [label, quantity, unit, raw_currency_unit_price, vat_rate]
                 properties:
-                  label: { type: string, minLength: 1 }
+                  label: { type: string, minLength: 1, personal: true }
                   quantity: { type: number }
                   unit: { type: string }
                   raw_currency_unit_price: *decimal
                   vat_rate: *vat_rate
-                  description: { type: string }
-        external_reference: { type: string, description: "Trace of the source, unique; look it up before creating again." }
+                  description: { type: string, personal: true }
+        external_reference: { type: string, description: "Trace of the source, unique; look it up before creating again.", personal: true }
         pdf_invoice_free_text: &free_text
+          personal: true
           type: string
           description: "Free text printed on the PDF, visible to the customer."
-        pdf_invoice_subject: { type: string, description: "Title printed on the PDF." }
+        pdf_invoice_subject: { type: string, description: "Title printed on the PDF.", personal: true }
         customer_invoice_template_id: &template_id
           type: integer
           minimum: 1
           description: "Rendering template, from list_invoice_templates."
-        label: { type: string, description: "Label of the accounting entry; generated when absent." }
+        label: { type: string, description: "Label of the accounting entry; generated when absent.", personal: true }
         currency: *currency
         language: *language
         installments:
@@ -1032,22 +1033,22 @@ functions:
                 properties:
                   product_id: *id
                   quantity: &negative_quantity { type: number, exclusiveMaximum: 0, description: "Negative: the credited quantity." }
-                  label: { type: string }
+                  label: { type: string, personal: true }
                   raw_currency_unit_price: *decimal
                   unit: { type: string }
                   vat_rate: *vat_rate
-                  description: { type: string }
+                  description: { type: string, personal: true }
               - type: object
                 additionalProperties: false
                 required: [label, quantity, unit, raw_currency_unit_price, vat_rate]
                 properties:
-                  label: { type: string, minLength: 1 }
+                  label: { type: string, minLength: 1, personal: true }
                   quantity: *negative_quantity
                   unit: { type: string }
                   raw_currency_unit_price: *decimal
                   vat_rate: *vat_rate
-                  description: { type: string }
-        external_reference: { type: string, description: "Source event, e.g. a failed payment id; keeps one credit note per event." }
+                  description: { type: string, personal: true }
+        external_reference: { type: string, description: "Source event, e.g. a failed payment id; keeps one credit note per event.", personal: true }
         pdf_invoice_free_text: *free_text
         customer_invoice_template_id: *template_id
         currency: *currency
@@ -1124,9 +1125,9 @@ functions:
         customer_id: *id
         customer_invoice_template_id: *template_id
         pdf_invoice_free_text: *free_text
-        pdf_invoice_subject: { type: string }
-        label: { type: string }
-        external_reference: { type: string }
+        pdf_invoice_subject: { type: string, personal: true }
+        label: { type: string, personal: true }
+        external_reference: { type: string, personal: true }
         currency: *currency
         language: *language
         invoice_lines:
@@ -1146,11 +1147,11 @@ functions:
                   id: *id
                   product_id: *id
                   quantity: { type: number }
-                  label: { type: string }
+                  label: { type: string, personal: true }
                   raw_currency_unit_price: *decimal
                   unit: { type: string }
                   vat_rate: *vat_rate
-                  description: { type: string }
+                  description: { type: string, personal: true }
             delete:
               type: array
               items:
@@ -1415,9 +1416,9 @@ functions:
         date: *date
         deadline: { type: string, format: date, description: "End of validity, YYYY-MM-DD." }
         invoice_lines: { type: array, minItems: 1, items: *invoice_line }
-        external_reference: { type: string, description: "Trace of the source, unique." }
-        pdf_invoice_free_text: { type: string, description: "Free text printed on the PDF: terms, the customer's order reference..." }
-        pdf_invoice_subject: { type: string, description: "Title printed on the PDF." }
+        external_reference: { type: string, description: "Trace of the source, unique.", personal: true }
+        pdf_invoice_free_text: { type: string, description: "Free text printed on the PDF: terms, the customer's order reference...", personal: true }
+        pdf_invoice_subject: { type: string, description: "Title printed on the PDF.", personal: true }
         quote_template_id: { type: integer, minimum: 1, description: "Rendering template of the quote." }
         currency: *currency
         language: *language
@@ -1478,7 +1479,7 @@ functions:
       required: [quote_id]
       properties:
         quote_id: *id
-        external_reference: { type: string, description: "Reference of the invoice created." }
+        external_reference: { type: string, description: "Reference of the invoice created.", personal: true }
         customer_invoice_template_id: *template_id
     examples:
       - title: Invoice an accepted quote
@@ -1755,16 +1756,16 @@ functions:
       minProperties: 2
       properties:
         invoice_id: *id
-        label: { type: string }
+        label: { type: string, personal: true }
         date: *date
         deadline: { type: string, format: date, description: "YYYY-MM-DD." }
-        invoice_number: { type: string, description: "The supplier's invoice number." }
+        invoice_number: { type: string, description: "The supplier's invoice number.", personal: true }
         supplier_id: *id
         currency: *currency
         currency_amount_before_tax: *decimal
         currency_amount: *decimal
         currency_tax: *decimal
-        external_reference: { type: string }
+        external_reference: { type: string, personal: true }
         invoice_lines:
           type: object
           additionalProperties: false
@@ -1777,8 +1778,8 @@ functions:
                 additionalProperties: false
                 required: [label, currency_amount, currency_tax, vat_rate]
                 properties:
-                  label: { type: string }
-                  description: { type: string }
+                  label: { type: string, personal: true }
+                  description: { type: string, personal: true }
                   currency_amount: *decimal
                   currency_tax: *decimal
                   vat_rate: *vat_rate
@@ -1792,8 +1793,8 @@ functions:
                 minProperties: 2
                 properties:
                   id: *id
-                  label: { type: string }
-                  description: { type: string }
+                  label: { type: string, personal: true }
+                  description: { type: string, personal: true }
                   currency_amount: *decimal
                   currency_tax: *decimal
                   vat_rate: *vat_rate
@@ -2007,7 +2008,7 @@ functions:
       required: [date, label, journal_id, ledger_entry_lines]
       properties:
         date: *date
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         journal_id: *id
         ledger_entry_lines:
           type: array
@@ -2021,7 +2022,7 @@ functions:
               debit: *decimal
               credit: *decimal
               ledger_account_id: *id
-              label: { type: string }
+              label: { type: string, personal: true }
         due_date: { type: string, format: date, description: "YYYY-MM-DD." }
         currency: *currency
         piece_number: { type: string, description: "Generated when absent." }
@@ -2066,7 +2067,7 @@ functions:
       properties:
         entry_id: *id
         date: *date
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         journal_id: *id
         currency: *currency
         piece_number: { type: string }
@@ -2088,7 +2089,7 @@ functions:
                   debit: *decimal
                   credit: *decimal
                   ledger_account_id: *id
-                  label: { type: string }
+                  label: { type: string, personal: true }
             delete:
               type: array
               items:
@@ -2443,7 +2444,7 @@ functions:
       required: [bank_account_id, label, date, amount]
       properties:
         bank_account_id: *id
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         date: *date
         amount: *decimal
         fee: *decimal
@@ -2565,7 +2566,7 @@ functions:
           description: "The kind of object whose changes are listed."
         start_date: { type: string, format: date-time, description: "RFC 3339, within the last four weeks; never with cursor." }
         limit: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
-        cursor: { type: string, description: "next_cursor of the previous page; never with start_date." }
+        cursor: { type: string, description: "next_cursor of the previous page; never with start_date.", personal: true }
       not:
         anyOf:
           - required: [start_date, cursor]
@@ -2974,7 +2975,7 @@ functions:
       additionalProperties: false
       required: [label]
       properties:
-        label: { type: string, minLength: 1, maxLength: 2000 }
+        label: { type: string, minLength: 1, maxLength: 2000, personal: true }
         kind: &category_group_kind { enum: [profit_and_loss, treasury, building] }
     examples:
       - title: A projects axis
@@ -2997,7 +2998,7 @@ functions:
       required: [category_group_id, label]
       properties:
         category_group_id: *id
-        label: { type: string, minLength: 1, maxLength: 2000 }
+        label: { type: string, minLength: 1, maxLength: 2000, personal: true }
         kind: *category_group_kind
     examples:
       - title: Rename an axis
@@ -3042,7 +3043,7 @@ functions:
       additionalProperties: false
       required: [label, category_group_id]
       properties:
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         category_group_id: *id
         direction: &direction { enum: [cash_in, cash_out], description: "Treasury axes only." }
         analytical_code: { type: string }
@@ -3072,7 +3073,7 @@ functions:
       minProperties: 2
       properties:
         category_id: *id
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         direction: *direction
         analytical_code: { type: string }
         ledger_account_id: *id
@@ -3116,7 +3117,7 @@ functions:
       required: [code, label]
       properties:
         code: { type: string, pattern: "^[A-Za-z]{2,5}$", description: "2 to 5 letters." }
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
     examples:
       - title: A journal for miscellaneous operations
         input: { code: OD, label: Miscellaneous operations }
@@ -3159,7 +3160,7 @@ functions:
       required: [number, label]
       properties:
         number: { type: string, pattern: "^\\S+$", description: "e.g. 6226 or 401ACME." }
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         vat_rate: *vat_rate
         country_alpha2: { type: string, pattern: "^[A-Z]{2}$", description: "ISO 3166-1 alpha-2, EU countries." }
     examples:
@@ -3184,7 +3185,7 @@ functions:
       minProperties: 2
       properties:
         ledger_account_id: *id
-        label: { type: string, minLength: 1 }
+        label: { type: string, minLength: 1, personal: true }
         letterable: { type: boolean }
     examples:
       - title: Make an account letterable
@@ -3212,14 +3213,14 @@ functions:
       minProperties: 2
       properties:
         product_id: *id
-        label: { type: string, minLength: 1 }
-        description: { type: string, maxLength: 5000 }
-        external_reference: { type: string }
+        label: { type: string, minLength: 1, personal: true }
+        description: { type: string, maxLength: 5000, personal: true }
+        external_reference: { type: string, personal: true }
         price_before_tax: *decimal
         vat_rate: *vat_rate
         unit: { type: string }
         currency: *currency
-        reference: { type: string }
+        reference: { type: string, personal: true }
         ledger_account_id: *id
         substance: { enum: [goods, services] }
     examples:
@@ -3372,8 +3373,8 @@ functions:
           required: [address, postal_code, city, country_alpha2]
           properties:
             address: { type: string, personal: true }
-            postal_code: { type: string }
-            city: { type: string }
+            postal_code: { type: string, personal: true }
+            city: { type: string, personal: true }
             country_alpha2: { type: string, pattern: "^[A-Z]{2}$", description: "ISO 3166-1 alpha-2, e.g. FR." }
         delivery_address: *personal_address
         emails: &personal_emails
@@ -3387,9 +3388,9 @@ functions:
           description: "30_days by default. custom has no effect through the API: an invoice still needs its deadline."
         billing_iban: { type: string, personal: true }
         recipient: { type: string, personal: true }
-        reference: { type: string }
-        notes: { type: string }
-        external_reference: { type: string, description: "Your own unique value." }
+        reference: { type: string, personal: true }
+        notes: { type: string, personal: true }
+        external_reference: { type: string, description: "Your own unique value.", personal: true }
         billing_language: *language
     examples:
       - title: A private customer in Paris
@@ -3431,9 +3432,9 @@ functions:
         payment_conditions: *payment_conditions
         billing_iban: { type: string, personal: true }
         recipient: { type: string, personal: true }
-        reference: { type: string }
-        notes: { type: string }
-        external_reference: { type: string }
+        reference: { type: string, personal: true }
+        notes: { type: string, personal: true }
+        external_reference: { type: string, personal: true }
         billing_language: *language
     examples:
       - title: Change the billing email
@@ -3513,7 +3514,7 @@ functions:
         first_name: &contact_name { type: string, pattern: "\\S", maxLength: 2000, personal: true }
         last_name: *contact_name
         email: { type: string, format: email, maxLength: 2000, personal: true }
-        role: { type: string, maxLength: 2000, description: "Role within the customer's organisation." }
+        role: { type: string, maxLength: 2000, description: "Role within the customer's organisation.", personal: true }
         telephone_number: &contact_phone { type: string, maxLength: 1744, personal: true }
         mobile_number: *contact_phone
     examples:
@@ -3544,7 +3545,7 @@ functions:
         first_name: *contact_name
         last_name: *contact_name
         email: { type: string, format: email, maxLength: 2000, personal: true }
-        role: { type: string, maxLength: 2000 }
+        role: { type: string, maxLength: 2000, personal: true }
         telephone_number: *contact_phone
         mobile_number: *contact_phone
     examples:
@@ -3600,14 +3601,14 @@ functions:
       minProperties: 2
       properties:
         supplier_id: *id
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, personal: true }
         reg_no: { type: string, pattern: "^[0-9]{9}$", description: "SIREN, French companies only." }
         establishment_no: { type: [string, "null"], pattern: "^[0-9]{14}$", description: "SIRET, French companies only." }
-        vat_number: { type: string }
+        vat_number: { type: string, personal: true }
         postal_address: *address
-        emails: { type: array, items: { type: string, format: email } }
-        iban: { type: string }
-        external_reference: { type: string }
+        emails: { type: array, items: { type: string, format: email, personal: true } }
+        iban: { type: string, personal: true }
+        external_reference: { type: string, personal: true }
         supplier_payment_method:
           enum: [automatic_transfer, manual_transfer, automatic_debiting, bill_of_exchange,
                  check, cash, card, other, null]

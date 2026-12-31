@@ -536,7 +536,7 @@ export const listCalls = defineFunction({
         "type": "object",
         "minProperties": 1,
         "maxProperties": 10,
-        "additionalProperties": {"type": "object", "minProperties": 1},
+        "additionalProperties": {"type": "object", "minProperties": 1, "personal": true},
         "description": "Skipcall's filters, by field: {\"createdAt\": {\"op\": \"between\", \"from\": \"2026-12-01\", \"to\": \"2026-12-15\"}}, {\"createdAt\": {\"op\": \"gt\", \"from\": \"2026-12-01\"}}, {\"organizationMembershipId\": {\"op\": \"eq\", \"value\": [\"<id>\"]}}."
       },
       "sort": {
@@ -913,7 +913,13 @@ export const listSequenceContacts = defineFunction({
         "description": "Sequence id (UUID), from list_sequences."
       },
       "status": {"enum": ["CONNECTED", "RESPONDER", "ERROR", "CANCELLED", "RUNNING", "MISSING_NUMBER"]},
-      "tag": {"type": "string", "minLength": 1, "maxLength": 100, "description": "A result tag label."},
+      "tag": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "A result tag label.",
+        "personal": true
+      },
       "page": {
         "type": "integer",
         "minimum": 1,
@@ -1255,6 +1261,7 @@ export const createContact = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
       "phone_numbers": {
+        "personal": true,
         "type": "array",
         "minItems": 1,
         "maxItems": 20,
@@ -1262,11 +1269,11 @@ export const createContact = defineFunction({
         "items": {"type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "personal": true}
       },
       "email": {"type": "string", "format": "email", "maxLength": 254, "personal": true},
-      "company": {"type": "string", "minLength": 1, "maxLength": 200},
-      "role": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Job title."},
-      "city": {"type": "string", "minLength": 1, "maxLength": 200},
-      "country": {"type": "string", "minLength": 1, "maxLength": 200},
-      "website": {"type": "string", "format": "uri", "maxLength": 2048},
+      "company": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "role": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Job title.", "personal": true},
+      "city": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "country": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "website": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "linkedin_url": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "linkedin_sales_url": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "allow_phone_calls": {"type": "boolean", "description": "false: the contact refuses calls (true by default)."},
@@ -1274,7 +1281,7 @@ export const createContact = defineFunction({
         "type": "object",
         "minProperties": 1,
         "maxProperties": 100,
-        "additionalProperties": {"type": "string", "maxLength": 10000},
+        "additionalProperties": {"type": "string", "maxLength": 10000, "personal": true},
         "description": "Values by custom field slug (from list_custom_fields)."
       }
     }
@@ -1313,6 +1320,7 @@ export const updateContact = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
       "phone_numbers": {
+        "personal": true,
         "type": "array",
         "minItems": 1,
         "maxItems": 20,
@@ -1320,11 +1328,11 @@ export const updateContact = defineFunction({
         "items": {"type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "personal": true}
       },
       "email": {"type": "string", "format": "email", "maxLength": 254, "personal": true},
-      "company": {"type": "string", "minLength": 1, "maxLength": 200},
-      "role": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Job title."},
-      "city": {"type": "string", "minLength": 1, "maxLength": 200},
-      "country": {"type": "string", "minLength": 1, "maxLength": 200},
-      "website": {"type": "string", "format": "uri", "maxLength": 2048},
+      "company": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "role": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Job title.", "personal": true},
+      "city": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "country": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+      "website": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "linkedin_url": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "linkedin_sales_url": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
       "allow_phone_calls": {"type": "boolean", "description": "false: the contact refuses calls (true by default)."},
@@ -1332,7 +1340,7 @@ export const updateContact = defineFunction({
         "type": "object",
         "minProperties": 1,
         "maxProperties": 100,
-        "additionalProperties": {"type": "string", "maxLength": 10000},
+        "additionalProperties": {"type": "string", "maxLength": 10000, "personal": true},
         "description": "Values by custom field slug (from list_custom_fields)."
       }
     }
@@ -1384,6 +1392,7 @@ export const upsertContacts = defineFunction({
             "firstName": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
             "lastName": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
             "phoneNumbers": {
+              "personal": true,
               "type": "array",
               "minItems": 1,
               "maxItems": 20,
@@ -1391,11 +1400,17 @@ export const upsertContacts = defineFunction({
               "items": {"type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$", "personal": true}
             },
             "email": {"type": "string", "format": "email", "maxLength": 254, "personal": true},
-            "company": {"type": "string", "minLength": 1, "maxLength": 200},
-            "role": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Job title."},
-            "city": {"type": "string", "minLength": 1, "maxLength": 200},
-            "country": {"type": "string", "minLength": 1, "maxLength": 200},
-            "url": {"type": "string", "format": "uri", "maxLength": 2048},
+            "company": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+            "role": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Job title.",
+              "personal": true
+            },
+            "city": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+            "country": {"type": "string", "minLength": 1, "maxLength": 200, "personal": true},
+            "url": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
             "linkedinUrl": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
             "linkedinSalesUrl": {"type": "string", "format": "uri", "maxLength": 2048, "personal": true},
             "allowPhoneCalls": {"type": "boolean", "description": "false: the contact refuses calls (true by default)."},
@@ -1403,7 +1418,7 @@ export const upsertContacts = defineFunction({
               "type": "object",
               "minProperties": 1,
               "maxProperties": 100,
-              "additionalProperties": {"type": "string", "maxLength": 10000},
+              "additionalProperties": {"type": "string", "maxLength": 10000, "personal": true},
               "description": "Values by custom field slug (from list_custom_fields)."
             },
             "sequenceId": {
@@ -1491,7 +1506,7 @@ export const createTask = defineFunction({
         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})$",
         "description": "ISO 8601 with a time zone, e.g. 2026-12-17T18:00:00+01:00."
       },
-      "title": {"type": "string", "minLength": 1, "maxLength": 255},
+      "title": {"type": "string", "minLength": 1, "maxLength": 255, "personal": true},
       "notes": {"type": "string", "minLength": 1, "maxLength": 10000, "personal": true},
       "assignee_id": {
         "type": "string",
@@ -2041,7 +2056,7 @@ export const connector = defineConnector({
   name: "skipcall",
   label: "Skipcall",
   namespace: "skipcall",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "public API v1 (OpenAPI read 2026-12)",
   logoDomain: "skipcall.io",
   terms: {"url": "https://skipcall.io/conditions-generales", "checkedOn": "2026-12-29"},
