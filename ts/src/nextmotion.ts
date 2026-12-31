@@ -6,7 +6,7 @@ export const listAppointments = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's calendar appointments. Each appointment embeds a full nested patient object (personal data); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous du jour.",
+  description: "List clinic's calendar appointments. Each appointment embeds its patient, reduced to id and name (the rest is read by get_patient); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: lister les rendez-vous, agenda de la clinique, rendez-vous du jour.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -51,7 +51,7 @@ export const listAppointments = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"], keep: {"data.patient": ["id", "first_name", "last_name"]} },
 })
 
 export const getAppointment = defineFunction({
@@ -59,7 +59,7 @@ export const getAppointment = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve a calendar appointment. The appointment embeds a full nested patient object (personal data); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. In French: détail d'un rendez-vous, lire un rendez-vous.",
+  description: "Retrieve a calendar appointment. The appointment embeds its patient, reduced to id and name (the rest is read by get_patient); its subject and the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages) are not served. In French: détail d'un rendez-vous, lire un rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -86,7 +86,7 @@ export const getAppointment = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"], keep: {"data.patient": ["id", "first_name", "last_name"]} },
 })
 
 export const listAppointmentBilledCounts = defineFunction({
@@ -266,7 +266,7 @@ export const updateAppointment = defineFunction({
     headers: {},
     constants: {"body": {"send_appointment_modified_email": false, "send_appointment_modified_sms": false}},
   },
-  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"] },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.subject", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg"], keep: {"data.patient": ["id", "first_name", "last_name"]} },
 })
 
 export const searchTimeSlots = defineFunction({
@@ -340,7 +340,7 @@ export const listAppointmentRequests = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's appointment requests. Each request carries the requester's name, email and phone (personal data). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: demandes de rendez-vous, lister les demandes de rendez-vous en ligne.",
+  description: "List clinic's appointment requests. Each request carries the requester's name, the time asked for, the practitioner and the visit type; their email, phone, birth date, age, gender and the pre-payment link are not served (read them in Nextmotion). Paginated by limit and offset; the answer is {count, next, previous, data}. In French: demandes de rendez-vous, lister les demandes de rendez-vous en ligne.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -380,6 +380,7 @@ export const listAppointmentRequests = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.doctor.photograph", "data.doctor.preview_photograph"], keep: {"data": ["id", "created_time", "modified_time", "first_name", "last_name", "start_time", "start_time_utc_offset", "start_time_utc_offset_seconds", "end_time", "end_time_utc_offset", "end_time_utc_offset_seconds", "appointment_room_id", "doctor", "visit_type", "sub_visit_type"]} },
 })
 
 export const getAppointmentRequest = defineFunction({
@@ -387,7 +388,7 @@ export const getAppointmentRequest = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "Retrieve appointment request details. The request carries the requester's name, email and phone (personal data). In French: détail d'une demande de rendez-vous, lire une demande de rendez-vous.",
+  description: "Retrieve appointment request details. The request carries the requester's name, the time asked for, the practitioner and the visit type; their email, phone, birth date, age, gender and the pre-payment link are not served (read them in Nextmotion). In French: détail d'une demande de rendez-vous, lire une demande de rendez-vous.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -414,6 +415,7 @@ export const getAppointmentRequest = defineFunction({
     body: {},
     headers: {},
   },
+  output: { strip: ["data.doctor.photograph", "data.doctor.preview_photograph"], keep: {"data": ["id", "created_time", "modified_time", "first_name", "last_name", "start_time", "start_time_utc_offset", "start_time_utc_offset_seconds", "end_time", "end_time_utc_offset", "end_time_utc_offset_seconds", "appointment_room_id", "doctor", "visit_type", "sub_visit_type"]} },
 })
 
 export const listCalendarJourneys = defineFunction({
@@ -421,7 +423,7 @@ export const listCalendarJourneys = defineFunction({
   connector: "nextmotion",
   class: "read",
   act: false,
-  description: "List clinic's calendar journeys. A patient's path through the clinic on an appointment (required / completed steps). Each journey embeds its patient (personal data); the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages), the labels of its steps and the name of its consultation are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: parcours patient, étapes du parcours en clinique.",
+  description: "List clinic's calendar journeys. A patient's path through the clinic on an appointment (required / completed steps). Each journey embeds its patient, reduced to id and name; the free texts of its event (title, subtitle, notes, texts of the SMS and WhatsApp messages), the labels of its steps and the name of its consultation are not served. Paginated by limit and offset; the answer is {count, next, previous, data}. In French: parcours patient, étapes du parcours en clinique.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -513,7 +515,7 @@ export const listCalendarJourneys = defineFunction({
     body: {},
     headers: {},
   },
-  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg", "data.step_links.label", "data.consultation.name"] },
+  output: { strip: ["data.calendar_event.title", "data.calendar_event.subtitle", "data.calendar_event.notes", "data.calendar_event.appointment_scheduled_sms", "data.calendar_event.appointment_scheduled_whatsapp_msg", "data.calendar_event.appointment_reminder_sms", "data.calendar_event.appointment_reminder_whatsapp_msg", "data.calendar_event.appointment_canceled_sms", "data.calendar_event.appointment_canceled_whatsapp_msg", "data.step_links.label", "data.consultation.name"], keep: {"data.patient": ["id", "first_name", "last_name"]} },
 })
 
 export const listCalendarAbsences = defineFunction({
@@ -4772,7 +4774,7 @@ export const convertLeadToPatient = defineFunction({
     body: {},
     headers: {},
   },
-  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "latitude", "longitude", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
+  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
   confirm: { summary: "Convert lead {lead_id} into a patient record." },
 })
 
@@ -5451,7 +5453,7 @@ export const listPatients = defineFunction({
     body: {},
     headers: {},
   },
-  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "latitude", "longitude", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
+  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
 })
 
 export const getPatient = defineFunction({
@@ -5486,7 +5488,7 @@ export const getPatient = defineFunction({
     body: {},
     headers: {},
   },
-  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "latitude", "longitude", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
+  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
 })
 
 export const createPatient = defineFunction({
@@ -5566,7 +5568,7 @@ export const createPatient = defineFunction({
     body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived"},
     headers: {},
   },
-  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "latitude", "longitude", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
+  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
 })
 
 export const updatePatient = defineFunction({
@@ -5646,7 +5648,7 @@ export const updatePatient = defineFunction({
     body: {"email": "email", "first_name": "first_name", "last_name": "last_name", "gender": "gender", "birth_date": "birth_date", "postal_address": "postal_address", "zip_code": "zip_code", "city": "city", "phone_number": "phone_number", "patient_number": "patient_number", "doctor": "doctor", "is_archived": "is_archived"},
     headers: {},
   },
-  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "latitude", "longitude", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
+  output: { keep: {"data": ["age", "birth_date", "city", "country", "created_time", "email", "first_name", "gender", "has_email_contact_consent", "has_phone_contact_consent", "has_post_contact_consent", "has_sms_contact_consent", "id", "is_archived", "last_name", "modified_time", "patient_number", "phone_number", "postal_address", "zip_code"]} },
 })
 
 export const listQuotes = defineFunction({
@@ -7507,7 +7509,7 @@ export const connector = defineConnector({
   name: "nextmotion",
   label: "Nextmotion",
   namespace: "nextmotion",
-  version: "4.1.0",
+  version: "5.0.0",
   apiVersion: "v4",
   logoDomain: "nextmotion.net",
   logo: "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",
