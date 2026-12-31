@@ -63,7 +63,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 4.0.0
+  version: 4.0.1
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -4982,12 +4982,13 @@ functions:
     - data.title
     - data.notes
     - data.free_text
+    - data.custom_reject_reason
     - data.rebate_details
     - data.template_text
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: get_quote
   class: read
   description: >-
@@ -5036,12 +5037,13 @@ functions:
     - data.title
     - data.notes
     - data.free_text
+    - data.custom_reject_reason
     - data.rebate_details
     - data.template_text
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: list_invoices
   class: read
   description: >-
@@ -5296,12 +5298,13 @@ functions:
     - data.title
     - data.notes
     - data.free_text
+    - data.custom_reject_reason
     - data.rebate_details
     - data.template_text
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: delete_quote
   class: sensitive
   description: "Delete a quote. Answers 204 when done; permanent. In French: supprimer un devis, effacer un devis."
@@ -5438,12 +5441,13 @@ functions:
     - data.title
     - data.notes
     - data.free_text
+    - data.custom_reject_reason
     - data.rebate_details
     - data.template_text
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
-    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
+    sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: update_invoice
   class: write
   description: >-
