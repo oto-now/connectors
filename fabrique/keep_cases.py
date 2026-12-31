@@ -10,7 +10,7 @@ pour `strip`). La fabrique assemble les fonctions des cas en une description, co
 toute description, vérifie que chaque sortie refusée l'est bien, avec ce code et ce chemin, puis convertit la
 description comme une description :
 
-- en TypeScript, `ts/src/keep-cases.ts` : le module de ce connecteur (`connector_module`), les quatre refus de la forme
+- en TypeScript, `ts/src/keep-cases.ts` : le module de ce connecteur (`connector_module`), les cinq refus de la forme
   de `keep`, les deux refus d'une réponse, la liste des cas et celle des sorties refusées par la forme (celles de l'exemple,
   que l'hôte ne voit jamais, ne sortent pas), que les tests du paquet de l'hôte jouent contre son moteur. Des données de
   test : l'index ne le réexporte pas, le paquet `ts/` l'expose sous `./keep-cases` ;

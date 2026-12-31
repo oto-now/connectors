@@ -450,7 +450,7 @@ def _rule_problems(document: dict) -> list[Problem]:
             out.append(Problem(p.RULE_BROKEN, f"{at}.output.strip", f"{path!r}: {code}: {reason}", rule=code))
         output = function.get("output") or {}
         keep, optional = output.get("keep"), output.get("keep_optional")
-        refused = keep_refusal(keep or {}, strip, optional) if keep or optional else None
+        refused = keep_refusal(keep or {}, strip, optional, output.get("projection")) if keep or optional else None
         if refused is not None:
             code, path, reason = refused
             out.append(Problem(p.RULE_BROKEN, f"{at}.output.keep", f"{path!r}: {code}: {reason}", rule=code))

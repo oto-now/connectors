@@ -270,13 +270,15 @@ def strip_refusal(paths: list[str]) -> tuple[str, str, str] | None:
 
 # Les refus de la règle 32, les mêmes des deux côtés (cas communs `connectors/_cases/keep.yaml`), dans l'ordre où ils se
 # jugent.
-KEEP_REFUSALS = ("keep_path_malformed", "keep_path_overlaps", "keep_key_malformed", "keep_optional_unknown")
+KEEP_REFUSALS = ("keep_path_malformed", "keep_path_overlaps", "keep_key_malformed", "keep_optional_unknown",
+                 "keep_optional_unprojected")
 
 
 def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None,
-                 optional: list[str] | None = None) -> tuple[str, str, str] | None:
+                 optional: list[str] | None = None, projection: list[str] | None = None) -> tuple[str, str, str] | None:
     """Le premier défaut d'une table `keep`, `(code, chemin, raison)`, ou `None` : la règle 32 hors de toute description,
-    que les cas communs rejouent. `strip`, les chemins que la sortie retire avant : un objet retiré n'a rien à garder."""
+    que les cas communs rejouent. `strip`, les chemins que la sortie retire avant : un objet retiré n'a rien à garder.
+    `projection`, les clés de premier niveau gardées après : elle seule retient un objet facultatif renommé."""
     paths = list(keep)
     for path in paths:
         if any(key == "" for key in path.split(".")):
@@ -297,6 +299,11 @@ def keep_refusal(keep: dict[str, list[str]], strip: list[str] | None = None,
     unknown = next((path for path in optional or [] if path not in keep), None)
     if unknown is not None:
         return ("keep_optional_unknown", unknown, "keep_optional names a path that keep does not declare")
+    unprojected = next((path for path in optional or [] if projection is None or "." in path), None)
+    if unprojected is not None:
+        return ("keep_optional_unprojected", unprojected,
+                "an optional object the vendor renames is held back by projection alone: declare it, and name only an "
+                "object of the first level (projection does not reach deeper)")
     return None
 
 
