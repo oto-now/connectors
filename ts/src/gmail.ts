@@ -96,7 +96,7 @@ export const getMessage = defineFunction({
   class: "read",
   act: false,
   scopes: ["https://www.googleapis.com/auth/gmail.readonly"],
-  description: "Get one message by id. format full (default) returns the headers and the MIME parts, whose bodies are base64url-encoded in payload.parts[].body.data; an attachment is a part with a filename and a body.attachmentId, to read with get_attachment right away (Gmail issues a new attachment id at each read). format metadata returns the headers only, restricted to metadata_headers when given. In French: lire un email, contenu d'un mail.",
+  description: "Get one message by id. format full (default) returns the headers and the MIME parts, whose bodies are base64url-encoded in payload.parts[].body.data; an attachment is a part with a filename and a body.attachmentId, to read with get_attachment right away (Gmail issues a new attachment id at each read). format metadata returns the headers only, restricted to metadata_headers when given. From the address of a mail open in the browser, search instead with list_messages: by sender, subject or date, or by the Message ID that Gmail shows under \"Show original\", with rfc822msgid: in front. In French: lire un email, contenu d'un mail.",
   schema: {
     "type": "object",
     "additionalProperties": false,
@@ -105,7 +105,7 @@ export const getMessage = defineFunction({
       "message_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Message id, from list_messages or a thread."
+        "description": "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       },
       "format": {
         "enum": ["full", "metadata", "minimal"],
@@ -126,6 +126,7 @@ export const getMessage = defineFunction({
   ],
   refusals: [
     { code: "message_not_found", when: 404, message: "No message with this id in this mailbox." },
+    { code: "web_page_id", when: 400, message: "Gmail's API does not know this id. The one in the address of a mail open in the browser (FMfcgz…) is not an API id: search for the mail by sender, subject or date, or by the Message ID shown under 'Show original', with rfc822msgid: in front.", body: {"path": "error.message", "contains": ["Invalid id value"]} },
   ],
   request: {
     method: "GET",
@@ -153,7 +154,7 @@ export const getThread = defineFunction({
       "thread_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Thread id, the threadId of a message."
+        "description": "Thread id, the threadId of a message. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       },
       "format": {
         "enum": ["full", "metadata", "minimal"],
@@ -173,6 +174,7 @@ export const getThread = defineFunction({
   ],
   refusals: [
     { code: "thread_not_found", when: 404, message: "No thread with this id in this mailbox." },
+    { code: "web_page_id", when: 400, message: "Gmail's API does not know this id. The one in the address of a mail open in the browser (FMfcgz…) is not an API id: search for the mail by sender, subject or date, or by the Message ID shown under 'Show original', with rfc822msgid: in front.", body: {"path": "error.message", "contains": ["Invalid id value"]} },
   ],
   request: {
     method: "GET",
@@ -200,7 +202,7 @@ export const getAttachment = defineFunction({
       "message_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Message id, from list_messages or a thread."
+        "description": "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       },
       "attachment_id": {
         "type": "string",
@@ -393,7 +395,7 @@ export const modifyMessageLabels = defineFunction({
       "message_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Message id, from list_messages or a thread."
+        "description": "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       },
       "add_label_ids": {
         "type": "array",
@@ -444,7 +446,7 @@ export const trashMessage = defineFunction({
       "message_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Message id, from list_messages or a thread."
+        "description": "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       }
     }
   },
@@ -481,7 +483,7 @@ export const untrashMessage = defineFunction({
       "message_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]+$",
-        "description": "Message id, from list_messages or a thread."
+        "description": "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
       }
     }
   },
@@ -787,7 +789,7 @@ export const connector = defineConnector({
   name: "gmail",
   label: "Gmail",
   namespace: "gmail",
-  version: "2.3.1",
+  version: "2.4.0",
   apiVersion: "v1",
   logoDomain: "mail.google.com",
   logo: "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",

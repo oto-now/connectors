@@ -31,6 +31,11 @@
 # and the API leaves to the caller: list_send_as reads it, the agent places it in
 # the draft, and the person sees it there before anything is sent. It takes no
 # scope beyond gmail.readonly. The relay (smtpMsa) of an address is left out.
+# The address of a mail open in Gmail's web page ends with a token (#inbox/FMfcgz…)
+# that is not an API id. Google documents no conversion, and part of these tokens
+# hold no API id: get_message and get_thread refuse it (web_page_id) and say how to
+# find the mail; rfc822msgid: is a documented search operator
+# (https://support.google.com/mail/answer/7190, read on 2026-12-31).
 # Out of this file: sending a message without a draft, and decoding a body part
 # (base64url in the response).
 # An attachment is a file (output.file, from base64url): Gmail's answer has no
@@ -49,7 +54,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.3.1
+  version: 2.4.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -163,7 +168,10 @@ functions:
       an attachment is a part with a filename and a body.attachmentId, to read
       with get_attachment right away (Gmail issues a new attachment id at each
       read). format metadata returns the headers only, restricted to
-      metadata_headers when given. In French: lire un email, contenu d'un mail.
+      metadata_headers when given. From the address of a mail open in the
+      browser, search instead with list_messages: by sender, subject or date,
+      or by the Message ID that Gmail shows under "Show original", with
+      rfc822msgid: in front. In French: lire un email, contenu d'un mail.
     input:
       type: object
       additionalProperties: false
@@ -172,7 +180,7 @@ functions:
         message_id: &message_id
           type: string
           pattern: "^[A-Za-z0-9_-]+$"
-          description: "Message id, from list_messages or a thread."
+          description: "Message id, from list_messages or a thread. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
         format: &format
           enum: [full, metadata, minimal]
           default: full
@@ -189,6 +197,11 @@ functions:
         input: { message_id: 18f2a3b4c5d6e7f8, format: metadata, metadata_headers: [From, Subject, Date] }
     refusals:
       - { code: message_not_found, when: 404, message: "No message with this id in this mailbox." }
+      - &web_page_id
+        code: web_page_id
+        when: 400
+        body: { path: error.message, contains: ["Invalid id value"] }
+        message: "Gmail's API does not know this id. The one in the address of a mail open in the browser (FMfcgz…) is not an API id: search for the mail by sender, subject or date, or by the Message ID shown under 'Show original', with rfc822msgid: in front."
     call:
       method: GET
       path: "/users/me/messages/{message_id}"
@@ -210,7 +223,7 @@ functions:
         thread_id:
           type: string
           pattern: "^[A-Za-z0-9_-]+$"
-          description: "Thread id, the threadId of a message."
+          description: "Thread id, the threadId of a message. Never the address of a mail open in Gmail's web page, nor its last part (FMfcgz…): the API does not know it."
         format: *format
         metadata_headers: *metadata_headers
     examples:
@@ -218,6 +231,7 @@ functions:
         input: { thread_id: 18f2a3b4c5d6e7f8, format: metadata, metadata_headers: [From, Subject, Date] }
     refusals:
       - { code: thread_not_found, when: 404, message: "No thread with this id in this mailbox." }
+      - *web_page_id
     call:
       method: GET
       path: "/users/me/threads/{thread_id}"

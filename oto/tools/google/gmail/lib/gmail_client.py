@@ -19,6 +19,7 @@ from oto.tools.common.credentials import require
 from ._reply import (
     REPLY_HEADERS, latest_of, reply_recipients, reply_subject, threading_headers,
 )
+from ._web_id import web_id_refusal
 from ....common.path_segment import path_segment
 from ..._requests import GoogleRequest
 
@@ -64,6 +65,13 @@ def _matching_attachments(named: list[tuple], filename: str) -> list[tuple]:
 
 class GmailClientError(Exception):
     """Gmail API error."""
+
+
+def _api_id(value: Optional[str], name: str = 'message_id') -> None:
+    """Refuse, before any call, an id copied from Gmail's web page."""
+    refusal = web_id_refusal(value, name)
+    if refusal:
+        raise GmailClientError(refusal)
 
 
 class GmailClient:
@@ -114,6 +122,7 @@ class GmailClient:
 
     def get_message(self, message_id: str) -> dict:
         """Get full message content with attachment metadata."""
+        _api_id(message_id)
         msg = self.service.users().messages().get(
             userId='me', id=message_id, format='full',
         ).execute()
@@ -154,6 +163,7 @@ class GmailClient:
 
         Returns list of {filename, path, size_bytes}.
         """
+        _api_id(message_id)
         msg = self.service.users().messages().get(
             userId='me', id=message_id, format='full',
         ).execute()
@@ -286,6 +296,8 @@ class GmailClient:
         if (message_id is None) == (thread_id is None):
             raise GmailClientError("A reply needs exactly one of message_id (the message "
                                    "to answer) or thread_id (answers its latest message).")
+        _api_id(message_id)
+        _api_id(thread_id, 'thread_id')
         messages = self.service.users().messages()
         if message_id is not None:
             thread_id = messages.get(userId='me', id=message_id, format='minimal',
@@ -535,6 +547,7 @@ class GmailClient:
         """Archive messages (remove INBOX label). Returns list of results."""
         message_ids = list(message_ids)
         for mid in message_ids:  # every one before the first write
+            _api_id(mid)
             path_segment(mid, "message_id")
         results = []
         for mid in message_ids:
@@ -547,6 +560,7 @@ class GmailClient:
 
     def trash_message(self, message_id: str) -> dict:
         """Move a message to trash."""
+        _api_id(message_id)
         return self.service.users().messages().trash(
             userId='me', id=message_id,
         ).execute()
@@ -591,6 +605,7 @@ class GmailClient:
         before the content is asked for.
         """
         check_max_bytes(max_bytes)
+        _api_id(message_id)
         msg = self.service.users().messages().get(
             userId='me', id=message_id, format='full',
         ).execute()
