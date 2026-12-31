@@ -601,6 +601,14 @@ def _consent(d, **changes):
     del d["connector"]["credential"]
 
 
+def _login(d, **changes):
+    """Un consentement dont l'adresse de connexion vient d'un réglage `url` (règle 41)."""
+    _consent(d, authorize_url="{login}/authorize", token_url="{login}/token", scopes=["id"],
+             identity={"url": "{login}/userinfo", "path": "name", "subject": "user", "organization": "org", "scopes": ["id"]},
+             **changes)
+    d["connector"]["settings"] = [{"name": "login", "label": "Login URL", "type": "url", "host": "^[a-z]+\\.my\\.example\\.com$"}]
+
+
 @pytest.mark.parametrize("mutate", [_lucca_like, _server_like], ids=["text_in_host", "url_at_head"])
 def test_templates_over_settings_pass(mutate):
     description = _load(SELLSY)
@@ -620,7 +628,7 @@ def test_a_setting_cited_by_a_connector_header_only_passes_and_is_carried():
 
 def test_instance_url_from_the_token_passes_and_is_carried():
     description = _load(SELLSY)
-    _consent(description, from_token=["instance_url"])
+    _login(description, from_token=["instance_url"])
     description["connector"]["base_url"] = "{instance_url}/services/data/v62.0"
     source = connector_module(check(description, SELLSY)).source
     assert '"fromToken": ["instance_url"]' in source

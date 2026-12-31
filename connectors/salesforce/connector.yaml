@@ -13,21 +13,26 @@
 # 3,600 s and renews it on a 401. Under rotation (mandatory on External Client Apps) each refresh returns a new refresh
 # token that replaces the old one, which the client adopts and hands to its caller. The consent itself is oto 1's
 # (authorization code with PKCE S256, scopes api and refresh_token, at {login_url}/services/oauth2/authorize): here,
-# oauth2_user. The login URL is the account's My Domain (https://<domain>.my.salesforce.com, a sandbox's
-# https://<domain>.sandbox.my.salesforce.com), login.salesforce.com by default in the client: a url setting, cited by
-# authorize_url and token_url.
+# oauth2_user. The login URL is the My Domain of the org (https://<name>.my.salesforce.com, a sandbox's
+# https://<name>--<sandbox>.sandbox.my.salesforce.com): a url setting whose host names every host it admits, whole, My
+# Domains and their partitions only. The client's default, login.salesforce.com, is not admitted: a login shared by every
+# org would not say which one is meant. The authorization, the token, the identity and the revocation all go to that host.
 #
 # The instance. Every call goes to the org's own host, instance_url, which the token answer gives (the client keeps it
 # with the access token, oto 1 in the account's meta): from_token, cited by base_url. The API version is the client's,
 # v60.0, in base_url. The client sends a secret only to a Salesforce host: login_url and instance_url are https, with
 # neither userinfo nor port, on a host under salesforce.com, salesforce.mil or sfcrmproducts.cn (SALESFORCE_DOMAINS),
-# else SalesforceHostRefused before any request. The format says no such constraint on a url setting nor on a
-# from_token field (a gap to decide).
+# else SalesforceHostRefused before any request. Here the rule is narrower: instance_url is the host of login_url, whole,
+# at every token answer (rule 41 of the fabrique), or nothing is kept nor sent.
 #
 # Who consented: the client reads no identity, and no function here is a read without a required argument. The
-# identity is read at Salesforce's common userinfo service, with the id scope, which the consent asks for on top of
-# oto 1's api and refresh_token. Its address is fixed (login.salesforce.com), where a sandbox's token is answered by
-# test.salesforce.com: the format says no identity address that follows a setting (a gap to decide).
+# identity is read at the userinfo service of the same host, with the id scope, which the consent asks for on top of
+# oto 1's api and refresh_token. subject is user_id, since sub is an address there; organization is organization_id, the
+# id of the org.
+#
+# Revocation. {login_url}/services/oauth2/revoke takes the token alone, form encoded, without the client; revoking the
+# refresh token revokes its access tokens. No manage_url: the person withdraws the access in their personal settings
+# (Advanced User Details, OAuth Connected Apps), for which Salesforce documents no fixed address.
 #
 # Writing a record. The body is the record's fields, whole (data): they depend on the org (custom fields Foo__c), so any
 # key besides the few standard ones declared is free, with a text, a number or a boolean (a date is an ISO 8601 text).
@@ -65,7 +70,7 @@ connector:
   logo_domain: www.salesforce.com
   terms: { url: "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/salesforce_MSA.pdf", checked_on: "2026-12-29" }
   namespace: salesforce
-  version: 1.1.0
+  version: 1.2.0
   api_version: v60.0
   base_url: "{instance_url}/services/data/v60.0"
   auth:
@@ -79,12 +84,18 @@ connector:
     rotates: true
     expires_in_default: 3600
     identity:
-      url: https://login.salesforce.com/services/oauth2/userinfo
+      url: "{login_url}/services/oauth2/userinfo"
       path: preferred_username
+      subject: user_id
+      organization: organization_id
       scopes: [id]
+    revoke: { url: "{login_url}/services/oauth2/revoke", token: refresh_token, client_auth: none }
     from_token: [instance_url]
   settings:
-    - { name: login_url, label: Login URL (your My Domain), type: url }
+    - name: login_url
+      label: Login URL (your My Domain)
+      type: url
+      host: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\\.my\\.salesforce\\.com$"
   # Each org consents with its own login URL; a person, or the org's admin for the whole org (oto 1).
   modes: [byo_user, byo_org]
   # The client waits 60 s for an answer (10 s to connect).

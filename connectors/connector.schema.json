@@ -409,6 +409,11 @@
             "type": {
               "description": "A free https address entered by an admin. At run time: https only, never a host that resolves to an internal address, no redirect followed.",
               "const": "url"
+            },
+            "host": {
+              "description": "Anchored regular expression the whole host must match. The value is then https:// and that host, nothing else: lowercase ASCII, no credentials, port, path, query nor fragment. Required on the setting the login address of an oauth2_user comes from (rule 41).",
+              "type": "string",
+              "pattern": "^\\^.+\\$$"
             }
           }
         }
@@ -848,28 +853,29 @@
                   "additionalProperties": false,
                   "required": ["url", "path", "scopes"],
                   "properties": {
-                    "url": { "description": "Fixed https address, called with the access token and no argument.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" },
+                    "url": { "description": "Https address called with the access token and no argument: fixed, or starting with the url setting the login address comes from.", "type": "string", "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$" },
                     "path": { "$ref": "#/$defs/text" },
                     "subject": { "$ref": "#/$defs/identity_subject" },
+                    "organization": { "description": "Dotted path, in the same response, of the identifier of the organization of the provider the person consented in. With a login address that comes from a setting: the host keeps the first one with the application, and refuses an account of another.", "$ref": "#/$defs/text" },
                     "scopes": { "description": "Scopes this address requires, all of them.", "$ref": "#/$defs/scope_list" }
                   }
                 }
               ]
             },
             "revoke": {
-              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded, to a fixed address (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
+              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
               "type": "object",
               "additionalProperties": false,
               "required": ["url", "token", "client_auth"],
               "properties": {
-                "url": { "description": "Fixed https address that takes the token.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" },
+                "url": { "description": "Https address that takes the token: fixed, or starting with the url setting the login address comes from.", "type": "string", "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$" },
                 "token": { "description": "The token sent, as parameter token.", "enum": ["refresh_token", "access_token"] },
                 "client_auth": { "description": "How the client id and secret reach the revocation endpoint: in the body, as HTTP Basic, or not at all.", "enum": ["body", "basic", "none"] },
                 "manage_url": { "description": "Fixed https address where the person sees and withdraws the access of an application at the provider.", "type": "string", "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$" }
               }
             },
             "from_token": {
-              "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting.",
+              "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting. At the head of base_url, it is an address: the host compares it, at each token response, with the url setting the login address comes from, and refuses another host.",
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,

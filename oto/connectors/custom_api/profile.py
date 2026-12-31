@@ -258,7 +258,7 @@ def _connector_problems(connector: object) -> list[Problem]:
         out += _refused_keys(auth, AUTH_REFUSED, at + ("auth",), "a definition has neither settings nor access levels")
         shared = "the host withdraws an authorization at its provider for a shared connector only"
         out += _refused_keys(auth, ("revoke",), at + ("auth",), shared)
-        out += _refused_keys(auth.get("identity"), ("subject",), at + ("auth", "identity"), shared)
+        out += _refused_keys(auth.get("identity"), ("subject", "organization"), at + ("auth", "identity"), shared)
         if kind in TOKEN_KINDS and "prefix" in auth:
             out.append(
                 Problem(

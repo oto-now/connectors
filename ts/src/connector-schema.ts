@@ -803,6 +803,11 @@ export const connectorSchema: JsonSchema = {
             "type": {
               "description": "A free https address entered by an admin. At run time: https only, never a host that resolves to an internal address, no redirect followed.",
               "const": "url"
+            },
+            "host": {
+              "description": "Anchored regular expression the whole host must match. The value is then https:// and that host, nothing else: lowercase ASCII, no credentials, port, path, query nor fragment. Required on the setting the login address of an oauth2_user comes from (rule 41).",
+              "type": "string",
+              "pattern": "^\\^.+\\$$"
             }
           }
         }
@@ -1738,15 +1743,19 @@ export const connectorSchema: JsonSchema = {
                   ],
                   "properties": {
                     "url": {
-                      "description": "Fixed https address, called with the access token and no argument.",
+                      "description": "Https address called with the access token and no argument: fixed, or starting with the url setting the login address comes from.",
                       "type": "string",
-                      "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$"
+                      "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$"
                     },
                     "path": {
                       "$ref": "#/$defs/text"
                     },
                     "subject": {
                       "$ref": "#/$defs/identity_subject"
+                    },
+                    "organization": {
+                      "description": "Dotted path, in the same response, of the identifier of the organization of the provider the person consented in. With a login address that comes from a setting: the host keeps the first one with the application, and refuses an account of another.",
+                      "$ref": "#/$defs/text"
                     },
                     "scopes": {
                       "description": "Scopes this address requires, all of them.",
@@ -1757,7 +1766,7 @@ export const connectorSchema: JsonSchema = {
               ]
             },
             "revoke": {
-              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded, to a fixed address (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
+              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -1767,9 +1776,9 @@ export const connectorSchema: JsonSchema = {
               ],
               "properties": {
                 "url": {
-                  "description": "Fixed https address that takes the token.",
+                  "description": "Https address that takes the token: fixed, or starting with the url setting the login address comes from.",
                   "type": "string",
-                  "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$"
+                  "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$"
                 },
                 "token": {
                   "description": "The token sent, as parameter token.",
@@ -1794,7 +1803,7 @@ export const connectorSchema: JsonSchema = {
               }
             },
             "from_token": {
-              "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting.",
+              "description": "Fields of the token response kept with the account, not secret, renewed at each token response, and citable in base_url like a setting. At the head of base_url, it is an address: the host compares it, at each token response, with the url setting the login address comes from, and refuses another host.",
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,

@@ -65,7 +65,10 @@ describe("generated definitions", () => {
   const consents = views.flatMap(([name, c, access]) => (access.auth.kind === "oauth2_user" ? [[name, c, access.auth, access.credential] as const] : []))
   it.each(consents)("%s: the identity of a consent is a read function callable with {} or an https address, and no credential", (_name, connector, auth, credential) => {
     if (auth.identity.url !== undefined) {
-      expect(auth.identity.url).toMatch(/^https:\/\/[^\s{}?#]+$/)
+      // Fixe, ou sur l'adresse de connexion, le réglage qui borne ses hôtes (règle 41).
+      const [login] = (connector.settings ?? []).flatMap((setting) => (setting.type === "url" && setting.host !== undefined ? [`{${setting.name}}`] : []))
+      const address = login !== undefined && auth.identity.url.startsWith(`${login}/`) ? auth.identity.url.replace(login, "https://login.example.com") : auth.identity.url
+      expect(address).toMatch(/^https:\/\/[^\s{}?#]+$/)
       expect(auth.identity.scopes.length).toBeGreaterThan(0)
     } else {
       const identity = connector.functions.find((fn) => fn.name === auth.identity.function)
