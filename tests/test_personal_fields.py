@@ -174,3 +174,15 @@ def test_the_declared_arguments_stay_marked(connector):
         assert any(fnmatchcase(argument, pattern) for argument in known), f"{connector} : {name} n'existe pas"
         left = sorted(argument for argument in visible if fnmatchcase(argument, pattern))
         assert not left, f"{connector} : sans marque, {left}"
+
+
+#: L'adresse où un service envoie ses événements vaut souvent un secret : qui la connaît peut y poster.
+CALLED_BACK = {"webhook_url", "target_url", "target_hook_url", "notify_url", "secret"}
+
+
+@pytest.mark.parametrize("connector", sorted(path.parent.name for path in CONNECTORS.glob("[!_]*/connector.yaml")))
+def test_an_address_that_receives_events_is_marked(connector):
+    left = [f"{function['name']}: {argument}" for function in _functions(connector)
+            for argument in sorted(_undeclared(function["input"]))
+            if (name := argument.rsplit(".", 1)[-1]) in CALLED_BACK or (name == "url" and "webhook" in function["name"])]
+    assert not left, f"{connector} : sans marque, {left}"

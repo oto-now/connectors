@@ -360,7 +360,12 @@ export const importContacts = defineFunction({
           }
         }
       },
-      "file_url": {"type": "string", "minLength": 1, "description": "Address of the file to import (https)."},
+      "file_url": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Address of the file to import (https).",
+        "personal": true
+      },
       "file_body": {"type": "string", "minLength": 1, "personal": true, "description": "CSV content, a header line first."},
       "update_existing_contacts": {"type": "boolean", "description": "Update the contacts that exist, true by default."},
       "empty_contacts_attributes": {"type": "boolean", "description": "true: an empty value erases the attribute. false by default."},
@@ -370,7 +375,12 @@ export const importContacts = defineFunction({
         "required": ["listName", "folderId"],
         "properties": {"listName": {"type": "string", "minLength": 1}, "folderId": {"type": "integer", "minimum": 1}}
       },
-      "notify_url": {"type": "string", "minLength": 1, "description": "Address Brevo calls when the import ends."},
+      "notify_url": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Address Brevo calls when the import ends.",
+        "personal": true
+      },
       "disable_notification": {"type": "boolean", "description": "true: no email to the account when the import ends."}
     }
   },
@@ -429,7 +439,8 @@ export const exportContacts = defineFunction({
       "notify_url": {
         "type": "string",
         "minLength": 1,
-        "description": "Address Brevo posts the file link to when the export ends."
+        "description": "Address Brevo posts the file link to when the export ends.",
+        "personal": true
       },
       "disable_notification": {"type": "boolean", "description": "true: no email to the account when the export ends."}
     }
@@ -1380,7 +1391,12 @@ export const createTemplate = defineFunction({
       },
       "tag": {"type": "string", "minLength": 1},
       "is_active": {"type": "boolean", "description": "Active at once."},
-      "attachment_url": {"type": "string", "minLength": 1, "description": "Address of a file attached to each email."}
+      "attachment_url": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Address of a file attached to each email.",
+        "personal": true
+      }
     }
   },
   examples: [
@@ -2555,7 +2571,7 @@ export const connector = defineConnector({
   name: "brevo",
   label: "Brevo",
   namespace: "brevo",
-  version: "2.1.3",
+  version: "2.1.4",
   apiVersion: "v3",
   description: "Brevo (ex Sendinblue), email marketing and transactional email: contacts and their attributes, contact lists and folders, segments, newsletters and email campaigns with their statistics, transactional emails and their events, templates, senders, the remaining email and SMS credits of the account, and the Brevo CRM (deals, companies, tasks, notes). En français : emailing, newsletter, listes de diffusion, listes de contacts, abonnés, désabonnés, campagnes, emails transactionnels, emails envoyés, modèles, expéditeurs, crédits d'envoi, solde, forfait.",
   logoDomain: "brevo.com",

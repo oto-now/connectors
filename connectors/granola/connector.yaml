@@ -43,7 +43,7 @@ connector:
   logo_domain: granola.ai
   terms: { url: "https://go.granola.ai/platform-tos-pdf", checked_on: "2026-12-29" }
   namespace: granola
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_url: https://public-api.granola.ai
   auth: { kind: bearer, token: api_key }
@@ -238,7 +238,7 @@ functions:
       additionalProperties: false
       required: [url, scopes]
       properties:
-        url: &webhook_url { type: string, pattern: "^https://", description: "The publicly reachable https address that receives the events." }
+        url: &webhook_url { type: string, pattern: "^https://", description: "The publicly reachable https address that receives the events.", personal: true }
         scopes: &scopes
           type: array
           minItems: 1

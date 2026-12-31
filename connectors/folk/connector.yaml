@@ -73,7 +73,7 @@ connector:
   logo_domain: folk.app
   terms: { url: "https://www.folk.app/terms-of-use", checked_on: "2026-12-29" }
   namespace: folk
-  version: 1.0.4
+  version: 1.0.5
   api_version: v1 (OpenAPI 2025-06-09)
   base_url: https://api.folk.app/v1
   auth: { kind: bearer, token: api_key }
@@ -1785,7 +1785,7 @@ functions:
       required: [name, target_url, subscribed_events]
       properties:
         name: { type: string, minLength: 1, maxLength: 255 }
-        target_url: &target_url { type: string, pattern: "^https://", maxLength: 2048 }
+        target_url: &target_url { type: string, pattern: "^https://", maxLength: 2048, personal: true }
         subscribed_events: &subscribed_events
           type: array
           minItems: 1
@@ -1824,7 +1824,7 @@ functions:
                   groupId: { type: string, minLength: 1 }
                   objectType: { type: string, minLength: 1 }
                   path: { type: array, items: { type: string, minLength: 1 } }
-                  value: { type: string }
+                  value: { type: string, personal: true }
     examples:
       - title: People created in one group
         input:

@@ -34,7 +34,7 @@ connector:
   logo_domain: fillout.com
   terms: { url: "https://www.fillout.com/terms", checked_on: "2026-12-29" }
   namespace: fillout
-  version: 1.0.2
+  version: 1.0.3
   api_version: v1
   base_urls:
     setting: region
@@ -283,7 +283,7 @@ functions:
       required: [form_id, url]
       properties:
         form_id: *form_id
-        url: { type: string, format: uri, pattern: "^https://", description: "https endpoint that receives the submissions." }
+        url: { type: string, format: uri, pattern: "^https://", description: "https endpoint that receives the submissions.", personal: true }
     examples:
       - title: Send submissions to an endpoint
         input: { form_id: "foAdHjd1Duus", url: "https://hooks.example.com/fillout" }

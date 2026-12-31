@@ -12,7 +12,7 @@ connector:
   logo_domain: modjo.ai
   terms: { url: "https://www.modjo.ai/en/trust-center/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: modjo
-  version: 2.0.2
+  version: 2.0.3
   api_version: v2
   base_url: https://api.modjo.ai/v2
   auth:
@@ -348,7 +348,7 @@ functions:
       additionalProperties: false
       required: [media_url, date, participants]
       properties:
-        media_url: { type: string, format: uri, pattern: "^https://", description: "Public URL of the audio or video file." }
+        media_url: { type: string, format: uri, pattern: "^https://", description: "Public URL of the audio or video file.", personal: true }
         date: { type: string, format: date-time, description: "Start of the call, ISO 8601." }
         participants:
           type: array

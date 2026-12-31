@@ -93,7 +93,7 @@ connector:
   logo_domain: pipecorn.com
   terms: { url: "https://pipecorn.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: pipecorn
-  version: 1.3.1
+  version: 1.3.2
   api_version: v2
   base_url: https://app.pipecorn.com/api/v2
   auth: { kind: api_key, in: header, name: X-API-KEY, key: api_key }
@@ -630,7 +630,7 @@ functions:
         - { required: [min_year_founded] }
         - { required: [max_year_founded] }
       properties:
-        webhook_url: { type: string, pattern: "^https?://\\S+$", description: "Where Pipecorn POSTs the result; the read (get_list) needs none." }
+        webhook_url: { type: string, pattern: "^https?://\\S+$", description: "Where Pipecorn POSTs the result; the read (get_list) needs none.", personal: true }
         name: { type: string, pattern: "^\\S(.*\\S)?$", description: "The import's name." }
         keyword: { type: string, pattern: "^\\S(.*\\S)?$" }
         included_industries: &industries
@@ -802,7 +802,7 @@ functions:
           - { required: [job_titles] }
           - { required: [excluded_job_titles] }
       properties:
-        webhook_url: { type: string, pattern: "^https?://\\S+$", description: "Where Pipecorn POSTs the leads." }
+        webhook_url: { type: string, pattern: "^https?://\\S+$", description: "Where Pipecorn POSTs the leads.", personal: true }
         name: { type: string, pattern: "^\\S(.*\\S)?$", description: "The search's name." }
         keyword: { type: string, pattern: "^\\S(.*\\S)?$" }
         persona_id: &uuid { type: string, pattern: "^[0-9a-fA-F-]{36}$" }
@@ -995,7 +995,7 @@ functions:
               domain: { type: string, pattern: "^\\S(.*\\S)?$" }
               country_code: { type: string, pattern: "^[A-Z]{2}$" }
               linkedin_url: { type: string, pattern: "^\\S(.*\\S)?$" }
-        webhook_url: &webhook { type: string, pattern: "^https?://\\S+$" }
+        webhook_url: &webhook { type: string, pattern: "^https?://\\S+$", personal: true }
     examples:
       - title: A list of two companies
         input: { name: Targets, companies: [{ name: Example, domain: example.com, country_code: FR },

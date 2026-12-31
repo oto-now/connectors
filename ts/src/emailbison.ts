@@ -1422,7 +1422,7 @@ export const createWebhook = defineFunction({
     "required": ["name", "url", "events"],
     "properties": {
       "name": {"type": "string", "minLength": 1},
-      "url": {"type": "string", "pattern": "^https://\\S+$"},
+      "url": {"type": "string", "pattern": "^https://\\S+$", "personal": true},
       "events": {
         "type": "array",
         "minItems": 1,
@@ -1502,7 +1502,7 @@ export const connector = defineConnector({
   name: "emailbison",
   label: "EmailBison",
   namespace: "emailbison",
-  version: "1.0.3",
+  version: "1.0.4",
   apiVersion: "1.0.0",
   description: "EmailBison, cold email outreach on your own instance: read campaigns and their stats, sequence steps, leads, the master inbox replies and conversation threads, sending accounts, tags and webhooks; create and update leads, tag them, add leads or a lead list to a campaign, pause or resume a campaign, reply to an email, mark a reply interested or read, blacklist an address or a domain, and register webhooks that wake agents on replies.",
   logoDomain: "emailbison.com",
