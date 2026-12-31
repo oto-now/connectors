@@ -1,0 +1,72 @@
+# Common cases of the host of a url setting (`settings[].host`, docs/conception/compte.md, rule 41 of the fabrique): the
+# addresses a host package accepts for the setting, and those it refuses before any request. The value is https:// followed
+# by a host the pattern matches whole, and nothing else: lowercase ASCII, no credentials, port, path, query nor fragment.
+#
+# `same_host`: the address a token response gives (`from_token`), compared with the login address of the application: the same
+# whole host, with at most one trailing slash. It is compared, never followed.
+#
+# tests/test_login_address.py plays them against the lib (oto/connectors/rules/setting_host.py); the fabrique writes
+# ts/src/setting-host-cases.ts for the host package (`@otomata_tech/connectors/setting-host-cases`).
+host: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\\.my\\.salesforce\\.com$"
+
+accepted:
+  - { name: production, value: "https://acme.my.salesforce.com" }
+  - { name: hyphens, value: "https://acme-group-2.my.salesforce.com" }
+  - { name: sandbox, value: "https://acme--dev.sandbox.my.salesforce.com" }
+  - { name: develop, value: "https://acme-dev-ed.develop.my.salesforce.com" }
+  - { name: scratch, value: "https://acme-1234.scratch.my.salesforce.com" }
+  - { name: demo, value: "https://acme.demo.my.salesforce.com" }
+  - { name: patch, value: "https://acme.patch.my.salesforce.com" }
+  - { name: free, value: "https://acme.free.my.salesforce.com" }
+  - { name: trailblaze, value: "https://acme.trailblaze.my.salesforce.com" }
+
+refused:
+  - { name: common_login_host, value: "https://login.salesforce.com" }
+  - { name: common_sandbox_login_host, value: "https://test.salesforce.com" }
+  - { name: another_host_of_the_vendor, value: "https://help.salesforce.com" }
+  - { name: bare_suffix, value: "https://my.salesforce.com" }
+  - { name: suffix_continued, value: "https://acme.my.salesforce.com.example.com" }
+  - { name: suffix_glued, value: "https://acme.notmy.salesforce.com" }
+  - { name: unknown_partition, value: "https://acme.other.my.salesforce.com" }
+  - { name: two_partitions, value: "https://acme.demo.sandbox.my.salesforce.com" }
+  - { name: another_top_domain, value: "https://acme.my.salesforce.mil" }
+  - { name: port, value: "https://acme.my.salesforce.com:8443" }
+  - { name: default_port, value: "https://acme.my.salesforce.com:443" }
+  - { name: account, value: "https://person@acme.my.salesforce.com" }
+  - { name: account_that_looks_like_the_host, value: "https://acme.my.salesforce.com@example.com" }
+  - { name: account_and_password, value: "https://person:word@acme.my.salesforce.com" }
+  - { name: uppercase_host, value: "https://Acme.my.salesforce.com" }
+  - { name: uppercase_scheme, value: "HTTPS://acme.my.salesforce.com" }
+  - { name: accent, value: "https://acmé.my.salesforce.com" }
+  - { name: cyrillic_letter, value: "https://аcme.my.salesforce.com" }
+  - { name: full_width_dot, value: "https://acme.my.salesforce。com" }
+  - { name: trailing_dot, value: "https://acme.my.salesforce.com." }
+  - { name: trailing_slash, value: "https://acme.my.salesforce.com/" }
+  - { name: path, value: "https://acme.my.salesforce.com/services" }
+  - { name: backslash, value: "https://acme.my.salesforce.com\\example.com" }
+  - { name: query, value: "https://acme.my.salesforce.com?a=b" }
+  - { name: fragment, value: "https://acme.my.salesforce.com#a" }
+  - { name: percent_encoded, value: "https://acme%2emy.salesforce.com" }
+  - { name: http, value: "http://acme.my.salesforce.com" }
+  - { name: no_scheme, value: "acme.my.salesforce.com" }
+  - { name: leading_hyphen, value: "https://-acme.my.salesforce.com" }
+  - { name: trailing_hyphen, value: "https://acme-.my.salesforce.com" }
+  - { name: label_too_long, value: "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.my.salesforce.com" }
+  - { name: leading_space, value: " https://acme.my.salesforce.com" }
+  - { name: trailing_newline, value: "https://acme.my.salesforce.com\n" }
+  - { name: empty, value: "" }
+
+same_host:
+  - { name: same, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com", same: true }
+  - { name: one_trailing_slash, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com/", same: true }
+  - { name: two_trailing_slashes, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com//", same: false }
+  - { name: another_organization, login: "https://acme.my.salesforce.com", given: "https://other.my.salesforce.com", same: false }
+  - { name: its_sandbox, login: "https://acme.my.salesforce.com", given: "https://acme--dev.sandbox.my.salesforce.com", same: false }
+  - { name: an_instance_host, login: "https://acme.my.salesforce.com", given: "https://na1.salesforce.com", same: false }
+  - { name: host_continued, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com.example.com", same: false }
+  - { name: port, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com:443", same: false }
+  - { name: path, login: "https://acme.my.salesforce.com", given: "https://acme.my.salesforce.com/services", same: false }
+  - { name: uppercase, login: "https://acme.my.salesforce.com", given: "https://ACME.my.salesforce.com", same: false }
+  - { name: http, login: "https://acme.my.salesforce.com", given: "http://acme.my.salesforce.com", same: false }
+  - { name: empty, login: "https://acme.my.salesforce.com", given: "", same: false }
+  - { name: absent, login: "https://acme.my.salesforce.com", given: null, same: false }

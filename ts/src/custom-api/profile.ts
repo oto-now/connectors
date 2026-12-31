@@ -183,7 +183,7 @@ function connectorProblems(connector: unknown): Problem[] {
       )
     out.push(...refusedKeys(auth, AUTH_REFUSED, [...at, "auth"], "a definition has neither settings nor access levels"))
     const shared = "the host withdraws an authorization at its provider for a shared connector only"
-    out.push(...refusedKeys(auth, ["revoke"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject"], [...at, "auth", "identity"], shared))
+    out.push(...refusedKeys(auth, ["revoke"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject", "organization"], [...at, "auth", "identity"], shared))
     if (typeof kind === "string" && TOKEN_KINDS.includes(kind) && "prefix" in auth)
       out.push(
         problem(

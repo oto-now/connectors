@@ -1,12 +1,12 @@
-"""La description `salesforce` 1.1.0 : celle du client existant (`oto.tools.salesforce`), sans rien y changer.
+"""La description `salesforce` 1.2.0 : celle du client existant (`oto.tools.salesforce`), sans rien y changer.
 
 Une fonction par méthode du client qui envoie une seule requête dont le format sait dire le corps, sous son nom, avec ses
 noms d'arguments et les paramètres que le client envoie à Salesforce, sous `{instance_url}/services/data/v60.0`.
 Écarts nommés, gardés ici :
 - le consentement : le client reçoit un consentement déjà donné (application, jeton de rafraîchissement, adresse de
   connexion) ; la description dit celui d'oto 1 (`oauth2_user`, PKCE), plus le droit `id`, qu'exige la lecture de
-  l'identité à l'adresse fixe du service d'identité de Salesforce (`login.salesforce.com`), quand un bac à sable
-  répond sur `test.salesforce.com` ;
+  l'identité ; l'identité et la révocation vont au même hôte que la connexion, le « My Domain » de l'organisation, seul
+  admis (`host`), quand le client admet tout hôte de Salesforce ;
 - `query_more` prend le dernier segment de `nextRecordsUrl` (`QUERY_LOCATOR`), le client le chemin entier ;
 - `delete_record` : le client fabrique `{id, success}` sur le 204 de Salesforce, que l'hôte ne fabrique pas ;
 - `describe` : la sortie garde les clés de premier niveau que garde oto 1 (`output.projection`), le client rend tout.
@@ -26,7 +26,7 @@ import jsonschema
 import pytest
 import yaml
 
-from fabrique import python
+from fabrique import python, setting_host_cases
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
 from oto.connectors.declared import DECLARED
@@ -170,9 +170,9 @@ def _values(function: dict) -> dict:
     return {argument: VALUES[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_1_1_0_and_passes_the_fabrique():
+def test_the_description_is_version_1_2_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.0"
+    assert description["connector"]["version"] == "1.2.0"
     check(description, SALESFORCE)
 
 
@@ -196,11 +196,12 @@ def test_the_api_version_and_the_instance_are_the_clients():
 def test_the_consent_is_the_one_the_client_renews():
     """Le jeton se renouvelle à `{login_url}/services/oauth2/token`, grant `refresh_token`, l'application dans le corps du
     formulaire ; sans `expires_in`, une heure ; un jeton tourné remplace l'ancien ; l'adresse de connexion est un réglage
-    `url`, le défaut du client étant `login.salesforce.com`."""
+    `url`, dont `host` ne nomme que des « My Domain » (le défaut du client, `login.salesforce.com`, n'en est pas un)."""
     connector = _description()["connector"]
     auth = connector["auth"]
     assert auth["kind"] == "oauth2_user" and "credential" not in connector
-    assert connector["settings"] == [{"name": "login_url", "label": "Login URL (your My Domain)", "type": "url"}]
+    assert connector["settings"] == [{"name": "login_url", "label": "Login URL (your My Domain)", "type": "url",
+                                      "host": setting_host_cases.load()["host"]}]
     assert auth["token_url"] == "{login_url}/services/oauth2/token"
     assert auth["authorize_url"] == "{login_url}/services/oauth2/authorize"
     assert auth["client_auth"] == "body" and auth["refresh"] == "refresh_token" and auth["pkce"] == "S256"
@@ -218,8 +219,9 @@ def test_the_consent_is_the_one_the_client_renews():
     assert auth["rotates"] is True and rotated["client"].refresh_token == "rtok-1"
     # Les droits d'oto 1, plus celui de l'identité.
     assert auth["scopes"] == [*OTO1_SCOPES, "id"]
-    assert auth["identity"] == {"url": "https://login.salesforce.com/services/oauth2/userinfo",
-                                "path": "preferred_username", "scopes": ["id"]}
+    assert auth["identity"] == {"url": "{login_url}/services/oauth2/userinfo", "path": "preferred_username",
+                                "subject": "user_id", "organization": "organization_id", "scopes": ["id"]}
+    assert auth["revoke"] == {"url": "{login_url}/services/oauth2/revoke", "token": "refresh_token", "client_auth": "none"}
     assert sf_client._HTTP_TIMEOUT == (10, 60) and connector["timeout_s"] == 60
     assert "rate_limit" not in connector and "probe" not in connector
     assert connector["modes"] == ["byo_user", "byo_org"]

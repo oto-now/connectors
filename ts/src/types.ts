@@ -49,12 +49,14 @@ export type AccountIdentity = { readonly name: string; readonly label: string; r
  * L'hôte garde l'exécution : une adresse libre (réglage `url` ou valeur de `fromToken` en tête d'un gabarit) est en
  * `https` seulement, son hôte ne résout jamais vers une adresse interne (boucle locale, plages privées, lien-local), à
  * chaque résolution, et aucune redirection n'est suivie ; un réglage `text` ou `choice` ne se substitue que s'il ne
- * porte que des lettres, des chiffres, `-` et `_`.
+ * porte que des lettres, des chiffres, `-` et `_`. `host`, sur un réglage `url` : l'expression ancrée que l'hôte entier
+ * satisfait ; la valeur n'est alors que `https://` et cet hôte, en ASCII minuscule, sans identifiants, port, chemin, query
+ * ni fragment. L'hôte DOIT la contrôler à la saisie et à chaque lecture (`setting-host-cases.ts`).
  */
 export type Setting =
   | { readonly name: string; readonly label: string; readonly type: "choice"; readonly choices: readonly string[]; readonly default?: string }
   | { readonly name: string; readonly label: string; readonly type: "text"; readonly pattern: string }
-  | { readonly name: string; readonly label: string; readonly type: "url" }
+  | { readonly name: string; readonly label: string; readonly type: "url"; readonly host?: string }
 
 /** Une adresse par valeur d'un réglage `choice` : chaque valeur a la sienne. */
 export type UrlsBySetting = { readonly setting: string; readonly values: { readonly [choice: string]: string } }
@@ -143,14 +145,16 @@ export type OAuthUser = {
    * `{}` ; soit `url`, une adresse complète hors de `baseUrl` (le service d'identité commun d'un fournisseur), lue en
    * `GET` avec le jeton d'accès et sans argument, et `scopes`, les droits qu'elle exige, que le consentement demande à
    * chaque niveau. `subject` : le chemin pointé de l'identifiant que le fournisseur ne change jamais pour cette personne
-   * (`sub`), exigé avec `revoke`.
+   * (`sub`), exigé avec `revoke`. `url` est fixe, ou commence par le réglage `url` dont vient l'adresse de connexion ;
+   * `organization`, toujours dit alors, est le chemin pointé de l'identifiant de l'organisation du fournisseur où la personne
+   * a consenti : l'hôte DOIT garder le premier avec l'application, et refuser le compte d'une autre.
    */
   readonly identity:
     | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly scopes?: never }
-    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly subject?: string; readonly function?: never }
+    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly subject?: string; readonly organization?: string; readonly function?: never }
   /**
    * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton, en formulaire (paramètre `token`), à une
-   * adresse fixe (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
+   * adresse fixe, ou qui commence par le réglage dont vient l'adresse de connexion (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
    * même application : l'hôte DOIT savoir, par `identity.subject`, quels comptes la partagent. `manageUrl` : la page du
    * fournisseur où la personne retire elle-même cet accès.
    */
@@ -162,7 +166,8 @@ export type OAuthUser = {
   }
   /**
    * Champs de la réponse de jeton gardés avec le compte, non secrets, renouvelés à chaque réponse de jeton, cités par
-   * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API).
+   * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API). En tête de `baseUrl`, l'hôte DOIT la
+   * comparer, à chaque réponse de jeton, à l'adresse de connexion : le même hôte entier, sinon rien n'est gardé ni envoyé.
    */
   readonly fromToken?: readonly string[]
   readonly prefix?: TokenPrefix

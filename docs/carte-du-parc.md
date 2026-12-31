@@ -86,7 +86,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `pharow` | Pharow | 1.0.0 | clé | non | 8 | 3 | 5 | 0 | oui, avec solde | 7 | non | 0 |
 | `pipecorn` | Pipecorn | 1.3.1 | clé | non | 26 | 11 | 12 | 3 | oui, avec solde | 5 | non | 0 |
 | `qonto` | Qonto | 1.0.2 | clé | non | 20 | 20 | 0 | 0 | oui | 20 | non | 0 |
-| `salesforce` | Salesforce | 1.1.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 3 | 1 | non | 9 | non | 0 |
+| `salesforce` | Salesforce | 1.2.0 | connexion d'une personne (OAuth) | non | 9 | 5 | 3 | 1 | non | 9 | non | 0 |
 | `sellsy` | Sellsy | 1.1.0 | application du client (OAuth entre machines) | non | 2 | 2 | 0 | 0 | non | 2 | non | 0 |
 | `seranking` | SE Ranking | 1.1.1 | clé | non | 24 | 11 | 13 | 0 | oui, avec solde | 11 | non | 0 |
 | `serper` | Serper | 1.1.2 | clé | oui | 12 | 12 | 0 | 0 | non | 12 | non | 0 |

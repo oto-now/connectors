@@ -33,7 +33,7 @@ pas dire :
    sinon, règle 7) ;
 6. les réglages : un nom n'est déclaré qu'une fois parmi `credential`, `settings` et
    `from_token` ; le défaut d'une liste fermée en est une valeur ; un gabarit d'adresse
-   (`base_url`, `token_url`, `authorize_url`) ne cite que des réglages déclarés (et,
+   (`base_url`, `token_url`, `authorize_url`, `identity.url`, `revoke.url`) ne cite que des réglages déclarés (et,
    pour `base_url`, des valeurs de `from_token` et l'identité du compte, règle 8), une
    adresse libre en tête seulement, un autre réglage après `https://` seulement ; `base_urls` et `token_urls` portent
    sur une liste fermée et donnent une adresse à chacune de ses valeurs, et rien
@@ -274,6 +274,10 @@ pas dire :
 40. le message d'un refus (docs/conception/signal-de-refus.md, « La table ») ne renvoie pas à la réponse du tiers, que
    l'assistant ne reçoit pas : ni un champ de son corps, ni un en-tête (`fabrique/refusal_text.py`). Jugée sur
    `connectors/<nom>/connector.yaml`.
+41. l'adresse de connexion d'un `oauth2_user` qui vient d'un réglage `url` (docs/conception/compte.md, « L'adresse de
+   connexion d'un consentement ») : le réglage déclare `host`, toutes les adresses où vont le secret, le code ou un jeton
+   commencent par lui, l'identité déclare `subject` et `organization`, et une valeur de `from_token` ne vient en tête de
+   `base_url` que bornée par lui (`fabrique/login_address.py`). Jugée pour chaque accès, après la règle 6.
 
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
@@ -312,6 +316,7 @@ from .sends import check_sends
 from .free_read import check_free_read
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
+from .login_address import check_login_address
 from .logo import LogoError, logo_of
 from .refusal_text import check_refusal_texts
 from .terms import check_pending, check_terms, load_pending
@@ -1108,6 +1113,9 @@ def check_settings(connector: dict, functions: list[dict], where: str) -> None:
     for key in ("token_url", "authorize_url"):
         if key in auth:
             cited |= _check_template(auth[key], f"auth.{key}", settings, set(), where)
+    for key in ("identity", "revoke"):
+        if "url" in auth.get(key, {}):
+            cited |= _check_template(auth[key]["url"], f"auth.{key}.url", settings, set(), where)
     if "token_urls" in auth:
         cited |= _check_urls_by_setting(auth["token_urls"], "auth.token_urls", settings, where)
     for header, value in (connector.get("headers") or {}).items():
@@ -1358,6 +1366,7 @@ def check_rules(data: dict, where: str) -> None:
         check_account_identity(view, at)
         check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], data["functions"], at)
+        check_login_address(view["connector"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)
         check_arguments(function, where)

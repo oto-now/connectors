@@ -257,6 +257,10 @@ refused:
     base: acme_planning
     changes: [{ path: connector.auth.identity.subject, value: sub }]
     codes: [custom_api_key_not_allowed]
+  - name: identity_organization
+    base: acme_planning
+    changes: [{ path: connector.auth.identity.organization, value: organization_id }]
+    codes: [custom_api_key_not_allowed]
   - name: name_without_prefix
     base: acme_tickets
     changes: [{ path: connector.name, value: acme_tickets }, { path: connector.namespace, value: acme_tickets }]

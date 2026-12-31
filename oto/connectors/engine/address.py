@@ -7,7 +7,7 @@ header of the connector (`connector.headers`) may cite a `choice` or `text` sett
 value holds only letters, digits, `-` and `_`, so it never breaks a header. A
 `url` or `text` setting brings its host from what an administrator typed: the address is then guarded at each request
 (`guard`), https only, never a private, loopback, link-local or reserved host, no redirect followed (the transport
-follows none). A `choice` setting only picks among declared values.
+follows none); one that declares `host` admits only the hosts of its pattern (`rules/setting_host.py`). A `choice` setting only picks among declared values.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 
 from oto.tools.common.url_guard import assert_public_https_url
 
+from ..rules.setting_host import setting_host_problem
 from .errors import AccountSettingError, AddressRefused
 
 #: What a `text` or `choice` value may hold to enter an address: letters, digits, `-` and `_`.
@@ -55,7 +56,7 @@ def _value_problem(setting: dict, value: object) -> Optional[str]:
     if len(value) > SETTING_VALUE_MAX:
         return f"is longer than {SETTING_VALUE_MAX} characters"
     if setting["type"] == "url":
-        return _https_problem(value)
+        return setting_host_problem(setting["host"], value) if "host" in setting else _https_problem(value)
     if not SUBSTITUTABLE.fullmatch(value):
         return "may only hold letters, digits, - and _"
     if setting["type"] == "choice":
