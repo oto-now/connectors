@@ -3,9 +3,11 @@
 # (OpenAPI 3.0.3 served at /open_api/docs/schema). Bodies are restricted to the
 # administrative fields; the practitioner's comments on a patient (doctor_comments, free
 # clinical text) and the patient's photographs never come out: the patient's own functions
-# strip them, and a quote, an invoice, a credit note or a payment keeps of its embedded
-# patient only id, first_name and last_name (output.strip, every other field of the schema
-# read 2026-12-03); no free text about a patient comes out or goes in: a call is logged
+# keep the administrative fields only, and a quote, an invoice, a credit note or a payment
+# keeps of its embedded patient only id, first_name and last_name (output.keep, an allow-list:
+# only the keys listed of that object come out, so a field Nextmotion adds to it does not; an
+# answer without the object, which the schema requires everywhere, fails the call);
+# no free text about a patient comes out or goes in: a call is logged
 # without notes, summary, transcript nor recording; an appointment and a journey lose the
 # title, subtitle and notes of their event and the texts of its SMS and WhatsApp messages,
 # an appointment also its subject; a quote, an invoice (embedded in a payment too) and a
@@ -42,9 +44,8 @@
 # nothing of the patient nor of the care, and is what splits the takings by practitioner.
 # It lives in the client only (NextmotionClient.get_treatment_provider), not in this file:
 # the treatment answer is wrapped in `data` and carries notes, zone and free text, and the
-# format keeps first-level keys only (projection) or removes named keys (strip). Reducing
-# the treatment and its provider here would be a deny-list on a care record, letting any
-# field Nextmotion adds reach the agent; the client keeps an allow-list instead.
+# client keeps of the whole answer an allow-list. Here, output.keep would reduce the provider
+# only, and what Nextmotion adds beside it on a care record would reach the agent.
 # Invoices (schema read 2026-12-29): list_invoices filters by issue day (issued_time__gte /
 # issued_time__lte, clinic time zone); nothing filters invoiced_time. modified_time__gte
 # (UTC) exists on invoices, payments and credit notes. These invoice filters and
@@ -63,7 +64,7 @@ connector:
   logo_domain: nextmotion.net
   terms: { url: "https://www.nextmotion.net/terms", checked_on: "2026-12-29" }
   namespace: nextmotion
-  version: 4.0.1
+  version: 4.1.0
   api_version: v4
   base_url: https://api.nextmotion.net/open_api
   auth: {kind: bearer, token: api_key}
@@ -4160,11 +4161,12 @@ functions:
   call: {method: POST, path: '/v4/leads/{lead_id}/convert_to_patient'}
   confirm: {summary: 'Convert lead {lead_id} into a patient record.'}
   output:
-    strip:
-    - data.doctor_comments
-    - data.photograph
-    - data.preview_photograph
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
+    keep:
+      data: [age, birth_date, city, country, created_time, email, first_name, gender,
+        has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
+        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
+        patient_number, phone_number, postal_address, zip_code]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: create_call
   class: write
   description: >-
@@ -4730,11 +4732,12 @@ functions:
       limit: limit
       offset: offset
   output:
-    strip:
-    - data.doctor_comments
-    - data.photograph
-    - data.preview_photograph
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
+    keep:
+      data: [age, birth_date, city, country, created_time, email, first_name, gender,
+        has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
+        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
+        patient_number, phone_number, postal_address, zip_code]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: get_patient
   class: read
   description: >-
@@ -4756,11 +4759,12 @@ functions:
   - {code: patient_not_found, when: 404, message: No patient with this id visible to the key's user.}
   call: {method: GET, path: '/v4/patients/{patient_id}'}
   output:
-    strip:
-    - data.doctor_comments
-    - data.photograph
-    - data.preview_photograph
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
+    keep:
+      data: [age, birth_date, city, country, created_time, email, first_name, gender,
+        has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
+        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
+        patient_number, phone_number, postal_address, zip_code]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: create_patient
   class: write
   description: >-
@@ -4833,11 +4837,12 @@ functions:
       doctor: doctor
       is_archived: is_archived
   output:
-    strip:
-    - data.doctor_comments
-    - data.photograph
-    - data.preview_photograph
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
+    keep:
+      data: [age, birth_date, city, country, created_time, email, first_name, gender,
+        has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
+        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
+        patient_number, phone_number, postal_address, zip_code]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: update_patient
   class: write
   description: >-
@@ -4907,11 +4912,12 @@ functions:
       doctor: doctor
       is_archived: is_archived
   output:
-    strip:
-    - data.doctor_comments
-    - data.photograph
-    - data.preview_photograph
-    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "doctor_comments": "<p>c-0</p>", "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}, "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}}}
+    keep:
+      data: [age, birth_date, city, country, created_time, email, first_name, gender,
+        has_email_contact_consent, has_phone_contact_consent, has_post_contact_consent,
+        has_sms_contact_consent, id, is_archived, last_name, latitude, longitude, modified_time,
+        patient_number, phone_number, postal_address, zip_code]
+    sample: {"data": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}}
 - name: list_quotes
   class: read
   description: >-
@@ -4957,28 +4963,6 @@ functions:
     query: {patient: patient_id, limit: limit, offset: offset}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.notes
     - data.free_text
@@ -4988,6 +4972,7 @@ functions:
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: get_quote
   class: read
@@ -5012,28 +4997,6 @@ functions:
   call: {method: GET, path: '/v4/quotes/{quote_id}'}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.notes
     - data.free_text
@@ -5043,6 +5006,7 @@ functions:
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: list_invoices
   class: read
@@ -5108,34 +5072,13 @@ functions:
       limit: limit, offset: offset}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.free_text
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
     - data.invoiced_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: get_invoice
   class: read
@@ -5160,34 +5103,13 @@ functions:
   call: {method: GET, path: '/v4/invoices/{invoice_id}'}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.free_text
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
     - data.invoiced_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: update_quote
   class: write
@@ -5273,28 +5195,6 @@ functions:
       scheduled_appointment_time: scheduled_appointment_time
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.notes
     - data.free_text
@@ -5304,6 +5204,7 @@ functions:
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: delete_quote
   class: sensitive
@@ -5416,28 +5317,6 @@ functions:
   confirm: {summary: 'Validate quote {quote_id}: irreversible.'}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.notes
     - data.free_text
@@ -5447,6 +5326,7 @@ functions:
     - data.quoted_treatments.details
     - data.document
     - data.quoted_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "notes": "n-0", "free_text": "x-0", "custom_reject_reason": "x-1", "rebate_details": "r-0", "template_text": "m-0", "quoted_treatments": [{"id": "q-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: update_invoice
   class: write
@@ -5517,34 +5397,13 @@ functions:
       rebate_percent: rebate_percent
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.free_text
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
     - data.invoiced_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: validate_invoice
   class: sensitive
@@ -5586,34 +5445,13 @@ functions:
     summary: 'Validate invoice {invoice_id}: irreversible, the invoice gets its number.'
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.free_text
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
     - data.invoiced_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: pay_invoice
   class: sensitive
@@ -5789,34 +5627,13 @@ functions:
   confirm: {summary: 'Record a payment on invoice {invoice_id}.'}
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.title
     - data.free_text
     - data.rebate_details
     - data.invoiced_treatments.details
     - data.document
     - data.invoiced_treatments.subpricing.details
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}
 - name: create_credit_note
   class: sensitive
@@ -6064,33 +5881,12 @@ functions:
     summary: 'Issue a credit note for patient {patient} in clinic {clinic_id}: an accounting record.'
   output:
     strip:
-    - data.patient.created_time
-    - data.patient.modified_time
-    - data.patient.doctor_comments
-    - data.patient.is_archived
-    - data.patient.patient_number
-    - data.patient.birth_date
-    - data.patient.age
-    - data.patient.gender
-    - data.patient.phone_number
-    - data.patient.postal_address
-    - data.patient.zip_code
-    - data.patient.city
-    - data.patient.country
-    - data.patient.latitude
-    - data.patient.longitude
-    - data.patient.has_email_contact_consent
-    - data.patient.has_phone_contact_consent
-    - data.patient.has_sms_contact_consent
-    - data.patient.has_post_contact_consent
-    - data.patient.email
-    - data.patient.preview_photograph
-    - data.patient.photograph
     - data.details
     - data.document
     - data.credit_note_items.details
     - data.credit_note_items.subamount.details
     - data.credit_note_items.name
+    keep: {data.patient: [id, first_name, last_name]}
     sample: {"data": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "details": "d-0", "document": {"id": "f-2", "media_file": "https://files.example.test/c0.pdf"}, "credit_note_items": [{"id": "c-0", "details": "d-1", "subamount": [{"amount": "0.00", "details": "d-2"}], "name": "x-0"}]}}
 - name: list_payments
   class: read
@@ -6163,34 +5959,13 @@ functions:
       modified_time__gte: modified_since, limit: limit, offset: offset}
   output:
     strip:
-    - data.invoice.patient.created_time
-    - data.invoice.patient.modified_time
-    - data.invoice.patient.doctor_comments
-    - data.invoice.patient.is_archived
-    - data.invoice.patient.patient_number
-    - data.invoice.patient.birth_date
-    - data.invoice.patient.age
-    - data.invoice.patient.gender
-    - data.invoice.patient.phone_number
-    - data.invoice.patient.postal_address
-    - data.invoice.patient.zip_code
-    - data.invoice.patient.city
-    - data.invoice.patient.country
-    - data.invoice.patient.latitude
-    - data.invoice.patient.longitude
-    - data.invoice.patient.has_email_contact_consent
-    - data.invoice.patient.has_phone_contact_consent
-    - data.invoice.patient.has_sms_contact_consent
-    - data.invoice.patient.has_post_contact_consent
-    - data.invoice.patient.email
-    - data.invoice.patient.preview_photograph
-    - data.invoice.patient.photograph
     - data.invoice.title
     - data.invoice.free_text
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
     - data.invoice.invoiced_treatments.subpricing.details
+    keep: {data.invoice.patient: [id, first_name, last_name]}
     sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: get_payment
   class: read
@@ -6215,34 +5990,13 @@ functions:
   call: {method: GET, path: '/v4/payments/{payment_id}'}
   output:
     strip:
-    - data.invoice.patient.created_time
-    - data.invoice.patient.modified_time
-    - data.invoice.patient.doctor_comments
-    - data.invoice.patient.is_archived
-    - data.invoice.patient.patient_number
-    - data.invoice.patient.birth_date
-    - data.invoice.patient.age
-    - data.invoice.patient.gender
-    - data.invoice.patient.phone_number
-    - data.invoice.patient.postal_address
-    - data.invoice.patient.zip_code
-    - data.invoice.patient.city
-    - data.invoice.patient.country
-    - data.invoice.patient.latitude
-    - data.invoice.patient.longitude
-    - data.invoice.patient.has_email_contact_consent
-    - data.invoice.patient.has_phone_contact_consent
-    - data.invoice.patient.has_sms_contact_consent
-    - data.invoice.patient.has_post_contact_consent
-    - data.invoice.patient.email
-    - data.invoice.patient.preview_photograph
-    - data.invoice.patient.photograph
     - data.invoice.title
     - data.invoice.free_text
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
     - data.invoice.invoiced_treatments.subpricing.details
+    keep: {data.invoice.patient: [id, first_name, last_name]}
     sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: update_payment
   class: write
@@ -6410,34 +6164,13 @@ functions:
       deferred: deferred
   output:
     strip:
-    - data.invoice.patient.created_time
-    - data.invoice.patient.modified_time
-    - data.invoice.patient.doctor_comments
-    - data.invoice.patient.is_archived
-    - data.invoice.patient.patient_number
-    - data.invoice.patient.birth_date
-    - data.invoice.patient.age
-    - data.invoice.patient.gender
-    - data.invoice.patient.phone_number
-    - data.invoice.patient.postal_address
-    - data.invoice.patient.zip_code
-    - data.invoice.patient.city
-    - data.invoice.patient.country
-    - data.invoice.patient.latitude
-    - data.invoice.patient.longitude
-    - data.invoice.patient.has_email_contact_consent
-    - data.invoice.patient.has_phone_contact_consent
-    - data.invoice.patient.has_sms_contact_consent
-    - data.invoice.patient.has_post_contact_consent
-    - data.invoice.patient.email
-    - data.invoice.patient.preview_photograph
-    - data.invoice.patient.photograph
     - data.invoice.title
     - data.invoice.free_text
     - data.invoice.rebate_details
     - data.invoice.invoiced_treatments.details
     - data.invoice.document
     - data.invoice.invoiced_treatments.subpricing.details
+    keep: {data.invoice.patient: [id, first_name, last_name]}
     sample: {"data": {"invoice": {"patient": {"id": "00000000-0000-4000-8000-000000000000", "first_name": "f-0", "last_name": "l-0", "created_time": "2026-01-01T00:00:00Z", "modified_time": "2026-01-01T00:00:00Z", "doctor_comments": "<p>c-0</p>", "is_archived": false, "patient_number": "p-0", "birth_date": "1990-01-01", "age": 36, "gender": 0, "phone_number": "+33100000000", "postal_address": "a-0", "zip_code": "00000", "city": "v-0", "country": "FR", "latitude": 0.0, "longitude": 0.0, "has_email_contact_consent": false, "has_phone_contact_consent": false, "has_sms_contact_consent": false, "has_post_contact_consent": false, "email": "p-0@example.test", "preview_photograph": {"id": "f-0", "media_file": "https://files.example.test/p0.jpg"}, "photograph": {"id": "f-1", "media_file": "https://files.example.test/p1.jpg"}}, "title": "t-0", "free_text": "x-0", "rebate_details": "r-0", "invoiced_treatments": [{"id": "i-0", "details": "d-0", "subpricing": [{"details": "x-0"}]}], "document": {"id": "f-3", "media_file": "https://files.example.test/d0.pdf"}}}}
 - name: list_payment_mediums
   class: read

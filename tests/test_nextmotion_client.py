@@ -683,7 +683,8 @@ def test_description_of_list_payments_follows_the_client(calls, client):
     # The answer of the API passes as it is, but for its embedded invoice: its patient reduced
     # to id and name, its free texts removed (test_nextmotion_patient_reduit); nothing is
     # removed from the payment itself, nothing is added.
-    assert set(fn["output"]) == {"strip", "sample"}
+    assert set(fn["output"]) == {"strip", "keep", "sample"}
+    assert fn["output"]["keep"] == {"data.invoice.patient": ["id", "first_name", "last_name"]}
     assert all(p.startswith("data.invoice.") for p in fn["output"]["strip"])
 
 
@@ -704,8 +705,8 @@ def test_description_of_list_invoices_follows_the_client(calls, client):
 
 
 def test_no_described_function_reads_a_treatment_record():
-    """The practitioner lookup stays in the client: the format could only reduce the
-    treatment record by a deny-list (strip), which would let a new field through."""
+    """The practitioner lookup stays in the client: the format would reduce the practitioner
+    (output.keep), not what the vendor adds beside it on the care record."""
     for fn in _description()["functions"]:
         path = fn.get("call", {}).get("path", "")
         assert not path.startswith("/v4/treatments/"), fn["name"]

@@ -13,7 +13,8 @@ s'envoient pas, ni les réponses au questionnaire d'un document (`autocomplete`)
 fonction n'envoie de message au patient (e-mail, SMS, WhatsApp) ni n'en écrit le contenu :
 modèles de messages et e-mails après soin se lisent seulement.
 
-Le retrait est une liste de chemins (`output.strip`) : ces tests la jouent sur une réponse
+Le patient garde une liste blanche de champs (`output.keep`), les textes libres partent par
+une liste de chemins (`output.strip`) : ces tests les jouent sur une réponse
 construite depuis l'extrait du schéma public (`fixtures/nextmotion_openapi_subset.json`,
 servi à /open_api/docs/schema, relu le 2026-12-31 : pour chaque fonction décrite, son
 opération avec corps de requête et réponses 200/201/204, et les schémas qu'elles atteignent ;
@@ -22,8 +23,8 @@ objet anonyme se nomme par son porteur et son champ ; chaque option d'un `oneOf`
 `anyOf` est explorée.
 Les fonctions qui portent un patient ou un texte libre se DÉDUISENT de l'extrait : une
 fonction ajoutée qui renvoie un devis sans le retrait échoue ici. Un champ ajouté au
-patient par l'éditeur fait échouer la comparaison avec `CHAMPS_DU_PATIENT` : il s'ajoute au
-test et au retrait ensemble, après relecture de l'extrait.
+patient par l'éditeur ne sort pas ; il fait aussi échouer la comparaison avec
+`CHAMPS_DU_PATIENT`, pour que l'on décide, après relecture de l'extrait, s'il est servi.
 
 Le texte libre des réglages de la clinique (détail des tarifs, modèles de documents,
 message de prépaiement, titres des statistiques, description des fonctionnalités) et celui
@@ -265,6 +266,40 @@ def test_un_document_de_vente_ne_garde_que_l_id_et_le_nom_du_patient(nom):
         assert servis, chemin
         for patient in servis:
             assert set(patient) == GARDE_EMBARQUE, chemin
+
+
+def _patients_bruts(nom):
+    """Une réponse construite et ses patients, à modifier sur place."""
+    reponse = copy.deepcopy(ANALYSES[nom][0])
+    return reponse, [p for chemin in ANALYSES[nom][2] for p in _objets(reponse, chemin)]
+
+
+@pytest.mark.parametrize("nom", sorted(set(FICHE) | set(EMBARQUE)))
+def test_un_champ_ajoute_au_patient_par_l_editeur_ne_sort_pas(nom):
+    reponse, patients = _patients_bruts(nom)
+    assert patients
+    for patient in patients:
+        patient["champ_neuf"] = "valeur-neuve"
+    assert "valeur-neuve" not in json.dumps(serve.result(_fonction(nom), [reponse]))
+
+
+@pytest.mark.parametrize("nom", sorted(set(FICHE) | set(EMBARQUE)))
+def test_un_patient_renomme_par_l_editeur_fait_echouer_l_appel(nom):
+    """Sous un autre nom, il sortirait entier : l'appel échoue, sans dire la valeur."""
+    reponse = copy.deepcopy(ANALYSES[nom][0])
+    (chemin,) = ANALYSES[nom][2]
+    for porteur in list(_objets(reponse, chemin[:-1])):
+        porteur["renomme"] = porteur.pop(chemin[-1])
+    with pytest.raises(serve.ServeError, match=serve.KEEP_PATH_MISSING) as refus:
+        serve.result(_fonction(nom), [reponse])
+    assert "v-" not in str(refus.value)
+
+
+def test_un_patient_nul_reste_nul():
+    """L'avoir d'une facture sans patient : le schéma l'admet (`nullable`)."""
+    reponse = copy.deepcopy(ANALYSES["create_credit_note"][0])
+    reponse["data"]["patient"] = None
+    assert serve.result(_fonction("create_credit_note"), [reponse])["data"]["patient"] is None
 
 
 @pytest.mark.parametrize("nom", AVEC_TEXTE_LIBRE)
