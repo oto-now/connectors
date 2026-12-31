@@ -70,7 +70,7 @@ connector:
   logo_domain: www.salesforce.com
   terms: { url: "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/documents/legal/salesforce_MSA.pdf", checked_on: "2026-12-29" }
   namespace: salesforce
-  version: 1.2.0
+  version: 1.2.1
   api_version: v60.0
   base_url: "{instance_url}/services/data/v60.0"
   auth:
@@ -198,15 +198,15 @@ functions:
             Name: { type: string, personal: true, description: "Name of an account, an opportunity or most custom objects; a contact or a lead takes FirstName and LastName." }
             FirstName: { type: string, personal: true }
             LastName: { type: string, personal: true }
-            Company: { type: string, description: "Company of a lead." }
+            Company: { type: string, description: "Company of a lead.", personal: true }
             Email: { type: string, personal: true }
             Phone: { type: string, personal: true }
-            Title: { type: string, description: "Job title of a contact or a lead." }
+            Title: { type: string, description: "Job title of a contact or a lead.", personal: true }
             AccountId: { type: string, description: "Id of the account of a contact or an opportunity." }
             StageName: { type: string, description: "Stage of an opportunity, one of the org's values." }
             CloseDate: { type: string, description: "Close date of an opportunity: 2026-01-31." }
             Amount: { type: number, description: "Amount of an opportunity." }
-            OwnerId: { type: string, description: "Id of the Salesforce user who owns the record." }
+            OwnerId: { type: string, description: "Id of the Salesforce user who owns the record.", personal: true }
     examples:
       - { title: A contact of an account, input: { sobject: Contact, data: { FirstName: Marie, LastName: Martin, Email: marie@example.test, AccountId: "001000000000001AAA" } } }
       - { title: An opportunity with a custom field, input: { sobject: Opportunity, data: { Name: Example deal, StageName: Prospecting, CloseDate: "2026-01-31", Amount: 1200.5, Renewal__c: true } } }

@@ -5,8 +5,8 @@ personne, nommé par son adresse) et ce qu'on lui écrit (destinataires, objet e
 et lieu d'un événement envoyés aux invités, réponse à un commentaire, texte d'un document ou d'une présentation,
 valeurs d'un tableur), les recherches libres qui peuvent nommer un correspondant, ainsi que les noms de fichiers et de
 dossiers et les plages d'un tableur, dont l'onglet peut porter le nom d'une personne, et
-les jetons de page. Les identifiants et les index ne le
-sont pas : ils gardent un appel lisible au journal.
+les jetons de page, l'identifiant d'un droit d'accès, qui désigne une personne, et l'adresse d'une image à insérer. Les
+autres identifiants et les index ne le sont pas : ils gardent un appel lisible au journal.
 """
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ PERSONAL = {
         "upload_file": {"description", "name"},
         "rename_file": {"name"},
         "share_file": {"email"},
+        "delete_permission": {"permission_id"},
         "list_permissions": {"page_token"},
         "list_comments": {"page_token"},
         "reply_comment": {"content"},
@@ -48,6 +49,7 @@ PERSONAL = {
     "google_docs": {
         "insert_text": {"requests[].insertText.text"},
         "replace_all_text": {"requests[].replaceAllText.containsText.text", "requests[].replaceAllText.replaceText"},
+        "insert_inline_image": {"requests[].insertInlineImage.uri"},
     },
     "google_sheets": {
         "read_ranges": {"ranges"},

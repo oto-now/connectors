@@ -16,7 +16,7 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                               'this key, pass these rules on to them.',
                'terms': {'url': 'https://aistudio.google.com/docs/terms', 'checked_on': '2026-12-29'},
                'namespace': 'gemini',
-               'version': '2.0.0',
+               'version': '2.0.1',
                'api_version': 'v1beta',
                'base_url': 'https://generativelanguage.googleapis.com/v1beta',
                'auth': {'kind': 'api_key', 'in': 'header', 'name': 'x-goog-api-key', 'key': 'api_key'},
@@ -267,7 +267,7 @@ DESCRIPTION = {'connector': {'name': 'gemini',
                                          'images': {'type': 'array',
                                                     'minItems': 1,
                                                     'maxItems': 14,
-                                                    'items': {'type': 'string'},
+                                                    'items': {'type': 'string', 'personal': True},
                                                     'description': 'Ids of the images, in order: transit '
                                                                    'files of yours, or files on a page you '
                                                                    'can read (from its link /f/<id>). PNG, '

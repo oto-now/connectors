@@ -60,7 +60,7 @@ connector:
   logo_domain: payfit.com
   terms: { url: "https://payfit.com/fr/conditions-generales-de-services/", checked_on: "2026-12-31" }
   namespace: payfit
-  version: 2.0.0
+  version: 2.0.1
   api_version: Partner API 1.0
   base_url: https://partner-api.payfit.com/companies/{company_id}
   auth: { kind: bearer, token: api_key }
@@ -157,6 +157,7 @@ functions:
           maximum: 50
           description: "Items per page, 10 when omitted, 50 at most."
         cursor: &cursor
+          personal: true
           type: string
           minLength: 1
           description: "next_cursor of the previous page, as is."
@@ -373,6 +374,7 @@ functions:
         collaborator_id: *collaborator
         contract_id: { <<: *contract, description: "contractId of the row of list_payslips." }
         payslip_id:
+          personal: true
           type: string
           pattern: "^[A-Za-z0-9_-]{1,64}$"
           description: "payslipId of the same row of list_payslips."
@@ -530,7 +532,7 @@ functions:
       required: [collaborator_id, job_title, start_date]
       properties:
         collaborator_id: { <<: *collaborator, description: "The employee's id, from create_collaborator or list_collaborators." }
-        job_title: { type: string, minLength: 1, description: "Job title." }
+        job_title: { type: string, minLength: 1, description: "Job title.", personal: true }
         start_date: { <<: *day, description: "First day of the contract, YYYY-MM-DD." }
     examples:
       - title: A contract from 1 February 2027
@@ -611,7 +613,7 @@ functions:
       additionalProperties: false
       required: [absence_id]
       properties:
-        absence_id: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", description: "The absence's id, from list_absences." }
+        absence_id: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", description: "The absence's id, from list_absences.", personal: true }
         comment: { type: string, minLength: 1, personal: true, description: "Comment kept with the cancellation. Write no medical reason." }
     examples:
       - { title: Cancel one absence, input: { absence_id: 000000000000000000000d0d } }

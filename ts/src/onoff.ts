@@ -12,7 +12,13 @@ export const listMembers = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "offset": {"type": "string", "minLength": 1, "maxLength": 256, "description": "nextOffset of the previous page."},
+      "offset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "nextOffset of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -50,7 +56,12 @@ export const getMember = defineFunction({
     "additionalProperties": false,
     "required": ["member_id"],
     "properties": {
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."}
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      }
     }
   },
   examples: [
@@ -82,10 +93,21 @@ export const listNumbers = defineFunction({
         "enum": ["USED", "AVAILABLE"],
         "description": "USED: numbers held; AVAILABLE: numbers that can be assigned."
       },
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "country_code": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 country, e.g. FR."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "offset": {"type": "string", "minLength": 1, "maxLength": 256, "description": "nextOffset of the previous page."},
+      "offset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "nextOffset of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -156,7 +178,13 @@ export const listDepartments = defineFunction({
     "additionalProperties": false,
     "properties": {
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "offset": {"type": "string", "minLength": 1, "maxLength": 256, "description": "nextOffset of the previous page."},
+      "offset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "nextOffset of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -194,7 +222,12 @@ export const listCalls = defineFunction({
     "additionalProperties": false,
     "required": ["member_id", "start_date", "end_date"],
     "properties": {
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "start_date": {
         "type": "string",
         "format": "date",
@@ -213,7 +246,13 @@ export const listCalls = defineFunction({
         "description": "Number id, from list_numbers (not the phone number itself)."
       },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "offset": {"type": "string", "minLength": 1, "maxLength": 256, "description": "nextOffset of the previous page."},
+      "offset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "nextOffset of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -332,7 +371,12 @@ export const listMessages = defineFunction({
     "additionalProperties": false,
     "required": ["member_id", "start_date", "end_date"],
     "properties": {
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "start_date": {
         "type": "string",
         "format": "date",
@@ -355,7 +399,8 @@ export const listMessages = defineFunction({
         "type": "string",
         "minLength": 1,
         "maxLength": 256,
-        "description": "nextOffset of the last item of the previous page."
+        "description": "nextOffset of the last item of the previous page.",
+        "personal": true
       }
     }
   },
@@ -389,13 +434,19 @@ export const listThreadMessages = defineFunction({
         "pattern": "^[A-Za-z0-9_-]{1,128}$",
         "description": "Thread id, threadIdRef in list_messages."
       },
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
       "offset": {
         "type": "string",
         "minLength": 1,
         "maxLength": 256,
-        "description": "nextOffset of the last item of the previous page."
+        "description": "nextOffset of the last item of the previous page.",
+        "personal": true
       }
     }
   },
@@ -424,10 +475,21 @@ export const listContacts = defineFunction({
     "additionalProperties": false,
     "required": ["member_id"],
     "properties": {
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "search": {"type": "string", "minLength": 1, "personal": true, "description": "A phone number or a name."},
       "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Items per page, 1 to 100."},
-      "offset": {"type": "string", "minLength": 1, "maxLength": 256, "description": "nextOffset of the previous page."},
+      "offset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "nextOffset of the previous page.",
+        "personal": true
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 10)."},
       "max_pages": {
         "type": "integer",
@@ -469,9 +531,15 @@ export const getContact = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]{1,128}$",
-        "description": "Contact id, from list_contacts."
+        "description": "Contact id, from list_contacts.",
+        "personal": true
       },
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."}
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      }
     }
   },
   examples: [
@@ -545,8 +613,14 @@ export const createContact = defineFunction({
     "required": ["member_id", "phone_numbers"],
     "anyOf": [{"required": ["first_name"]}, {"required": ["last_name"]}],
     "properties": {
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "phone_numbers": {
+        "personal": true,
         "type": "array",
         "minItems": 1,
         "maxItems": 20,
@@ -569,7 +643,7 @@ export const createContact = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "maxLength": 128, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "maxLength": 128, "personal": true},
       "email": {"type": "string", "format": "email", "maxLength": 254, "personal": true},
-      "company_name": {"type": "string", "minLength": 1, "maxLength": 256}
+      "company_name": {"type": "string", "minLength": 1, "maxLength": 256, "personal": true}
     }
   },
   examples: [
@@ -601,10 +675,17 @@ export const updateContact = defineFunction({
       "contact_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]{1,128}$",
-        "description": "Contact id, from list_contacts."
+        "description": "Contact id, from list_contacts.",
+        "personal": true
       },
-      "member_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$", "description": "Member id, from list_members."},
+      "member_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "description": "Member id, from list_members.",
+        "personal": true
+      },
       "phone_numbers": {
+        "personal": true,
         "type": "array",
         "minItems": 1,
         "maxItems": 20,
@@ -627,7 +708,7 @@ export const updateContact = defineFunction({
       "first_name": {"type": "string", "minLength": 1, "maxLength": 128, "personal": true},
       "last_name": {"type": "string", "minLength": 1, "maxLength": 128, "personal": true},
       "email": {"type": "string", "format": "email", "maxLength": 254, "personal": true},
-      "company_name": {"type": "string", "maxLength": 256, "description": "Left out: kept; empty: cleared."}
+      "company_name": {"type": "string", "maxLength": 256, "description": "Left out: kept; empty: cleared.", "personal": true}
     }
   },
   examples: [
@@ -713,7 +794,7 @@ export const connector = defineConnector({
   name: "onoff",
   label: "Onoff Business",
   namespace: "onoff",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "public API v1 (reference read 2026-12)",
   logoDomain: "onoffbusiness.com",
   terms: {"url": "https://business.onoff.app/fr/conditions-generales-d-utilisation/", "checkedOn": "2026-12-29"},

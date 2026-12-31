@@ -40,12 +40,14 @@ export const listUsers = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -74,13 +76,14 @@ export const listPersonas = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "description": "Persona name, partial and case-insensitive."},
+      "name": {"type": "string", "description": "Persona name, partial and case-insensitive.", "personal": true},
       "enabled": {"type": "boolean", "description": "Only enabled (true) or disabled (false) personas."},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 20, "description": "Results per page (max 20)."},
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       }
     }
   },
@@ -109,12 +112,13 @@ export const listTerritories = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "description": "Territory name, partial and case-insensitive."},
+      "name": {"type": "string", "description": "Territory name, partial and case-insensitive.", "personal": true},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 20, "description": "Results per page (max 20)."},
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       }
     }
   },
@@ -143,10 +147,10 @@ export const listAccounts = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "name": {"type": "string", "description": "Account name, partial and case-insensitive."},
+      "name": {"type": "string", "description": "Account name, partial and case-insensitive.", "personal": true},
       "domain": {"type": "string", "description": "Exact company domain."},
       "owner_email": {"type": "string", "personal": true, "description": "Exact email of the account owner."},
-      "tags": {"type": "array", "items": {"type": "string"}, "description": "Tag names."},
+      "tags": {"type": "array", "items": {"type": "string", "personal": true}, "description": "Tag names."},
       "page_size": {
         "type": "integer",
         "minimum": 1,
@@ -156,7 +160,8 @@ export const listAccounts = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       }
     }
   },
@@ -219,12 +224,14 @@ export const listMailboxes = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -284,10 +291,10 @@ export const searchPeople = defineFunction({
     "additionalProperties": false,
     "properties": {
       "person_name": {"type": "string", "personal": true, "description": "Person name."},
-      "person_titles": {"type": "array", "items": {"type": "string"}},
+      "person_titles": {"type": "array", "items": {"type": "string", "personal": true}},
       "person_title_exact_match": {"type": "boolean", "description": "Match person_titles exactly instead of loosely."},
-      "person_keywords": {"type": "array", "items": {"type": "string"}},
-      "person_exclude_keywords": {"type": "array", "items": {"type": "string"}},
+      "person_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
+      "person_exclude_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
       "person_seniorities": {
         "type": "array",
         "items": {
@@ -307,16 +314,16 @@ export const searchPeople = defineFunction({
           ]
         }
       },
-      "person_departments": {"type": "array", "items": {"type": "string"}},
-      "person_job_functions": {"type": "array", "items": {"type": "string"}},
-      "person_locations": {"type": "array", "items": {"type": "string"}},
-      "person_exclude_locations": {"type": "array", "items": {"type": "string"}},
+      "person_departments": {"type": "array", "items": {"type": "string", "personal": true}},
+      "person_job_functions": {"type": "array", "items": {"type": "string", "personal": true}},
+      "person_locations": {"type": "array", "items": {"type": "string", "personal": true}},
+      "person_exclude_locations": {"type": "array", "items": {"type": "string", "personal": true}},
       "person_linkedin_presence": {
         "type": "array",
         "items": {"enum": ["influencer", "large", "limited", "micro_influencer", "moderate", "none"]}
       },
-      "education_company_ids": {"type": "array", "items": {"type": "string"}},
-      "education_company_names": {"type": "array", "items": {"type": "string"}},
+      "education_company_ids": {"type": "array", "items": {"type": "string", "personal": true}},
+      "education_company_names": {"type": "array", "items": {"type": "string", "personal": true}},
       "linkedin_networks": {
         "type": "array",
         "items": {"type": "string"},
@@ -329,19 +336,19 @@ export const searchPeople = defineFunction({
         "personal": true,
         "description": "Emails of workspace users whose LinkedIn network is excluded."
       },
-      "company_names": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_names": {"type": "array", "items": {"type": "string"}},
-      "company_ids": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_ids": {"type": "array", "items": {"type": "string"}},
-      "company_domains": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_domains": {"type": "array", "items": {"type": "string"}},
-      "company_linkedin_urls": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_linkedin_urls": {"type": "array", "items": {"type": "string"}},
+      "company_names": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_names": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_ids": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_ids": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_domains": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_domains": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_linkedin_urls": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_linkedin_urls": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_domains_match_subsidiaries_and_affiliates": {"type": "boolean", "description": "Let company_domains also match subsidiaries and affiliates."},
-      "company_locations": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_locations": {"type": "array", "items": {"type": "string"}},
-      "company_keywords": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_keywords": {"type": "array", "items": {"type": "string"}},
+      "company_locations": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_locations": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_focuses": {"type": "array", "items": {"enum": ["b2b", "b2c"]}},
       "company_types": {
         "type": "array",
@@ -373,8 +380,8 @@ export const searchPeople = defineFunction({
           ]
         }
       },
-      "company_industries": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_industries": {"type": "array", "items": {"type": "string"}},
+      "company_industries": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_industries": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_investors": {
         "type": "array",
         "items": {"type": "string"},
@@ -482,19 +489,19 @@ export const searchCompanies = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "company_names": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_names": {"type": "array", "items": {"type": "string"}},
-      "company_ids": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_ids": {"type": "array", "items": {"type": "string"}},
-      "company_domains": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_domains": {"type": "array", "items": {"type": "string"}},
-      "company_linkedin_urls": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_linkedin_urls": {"type": "array", "items": {"type": "string"}},
+      "company_names": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_names": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_ids": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_ids": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_domains": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_domains": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_linkedin_urls": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_linkedin_urls": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_domains_match_subsidiaries_and_affiliates": {"type": "boolean", "description": "Let company_domains also match subsidiaries and affiliates."},
-      "company_locations": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_locations": {"type": "array", "items": {"type": "string"}},
-      "company_keywords": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_keywords": {"type": "array", "items": {"type": "string"}},
+      "company_locations": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_locations": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_keywords": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_focuses": {"type": "array", "items": {"enum": ["b2b", "b2c"]}},
       "company_types": {
         "type": "array",
@@ -526,8 +533,8 @@ export const searchCompanies = defineFunction({
           ]
         }
       },
-      "company_industries": {"type": "array", "items": {"type": "string"}},
-      "company_exclude_industries": {"type": "array", "items": {"type": "string"}},
+      "company_industries": {"type": "array", "items": {"type": "string", "personal": true}},
+      "company_exclude_industries": {"type": "array", "items": {"type": "string", "personal": true}},
       "company_investors": {
         "type": "array",
         "items": {"type": "string"},
@@ -644,8 +651,8 @@ export const findPerson = defineFunction({
       "email": {"type": "string", "personal": true, "description": "Email to match."},
       "linkedin_url": {"type": "string", "personal": true, "description": "LinkedIn profile URL to match."},
       "name": {"type": "string", "personal": true, "description": "Full name, with company_name or company_domain."},
-      "title": {"type": "string", "description": "Job title, to disambiguate a name match."},
-      "company_name": {"type": "string"},
+      "title": {"type": "string", "description": "Job title, to disambiguate a name match.", "personal": true},
+      "company_name": {"type": "string", "personal": true},
       "company_domain": {"type": "string"},
       "reveal_email": {"type": "boolean", "description": "Reveal the email (consumes credits)."},
       "reveal_phone_numbers": {"type": "boolean", "description": "Reveal phone numbers (consumes credits)."}
@@ -689,8 +696,8 @@ export const startPersonEnrichment = defineFunction({
             "email": {"type": "string", "personal": true},
             "linkedin_url": {"type": "string", "personal": true},
             "name": {"type": "string", "personal": true},
-            "title": {"type": "string"},
-            "company_name": {"type": "string"},
+            "title": {"type": "string", "personal": true},
+            "company_name": {"type": "string", "personal": true},
             "company_domain": {"type": "string"}
           }
         }
@@ -731,12 +738,14 @@ export const getPersonEnrichment = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -868,12 +877,14 @@ export const getCompanyEnrichment = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -976,12 +987,14 @@ export const getEmailValidation = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1063,8 +1076,8 @@ export const listJobOpenings = defineFunction({
           ]
         }
       },
-      "person_departments": {"type": "array", "items": {"type": "string"}},
-      "person_job_functions": {"type": "array", "items": {"type": "string"}},
+      "person_departments": {"type": "array", "items": {"type": "string", "personal": true}},
+      "person_job_functions": {"type": "array", "items": {"type": "string", "personal": true}},
       "only_remote": {"type": "boolean", "description": "Only remote positions."},
       "page_size": {
         "type": "integer",
@@ -1075,7 +1088,8 @@ export const listJobOpenings = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       }
     }
   },
@@ -1132,18 +1146,20 @@ export const listLeadLists = defineFunction({
     "additionalProperties": false,
     "properties": {
       "status": {"type": "string", "description": "Lead list status."},
-      "owner_id": {"type": "string", "description": "Owner user id."},
+      "owner_id": {"type": "string", "description": "Owner user id.", "personal": true},
       "owner_email": {"type": "string", "personal": true, "description": "Owner user email."},
       "page_size": {"type": "integer", "minimum": 1, "description": "Results per page."},
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1178,12 +1194,14 @@ export const getLeadList = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1213,7 +1231,7 @@ export const createLeadList = defineFunction({
     "additionalProperties": false,
     "required": ["owner", "type", "shared", "leads"],
     "properties": {
-      "name": {"type": "string"},
+      "name": {"type": "string", "personal": true},
       "owner": {"type": "string", "personal": true, "description": "Email of the owning user."},
       "type": {"enum": ["linkedin", "email", "titles_and_company"]},
       "shared": {"type": "boolean", "description": "Share the list with the workspace (false: the owner's only)."},
@@ -1237,8 +1255,8 @@ export const createLeadList = defineFunction({
           "properties": {
             "linkedin_url": {"type": "string", "personal": true},
             "email": {"type": "string", "personal": true},
-            "title": {"type": "string"},
-            "company_name": {"type": "string"},
+            "title": {"type": "string", "personal": true},
+            "company_name": {"type": "string", "personal": true},
             "company_domain": {"type": "string"},
             "phone_numbers": {"type": "array", "items": {"type": "string"}, "personal": true},
             "context": {"type": "object", "personal": true, "description": "Free key/value context kept with the lead."}
@@ -1286,8 +1304,8 @@ export const addLeadsToLeadList = defineFunction({
           "properties": {
             "linkedin_url": {"type": "string", "personal": true},
             "email": {"type": "string", "personal": true},
-            "title": {"type": "string"},
-            "company_name": {"type": "string"},
+            "title": {"type": "string", "personal": true},
+            "company_name": {"type": "string", "personal": true},
             "company_domain": {"type": "string"},
             "phone_numbers": {"type": "array", "items": {"type": "string"}, "personal": true},
             "context": {"type": "object", "personal": true, "description": "Free key/value context kept with the lead."}
@@ -1322,19 +1340,21 @@ export const listSequences = defineFunction({
     "additionalProperties": false,
     "properties": {
       "status": {"type": "string", "description": "Sequence status."},
-      "name": {"type": "string", "description": "Sequence name, case-insensitive."},
-      "created_by_user_id": {"type": "string"},
+      "name": {"type": "string", "description": "Sequence name, case-insensitive.", "personal": true},
+      "created_by_user_id": {"type": "string", "personal": true},
       "created_by_user_email": {"type": "string", "personal": true},
       "page_size": {"type": "integer", "minimum": 1, "description": "Results per page."},
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1438,7 +1458,7 @@ export const getContact = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "required": ["contact_id"],
-    "properties": {"contact_id": {"type": "string", "minLength": 1}}
+    "properties": {"contact_id": {"type": "string", "minLength": 1, "personal": true}}
   },
   examples: [
     { title: "One contact", input: {"contact_id": "ct_1"} },
@@ -1528,17 +1548,17 @@ export const createContact = defineFunction({
       "email": {"type": "string", "minLength": 3, "personal": true},
       "first_name": {"type": "string", "personal": true},
       "last_name": {"type": "string", "personal": true},
-      "title": {"type": "string"},
-      "city": {"type": "string"},
-      "state": {"type": "string"},
-      "country": {"type": "string"},
-      "industry": {"type": "string"},
+      "title": {"type": "string", "personal": true},
+      "city": {"type": "string", "personal": true},
+      "state": {"type": "string", "personal": true},
+      "country": {"type": "string", "personal": true},
+      "industry": {"type": "string", "personal": true},
       "linkedin_url": {"type": "string", "personal": true},
       "owner_email": {"type": "string", "personal": true, "description": "Email of the owning user."},
       "account_id": {"type": "string"},
       "crm_account_id": {"type": "string"},
       "company_domain": {"type": "string"},
-      "company_name": {"type": "string"},
+      "company_name": {"type": "string", "personal": true},
       "phone_numbers": {
         "type": "array",
         "personal": true,
@@ -1580,7 +1600,7 @@ export const listTasks = defineFunction({
     "additionalProperties": false,
     "required": ["user_id"],
     "properties": {
-      "user_id": {"type": "string", "minLength": 1, "description": "User id, from list_users."},
+      "user_id": {"type": "string", "minLength": 1, "description": "User id, from list_users.", "personal": true},
       "status": {"type": "string"},
       "type": {"type": "string"},
       "automatic": {"type": "boolean"},
@@ -1593,12 +1613,14 @@ export const listTasks = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1727,7 +1749,7 @@ export const listCalls = defineFunction({
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "user_id": {"type": "string"},
+      "user_id": {"type": "string", "personal": true},
       "from_number": {"type": "string", "personal": true, "description": "Calling number."},
       "to_number": {"type": "string", "personal": true, "description": "Called number."},
       "direction": {"enum": ["incoming", "outgoing"]},
@@ -1737,12 +1759,14 @@ export const listCalls = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1796,7 +1820,7 @@ export const logCall = defineFunction({
     "required": ["task_id", "user_id", "from_number", "to_number", "duration", "answered", "human"],
     "properties": {
       "task_id": {"type": "string", "minLength": 1},
-      "user_id": {"type": "string", "minLength": 1},
+      "user_id": {"type": "string", "minLength": 1, "personal": true},
       "from_number": {"type": "string", "personal": true, "description": "Number that placed the call."},
       "to_number": {"type": "string", "personal": true, "description": "Number that received the call."},
       "duration": {"type": "integer", "minimum": 0, "description": "Seconds."},
@@ -1838,12 +1862,14 @@ export const listExcludedEmails = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -1877,12 +1903,14 @@ export const listExcludedDomains = defineFunction({
       "page_after": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the next page: the page[after] value of _links.next.href."
+        "description": "Cursor of the next page: the page[after] value of _links.next.href.",
+        "personal": true
       },
       "page_before": {
         "type": "string",
         "minLength": 1,
-        "description": "Cursor of the previous page: the page[before] value of _links.prev.href."
+        "description": "Cursor of the previous page: the page[before] value of _links.prev.href.",
+        "personal": true
       }
     }
   },
@@ -2067,7 +2095,7 @@ export const reviewPhoneNumber = defineFunction({
     "required": ["phone_number_id", "user_id", "reason"],
     "properties": {
       "phone_number_id": {"type": "string", "minLength": 1},
-      "user_id": {"type": "string", "minLength": 1},
+      "user_id": {"type": "string", "minLength": 1, "personal": true},
       "reason": {"enum": ["wrong_number"], "description": "Why the number is reported: wrong_number, the only value."}
     }
   },
@@ -2090,7 +2118,7 @@ export const connector = defineConnector({
   name: "amplemarket",
   label: "Amplemarket",
   namespace: "amplemarket",
-  version: "1.0.3",
+  version: "1.0.4",
   apiVersion: "v1",
   logoDomain: "amplemarket.com",
   logo: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGNUlEQVR42u2bTWhTaxrHf+/HOZM0t3MTtWiYjFcRd24uOLELmY0LdX1HXFhtBRXdXETc15Ufu4HBhRRNoQx18CJSBUFdiIyrWVRRjLjQGe5CqGnz0TZNcj7eu7AnONe2SdMktk1fOHSRJu95/u//+b//5znnFYAE/EQiEZ6dnf0Z+An4AfgesAHB2h4GKAPTwH+NMffC4fDfP378WASkAIhGoz8IIe4IIf4CYIxhPQ4hPq+lMeY/xpgjuVzuf6Knp+c713WfCSF+NMa484wQ62DlF2KCATwhhGWMGQ+FQvuVbdsXpZTHjDEOYK3T4PkiLgW4Qog/ua47LYUQfwP8+Q86Zch5NhyVwJ+NMXKdrvqibDDGCCAhge++oEjHADD/948S+AOdO+xOo/5XTJB0+NgAYAOADh/6W3rymt61DTVJ2wGQUuJ5Hp7n1b45rRFCtBQI3e7gS6US4XCYWCxWM7B8Po/jOFiW1TIQ2gaAUopiscj27du5c+cOiUQCYwxSfi1Dvu8jpeT169ccOXKEYrGIUqolIIhYLGbakfO+7+P7Po8fPyaZTNb93b1795JOpwmHw/i+vzYZIKUkl8uRSqVIJpM4joPWeknxE0JQLpdbEnRbAbAsi4mJCS5evMiJEydwXRfLsupizULpsaZ8gNaayclJDh8+zNWrV/E8D6VUZxghpRSzs7Ps2rWLVCqFUgohRN0eYE0DIITAdV201oyMjLB161Y8z2sLpVeFBkgpyWazDA8Pk0wmq2B0RC1gWRaZTIYLFy5URW+1Bt90ALTWTE1NcejQoVUrei0DIBC9nTt3kkqlqj5+tYleSwAIRE8pxcjICNu2bWua6LUaQN1M0bt16xb79u1rWt4HFrqVu4dspugNDAw0JfggcMuySCQSzMzMIKWsptRiVyNAragY0lqTzWY5cOAADx48qN5EM2jr+z5CCF69esXx48d5//59zd8tl8t0dXUta/6GAVBKMTc3Rzwe59mzZ8Tj8abTNSiK5ubmSKfTVXb8viwO/u/p06cMDg5i23bdpXNDAAQ34boujx49ore3d0Vbnud5GGOqdnmh3kA9w3Ecdu/ezdTUVN1NFN3o6mcyGW7evElvb++K8t73/SWBk1JijFkymIABMzMzy04/2Yjoffr0ifPnz3Py5MkVBR9slU+ePOH69esUCoUFm6GBttRztXQbDJzewYMHuXbt2oppr5Ti3r17HD16lEqlwosXLxgaGqrJim/iA6SUFItFduzYQSqVwrKsqlI3Svs3b95w5swZIpEItm3z7t276lyrzgkGeTY0NEQ8Hm/Y6QW/k8/n6evrY3p6Gtu2qVQq2La9Oq2wEALHcejp6SGZTC7aza0n+IA1586d4+XLl3R3d+O6Lt/q5Sy53AAqlUrDRifI+8uXLzM6OsrmzZurwa+ZYmglwWutGRsb49KlS6si+LY9HA1EL51Oc/r0acLh8IJ0D1rg7SyhWw5AIHqFQoG+vj4KhcKCVlVrTSaToVwut1UPZKuD9zwPIQRnz55lfHyc7u7urx6M+r5PKBTiw4cPvH37tvoUac0DEOT9lStXGB0dZcuWLYvmfeAzbty4gZRy9QLg+37Vmy91BRb5/v37DA4O1hQ9z/OIRqMMDw8zNjaGZVm4rovneXXP2Qhocrk7QCQS+b+6f7FLa006nebUqVOEw+Fl1RoDAwPcvn0brTVKqZpzBZ8H99YSKxw0Px4+fMj+/ftxXXdBMxSYpMnJSfr7+8nn8wvm/WKaobXG8zz6+/u5e/cux44dY8+ePWzatKlaGS5WMj9//pxsNrus4qzufoAQolq3R6PRJVU6yOdisUgoFFo2NYOVzefzCCGIxWJ0dXXV/F4ul8P3fbTWrWmIBMjXMjBBc0MptSIxCypCx3Hq+p1GXqnRy93WgonqFcyV7iIBEPWUx7UaJ03rCLW7aGnlfBsvSm4AsAHABgCmg+M3Eqh0MABlyecTlXQYE4JYZyTwqxDCdBoAQggf+FUC/5o/N+R3EAAeII0xv4h4PN5VKpX+PX901pk/QLmej876QghtjBnXWv+14w9PK0CWSqVcLBb7p+M4c0A3n4/Nqy/YsNZXvgJMAW+Af0QikXMTExMZQP4Gk+dCVfzh28sAAAAASUVORK5CYII=",

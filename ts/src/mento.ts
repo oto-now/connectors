@@ -64,8 +64,14 @@ export const listMeetings = defineFunction({
         "enum": ["transcript", "minutes", "headline", "audio", "share"],
         "description": "Only meetings that lack this content."
       },
-      "tag": {"type": "string", "minLength": 1, "maxLength": 50, "description": "Only meetings with this tag."},
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "tag": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50,
+        "description": "Only meetings with this tag."
+      },
+      "cursor": {"personal": true, "type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -105,6 +111,7 @@ export const searchMeetings = defineFunction({
     "required": ["q"],
     "properties": {
       "q": {
+        "personal": true,
         "type": "string",
         "minLength": 1,
         "maxLength": 200,
@@ -132,7 +139,7 @@ export const searchMeetings = defineFunction({
         "pattern": "^(?:personal|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
         "description": "Only the meetings of this team (its id, from team.id), or personal for the person's own."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
+      "cursor": {"personal": true, "type": "string", "minLength": 1, "description": "next_cursor of the previous page."},
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 5)."},
       "max_pages": {
         "type": "integer",
@@ -240,7 +247,7 @@ export const connector = defineConnector({
   name: "mento",
   label: "mento",
   namespace: "mento",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: "v1",
   description: "mento.cc keeps the meeting recordings of the signed-in person: metadata, participants, transcript, minutes written by an agent, and a headline (title and summary) once the meeting is finalised. Read only. The person sees their personal meetings and those of the teams they belong to.",
   logoDomain: "mento.cc",

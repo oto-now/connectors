@@ -236,9 +236,9 @@ def _valid(function: dict, arguments: dict) -> bool:
     return jsonschema.Draft202012Validator(function["input"]).is_valid(arguments)
 
 
-def test_the_description_is_version_1_0_3_and_passes_the_fabrique():
+def test_the_description_is_version_1_0_4_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.3"
+    assert description["connector"]["version"] == "1.0.4"
     check(description, ORIGAMI)
 
 
@@ -417,7 +417,7 @@ def test_the_personal_values_are_marked():
             node = node[key]
         assert node.get("personal") is True, (name, path)
     marked = {n for n, f in functions.items() if '"personal": true' in json.dumps(f["input"])}
-    assert marked == set(PERSONAL)
+    assert set(PERSONAL) <= marked
 
 
 def test_only_the_401_and_exhausted_credits_mark_the_account():

@@ -34,7 +34,7 @@ connector:
   logo_domain: fillout.com
   terms: { url: "https://www.fillout.com/terms", checked_on: "2026-12-29" }
   namespace: fillout
-  version: 1.0.3
+  version: 1.0.4
   api_version: v1
   base_urls:
     setting: region
@@ -134,7 +134,7 @@ functions:
           enum: [finished, in_progress]
           description: "finished by default; in_progress lists unfinished ones (Business plan and above)."
         sort: { enum: [asc, desc], description: "By submission time; asc upstream by default." }
-        search: { type: string, minLength: 1, description: "Only submissions containing this text." }
+        search: { type: string, minLength: 1, description: "Only submissions containing this text.", personal: true }
     examples:
       - title: Latest 20 submissions since 1 November 2026
         input: { form_id: "foAdHjd1Duus", after_date: "2026-11-01T00:00:00Z", sort: desc, limit: 20 }
@@ -221,13 +221,13 @@ functions:
                   required: [id, value]
                   properties:
                     id: { type: string, minLength: 1 }
-                    value: { description: "The answer, in the question type's shape." }
-              urlParameters: { type: array, items: { type: object, required: [id, name, value] } }
+                    value: { description: "The answer, in the question type's shape.", personal: true }
+              urlParameters: { type: array, items: { type: object, required: [id, name, value], personal: true } }
               submissionTime: { type: string, format: date-time }
               lastUpdatedAt: { type: string, format: date-time }
-              scheduling: { type: array, items: { type: object } }
-              payments: { type: array, items: { type: object } }
-              login: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+              scheduling: { type: array, items: { type: object, personal: true } }
+              payments: { type: array, items: { type: object, personal: true } }
+              login: { type: object, required: [email], properties: { email: { type: string, format: email, personal: true } } }
           description: "Submissions to record."
     examples:
       - title: Record one answer imported from another tool

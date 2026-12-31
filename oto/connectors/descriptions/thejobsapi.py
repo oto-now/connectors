@@ -6,7 +6,7 @@ DESCRIPTION = {'connector': {'name': 'thejobsapi',
                'terms': {'url': 'https://thejobsapi.com/terms', 'checked_on': '2026-12-30'},
                'logo_domain': 'thejobsapi.com',
                'namespace': 'thejobsapi',
-               'version': '1.0.0',
+               'version': '1.0.1',
                'api_version': 'v1',
                'base_url': 'https://api.thejobsapi.com/v1',
                'auth': {'kind': 'bearer', 'token': 'api_key'},
@@ -114,7 +114,8 @@ DESCRIPTION = {'connector': {'name': 'thejobsapi',
                                                     'description': 'Pass next_cursor with the same filters. '
                                                                    'A page can be short or empty while '
                                                                    'next_cursor is set; stop when it is '
-                                                                   'null.'}}},
+                                                                   'null.',
+                                                    'personal': True}}},
                 'examples': [{'title': 'Five recent US analyst openings',
                               'input': {'country': 'US', 'title': 'analyst', 'window': '7d', 'limit': 5}}],
                 'call': {'method': 'GET',

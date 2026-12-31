@@ -12,7 +12,7 @@ connector:
   logo_domain: modjo.ai
   terms: { url: "https://www.modjo.ai/en/trust-center/terms-and-conditions", checked_on: "2026-12-29" }
   namespace: modjo
-  version: 2.0.3
+  version: 2.0.4
   api_version: v2
   base_url: https://api.modjo.ai/v2
   auth:
@@ -69,7 +69,7 @@ functions:
           maxItems: 100
           items: { type: integer, minimum: 1 }
           description: "Only these numeric call ids."
-        title: { type: string, minLength: 1, description: "Case-insensitive substring of the call title." }
+        title: { type: string, minLength: 1, description: "Case-insensitive substring of the call title.", personal: true }
         min_duration: { type: number, minimum: 0, description: "Minimum duration, in seconds, inclusive." }
         date_from: { type: string, format: date-time, description: "Calls that took place from this ISO 8601 date-time." }
         date_to: { type: string, format: date-time, description: "Calls that took place until this ISO 8601 date-time." }
@@ -358,13 +358,13 @@ functions:
             additionalProperties: false
             required: [email, type]
             properties:
-              email: { type: string, format: email }
-              name: { type: string, minLength: 1 }
+              email: { type: string, format: email, personal: true }
+              name: { type: string, minLength: 1, personal: true }
               type: { enum: [user, contact], description: "user: a workspace member; contact: an external participant." }
-        name: { type: string, minLength: 1, description: "Call title; generated from the participants when omitted." }
+        name: { type: string, minLength: 1, description: "Call title; generated from the participants when omitted.", personal: true }
         direction: { type: string, enum: [inbound, outbound], default: outbound }
         duration: { type: number, minimum: 0, description: "Duration in seconds." }
-        tags: { type: array, items: { type: string, minLength: 1 }, description: "Tag names to set on the call." }
+        tags: { type: array, items: { type: string, minLength: 1, personal: true }, description: "Tag names to set on the call." }
         account: &crm_link
           type: object
           additionalProperties: false
@@ -434,7 +434,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        name: &name_filter { type: string, minLength: 1, description: "Filter by name." }
+        name: &name_filter { type: string, minLength: 1, description: "Filter by name.", personal: true }
         page: *page
         size: *size
     examples:
@@ -601,7 +601,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        email: { type: string, format: email, description: "Exact email of one member." }
+        email: { type: string, format: email, description: "Exact email of one member.", personal: true }
         page: *page
         size: *size
     examples:

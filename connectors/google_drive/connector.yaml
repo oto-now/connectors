@@ -48,7 +48,7 @@ connector:
   logo_domain: drive.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: google_drive
-  version: 1.4.4
+  version: 1.4.5
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -722,6 +722,7 @@ functions:
       properties:
         file_id: *file_id
         permission_id:
+          personal: true
           type: string
           pattern: "^[A-Za-z0-9_-]+$"
           description: "Permission id, from list_permissions."

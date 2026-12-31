@@ -107,8 +107,8 @@ def _client(name: str, arguments: dict) -> list[dict]:
     return calls
 
 
-def test_the_description_is_version_1_0_2_and_passes_the_fabrique(description):
-    assert description["connector"]["version"] == "1.0.2"
+def test_the_description_is_version_1_0_3_and_passes_the_fabrique(description):
+    assert description["connector"]["version"] == "1.0.3"
     load(SOURCE)
 
 

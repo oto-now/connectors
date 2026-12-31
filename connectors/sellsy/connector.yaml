@@ -20,7 +20,7 @@ connector:
   logo_domain: sellsy.com
   terms: { url: "https://go.sellsy.com/informations-legales/conditions-generales", checked_on: "2026-12-29" }
   namespace: sellsy
-  version: 1.1.0
+  version: 1.1.1
   api_version: v2
   base_url: https://api.sellsy.com/v2
   auth:
@@ -67,7 +67,7 @@ functions:
       additionalProperties: false
       properties:
         limit: { type: integer, minimum: 1, maximum: 100, default: 25 }
-        offset: { type: string, description: "Cursor from the previous page." }
+        offset: { type: string, description: "Cursor from the previous page.", personal: true }
         order:
           type: string
           enum: [id, created, date, expiry_date, number, amount]

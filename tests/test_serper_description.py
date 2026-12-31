@@ -101,9 +101,9 @@ def _body_described(function: dict, arguments: dict) -> dict:
     return {api: arguments[argument] for api, argument in body.items() if argument in arguments}
 
 
-def test_the_description_is_version_1_1_2_and_passes_the_fabrique():
+def test_the_description_is_version_1_1_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.2"
+    assert description["connector"]["version"] == "1.1.3"
     check(description, SERPER)
 
 

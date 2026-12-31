@@ -65,7 +65,7 @@ connector:
   logo_domain: origami.chat
   terms: { url: "https://origami.chat/terms", checked_on: "2026-12-29" }
   namespace: origami
-  version: 1.0.3
+  version: 1.0.4
   api_version: v2
   base_url: https://origami.chat/api/v2
   auth: { kind: bearer, token: api_key }
@@ -111,7 +111,7 @@ functions:
       type: object
       additionalProperties: false
       properties:
-        cursor: &cursor { type: string, minLength: 1, description: "nextCursor of the previous page." }
+        cursor: &cursor { type: string, minLength: 1, description: "nextCursor of the previous page.", personal: true }
         limit: &limit { type: integer, minimum: 1, maximum: 100, description: "Page size, 50 by default, at most 100." }
         search: { type: string, minLength: 1, description: "Case-insensitive substring of the name." }
     examples:
@@ -442,7 +442,7 @@ functions:
       required: [table_id, instructions]
       properties:
         table_id: *table_id
-        instructions: { type: string, minLength: 1, maxLength: 10000, pattern: "\\S", description: "The brief for Origami's agent." }
+        instructions: { type: string, minLength: 1, maxLength: 10000, pattern: "\\S", description: "The brief for Origami's agent.", personal: true }
         settings:
           type: object
           additionalProperties: false

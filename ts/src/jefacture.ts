@@ -114,8 +114,13 @@ export const listDocuments = defineFunction({
         "minLength": 10,
         "description": "Updated on or after this date or ISO 8601 date-time."
       },
-      "document_number": {"type": "string", "minLength": 1, "description": "Part of the document number."},
-      "counterpart": {"type": "string", "minLength": 1, "description": "Part of the customer's or supplier's name."},
+      "document_number": {"personal": true, "type": "string", "minLength": 1, "description": "Part of the document number."},
+      "counterpart": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "Part of the customer's or supplier's name."
+      },
       "sort_by": {
         "type": "string",
         "enum": [
@@ -292,8 +297,8 @@ export const listConnections = defineFunction({
     "properties": {
       "space_id": {"type": "string", "format": "uuid", "description": "The space id, from list_spaces."},
       "relation_type": {"type": "string", "enum": ["CUSTOMER", "SUPPLIER"], "description": "Customers or suppliers."},
-      "search": {"type": "string", "minLength": 1, "description": "Part of the name."},
-      "identifier": {"type": "string", "minLength": 1, "description": "A legal identifier, as key:value."},
+      "search": {"personal": true, "type": "string", "minLength": 1, "description": "Part of the name."},
+      "identifier": {"personal": true, "type": "string", "minLength": 1, "description": "A legal identifier, as key:value."},
       "page": {"type": "integer", "minimum": 0, "description": "Page number, from 0."},
       "page_size": {"type": "integer", "minimum": 1, "maximum": 200, "description": "Items per page (20 by default)."}
     }
@@ -426,7 +431,7 @@ export const connector = defineConnector({
   name: "jefacture",
   label: "jefacture.com",
   namespace: "jefacture",
-  version: "1.0.1",
+  version: "1.0.2",
   apiVersion: "2026-10",
   logoDomain: "jefacture.com",
   terms: {"none": "not_found"},

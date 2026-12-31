@@ -59,7 +59,7 @@ connector:
   logo_domain: demodesk.ai
   terms: { url: "https://demodesk.ai/legal/terms-of-use", checked_on: "2026-12-29" }
   namespace: demodesk
-  version: 1.0.4
+  version: 1.0.5
   api_version: v2
   base_url: https://demodesk.com/api/v2
   auth: { kind: bearer, token: api_key }
@@ -116,7 +116,7 @@ functions:
       additionalProperties: false
       properties:
         search: { type: string, minLength: 1, personal: true, description: "Part of a full name or an email, case-insensitive." }
-        cursor: &cursor { type: string, minLength: 1, description: "meta.nextCursor of the previous page, as given." }
+        cursor: &cursor { type: string, minLength: 1, description: "meta.nextCursor of the previous page, as given.", personal: true }
         limit: &limit { type: integer, minimum: 1, maximum: 100, description: "Items per page, 1 to 100 (default 100)." }
     examples:
       - { title: The users, input: {} }

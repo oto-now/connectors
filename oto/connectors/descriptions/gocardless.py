@@ -10,7 +10,7 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                'terms': {'url': 'https://gocardless.com/legal/general-terms-self-serve-europe',
                          'checked_on': '2026-12-29'},
                'namespace': 'gocardless',
-               'version': '1.0.2',
+               'version': '1.0.3',
                'api_version': '2015-07-06',
                'base_urls': {'setting': 'environment',
                              'values': {'live': 'https://api.gocardless.com',
@@ -95,7 +95,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                    'pattern': '^[0-9A-Za-z]{2,40}$',
                                                    'description': 'Cursor: meta.cursors.after of the '
                                                                   'previous page (the id of its last item); '
-                                                                  'the next, older page.'},
+                                                                  'the next, older page.',
+                                                   'personal': True},
                                          'before': {'type': 'string',
                                                     'pattern': '^[0-9A-Za-z]{2,40}$',
                                                     'description': 'Cursor: meta.cursors.before of a page '
@@ -154,7 +155,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                    'pattern': '^[0-9A-Za-z]{2,40}$',
                                                    'description': 'Cursor: meta.cursors.after of the '
                                                                   'previous page (the id of its last item); '
-                                                                  'the next, older page.'},
+                                                                  'the next, older page.',
+                                                   'personal': True},
                                          'before': {'type': 'string',
                                                     'pattern': '^[0-9A-Za-z]{2,40}$',
                                                     'description': 'Cursor: meta.cursors.before of a page '
@@ -272,7 +274,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                    'pattern': '^[0-9A-Za-z]{2,40}$',
                                                    'description': 'Cursor: meta.cursors.after of the '
                                                                   'previous page (the id of its last item); '
-                                                                  'the next, older page.'},
+                                                                  'the next, older page.',
+                                                   'personal': True},
                                          'before': {'type': 'string',
                                                     'pattern': '^[0-9A-Za-z]{2,40}$',
                                                     'description': 'Cursor: meta.cursors.before of a page '
@@ -328,7 +331,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                        'minLength': 1,
                                                        'maxLength': 140,
                                                        'description': 'The exact label carried on the bank '
-                                                                      'statement.'},
+                                                                      'statement.',
+                                                       'personal': True},
                                          'created_gt': {'type': 'string',
                                                         'pattern': '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$',
                                                         'description': 'Created after this instant '
@@ -343,7 +347,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                    'pattern': '^[0-9A-Za-z]{2,40}$',
                                                    'description': 'Cursor: meta.cursors.after of the '
                                                                   'previous page (the id of its last item); '
-                                                                  'the next, older page.'},
+                                                                  'the next, older page.',
+                                                   'personal': True},
                                          'before': {'type': 'string',
                                                     'pattern': '^[0-9A-Za-z]{2,40}$',
                                                     'description': 'Cursor: meta.cursors.before of a page '
@@ -418,7 +423,8 @@ DESCRIPTION = {'connector': {'name': 'gocardless',
                                                    'pattern': '^[0-9A-Za-z]{2,40}$',
                                                    'description': 'Cursor: meta.cursors.after of the '
                                                                   'previous page (the id of its last item); '
-                                                                  'the next, older page.'},
+                                                                  'the next, older page.',
+                                                   'personal': True},
                                          'before': {'type': 'string',
                                                     'pattern': '^[0-9A-Za-z]{2,40}$',
                                                     'description': 'Cursor: meta.cursors.before of a page '

@@ -434,9 +434,9 @@ def _values(name: str, function: dict) -> dict:
     return {argument: values[argument] for argument in function["input"]["properties"]}
 
 
-def test_the_description_is_version_3_0_2_and_passes_the_fabrique():
+def test_the_description_is_version_3_0_3_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "3.0.2"
+    assert description["connector"]["version"] == "3.0.3"
     check(description, LEMLIST)
 
 

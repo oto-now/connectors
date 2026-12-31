@@ -59,7 +59,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.5.0
+  version: 2.5.1
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -556,7 +556,7 @@ functions:
           minItems: 1
           maxItems: 10
           uniqueItems: true
-          items: { type: string, minLength: 1 }
+          items: { type: string, minLength: 1, personal: true }
           description: "Ids of files to attach, 5 MB at most in all: transit files of yours (from get_attachment or another function that returns a file), or files on a page you can read (from its link /f/<id>)."
     examples:
       - title: A new draft with an attachment

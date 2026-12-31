@@ -80,7 +80,12 @@ export const listCollaborators = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -161,7 +166,12 @@ export const listContracts = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -241,7 +251,12 @@ export const listContractsFr = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -326,7 +341,12 @@ export const listWorkedTime = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -396,7 +416,12 @@ export const listAbsences = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -484,6 +509,7 @@ export const getPayslip = defineFunction({
         "description": "contractId of the row of list_payslips."
       },
       "payslip_id": {
+        "personal": true,
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]{1,64}$",
         "description": "payslipId of the same row of list_payslips."
@@ -528,7 +554,12 @@ export const listMealVouchers = defineFunction({
         "maximum": 50,
         "description": "Items per page, 10 when omitted, 50 at most."
       },
-      "cursor": {"type": "string", "minLength": 1, "description": "next_cursor of the previous page, as is."},
+      "cursor": {
+        "personal": true,
+        "type": "string",
+        "minLength": 1,
+        "description": "next_cursor of the previous page, as is."
+      },
       "all_pages": {"type": "boolean", "description": "Read the following pages too, up to max_pages (at most 40)."},
       "max_pages": {
         "type": "integer",
@@ -744,7 +775,7 @@ export const createContract = defineFunction({
         "personal": true,
         "description": "The employee's id, from create_collaborator or list_collaborators."
       },
-      "job_title": {"type": "string", "minLength": 1, "description": "Job title."},
+      "job_title": {"type": "string", "minLength": 1, "description": "Job title.", "personal": true},
       "start_date": {
         "type": "string",
         "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
@@ -901,7 +932,8 @@ export const cancelAbsence = defineFunction({
       "absence_id": {
         "type": "string",
         "pattern": "^[A-Za-z0-9_-]{1,64}$",
-        "description": "The absence's id, from list_absences."
+        "description": "The absence's id, from list_absences.",
+        "personal": true
       },
       "comment": {
         "type": "string",
@@ -1016,7 +1048,7 @@ export const connector = defineConnector({
   name: "payfit",
   label: "PayFit",
   namespace: "payfit",
-  version: "2.0.0",
+  version: "2.0.1",
   apiVersion: "Partner API 1.0",
   description: "PayFit, payroll and HR of one company: its employees and their contracts, absences, payslips, worked time, meal vouchers, health insurance and provident fund, and the payroll accounting entries of a month. Writes, each confirmed: a new employee, their contract, an absence, an affiliation. Bank details, social security numbers, addresses and the reason of an absence never come out.",
   logoDomain: "payfit.com",

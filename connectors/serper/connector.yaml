@@ -29,7 +29,7 @@ connector:
   logo_domain: serper.dev
   terms: { url: "https://serper.dev/terms", checked_on: "2026-12-29" }
   namespace: serper
-  version: 1.1.2
+  version: 1.1.3
   api_version: v1
   base_url: https://google.serper.dev
   auth:
@@ -78,10 +78,10 @@ functions:
       additionalProperties: false
       required: [query]
       properties:
-        query: &query { type: string, minLength: 1, description: "The query, as typed in Google; Google operators (site:, quotes, -word) work." }
+        query: &query { type: string, minLength: 1, description: "The query, as typed in Google; Google operators (site:, quotes, -word) work.", personal: true }
         num: &num { type: integer, minimum: 1, maximum: 100, default: 10, description: "Number of results, at most 100; a larger page can cost more than one credit." }
         page: &page { type: integer, minimum: 1, default: 1, description: "Results page, from 1." }
-        location: &location { type: string, minLength: 1, description: "Place the results are biased toward, as Google names it: Paris, France." }
+        location: &location { type: string, minLength: 1, description: "Place the results are biased toward, as Google names it: Paris, France.", personal: true }
         country: &country { type: string, pattern: "^[a-z]{2}$", description: "Country of the results (Google gl), two lower-case letters: fr, us, de." }
         language: &language { type: string, pattern: "^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$", description: "Language of the results (Google hl): fr, en, pt-br." }
         tbs: &tbs { type: string, minLength: 1, description: "Google date filter: qdr:h (past hour), qdr:d (day), qdr:w (week), qdr:m (month), qdr:y (year)." }
@@ -247,10 +247,10 @@ functions:
         cid: *cid
         fid: { type: string, minLength: 1, description: "Google feature id of a place (fid of a Maps result)." }
         place_id: *place_id
-        query: { type: string, minLength: 1, description: "Free-text lookup of the place, instead of an id." }
+        query: { type: string, minLength: 1, description: "Free-text lookup of the place, instead of an id.", personal: true }
         sort_by: { type: string, enum: [mostRelevant, newest, highestRating, lowestRating], description: "Order of the reviews; mostRelevant upstream when omitted." }
         topic_id: { type: string, minLength: 1, description: "Only the reviews of this topic." }
-        next_page_token: { type: string, minLength: 1, description: "nextPageToken of the previous page." }
+        next_page_token: { type: string, minLength: 1, description: "nextPageToken of the previous page.", personal: true }
         country: *country
         language: *language
     examples:
@@ -349,7 +349,7 @@ functions:
       additionalProperties: false
       required: [url]
       properties:
-        url: { type: string, pattern: "^https?://\\S+$", description: "Public address of the image." }
+        url: { type: string, pattern: "^https?://\\S+$", description: "Public address of the image.", personal: true }
         country: *country
         language: *language
     examples:

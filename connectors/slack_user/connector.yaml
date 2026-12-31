@@ -87,7 +87,7 @@ connector:
   logo_domain: slack.com
   terms: { url: "https://slack.com/terms-of-service/user", checked_on: "2026-12-29" }
   namespace: slack_user
-  version: 2.2.0
+  version: 2.2.1
   api_version: Web API
   base_url: https://slack.com/api
   # A user token speaks for one person: posts go out under their name, their DMs are read.
@@ -235,7 +235,7 @@ functions:
           description: "im, mpim, or both comma-separated."
         exclude_archived: { const: true, description: "Leave the archived conversations out. Omit otherwise." }
         limit: { type: integer, minimum: 1, maximum: 999, description: "Conversations per page (Slack's default: 100, 200 at most advised); Slack may return fewer, even when more remain." }
-        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
+        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page.", personal: true }
     examples:
       - { title: The person's DMs, input: { types: im } }
       - { title: DMs and group DMs, input: { types: "im,mpim" } }
@@ -260,7 +260,7 @@ functions:
       properties:
         channel: &dm_id { type: string, pattern: "^D[A-Z0-9]+$", description: "Direct-message conversation id (D…)." }
         limit: &limit { type: integer, minimum: 1, maximum: 1000, description: "Messages per page; Slack may return fewer." }
-        cursor: &cursor { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
+        cursor: &cursor { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page.", personal: true }
         oldest: &oldest { type: string, pattern: "^[0-9]+(\\.[0-9]+)?$", description: "Only messages after this ts (exclusive)." }
         latest: &latest { type: string, pattern: "^[0-9]+(\\.[0-9]+)?$", description: "Only messages before this ts (exclusive)." }
         inclusive: &inclusive { const: true, description: "Also return the messages sitting exactly on oldest or latest. Omit otherwise." }
@@ -343,7 +343,7 @@ functions:
       additionalProperties: false
       required: [channel]
       properties:
-        channel: { type: string, minLength: 1, description: "Channel id (C…, G…), DM id (D…, from open_dm), or channel name." }
+        channel: { type: string, minLength: 1, description: "Channel id (C…, G…), DM id (D…, from open_dm), or channel name.", personal: true }
         text:
           type: string
           minLength: 1
@@ -388,7 +388,7 @@ functions:
       additionalProperties: false
       required: [channel, ts]
       properties:
-        channel: &channel_id { type: string, minLength: 1, description: "Channel or DM id (C…, G…, D…)." }
+        channel: &channel_id { type: string, minLength: 1, description: "Channel or DM id (C…, G…, D…).", personal: true }
         ts: *message_ts
         text: { type: string, minLength: 1, personal: true, description: "New message text (mrkdwn)." }
         blocks: *blocks
@@ -540,7 +540,7 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: &channel_name { type: string, minLength: 1, maxLength: 80, pattern: "^[^A-Z\\s.]+$", description: "Channel name: lowercase, no space nor period, at most 80 characters." }
+        name: &channel_name { type: string, minLength: 1, maxLength: 80, pattern: "^[^A-Z\\s.]+$", description: "Channel name: lowercase, no space nor period, at most 80 characters.", personal: true }
         is_private: { type: boolean, description: "true: a private channel. Absent: a public one." }
     examples:
       - { title: A public channel, input: { name: project-launch } }
@@ -560,7 +560,7 @@ functions:
       additionalProperties: false
       required: [channel, users]
       properties:
-        channel: &managed_channel { type: string, minLength: 1, description: "Channel id (C…, G…)." }
+        channel: &managed_channel { type: string, minLength: 1, description: "Channel id (C…, G…).", personal: true }
         users: { type: string, pattern: "^[UW][A-Z0-9]+(,[UW][A-Z0-9]+){0,99}$", personal: true, description: "Comma-separated user ids (U…), at most 100." }
     examples:
       - { title: Add two members, input: { channel: C0000000001, users: "U0000000001,U0000000002" } }
@@ -653,7 +653,7 @@ functions:
       required: [channel, topic]
       properties:
         channel: *managed_channel
-        topic: { type: string, maxLength: 250, description: "New topic, at most 250 characters; empty clears it." }
+        topic: { type: string, maxLength: 250, description: "New topic, at most 250 characters; empty clears it.", personal: true }
     examples:
       - { title: Set a topic, input: { channel: C0000000001, topic: "Launch on 2027-01-15" } }
     call: { method: POST, path: /conversations.setTopic, body: { channel: channel, topic: topic } }
@@ -671,7 +671,7 @@ functions:
       required: [channel, purpose]
       properties:
         channel: *managed_channel
-        purpose: { type: string, maxLength: 250, description: "New purpose, at most 250 characters; empty clears it." }
+        purpose: { type: string, maxLength: 250, description: "New purpose, at most 250 characters; empty clears it.", personal: true }
     examples:
       - { title: Set a purpose, input: { channel: C0000000001, purpose: "Everything about the product launch." } }
     call: { method: POST, path: /conversations.setPurpose, body: { channel: channel, purpose: purpose } }

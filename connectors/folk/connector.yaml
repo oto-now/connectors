@@ -73,7 +73,7 @@ connector:
   logo_domain: folk.app
   terms: { url: "https://www.folk.app/terms-of-use", checked_on: "2026-12-29" }
   namespace: folk
-  version: 1.0.5
+  version: 1.0.6
   api_version: v1 (OpenAPI 2025-06-09)
   base_url: https://api.folk.app/v1
   auth: { kind: bearer, token: api_key }
@@ -126,7 +126,7 @@ functions:
       additionalProperties: false
       required: [user_id]
       properties:
-        user_id: &user_id { type: string, minLength: 1, description: "User id (usr_…)." }
+        user_id: &user_id { type: string, minLength: 1, description: "User id (usr_…).", personal: true }
     examples:
       - { title: One user, input: { user_id: usr_00000000-0000-4000-8000-000000000001 } }
       - { title: The key's own user, input: { user_id: me } }
@@ -145,6 +145,7 @@ functions:
       additionalProperties: false
       properties:
         cursor: &cursor
+          personal: true
           type: string
           minLength: 1
           description: "Cursor of the next page: the cursor parameter of data.pagination.nextLink in the previous answer, URL-decoded (%3D is =). Absent: the first page."
@@ -184,7 +185,7 @@ functions:
       additionalProperties: false
       required: [name, visibility]
       properties:
-        name: &group_name { type: string, minLength: 1, maxLength: 255 }
+        name: &group_name { type: string, minLength: 1, maxLength: 255, personal: true }
         visibility: &visibility { type: string, enum: [public, private] }
     examples:
       - { title: A private group for a pipeline, input: { name: Partners 2027, visibility: private } }
@@ -352,7 +353,7 @@ functions:
         group_id: *group_id
         entity_type: *entity_type
         type: { type: string, enum: [textField, dateField, userField, contactField, objectField, singleSelect, multipleSelect, numericField] }
-        name: { type: string, minLength: 1, maxLength: 500 }
+        name: { type: string, minLength: 1, maxLength: 500, personal: true }
         options:
           type: array
           maxItems: 1000
@@ -405,7 +406,7 @@ functions:
         group_id: *group_id
         entity_type: *entity_type
         custom_field_name: *custom_field_name
-        name: { type: string, minLength: 1, maxLength: 500, description: "New name." }
+        name: { type: string, minLength: 1, maxLength: 500, description: "New name.", personal: true }
         config: *numeric_config
         add_options: { type: array, maxItems: 100, items: *option }
         remove_options: { type: array, maxItems: 100, items: { type: string, minLength: 1, description: "Option id." } }
@@ -453,14 +454,14 @@ functions:
         full_name: &filter_personal { type: string, minLength: 1, personal: true, description: "Contains this text." }
         first_name: *filter_personal
         last_name: *filter_personal
-        job_title: &filter_text { type: string, minLength: 1, description: "Contains this text." }
+        job_title: &filter_text { type: string, minLength: 1, description: "Contains this text.", personal: true }
         description: *filter_text
         emails: *filter_personal
         phones: *filter_personal
         addresses: *filter_personal
         urls: *filter_personal
         groups: &filter_group { type: string, minLength: 1, description: "Group id (grp_…): members of this group." }
-        companies: &filter_company { type: string, minLength: 1, description: "Company id (com_…): linked to this company." }
+        companies: &filter_company { type: string, minLength: 1, description: "Company id (com_…): linked to this company.", personal: true }
         cursor: *cursor
     examples:
       - { title: People of one group, input: { groups: grp_00000000-0000-4000-8000-000000000001 } }
@@ -521,9 +522,9 @@ functions:
         last_name: &last_name { type: string, minLength: 1, maxLength: 500, personal: true }
         emails: &emails { type: array, minItems: 1, maxItems: 20, items: { type: string, minLength: 1, maxLength: 254 }, personal: true }
         phones: &phones { type: array, minItems: 1, maxItems: 20, items: { type: string, minLength: 1, maxLength: 30 }, personal: true }
-        job_title: &job_title { type: string, minLength: 1, maxLength: 500 }
+        job_title: &job_title { type: string, minLength: 1, maxLength: 500, personal: true }
         urls: &urls { type: array, minItems: 1, maxItems: 20, items: { type: string, minLength: 1, maxLength: 2048 }, personal: true }
-        description: &description { type: string, minLength: 1, maxLength: 5000 }
+        description: &description { type: string, minLength: 1, maxLength: 5000, personal: true }
         full_name: &full_name { type: string, maxLength: 1000, personal: true }
         birthday: &birthday { type: [string, "null"], pattern: "^(\\d{4}-\\d{2}-\\d{2})?$", personal: true, description: "YYYY-MM-DD; empty or null clears it." }
         gender: &gender { type: [string, "null"], enum: [Male, Female, Unknown, Other, null], personal: true }
@@ -536,7 +537,7 @@ functions:
             additionalProperties: false
             required: [id]
             properties:
-              id: { type: string, minLength: 1 }
+              id: { type: string, minLength: 1, personal: true }
         companies: &person_companies
           type: array
           maxItems: 20
@@ -548,7 +549,7 @@ functions:
                 additionalProperties: false
                 required: [name]
                 properties:
-                  name: { type: string, minLength: 1, maxLength: 1000 }
+                  name: { type: string, minLength: 1, maxLength: 1000, personal: true }
         addresses: &addresses { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 500 }, personal: true }
         custom_field_values: &custom_field_values
           type: object
@@ -601,10 +602,10 @@ functions:
         first_name: { type: string, maxLength: 500, personal: true }
         last_name: { type: string, maxLength: 500, personal: true }
         full_name: *full_name
-        description: { type: string, maxLength: 5000 }
+        description: { type: string, maxLength: 5000, personal: true }
         birthday: *birthday
         gender: *gender
-        job_title: { type: string, maxLength: 500 }
+        job_title: { type: string, maxLength: 500, personal: true }
         groups: *groups
         companies: *person_companies
         addresses: *addresses
@@ -731,11 +732,11 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, maxLength: 1000 }
+        name: { type: string, maxLength: 1000, personal: true }
         emails: *emails
-        industry: { type: string, minLength: 1, maxLength: 1000 }
-        description: { type: string, maxLength: 5000 }
-        funding_raised: &funding { anyOf: [{ type: number }, { type: string, minLength: 1, maxLength: 20 }, { type: "null" }] }
+        industry: { type: string, minLength: 1, maxLength: 1000, personal: true }
+        description: { type: string, maxLength: 5000, personal: true }
+        funding_raised: &funding { anyOf: [{ type: number }, { type: string, minLength: 1, maxLength: 20 }, { type: "null" }], personal: true }
         last_funding_date: &funding_date { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         foundation_year: &foundation_year { anyOf: [{ type: string, pattern: "^\\d{4}$" }, { type: number, minimum: 1000, maximum: 2100 }, { type: "null" }] }
         employee_range: &employee_range { type: [string, "null"], enum: ["1-10", "11-50", "51-200", "201-500", "501-1000", "1001-5000", "5001-10000", "10000+", null] }
@@ -780,11 +781,11 @@ functions:
       required: [company_id]
       properties:
         company_id: *company_id
-        name: { type: string, maxLength: 1000 }
-        description: { type: string, maxLength: 5000 }
+        name: { type: string, maxLength: 1000, personal: true }
+        description: { type: string, maxLength: 5000, personal: true }
         funding_raised: *funding
         last_funding_date: *funding_date
-        industry: { type: [string, "null"], maxLength: 1000 }
+        industry: { type: [string, "null"], maxLength: 1000, personal: true }
         foundation_year: *foundation_year
         employee_range: *employee_range
         groups: *groups
@@ -899,10 +900,10 @@ functions:
       properties:
         group_id: *group_id
         object_type: *object_type
-        name: { type: string, maxLength: 1000 }
+        name: { type: string, maxLength: 1000, personal: true }
         people: &linked { type: array, minItems: 1, maxItems: 20, items: *id_object }
         companies: *linked
-        custom_fields: { type: object, minProperties: 1, description: "Custom field values by field name: {Status: Qualified}." }
+        custom_fields: { type: object, minProperties: 1, description: "Custom field values by field name: {Status: Qualified}.", personal: true }
     examples:
       - title: A deal with its company
         input:
@@ -933,10 +934,10 @@ functions:
         group_id: *group_id
         object_type: *object_type
         deal_id: *deal_id
-        name: { type: string, maxLength: 1000 }
+        name: { type: string, maxLength: 1000, personal: true }
         people: &links { type: array, maxItems: 20, items: *id_object }
         companies: *links
-        custom_field_values: { type: object, description: "Custom field values by field name: {Status: Won}." }
+        custom_field_values: { type: object, description: "Custom field values by field name: {Status: Won}.", personal: true }
     examples:
       - { title: Move a deal to won, input: { group_id: grp_00000000-0000-4000-8000-000000000001, object_type: deals, deal_id: obj_00000000-0000-4000-8000-000000000001, custom_field_values: { Status: Won } } }
     call:
@@ -992,10 +993,10 @@ functions:
               firstName: { type: string, maxLength: 500, personal: true }
               lastName: { type: string, maxLength: 500, personal: true }
               fullName: *full_name
-              description: { type: string, maxLength: 5000 }
+              description: { type: string, maxLength: 5000, personal: true }
               birthday: *birthday
               gender: *gender
-              jobTitle: { type: string, maxLength: 500 }
+              jobTitle: { type: string, maxLength: 500, personal: true }
               groups: *groups
               companies: *person_companies
               addresses: *addresses
@@ -1041,10 +1042,10 @@ functions:
               firstName: { type: string, maxLength: 500, personal: true }
               lastName: { type: string, maxLength: 500, personal: true }
               fullName: *full_name
-              description: { type: string, maxLength: 5000 }
+              description: { type: string, maxLength: 5000, personal: true }
               birthday: *birthday
               gender: *gender
-              jobTitle: { type: string, maxLength: 500 }
+              jobTitle: { type: string, maxLength: 500, personal: true }
               groups: *groups
               companies: *person_companies
               addresses: *addresses
@@ -1084,11 +1085,11 @@ functions:
             type: object
             additionalProperties: false
             properties: &company_record
-              name: { type: string, maxLength: 1000 }
-              description: { type: string, maxLength: 5000 }
+              name: { type: string, maxLength: 1000, personal: true }
+              description: { type: string, maxLength: 5000, personal: true }
               fundingRaised: *funding
               lastFundingDate: *funding_date
-              industry: { type: [string, "null"], maxLength: 1000 }
+              industry: { type: [string, "null"], maxLength: 1000, personal: true }
               foundationYear: *foundation_year
               employeeRange: *employee_range
               groups: *groups
@@ -1127,11 +1128,11 @@ functions:
             required: [id]
             properties:
               id: *company_id
-              name: { type: string, maxLength: 1000 }
-              description: { type: string, maxLength: 5000 }
+              name: { type: string, maxLength: 1000, personal: true }
+              description: { type: string, maxLength: 5000, personal: true }
               fundingRaised: *funding
               lastFundingDate: *funding_date
-              industry: { type: [string, "null"], maxLength: 1000 }
+              industry: { type: [string, "null"], maxLength: 1000, personal: true }
               foundationYear: *foundation_year
               employeeRange: *employee_range
               groups: *groups
@@ -1174,10 +1175,10 @@ functions:
             type: object
             additionalProperties: false
             properties: &deal_record
-              name: { type: string, maxLength: 1000 }
+              name: { type: string, maxLength: 1000, personal: true }
               people: *links
               companies: *links
-              customFieldValues: { type: object, description: "Custom field values by field name." }
+              customFieldValues: { type: object, description: "Custom field values by field name.", personal: true }
     examples:
       - title: Two deals
         input:
@@ -1214,10 +1215,10 @@ functions:
             required: [id]
             properties:
               id: *deal_id
-              name: { type: string, maxLength: 1000 }
+              name: { type: string, maxLength: 1000, personal: true }
               people: *links
               companies: *links
-              customFieldValues: { type: object, description: "Custom field values by field name." }
+              customFieldValues: { type: object, description: "Custom field values by field name.", personal: true }
     examples:
       - title: Two deals won
         input:
@@ -1269,7 +1270,7 @@ functions:
           required: [id]
           description: "The person (per_…) or company (com_…), {id}."
           properties:
-            id: { type: string, minLength: 1 }
+            id: { type: string, minLength: 1, personal: true }
         content: &note_content { type: string, minLength: 1, maxLength: 100000, personal: true }
         visibility: *visibility
     examples:
@@ -1356,7 +1357,7 @@ functions:
       additionalProperties: false
       required: [entity_id]
       properties:
-        entity_id: &entity_id { type: string, minLength: 1, description: "Person (per_…) or company (com_…) id." }
+        entity_id: &entity_id { type: string, minLength: 1, description: "Person (per_…) or company (com_…) id.", personal: true }
         cursor: *cursor
     examples:
       - { title: What we said to each other, input: { entity_id: per_00000000-0000-4000-8000-000000000001 } }
@@ -1505,14 +1506,14 @@ functions:
       required: [entity, title, due_at]
       properties:
         entity: *entity
-        title: { type: string, minLength: 1, maxLength: 255 }
+        title: { type: string, minLength: 1, maxLength: 255, personal: true }
         due_at: &due_at { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "YYYY-MM-DD." }
         due_time: { type: string, pattern: "^\\d{2}:\\d{2}$", description: "HH:mm." }
-        description: { type: string, minLength: 1, maxLength: 10000 }
+        description: { type: string, minLength: 1, maxLength: 10000, personal: true }
         recurrence_frequency: { type: string, enum: [weekday, weekly, biweekly, monthly, quarterly, yearly] }
         assigned_users:
           anyOf: &assigned_users_create
-            - { type: array, minItems: 1, maxItems: 50, items: &by_id { type: object, additionalProperties: false, required: [id], properties: { id: { type: string, minLength: 1 } } } }
+            - { type: array, minItems: 1, maxItems: 50, items: &by_id { type: object, additionalProperties: false, required: [id], properties: { id: { type: string, minLength: 1, personal: true } } } }
             - { type: array, minItems: 1, maxItems: 50, items: &by_email { type: object, additionalProperties: false, required: [email], properties: { email: { type: string, minLength: 3, maxLength: 254, personal: true } } } }
           description: "Assignees, all by id [{id}] or all by email [{email}]."
         is_public: { type: boolean }
@@ -1551,10 +1552,10 @@ functions:
       required: [task_id]
       properties:
         task_id: *task_id
-        title: { type: string, minLength: 1, maxLength: 255 }
+        title: { type: string, minLength: 1, maxLength: 255, personal: true }
         due_at: *due_at
         due_time: { type: [string, "null"], pattern: "^\\d{2}:\\d{2}$" }
-        description: { type: [string, "null"], maxLength: 10000 }
+        description: { type: [string, "null"], maxLength: 10000, personal: true }
         recurrence_frequency: { type: [string, "null"], enum: [weekday, weekly, biweekly, monthly, quarterly, yearly, null] }
         assigned_users:
           anyOf:
@@ -1663,7 +1664,7 @@ functions:
       required: [entity, name, recurrence_rule, visibility]
       properties:
         entity: *entity
-        name: { type: string, minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 255, personal: true }
         recurrence_rule: &recurrence_rule { type: string, minLength: 1, maxLength: 150, description: "iCalendar RRULE with DTSTART: DTSTART;TZID=Europe/Paris:20261029T093000\nRRULE:FREQ=DAILY;COUNT=1" }
         visibility: *visibility
     examples:
@@ -1703,7 +1704,7 @@ functions:
       required: [reminder_id]
       properties:
         reminder_id: *reminder_id
-        name: { type: string, minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 255, personal: true }
         recurrence_rule: *recurrence_rule
         visibility: *visibility
         assigned_users:
@@ -1784,7 +1785,7 @@ functions:
       additionalProperties: false
       required: [name, target_url, subscribed_events]
       properties:
-        name: { type: string, minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 255, personal: true }
         target_url: &target_url { type: string, pattern: "^https://", maxLength: 2048, personal: true }
         subscribed_events: &subscribed_events
           type: array
@@ -1854,7 +1855,7 @@ functions:
       required: [webhook_id]
       properties:
         webhook_id: *webhook_id
-        name: { type: string, minLength: 1, maxLength: 255 }
+        name: { type: string, minLength: 1, maxLength: 255, personal: true }
         target_url: *target_url
         subscribed_events: *subscribed_events
         status: { type: string, enum: [active, inactive] }

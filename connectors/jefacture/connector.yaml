@@ -23,7 +23,7 @@ connector:
   logo_domain: jefacture.com
   terms: { none: not_found }
   namespace: jefacture
-  version: 1.0.1
+  version: 1.0.2
   api_version: "2026-10"
   base_url: https://api.btx.fr.banqup.com
   auth:
@@ -151,10 +151,12 @@ functions:
           minLength: 10
           description: "Updated on or after this date or ISO 8601 date-time."
         document_number:
+          personal: true
           type: string
           minLength: 1
           description: "Part of the document number."
         counterpart:
+          personal: true
           type: string
           minLength: 1
           description: "Part of the customer's or supplier's name."
@@ -323,10 +325,12 @@ functions:
           enum: [CUSTOMER, SUPPLIER]
           description: "Customers or suppliers."
         search:
+          personal: true
           type: string
           minLength: 1
           description: "Part of the name."
         identifier:
+          personal: true
           type: string
           minLength: 1
           description: "A legal identifier, as key:value."

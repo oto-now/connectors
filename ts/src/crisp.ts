@@ -112,7 +112,8 @@ export const listConversations = defineFunction({
       "filter_assigned": {
         "type": "string",
         "minLength": 1,
-        "description": "Only the conversations assigned to this operator user id."
+        "description": "Only the conversations assigned to this operator user id.",
+        "personal": true
       },
       "filter_unassigned": {"type": "integer", "enum": [0, 1], "description": "1: only conversations assigned to nobody."},
       "filter_date_start": {
@@ -172,7 +173,8 @@ export const searchConversations = defineFunction({
       "filter_assigned": {
         "type": "string",
         "minLength": 1,
-        "description": "Only the conversations assigned to this operator user id."
+        "description": "Only the conversations assigned to this operator user id.",
+        "personal": true
       },
       "filter_unassigned": {"type": "integer", "enum": [0, 1], "description": "1: only conversations assigned to nobody."},
       "filter_date_start": {
@@ -638,7 +640,7 @@ export const listHelpdeskTree = defineFunction({
       "content_type": {"type": "string", "enum": ["articles", "guides", "references", "news"]},
       "page_number": {"type": "integer", "minimum": 1, "default": 1, "description": "Page number, from 1."},
       "sub_path": {"type": "string", "minLength": 1, "description": "Directory of the tree to list from (default /)."},
-      "search_title": {"type": "string", "minLength": 1, "description": "Text searched in the titles."},
+      "search_title": {"type": "string", "minLength": 1, "description": "Text searched in the titles.", "personal": true},
       "search_filter_status": {"type": "string", "enum": ["visible", "hidden", "draft", "featured"]},
       "filter_date_start": {"type": "string", "format": "date-time", "description": "From this entry update date (ISO 8601)."},
       "filter_date_end": {"type": "string", "format": "date-time", "description": "Up to this entry update date (ISO 8601)."}
@@ -936,7 +938,7 @@ export const setConversationSegments = defineFunction({
         "type": "array",
         "uniqueItems": true,
         "maxItems": 100,
-        "items": {"type": "string", "minLength": 1, "maxLength": 100},
+        "items": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
         "description": "The whole list of segments."
       }
     }
@@ -1115,7 +1117,7 @@ export const setPersonSegments = defineFunction({
         "type": "array",
         "uniqueItems": true,
         "maxItems": 100,
-        "items": {"type": "string", "minLength": 1, "maxLength": 100},
+        "items": {"type": "string", "minLength": 1, "maxLength": 100, "personal": true},
         "description": "The whole list of segments."
       }
     }
@@ -1143,7 +1145,7 @@ export const connector = defineConnector({
   name: "crisp",
   label: "Crisp",
   namespace: "crisp",
-  version: "1.1.4",
+  version: "1.1.5",
   apiVersion: "REST API V1",
   logoDomain: "crisp.chat",
   logo: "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",

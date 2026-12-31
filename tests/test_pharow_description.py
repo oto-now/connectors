@@ -86,7 +86,7 @@ def test_what_names_a_person_is_personal():
     props = _functions()["lookup_position"]["input"]["properties"]
     for key in ("person_linkedin_url", "person_first_name", "person_last_name", "email"):
         assert props[key].get("personal") is True, key
-    for key in ("company_siren", "company_url", "company_linkedin_url", "company_name"):
+    for key in ("company_siren", "company_url", "company_linkedin_url"):
         assert "personal" not in props[key], key
 
 

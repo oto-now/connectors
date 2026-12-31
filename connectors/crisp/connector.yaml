@@ -101,7 +101,7 @@ connector:
   logo_domain: crisp.chat
   terms: { url: "https://crisp.chat/en/terms/", checked_on: "2026-12-29" }
   namespace: crisp
-  version: 1.1.4
+  version: 1.1.5
   api_version: REST API V1
   base_url: https://api.crisp.chat/v1/website/{website_id}
   auth:
@@ -223,7 +223,7 @@ functions:
         filter_unread: &c_filter_unread { type: integer, enum: [0, 1], description: "1: only conversations with unread messages." }
         filter_resolved: &c_filter_resolved { type: integer, enum: [0, 1], description: "1: only resolved conversations." }
         filter_not_resolved: &c_filter_not_resolved { type: integer, enum: [0, 1], description: "1: only conversations not resolved." }
-        filter_assigned: &c_filter_assigned { type: string, minLength: 1, description: "Only the conversations assigned to this operator user id." }
+        filter_assigned: &c_filter_assigned { type: string, minLength: 1, description: "Only the conversations assigned to this operator user id.", personal: true }
         filter_unassigned: &c_filter_unassigned { type: integer, enum: [0, 1], description: "1: only conversations assigned to nobody." }
         filter_date_start: &c_filter_date_start { type: string, format: date-time, description: "From this update date (ISO 8601, e.g. 2026-03-01T17:00:00.000Z)." }
         filter_date_end: &c_filter_date_end { type: string, format: date-time, description: "Up to this update date (ISO 8601)." }
@@ -612,7 +612,7 @@ functions:
         content_type: *content_type
         page_number: *page_number
         sub_path: { type: string, minLength: 1, description: "Directory of the tree to list from (default /)." }
-        search_title: { type: string, minLength: 1, description: "Text searched in the titles." }
+        search_title: { type: string, minLength: 1, description: "Text searched in the titles.", personal: true }
         search_filter_status: { type: string, enum: [visible, hidden, draft, featured] }
         filter_date_start: { type: string, format: date-time, description: "From this entry update date (ISO 8601)." }
         filter_date_end: { type: string, format: date-time, description: "Up to this entry update date (ISO 8601)." }
@@ -784,7 +784,7 @@ functions:
       required: [session_id, segments]
       properties:
         session_id: *session_id
-        segments: &segments { type: array, uniqueItems: true, maxItems: 100, items: { type: string, minLength: 1, maxLength: 100 }, description: "The whole list of segments." }
+        segments: &segments { type: array, uniqueItems: true, maxItems: 100, items: { type: string, minLength: 1, maxLength: 100, personal: true }, description: "The whole list of segments." }
     examples:
       - title: Two segments on a conversation
         input: { session_id: "session_700c65e1-85e2-465a-b9ac-ecb5ec2c9881", segments: [callback, documents] }

@@ -60,7 +60,7 @@ connector:
   logo_domain: usepastel.com
   terms: { url: "https://usepastel.com/terms", checked_on: "2026-12-29" }
   namespace: pastel
-  version: 1.0.0
+  version: 1.0.1
   api_version: v1
   base_url: https://api.usepastel.com/v1
   auth: { kind: bearer, token: api_key }
@@ -148,7 +148,7 @@ functions:
       additionalProperties: false
       required: [link_id]
       properties:
-        link_id: { type: string, pattern: "^[A-Za-z0-9_-]+$", description: "The id after /link/ in the canvas link." }
+        link_id: { type: string, pattern: "^[A-Za-z0-9_-]+$", description: "The id after /link/ in the canvas link.", personal: true }
     examples:
       - title: A canvas from its link
         input: { link_id: ab12cd34 }

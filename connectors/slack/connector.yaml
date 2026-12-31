@@ -98,7 +98,7 @@ connector:
   logo_domain: slack.com
   terms: { url: "https://slack.com/main-services-agreement", checked_on: "2026-12-29" }
   namespace: slack
-  version: 2.2.0
+  version: 2.2.1
   api_version: Web API
   base_url: https://slack.com/api
   accesses:
@@ -227,7 +227,7 @@ functions:
           description: "Comma-separated kinds among public_channel, private_channel, mpim, im. Absent: public_channel."
         exclude_archived: { const: true, description: "Leave the archived channels out. Omit otherwise." }
         limit: { type: integer, minimum: 1, maximum: 999, description: "Conversations per page (Slack's default: 100, 200 at most advised); Slack may return fewer, even when more remain." }
-        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
+        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page.", personal: true }
     examples:
       - { title: The public channels, input: {} }
       - { title: Public and private channels, input: { types: "public_channel,private_channel" } }
@@ -297,7 +297,7 @@ functions:
       properties:
         channel: *channel_id
         limit: &limit { type: integer, minimum: 1, maximum: 1000, description: "Messages per page; Slack may return fewer." }
-        cursor: &cursor { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
+        cursor: &cursor { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page.", personal: true }
         oldest: &oldest { type: string, pattern: "^[0-9]+(\\.[0-9]+)?$", description: "Only messages after this ts (exclusive)." }
         latest: &latest { type: string, pattern: "^[0-9]+(\\.[0-9]+)?$", description: "Only messages before this ts (exclusive)." }
         inclusive: &inclusive { const: true, description: "Also return the messages sitting exactly on oldest or latest. Omit otherwise." }
@@ -686,7 +686,7 @@ functions:
       additionalProperties: false
       required: [name]
       properties:
-        name: &channel_name { type: string, minLength: 1, maxLength: 80, pattern: "^[^A-Z\\s.]+$", description: "Channel name: lowercase, no space nor period, at most 80 characters." }
+        name: &channel_name { type: string, minLength: 1, maxLength: 80, pattern: "^[^A-Z\\s.]+$", description: "Channel name: lowercase, no space nor period, at most 80 characters.", personal: true }
         is_private: { type: boolean, description: "true: a private channel. Absent: a public one." }
     examples:
       - { title: A public channel, input: { name: project-launch } }
@@ -784,7 +784,7 @@ functions:
       required: [channel, topic]
       properties:
         channel: *managed_channel
-        topic: { type: string, maxLength: 250, description: "New topic, at most 250 characters; empty clears it." }
+        topic: { type: string, maxLength: 250, description: "New topic, at most 250 characters; empty clears it.", personal: true }
     examples:
       - { title: Set a topic, input: { channel: C0000000001, topic: "Launch on 2027-01-15" } }
     call: { method: POST, path: /conversations.setTopic, body: { channel: channel, topic: topic } }
@@ -802,7 +802,7 @@ functions:
       required: [channel, purpose]
       properties:
         channel: *managed_channel
-        purpose: { type: string, maxLength: 250, description: "New purpose, at most 250 characters; empty clears it." }
+        purpose: { type: string, maxLength: 250, description: "New purpose, at most 250 characters; empty clears it.", personal: true }
     examples:
       - { title: Set a purpose, input: { channel: C0000000001, purpose: "Everything about the product launch." } }
     call: { method: POST, path: /conversations.setPurpose, body: { channel: channel, purpose: purpose } }
