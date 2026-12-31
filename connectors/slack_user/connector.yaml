@@ -43,7 +43,8 @@
 #
 # Pagination: conversations.history by cursor (response_metadata.next_cursor, has_more), declared; not
 # conversations.replies, which repeats the thread's parent first on every page. search.messages pages by number, and
-# the client takes no page: one page. conversations.list: the client reads the first page only.
+# the client takes no page: one page. conversations.list by cursor too (2.2.0, the client's list_channels_page), without
+# more: it returns no has_more, an empty next_cursor is the last page.
 #
 # Values the client sets when the call does not give them, not declared as defaults (the host sends only what the call
 # gives): limit 50 (history, replies), count 20 (search_messages). list_channels takes types, required: absent, the
@@ -86,7 +87,7 @@ connector:
   logo_domain: slack.com
   terms: { url: "https://slack.com/terms-of-service/user", checked_on: "2026-12-29" }
   namespace: slack_user
-  version: 2.1.0
+  version: 2.2.0
   api_version: Web API
   base_url: https://slack.com/api
   # A user token speaks for one person: posts go out under their name, their DMs are read.
@@ -219,7 +220,8 @@ functions:
     class: read
     description: >-
       List the person's direct conversations: im (one-to-one DMs: id D…, user)
-      and mpim (group DMs). One page only (Slack's default size). The workspace
+      and mpim (group DMs). A page may be short and not the last: while a cursor
+      is given back, the list is incomplete; pass it as cursor, or all_pages. The workspace
       channels are listed on the bot side (connectors/slack). In French: lister
       mes messages privés, mes conversations privées slack.
     input:
@@ -231,10 +233,14 @@ functions:
           type: string
           pattern: "^(im|mpim)(,(im|mpim))?$"
           description: "im, mpim, or both comma-separated."
+        exclude_archived: { const: true, description: "Leave the archived conversations out. Omit otherwise." }
+        limit: { type: integer, minimum: 1, maximum: 999, description: "Conversations per page (Slack's default: 100, 200 at most advised); Slack may return fewer, even when more remain." }
+        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
     examples:
       - { title: The person's DMs, input: { types: im } }
       - { title: DMs and group DMs, input: { types: "im,mpim" } }
-    call: { method: GET, path: /conversations.list, query: { types: types } }
+    call: { method: GET, path: /conversations.list, query: { types: types, exclude_archived: exclude_archived, limit: limit, cursor: cursor } }
+    pagination: { kind: cursor, request_param: cursor, next: response_metadata.next_cursor, max_pages: 10 }
     output: { items: channels }
     cost: *request
 

@@ -419,7 +419,9 @@ class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
         self, types: str = "public_channel", as_user: Optional[bool] = None
     ) -> List[Dict[str, Any]]:
         """
-        List channels.
+        List channels: the FIRST PAGE ONLY, with no sign that more remain.
+        To list them all, or to know whether the list is complete, use
+        `list_channels_page()`.
 
         Args:
             types: Channel types (public_channel, private_channel, mpim, im)
@@ -429,11 +431,44 @@ class SlackClient(_ChannelsMixin, _IdentityMixin, _UsergroupsMixin):
         Returns:
             List of channels
         """
+        return self.list_channels_page(types=types, as_user=as_user).get("channels", [])
+
+    def list_channels_page(
+        self,
+        types: str = "public_channel",
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        exclude_archived: bool = False,
+        as_user: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        """
+        List one page of channels, with the cursor of the next one.
+
+        ⚠️ The size of a page says nothing: Slack may return fewer channels than
+        `limit`, even none, while more remain. The list is complete only when
+        `response_metadata.next_cursor` is empty or absent.
+
+        Args:
+            types: Channel types (public_channel, private_channel, mpim, im)
+            limit: Channels per page, 999 at most; None → Slack's default (100)
+            cursor: `response_metadata.next_cursor` of the previous page
+            exclude_archived: Leave the archived channels out
+            as_user: Token override; None → route by `types`, as `list_channels`
+
+        Returns:
+            Response data with "channels" array + "response_metadata.next_cursor"
+        """
         if as_user is None:
             wanted = {t.strip() for t in types.split(",") if t.strip()}
             as_user = self._prefer(want_user=bool(wanted) and wanted <= {"im", "mpim"})
-        data = self._request("GET", "conversations.list", as_user=as_user, params={"types": types})
-        return data.get("channels", [])
+        params: Dict[str, Any] = {"types": types}
+        if limit is not None:
+            params["limit"] = limit
+        if cursor:
+            params["cursor"] = cursor
+        if exclude_archived:
+            params["exclude_archived"] = "true"
+        return self._request("GET", "conversations.list", as_user=as_user, params=params)
 
     def add_reaction(self, channel: str, ts: str, name: str) -> Dict[str, Any]:
         """

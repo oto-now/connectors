@@ -49,8 +49,9 @@
 #
 # Pagination. conversations.history pages by cursor (response_metadata.next_cursor, has_more): declared. Not
 # conversations.replies: Slack repeats the thread's parent first on every page, so following the pages would return it
-# once per page; the agent passes cursor itself, as the client's caller does. conversations.list: the client reads the
-# first page only and takes no cursor; so does the description.
+# once per page; the agent passes cursor itself, as the client's caller does. conversations.list pages by cursor too
+# (2.2.0, the client's list_channels_page): declared, without more: it returns no has_more, an empty next_cursor is the
+# last page. A page may be short, even empty, and still carry a cursor: only the cursor says whether the list is complete.
 #
 # Values the client sets when the call does not give them: types public_channel (list_channels; Slack's default is the
 # same), limit 50 (history, replies; Slack's default is 100 for history, 1000 for replies). They are not declared as
@@ -97,7 +98,7 @@ connector:
   logo_domain: slack.com
   terms: { url: "https://slack.com/main-services-agreement", checked_on: "2026-12-29" }
   namespace: slack
-  version: 2.1.0
+  version: 2.2.0
   api_version: Web API
   base_url: https://slack.com/api
   accesses:
@@ -209,8 +210,10 @@ functions:
     class: read
     description: >-
       List the channels of the workspace visible to the Slack app: id, name,
-      is_private, is_member, topic, purpose, member count. One page only (Slack's
-      default size). types filters the kinds, comma-separated: public_channel
+      is_private, is_member, topic, purpose, member count. A page may be short
+      and not the last: while a cursor is given back, the list is incomplete;
+      pass it as cursor, or all_pages. types filters the kinds,
+      comma-separated: public_channel
       (Slack's default), private_channel (those the app is in), mpim, im (the
       app's own conversations, not a person's). In French: lister les canaux
       slack, chaînes slack.
@@ -222,10 +225,18 @@ functions:
           type: string
           pattern: "^(public_channel|private_channel|mpim|im)(,(public_channel|private_channel|mpim|im))*$"
           description: "Comma-separated kinds among public_channel, private_channel, mpim, im. Absent: public_channel."
+        exclude_archived: { const: true, description: "Leave the archived channels out. Omit otherwise." }
+        limit: { type: integer, minimum: 1, maximum: 999, description: "Conversations per page (Slack's default: 100, 200 at most advised); Slack may return fewer, even when more remain." }
+        cursor: { type: string, minLength: 1, description: "response_metadata.next_cursor of the previous page." }
     examples:
       - { title: The public channels, input: {} }
       - { title: Public and private channels, input: { types: "public_channel,private_channel" } }
-    call: { method: GET, path: /conversations.list, query: { types: types } }
+      - { title: The channels in use, input: { exclude_archived: true, limit: 200 } }
+    call:
+      method: GET
+      path: /conversations.list
+      query: { types: types, exclude_archived: exclude_archived, limit: limit, cursor: cursor }
+    pagination: { kind: cursor, request_param: cursor, next: response_metadata.next_cursor, max_pages: 10 }
     output: { items: channels }
     cost: &request { per: request }
 
