@@ -729,7 +729,7 @@ def test_a_revocation_is_carried_with_the_stable_identifier():
     assert "client_auth" not in revoke and "manage_url" not in revoke
 
 
-@pytest.mark.parametrize("name", ["google_calendar", "google_drive_files", "google_sheets"])
+@pytest.mark.parametrize("name", ["gmail", "google_calendar", "google_chat", "google_drive", "google_drive_files", "google_sheets"])
 def test_the_google_consents_opened_to_a_person_can_be_withdrawn(name):
     """Google retire d'un coup tous les jetons d'une personne pour un même projet : l'identifiant stable est exigé."""
     path = CONNECTORS / name / "connector.yaml"

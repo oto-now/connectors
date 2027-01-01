@@ -10,6 +10,10 @@
 # is not asked for: a consent at level read never inherits a broader scope
 # granted earlier to the same application.
 # Two access levels: read (drive.readonly) and full (drive).
+# The identity is read on Google's OpenID Connect userinfo endpoint, hence the
+# scopes openid and email at every level (sub never changes, an email can).
+# Google withdraws at once every token a person gave to the same Cloud project:
+# https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
 # Every call sets supportsAllDrives (export_file aside, whose endpoint does not
 # take it): without it, the items of shared drives are not found. fields is a
 # constant: Drive returns only the fields it names.
@@ -48,7 +52,7 @@ connector:
   logo_domain: drive.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: google_drive
-  version: 1.4.5
+  version: 1.5.0
   api_version: v3
   base_url: https://www.googleapis.com
   auth:
@@ -57,8 +61,8 @@ connector:
     token_url: https://oauth2.googleapis.com/token
     client_auth: body
     access_levels:
-      read: { scopes: ["https://www.googleapis.com/auth/drive.readonly"] }
-      full: { scopes: ["https://www.googleapis.com/auth/drive"] }
+      read: { scopes: ["https://www.googleapis.com/auth/drive.readonly", openid, email] }
+      full: { scopes: ["https://www.googleapis.com/auth/drive", openid, email] }
     scope_implies:
       "https://www.googleapis.com/auth/drive": ["https://www.googleapis.com/auth/drive.readonly"]
     authorize_params: { access_type: offline, prompt: select_account consent }
@@ -66,7 +70,16 @@ connector:
     refresh: refresh_token
     rotates: false
     expires_in_default: 3600
-    identity: { function: get_about, path: user.emailAddress }
+    identity:
+      url: https://openidconnect.googleapis.com/v1/userinfo
+      path: email
+      subject: sub
+      scopes: [openid, email]
+    revoke:
+      url: https://oauth2.googleapis.com/revoke
+      token: refresh_token
+      client_auth: none
+      manage_url: https://myaccount.google.com/connections
   modes: [byo_user]
   errors:
     - { status: 400, code: invalid_request, retryable: false,
