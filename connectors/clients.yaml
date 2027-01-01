@@ -40,6 +40,7 @@ described_by:
   google/gmail: gmail
   google/drive: google_drive
   google/calendar: google_calendar
+  google/chat: google_chat
   google/sheets: google_sheets
   # La description microsoft couvre les fichiers (SharePoint, OneDrive) d'une personne connectée : le consentement, ses
   # droits, le transport commun et la surface fichiers. Le courrier et l'agenda ont leur description, outlook et
@@ -158,7 +159,6 @@ without_description:
   webflow: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zapier: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   zerobounce: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
-  google/chat: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/docs: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/slides: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }
   google/tasks: { category: before_the_rule, reason: "antérieur à la règle du 05/10 : pas encore décrit" }

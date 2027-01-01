@@ -32,6 +32,13 @@ PERSONAL = {
         "update_event": {"calendar_id", "summary", "description", "location", "attendees"},
         "delete_event": {"calendar_id"},
     },
+    "google_chat": {
+        "list_spaces": {"page_token"},
+        "find_direct_message": {"user"},
+        "list_messages": {"filter", "page_token"},
+        "post_message": {"text"},
+        "reply_in_thread": {"text"},
+    },
     "google_drive": {
         "list_files": {"query", "page_token"},
         "list_shared_drives": {"query", "page_token"},

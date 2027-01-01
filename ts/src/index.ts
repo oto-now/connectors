@@ -25,6 +25,7 @@ import * as gemini from "./gemini"
 import * as gmail from "./gmail"
 import * as gocardless from "./gocardless"
 import * as googleCalendar from "./google_calendar"
+import * as googleChat from "./google_chat"
 import * as googleDocs from "./google_docs"
 import * as googleDrive from "./google_drive"
 import * as googleDriveFiles from "./google_drive_files"
@@ -115,6 +116,7 @@ export { gemini }
 export { gmail }
 export { gocardless }
 export { googleCalendar }
+export { googleChat }
 export { googleDocs }
 export { googleDrive }
 export { googleDriveFiles }
@@ -208,6 +210,7 @@ export const connectors: readonly Connector[] = [
   gmail.connector,
   gocardless.connector,
   googleCalendar.connector,
+  googleChat.connector,
   googleDocs.connector,
   googleDrive.connector,
   googleDriveFiles.connector,
