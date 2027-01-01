@@ -17,6 +17,7 @@ CALLS = {
     "google_drive": ("get_about", {}),
     "google_drive_files": ("get_about", {}),
     "google_calendar": ("list_calendars", {}),
+    "google_chat": ("list_spaces", {}),
     "google_sheets": ("get_spreadsheet", {"spreadsheet_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf"}),
 }
 

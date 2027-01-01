@@ -290,6 +290,10 @@ google_calendar:
   - reason: identifiant technique, qui ne désigne pas une personne
     arguments: [event_id]
 
+google_chat:
+  - reason: identifiant technique, qui ne désigne pas une personne
+    arguments: [message_id, space_id]
+
 google_docs:
   - reason: identifiant technique, qui ne désigne pas une personne
     arguments: [document_id, required_revision_id]
