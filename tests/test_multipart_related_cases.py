@@ -204,7 +204,8 @@ def test_every_sensitive_google_drive_function_says_its_effect():
 def test_google_drive_upload_functions_are_full_level_only(name):
     levels = DRIVE["connector"]["auth"]["access_levels"]
     function = DRIVE_FUNCTIONS[name]
-    assert function["scopes"] == levels["full"]["scopes"] == ["https://www.googleapis.com/auth/drive"]
+    assert function["scopes"] == ["https://www.googleapis.com/auth/drive"]
+    assert levels["full"]["scopes"] == [*function["scopes"], "openid", "email"]
     assert not set(function["scopes"]) <= set(levels["read"]["scopes"])
 
 

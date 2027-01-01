@@ -78,7 +78,8 @@ def test_each_file_is_read_at_level_read_and_named_by_the_copied_name(path, name
     function = _fn(_description(path), name)
     assert function["class"] == "read"
     read_scope = _description(path)["connector"]["auth"]["access_levels"]["read"]["scopes"]
-    assert function["scopes"] == read_scope
+    # Le consentement demande en plus l'identité, qu'aucune fonction n'exige.
+    assert [*function["scopes"], "openid", "email"] == read_scope
     assert function["input"]["properties"]["file_name"] | {"description": None} == FILE_NAME | {"description": None}
     assert "file_name" in function["input"]["required"]
     assert function["output"]["file"]["name"] == {"template": "{file_name}"}
