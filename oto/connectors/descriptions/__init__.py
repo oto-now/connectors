@@ -97,7 +97,8 @@ NAMES = ('affinity',
          'zeendoc',
          'zohoanalytics',
          'zohocrm',
-         'zohodesk')
+         'zohodesk',
+         'zohodesk_articles')
 
 
 def load(name: str) -> dict:
