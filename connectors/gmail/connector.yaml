@@ -10,6 +10,10 @@
 # granted earlier to the same application.
 # Two access levels: read (gmail.readonly) and full (gmail.modify, which Google
 # accepts wherever it accepts gmail.readonly for the functions below).
+# The identity is read on Google's OpenID Connect userinfo endpoint, hence the
+# scopes openid and email at every level (sub never changes, an email can).
+# Google withdraws at once every token a person gave to the same Cloud project:
+# https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke
 # Drafting and replying (create_draft, update_draft) build the message from
 # arguments (call.message, rule 31 of the fabrique): the host composes the
 # RFC 5322 text (MIME, UTF-8, attachments taken from files of the caller) and
@@ -59,7 +63,7 @@ connector:
   logo_domain: mail.google.com
   terms: { url: "https://policies.google.com/terms", checked_on: "2026-12-29" }
   namespace: gmail
-  version: 2.5.1
+  version: 2.6.0
   api_version: v1
   base_url: https://gmail.googleapis.com/gmail/v1
   auth:
@@ -68,8 +72,8 @@ connector:
     token_url: https://oauth2.googleapis.com/token
     client_auth: body
     access_levels:
-      read: { scopes: ["https://www.googleapis.com/auth/gmail.readonly"] }
-      full: { scopes: ["https://www.googleapis.com/auth/gmail.modify"] }
+      read: { scopes: ["https://www.googleapis.com/auth/gmail.readonly", openid, email] }
+      full: { scopes: ["https://www.googleapis.com/auth/gmail.modify", openid, email] }
     scope_implies:
       "https://www.googleapis.com/auth/gmail.modify": ["https://www.googleapis.com/auth/gmail.readonly"]
     authorize_params: { access_type: offline, prompt: select_account consent }
@@ -77,7 +81,16 @@ connector:
     refresh: refresh_token
     rotates: false
     expires_in_default: 3600
-    identity: { function: get_profile, path: emailAddress }
+    identity:
+      url: https://openidconnect.googleapis.com/v1/userinfo
+      path: email
+      subject: sub
+      scopes: [openid, email]
+    revoke:
+      url: https://oauth2.googleapis.com/revoke
+      token: refresh_token
+      client_auth: none
+      manage_url: https://myaccount.google.com/connections
   modes: [byo_user]
   timeout_s: 60
   query_arrays: repeat
