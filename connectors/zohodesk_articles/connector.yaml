@@ -1,0 +1,199 @@
+# yaml-language-server: $schema=../connector.schema.json
+# Zoho Desk REST API v1, Help Center articles only (https://desk.zoho.com/DeskAPIDocument and Zoho's OpenAPI files,
+# https://github.com/zoho/zohodesk-oas, both read 2027-01-02): list, one, search. The same API, account and requests as
+# zohodesk, whose functions of the same names this description follows
+# (tests/test_zohodesk_articles_description.py plays both through the engine and keeps them equal, the named gaps below
+# included), for an organization that opens its knowledge base without its tickets and contacts: those have no function
+# here, so the host cannot call them, whatever the key allows.
+#
+# Qualification
+# - Access: the organization's, by a self client of a Zoho account (Zoho API console, "Self Client"), its client id and
+#   secret, and a refresh token issued to it with the scopes Desk.articles.READ (the articles) and Desk.search.READ (the
+#   search, which asks for both). The searches of tickets and contacts ask for Desk.tickets.READ and Desk.contacts.READ
+#   on top of Desk.search.READ, as Zoho documents them: never given here.
+# - Rights: those of the Zoho user who generated the code. Everyone the account is shared with reads what that user
+#   reads, drafts and agents-only articles included: a dedicated Zoho user, whose role sees only what the team may read,
+#   is the advice of the connection help. Hence byo_org alone.
+# - Auth: oauth2_refresh_token, as zohodesk: exchanged at accounts.zoho.<dc>/oauth/v2/token (form body, client id and
+#   secret in the body); the access token goes as Authorization: Zoho-oauthtoken <token> (prefix). Zoho answers 3,600 s,
+#   the default too.
+# - Data center and organization: data_center, a closed choice without default, and orgId on every request (org_id,
+#   digits), as zohodesk.
+# - Cost: none declared. Zoho Desk counts API credits per day, a quota of the plan, never a charge per call: 1 credit for
+#   one article, 3 for a list or a search (more far into a list). Past them, 429: rate_limited, retryable.
+# - Commits: nothing, three reads.
+# - Hidden from the agent: nothing stripped. status (Draft, Published, Review, Expired, Unpublished), latestVersionStatus
+#   and permission (ALL, REGISTEREDUSERS, AGENTS: who may read it in the Help Center) stay in the answers, for the agent
+#   to say what it read. The documented example of one article shows no permission: the lists and the search do.
+# - Limits: 50 articles a listed page, 100 a searched one; the search reaches 5,000 results. 60 s a call, as zohodesk.
+# - Owner: a product sold to many companies.
+#
+# Choices, and gaps with zohodesk
+# - list_articles sends status=Published, always, and takes no status.
+# - search_articles has no filter by status at Zoho, and get_article reads any article by its id: both may answer a draft
+#   or an agents-only article. Their descriptions say so.
+# - get_article sends no version: Zoho does not say which one it serves then.
+# - search_articles takes no argument that reaches another module: the address is fixed, and each key is a criterion on
+#   the articles. query and title take 3 characters at least, as Zoho's OpenAPI file says.
+#
+# Not described: categories, comments, feedback, attachments, translations, versions, every write; tickets, contacts,
+# accounts, departments and agents are in zohodesk.
+#
+# Not verified by a real call: the whole connector; the HTTP status of SCOPE_MISMATCH (401 and 403 both declared, as
+# zohodesk); the body of a 429.
+connector:
+  name: zohodesk_articles
+  label: Zoho Desk Articles
+  description: >-
+    The Help Center articles of Zoho Desk, read only: list the published
+    ones, search, read one. No ticket, contact or other data of the desk.
+  logo_domain: zoho.com
+  terms: { url: "https://www.zoho.com/terms.html", checked_on: "2026-12-29" }
+  namespace: zohodesk_articles
+  version: 1.0.0
+  api_version: v1
+  base_urls:
+    setting: data_center
+    values:
+      com: https://desk.zoho.com/api/v1
+      eu: https://desk.zoho.eu/api/v1
+      in: https://desk.zoho.in/api/v1
+      au: https://desk.zoho.com.au/api/v1
+      jp: https://desk.zoho.jp/api/v1
+      ca: https://desk.zohocloud.ca/api/v1
+      sa: https://desk.zoho.sa/api/v1
+  auth:
+    kind: oauth2_refresh_token
+    token_urls:
+      setting: data_center
+      values:
+        com: https://accounts.zoho.com/oauth/v2/token
+        eu: https://accounts.zoho.eu/oauth/v2/token
+        in: https://accounts.zoho.in/oauth/v2/token
+        au: https://accounts.zoho.com.au/oauth/v2/token
+        jp: https://accounts.zoho.jp/oauth/v2/token
+        ca: https://accounts.zohocloud.ca/oauth/v2/token
+        sa: https://accounts.zoho.sa/oauth/v2/token
+    token_request: form
+    client_auth: body
+    client_id: client_id
+    client_secret: client_secret
+    refresh_token: refresh_token
+    expires_in_default: 3600
+    prefix: "Zoho-oauthtoken "
+  credential:
+    - { name: client_id, label: "Client ID (Self Client created in the Zoho API console, api-console.zoho.<your data center>, by a dedicated Zoho user whose role sees only the articles the team may read)", secret: true }
+    - { name: client_secret, label: "Client secret (same Self Client)", secret: true }
+    - { name: refresh_token, label: "Refresh token (in the Self Client, generate a code with the scopes Desk.articles.READ and Desk.search.READ only, then exchange it for the refresh token)", secret: true }
+  settings:
+    - { name: data_center, label: Data center (the end of your Zoho address), type: choice, choices: [com, eu, in, au, jp, ca, sa] }
+    - { name: org_id, label: "Organization ID (Zoho Desk, Setup, Developer Space, API)", type: text, pattern: "^[0-9]{1,20}$" }
+  headers: { orgId: "{org_id}" }
+  modes: [byo_org]
+  timeout_s: 60
+  probe: { function: list_articles }
+  errors:
+    - { status: [401, 403], body: { path: errorCode, equals: [SCOPE_MISMATCH] }, code: scope_missing, retryable: false,
+        message: "The Zoho Desk refresh token lacks a scope this call needs: generate it again with Desk.articles.READ and Desk.search.READ." }
+    - { status: 403, body: { path: errorCode, equals: [OAUTH_ORG_MISMATCH] }, code: organization_mismatch, retryable: false,
+        message: "Zoho Desk refused the organization ID: it is not the organization of the Zoho user who issued the refresh token." }
+    - { status: 400, code: invalid_request, retryable: false,
+        message: "Zoho Desk rejected the request: check the ids and the parameters." }
+    - { status: 401, code: authorization_refused, retryable: false,
+        message: "Zoho Desk refused the access token: check that the refresh token was issued for Zoho Desk and the data center is the account's." }
+    - { status: 403, code: not_allowed, retryable: false,
+        message: "Zoho Desk refused the operation: the Zoho user's profile, department or plan does not allow it." }
+    - { status: 404, code: not_found, retryable: false,
+        message: "Zoho Desk found no such article: check the id." }
+    - { status: 422, code: invalid_data, retryable: false,
+        message: "Zoho Desk refused a value: check each argument." }
+    - { status: 429, code: rate_limited, retryable: true,
+        message: "Zoho Desk refused the call: the organization's API credits of the day are used up, or too many calls run at once. Retry later." }
+    - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
+        message: "Zoho Desk is temporarily unavailable: retry later." }
+
+functions:
+  - name: list_articles
+    class: read
+    description: >-
+      List the Help Center articles whose status is Published, without their
+      body: {data: [{id, title, summary, status, permission, categoryId,
+      category, departmentId, modifiedTime, webUrl, ...}]}. permission says
+      who may read the article in the Help Center: ALL, REGISTEREDUSERS or
+      AGENTS (internal: say so when you quote it). sort_by modifiedTime,
+      createdTime, viewCount (- for descending). A page holds limit articles
+      (50 at most); advance from_index by limit for the next one. The body is
+      get_article. In French: articles de la base de connaissances zoho, aide
+      en ligne zoho desk.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        from_index: { type: integer, minimum: 0, description: "Index of the first article." }
+        limit: { type: integer, minimum: 1, maximum: 50, description: "Articles per page, 50 at most." }
+        department_id: &department_id { type: string, pattern: &id "^[0-9]{1,25}$", description: "A department id: departmentId of an article." }
+        category_id: &category_id { type: string, pattern: *id, description: "A Help Center category id: categoryId of an article." }
+        sort_by: { type: string, enum: [modifiedTime, -modifiedTime, createdTime, -createdTime, viewCount, -viewCount] }
+    examples:
+      - title: The latest published articles
+        input: { sort_by: -modifiedTime, limit: 20 }
+      - title: The next page of a category
+        input: { category_id: "1892000000093001", from_index: 50, limit: 50 }
+    call:
+      method: GET
+      path: /articles
+      query: { from: from_index, limit: limit, departmentId: department_id, categoryId: category_id, sortBy: sort_by }
+      constants: { query: { status: Published } }
+
+  - name: get_article
+    class: read
+    description: >-
+      Get one Help Center article with its HTML body (answer), its status and
+      latestVersionStatus. It may be a draft, under review, expired or
+      unpublished, when the connected Zoho account reads it: check status
+      before quoting it, and say when it is not Published. In French: lire un
+      article d'aide zoho, contenu d'un article de la base de connaissances.
+    input:
+      type: object
+      additionalProperties: false
+      required: [article_id]
+      properties:
+        article_id: { type: string, pattern: *id, description: "The article id, from list_articles or search_articles." }
+    examples:
+      - title: An article
+        input: { article_id: "1892000000091001" }
+    call: { method: GET, path: "/articles/{article_id}" }
+
+  - name: search_articles
+    class: read
+    description: >-
+      Search the Help Center articles: {data: [{id, title, summary, status,
+      permission, category, webUrl, ...}], count}. query matches every field,
+      title and tag one each (wildcard, pass*). Zoho does not filter by
+      status: a result may be a draft or an internal article, so read status
+      (Published or not) and permission (ALL, REGISTEREDUSERS, AGENTS) and say
+      so when you quote one. from_index from 0 (4,999 at most), limit up to
+      100 (10 by default). Nothing found: an empty answer. In French:
+      chercher un article d'aide zoho, rechercher dans la base de
+      connaissances.
+    input:
+      type: object
+      additionalProperties: false
+      properties:
+        query: { type: string, minLength: 3, personal: true, description: "Text searched in every field of the articles." }
+        title: { type: string, minLength: 3, personal: true, description: "Title, wildcard." }
+        tag: { type: string, minLength: 1, description: "A tag of the articles, wildcard." }
+        category_id: *category_id
+        department_id: *department_id
+        from_index: { type: integer, minimum: 0, maximum: 4999, description: "Index of the first result, 0 by default." }
+        limit: { type: integer, minimum: 1, maximum: 100, description: "Results per page, 10 by default, 100 at most." }
+        sort_by: { type: string, enum: [relevance, modifiedTime, -modifiedTime, createdTime, -createdTime] }
+    examples:
+      - title: Articles about passwords
+        input: { query: password, limit: 10 }
+      - title: The articles of a tag, latest first
+        input: { tag: billing, sort_by: -modifiedTime }
+    call:
+      method: GET
+      path: /articles/search
+      query: { from: from_index, limit: limit, _all: query, title: title, tag: tag, categoryId: category_id, departmentId: department_id, sortBy: sort_by }

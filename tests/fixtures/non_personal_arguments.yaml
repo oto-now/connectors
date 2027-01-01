@@ -591,3 +591,7 @@ zohodesk:
     arguments: [fields]
   - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
     arguments: [tag]
+
+zohodesk_articles:
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [tag]
