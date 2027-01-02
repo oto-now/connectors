@@ -78,7 +78,7 @@ const FUNCTION_KEYS = [
   "pagination", "output", "timeout_s", "confirm",
 ]
 export const AUTH_KINDS = ["none", "api_key", "bearer", "basic", "oauth2_client_credentials", "oauth2_user"]
-const AUTH_REFUSED = ["token_urls", "access_levels", "scope_implies", "default_level", "from_token"]
+const AUTH_REFUSED = ["token_urls", "authorize_urls", "access_levels", "scope_implies", "default_level", "from_token"]
 /** The admitted kinds that send a token, whose Authorization prefix a definition does not change. */
 const TOKEN_KINDS = ["oauth2_client_credentials", "oauth2_user"]
 const MODES = ["byo_user", "byo_org"]
@@ -182,8 +182,8 @@ function connectorProblems(connector: unknown): Problem[] {
         ),
       )
     out.push(...refusedKeys(auth, AUTH_REFUSED, [...at, "auth"], "a definition has neither settings nor access levels"))
-    const shared = "the host withdraws an authorization at its provider for a shared connector only"
-    out.push(...refusedKeys(auth, ["revoke"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject", "organization"], [...at, "auth", "identity"], shared))
+    const shared = "only a shared connector declares it"
+    out.push(...refusedKeys(auth, ["revoke", "scope_separator", "organization_header"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject", "organization", "urls", "query"], [...at, "auth", "identity"], shared))
     if (typeof kind === "string" && TOKEN_KINDS.includes(kind) && "prefix" in auth)
       out.push(
         problem(

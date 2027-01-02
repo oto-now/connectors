@@ -277,7 +277,9 @@ pas dire :
 41. l'adresse de connexion d'un `oauth2_user` qui vient d'un réglage `url` (docs/conception/compte.md, « L'adresse de
    connexion d'un consentement ») : le réglage déclare `host`, toutes les adresses où vont le secret, le code ou un jeton
    commencent par lui, l'identité déclare `subject` et `organization`, et une valeur de `from_token` ne vient en tête de
-   `base_url` que bornée par lui (`fabrique/login_address.py`). Jugée pour chaque accès, après la règle 6.
+   `base_url` que bornée par lui (`fabrique/login_address.py`). Chez un fournisseur à régions (`authorize_urls`, « Un
+   fournisseur à régions »), un seul réglage `choice`, sans défaut, donne toutes les adresses, et celles du secret ont le
+   même hôte ; `organization_header` n'est posé par aucune fonction. Jugée pour chaque accès, après la règle 6.
 42. transférer un message (`call.message.forward`, docs/conception/corps-de-requete.md, « Transférer un message ») : un
    brouillon seulement (`message_forward_sends`), `to` requis (`message_forward_to`), jamais une réponse
    (`message_forward_reply`), les textes et les pièces bornés ensemble (`message_forward_bound`), de 1 à 20 pièces
@@ -327,7 +329,7 @@ from .forward import check_forward
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
 from .setting_read import check_setting_read
-from .login_address import check_login_address
+from .login_address import auth_urls_by_setting, check_login_address
 from .logo import LogoError, logo_of
 from .refusal_text import check_refusal_texts
 from .terms import check_pending, check_terms, load_pending
@@ -1128,8 +1130,8 @@ def check_settings(connector: dict, functions: list[dict], where: str) -> None:
     for key in ("identity", "revoke"):
         if "url" in auth.get(key, {}):
             cited |= _check_template(auth[key]["url"], f"auth.{key}.url", settings, set(), where)
-    if "token_urls" in auth:
-        cited |= _check_urls_by_setting(auth["token_urls"], "auth.token_urls", settings, where)
+    for at, urls in auth_urls_by_setting(auth).items():
+        cited |= _check_urls_by_setting(urls, f"auth.{at}", settings, where)
     for header, value in (connector.get("headers") or {}).items():
         cited |= _check_header_template(value, f"headers.{header}", settings, where)
     for function in functions:
@@ -1273,7 +1275,7 @@ def check_access_levels(data: dict, where: str) -> None:
     if identity is not None and "function" in identity:
         roles.append(("auth.identity", identity["function"], next(f for f in data["functions"] if f["name"] == identity["function"])))
     elif identity is not None:
-        roles.append(("auth.identity", identity["url"], identity))
+        roles.append(("auth.identity", identity.get("url", "urls"), identity))
     if "probe" in data["connector"]:
         name = data["connector"]["probe"]["function"]
         roles.append(("probe", name, next(f for f in data["functions"] if f["name"] == name)))
@@ -1378,7 +1380,7 @@ def check_rules(data: dict, where: str) -> None:
         check_account_identity(view, at)
         check_accounts_never_shared(view["connector"], at)
         check_settings(view["connector"], data["functions"], at)
-        check_login_address(view["connector"], at)
+        check_login_address(view["connector"], at, view["functions"])
         check_setting_read(view["connector"], at)
     for function in data["functions"]:
         check_free_read(data["connector"], function, where)

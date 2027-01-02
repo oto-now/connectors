@@ -135,15 +135,37 @@ export type ServiceAccountScopes =
     }
 
 /**
+ * L'adresse d'autorisation : une, ou une par région d'un fournisseur à régions. Alors le réglage `choice`, sans défaut, est le
+ * seul du connecteur : l'hôte DOIT le faire choisir avec l'application OAuth, jamais avec le compte. Le secret, le code et le
+ * jeton de rafraîchissement ne vont qu'à l'hôte de l'autorisation de cette région ; le jeton d'accès, aussi à l'identité et à
+ * l'API. Une adresse rendue par le fournisseur n'est jamais suivie.
+ */
+export type AuthorizeEndpoint = { readonly authorizeUrl: string; readonly authorizeUrls?: never } | { readonly authorizeUrls: UrlsBySetting; readonly authorizeUrl?: never }
+
+/**
+ * L'organisation du fournisseur, lue en `GET` avec le jeton d'accès à sa propre adresse. `path` traverse les listes (`data.id` :
+ * chaque élément) ; plusieurs organisations se refusent, sauf si `organizationHeader` nomme celle déjà gardée. `more` : le chemin
+ * qui dit qu'une page suit ; la liste est alors partielle, et aucune organisation n'en est lue.
+ */
+export type OrganizationReading = { readonly urls: UrlsBySetting; readonly path: string; readonly more?: string }
+
+/**
  * Le consentement d'une personne (code d'autorisation, OAuth 2.0). L'application OAuth (identifiant et secret du client)
  * n'est ni dans la description ni dans `credential` : c'est celle de l'hôte, ou celle que pose l'organisation. Les jetons
  * qu'il rend ne sont pas des champs de `credential`. Le point de jeton reçoit un corps en formulaire ; les `scopes` se
- * joignent par des espaces ; `authorizeParams` s'ajoutent à l'adresse d'autorisation, jamais un paramètre que l'hôte
+ * joignent par des espaces, ou par `scopeSeparator` ; `authorizeParams` s'ajoutent à l'adresse d'autorisation, jamais un paramètre que l'hôte
  * pose lui-même (`client_id`, `redirect_uri`, `response_type`, `scope`, `state`, `code_challenge*`) ni `resource`.
  */
 export type OAuthUser = {
   readonly kind: "oauth2_user"
-  readonly authorizeUrl: string
+  /** Ce qui joint les droits à l'autorisation, quand le fournisseur ne prend pas l'espace de la RFC 6749 : une virgule. */
+  readonly scopeSeparator?: ","
+  /**
+   * L'en-tête où chaque appel porte l'identifiant de l'organisation du fournisseur gardée avec l'application
+   * (`identity.organization`). L'hôte DOIT le poser lui-même, et ne rien envoyer tant qu'aucune n'est gardée : ni l'agent ni
+   * une fonction ne le donne.
+   */
+  readonly organizationHeader?: string
   readonly clientAuth: ClientAuth
   readonly authorizeParams?: { readonly [param: string]: string }
   /** Preuve de possession du code (PKCE), par SHA-256. */
@@ -165,11 +187,23 @@ export type OAuthUser = {
    * chaque niveau. `subject` : le chemin pointé de l'identifiant que le fournisseur ne change jamais pour cette personne
    * (`sub`), exigé avec `revoke`. `url` est fixe, ou commence par le réglage `url` dont vient l'adresse de connexion ;
    * `organization`, toujours dit alors, est le chemin pointé de l'identifiant de l'organisation du fournisseur où la personne
-   * a consenti : l'hôte DOIT garder le premier avec l'application, et refuser le compte d'une autre.
+   * a consenti : l'hôte DOIT garder le premier avec l'application, et refuser le compte d'une autre. Chez un fournisseur à
+   * régions, `urls` donne l'adresse de chaque région, et `organization` peut être une seconde lecture (`OrganizationReading`).
+   * `query` : des paramètres fixes, à envoyer tels quels à cette adresse, jamais à celle de l'organisation ; un hôte qui ne
+   * les envoie pas DOIT refuser la description, car la réponse pourrait nommer une autre personne.
    */
   readonly identity:
-    | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly scopes?: never }
-    | { readonly url: string; readonly path: string; readonly scopes: readonly string[]; readonly subject?: string; readonly organization?: string; readonly function?: never }
+    | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly urls?: never; readonly scopes?: never }
+    | ({
+        readonly path: string
+        readonly scopes: readonly string[]
+        readonly query?: { readonly [param: string]: string }
+        readonly subject?: string
+        readonly function?: never
+      } & (
+        | { readonly url: string; readonly organization?: string; readonly urls?: never }
+        | { readonly urls: UrlsBySetting; readonly organization: string | OrganizationReading; readonly url?: never }
+      ))
   /**
    * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton, en formulaire (paramètre `token`), à une
    * adresse fixe, ou qui commence par le réglage dont vient l'adresse de connexion (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
@@ -177,11 +211,10 @@ export type OAuthUser = {
    * fournisseur où la personne retire elle-même cet accès.
    */
   readonly revoke?: {
-    readonly url: string
     readonly token: "refresh_token" | "access_token"
     readonly clientAuth: ClientAuth | "none"
     readonly manageUrl?: string
-  }
+  } & ({ readonly url: string; readonly urls?: never } | { readonly urls: UrlsBySetting; readonly url?: never })
   /**
    * Champs de la réponse de jeton gardés avec le compte, non secrets, renouvelés à chaque réponse de jeton, cités par
    * `baseUrl` comme un réglage (une `instance_url` qui devient l'adresse de l'API). En tête de `baseUrl`, l'hôte DOIT la
@@ -189,7 +222,7 @@ export type OAuthUser = {
    */
   readonly fromToken?: readonly string[]
   readonly prefix?: TokenPrefix
-} & TokenEndpoint & OAuthRefresh & OAuthScopes
+} & AuthorizeEndpoint & TokenEndpoint & OAuthRefresh & OAuthScopes
 
 /**
  * Le texte posé avant le jeton d'accès dans `Authorization`, son espace final compris (`Zoho-oauthtoken `) ; absent,

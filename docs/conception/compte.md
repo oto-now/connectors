@@ -98,6 +98,42 @@ settings:
 - Une valeur de `from_token` en tête de `base_url` porte, à chaque réponse de jeton (échange du code, renouvellement), le même hôte entier que l'adresse de connexion, une barre oblique finale près. Un autre hôte, ou la valeur absente : rien n'est gardé, et l'appel s'arrête sans envoyer le jeton. Elle est comparée, jamais suivie.
 - Aucune redirection n'est suivie, et l'hôte ne résout jamais vers une adresse interne, comme pour toute adresse saisie.
 
+### Un fournisseur à régions
+
+Chez d'autres fournisseurs (Zoho), l'hôte dépend de la région du compte, et l'API n'est pas à l'hôte de connexion. Un réglage `choice` remplace alors l'adresse saisie, et chaque adresse est écrite par région (règle 41) :
+
+```yaml
+base_urls: { setting: region, values: { com: "https://api.example.com/v1", eu: "https://api.example.eu/v1" } }
+auth:
+  authorize_urls: { setting: region, values: { com: "https://login.example.com/auth", eu: "https://login.example.eu/auth" } }
+  token_urls: { setting: region, values: { com: "https://login.example.com/token", eu: "https://login.example.eu/token" } }
+  scope_separator: ","
+  identity:
+    urls: { setting: region, values: { com: "https://api.example.com/v1/users", eu: "https://api.example.eu/v1/users" } }
+    query: { type: CurrentUser }
+    path: users.0.email
+    subject: users.0.id
+    scopes: [users.read, organizations.read]
+    organization:
+      urls: { setting: region, values: { com: "https://api.example.com/v1/organizations", eu: "https://api.example.eu/v1/organizations" } }
+      path: data.id
+      more: info.more_records
+  revoke:
+    urls: { setting: region, values: { com: "https://login.example.com/revoke", eu: "https://login.example.eu/revoke" } }
+    token: refresh_token
+    client_auth: basic
+  organization_header: X-Organization
+settings:
+  - { name: region, label: Region, type: choice, choices: [com, eu] }
+```
+
+- Ce réglage est le seul du connecteur, sans défaut : un administrateur le choisit avec l'application OAuth, et en changer demande de la ressaisir.
+- Le secret, le code et le jeton de rafraîchissement ne vont qu'à l'hôte de connexion de la région. Le jeton d'accès va aussi à l'identité et à l'API. `from_token` est refusé : une adresse que rend le fournisseur n'est ni lue ni suivie.
+- `identity.query` : des paramètres fixes, pour une API qui désigne la personne connectée par un paramètre. L'hôte les envoie tels quels à l'adresse d'identité, jamais à celle de l'organisation. Un hôte qui ne les connaît pas refuse la description : sans eux, la réponse peut nommer quelqu'un d'autre.
+- `identity.organization` est un chemin dans la réponse d'identité, ou une seconde lecture (`urls`, `path`, `more`). Le chemin traverse les listes ; `more` vrai dit une liste partielle, dont rien n'est lu. Un compte de plusieurs organisations est refusé, sauf si chaque appel nomme celle déjà gardée.
+- `organization_header` : l'en-tête où l'hôte pose, sur chaque appel, l'organisation gardée avec l'application. Aucune fonction ne le prend ni ne le pose, et rien ne part tant qu'aucune n'est gardée. Le moteur Python refuse un connecteur qui le déclare.
+- `scope_separator: ","` : ce qui joint les droits à l'autorisation ; aucun droit ne le contient. Il vaut pour tout `oauth2_user`.
+
 L'indicateur de ressource d'un `oauth2_user` (RFC 8707, décidé le 2026-11-24) : `resource: https://api.example.test`, une adresse `https` absolue, fixe (ni gabarit, ni fragment), une seule (la RFC en admet plusieurs, le format n'en déclare qu'une). Déclaré, l'hôte le pose d'un seul geste, tel quel, en paramètre `resource` à trois endroits : l'adresse d'autorisation, le corps de l'échange du code, et le corps de chaque renouvellement (`refresh_token`, ou `exchange`). Le poser à l'autorisation seule ne suffit pas : un émetteur OIDC rend un jeton opaque quand `resource` manque à la demande de jeton, même avec une « API par défaut » réglée et une autorisation qui le portait, et un JWT de la bonne audience quand le renouvellement le porte (essai réel du 2026-11-24). `resource` ne s'écrit jamais dans `authorize_params` (règle 2 de la [fabrique](fabrique.md)) : il n'y serait posé qu'à l'autorisation. Avec plusieurs accès, il vit dans l'`auth` de l'accès, comme le reste.
 
 En `oauth2_user`, `credential` est interdit (le schéma le refuse) : les jetons du consentement ne sont pas des champs, et `client_id`/`client_secret` appartiennent à l'application OAuth (celle de l'hôte par défaut, celle de l'organisation si elle en pose une), pas au compte ni au fichier.
@@ -292,3 +328,4 @@ auth:
 - 2026-12-31 : `host` sur un réglage `url`, `identity.url` et `revoke.url` en tête de ce réglage, `identity.organization` et la règle 41, pour l'adresse de connexion d'un `oauth2_user` ; `salesforce` 1.2.0 s'en sert (ferme « une adresse d'identité qui suive l'hôte du compte ») ; refusés aux définitions Custom API — conception acceptée après relecture de sécurité.
 - 2026-12-31 : `read_from` sur un réglage `text`, lu auprès du service quand la clé est saisie (« Un réglage lu avec la clé », règle 43) ; `payfit` 2.0.0 s'en sert ; porté sans être exécuté par le moteur Python — proposé, à valider par le mainteneur.
 - 2027-01-01 : `gmail` 2.6.0 et `google_drive` 1.5.0 déclarent `identity.subject` et `revoke`, comme `google_calendar` et `google_sheets`, et demandent `openid` et `email` : un compte branché avant se reconnecte — décidé par le responsable des connecteurs Google.
+- 2027-01-02 : un fournisseur à régions (`authorize_urls`, `identity.urls`, `revoke.urls`, l'organisation par une seconde lecture), `identity.query`, `organization_header` et `scope_separator` ; `zohocrm_user` et `zohodesk_user` 1.0.0 s'en servent ; refusés aux définitions Custom API — proposé, à valider par le mainteneur.

@@ -4,7 +4,8 @@ Not run, to be written on demand (oto-now/connectors#206, lot 5): the files of a
 multipart/related body, `call.multipart`, oto-now/connectors#333), a file encoded in a JSON body (`call.inline_files`,
 oto-now/connectors#327), a message built from arguments (`call.message`, oto-now/connectors#333), a rendered file
 (`output.file`), a background job (`background`), the
-identity of a linked account (`connector.account_identity`), and a function written by hand (`handwritten`, no `call`).
+identity of a linked account (`connector.account_identity`), the organization kept with an OAuth application and sent on
+every call (`auth.organization_header`: the host holds it, and the engine would leave it out), and a function written by hand (`handwritten`, no `call`).
 A function that declares one is refused whole, never called halfway. The consent of a person (`auth.kind: oauth2_user`) is
 run with the access token the host passes: the consent itself and its renewal stay with the host.
 """
@@ -26,6 +27,8 @@ def refuse_unsupported(description: dict, fn: dict) -> None:
         raise Unsupported(f"{where}: auth {kind} is not run by the Python engine (it runs {', '.join(AUTH_KINDS)}).")
     if "account_identity" in connector:
         raise Unsupported(f"{where}: the identity of a linked account (account_identity) is not run by the Python engine.")
+    if "organization_header" in connector["auth"]:
+        raise Unsupported(f"{where}: the organization sent on every call (auth.organization_header) is not run by the Python engine.")
     if "call" not in fn:
         raise Unsupported(f"{where}: a function without call (handwritten) is not run by the Python engine.")
     if "multipart" in fn["call"]:
