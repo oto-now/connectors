@@ -20,7 +20,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: |
 | `affinity` | Affinity | 1.0.3 | clé | non | 33 | 24 | 7 | 2 | non | 0 | non | 0 |
 | `aircall` | Aircall | 1.1.2 | clé | non | 20 | 20 | 0 | 0 | non | 20 | non | 0 |
-| `allo` | Allo | 1.2.6 | clé | non | 95 | 40 | 41 | 14 | oui | 1 | non | 0 |
+| `allo` | Allo | 2.0.0 | clé | non | 94 | 39 | 41 | 14 | oui | 1 | non | 0 |
 | `alma` | Alma | 1.0.3 | clé | non | 3 | 3 | 0 | 0 | oui | 3 | non | 0 |
 | `amplemarket` | Amplemarket | 1.0.4 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.3 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
@@ -110,7 +110,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohodesk` | Zoho Desk | 1.0.3 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
 | `zohodesk_articles` | Zoho Desk Articles | 1.0.0 | application du client (OAuth entre machines) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `zohodesk_user` | Zoho Desk Articles (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 92** |  |  |  |  | 1971 | 1256 | 431 | 284 |  | 1251 |  | 0 |
+| **total : 92** |  |  |  |  | 1970 | 1255 | 431 | 284 |  | 1251 |  | 0 |
 
 ## Par type
 
@@ -122,7 +122,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 64 | 1682 |
+| clé | 64 | 1681 |
 
 ## Servies en TypeScript seulement
 

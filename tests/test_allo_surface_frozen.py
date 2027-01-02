@@ -121,8 +121,9 @@ EXPECTED_MEMBERS = {
 }
 
 #: Méthode publique que la description ne porte pas, et pourquoi : `probe`, la sonde d'oto 1, qui appelle `get_me`
-#: (la description la déclare par `probe: { function: get_me }`).
-OUTSIDE_DESCRIPTION = {"probe"}
+#: (la description la déclare par `probe: { function: get_me }`) ; `get_dialer_session`, dont la
+#: réponse n'a pas de forme publiée : le client en retire les adresses à toute profondeur, `output.strip` ne le peut pas.
+OUTSIDE_DESCRIPTION = {"probe", "get_dialer_session"}
 
 
 def _members():

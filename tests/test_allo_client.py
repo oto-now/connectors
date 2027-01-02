@@ -343,6 +343,18 @@ def test_lists_of_items_lose_their_addresses_and_keep_pagination(cli, capture, c
         assert item["recording_duration"] == 30
 
 
+def test_a_dialer_session_loses_every_address_at_any_depth(cli, capture):
+    """An invented answer: Allo publishes no shape for a session."""
+    capture["responses"].append(_Resp(200, {"data": {
+        "id": "pds-1", "status": "DONE", "count": 2, "last_item": _item("cll-1"), **_ADDRESSES,
+        "numbers": [{"number": "+33199000001", "call": {"items": [_item("cll-2")], "audio": "https://files.example.test/sign/a?token=t"}}],
+        "links": ["https://files.example.test/sign/b?token=t", "kept"]}}))
+    kept = {"type": "CALL", "duration": 42, "recording_duration": 30}
+    assert cli.get_dialer_session("pds-1") == {"data": {
+        "id": "pds-1", "status": "DONE", "count": 2, "last_item": {"id": "cll-1", **kept},
+        "numbers": [{"number": "+33199000001", "call": {"items": [{"id": "cll-2", **kept}]}}], "links": ["kept"]}}
+
+
 def test_one_item_loses_its_addresses(cli, capture):
     capture["responses"].append(_Resp(200, {"data": _item("cll-1")}))
     assert cli.get_conversation_item("cll-1") == {
