@@ -24,6 +24,7 @@ from fabrique.typescript import NotGenerated, connector_module, function_source,
 
 SELLSY = CONNECTORS / "sellsy" / "connector.yaml"
 NOTION = CONNECTORS / "notion" / "connector.yaml"
+ATTIO = CONNECTORS / "attio" / "connector.yaml"
 PENNYLANE = CONNECTORS / "pennylane" / "connector.yaml"
 
 
@@ -184,7 +185,7 @@ def test_nested_body_is_generated_as_is():
 # --- Règle 2 : une référence de auth nomme un champ de credential -----------------
 
 
-@pytest.mark.parametrize("path, reference", [(SELLSY, "client_secret"), (NOTION, "token")])
+@pytest.mark.parametrize("path, reference", [(SELLSY, "client_secret"), (ATTIO, "token")])
 def test_auth_reference_must_name_a_credential_field(path, reference):
     description = _load(path)
     description["connector"]["auth"][reference] = "missing_field"
@@ -202,7 +203,7 @@ def _jwt_bearer(path: pathlib.Path) -> dict:
 
 def test_jwt_bearer_passes_and_is_carried_as_described():
     """Un compte de service : un seul champ, secret ; la sortie porte `tokenUrl`, `scopes` et `key`, tels quels."""
-    source = connector_module(check(_jwt_bearer(NOTION), NOTION)).source
+    source = connector_module(check(_jwt_bearer(ATTIO), ATTIO)).source
     assert ('"kind": "oauth2_jwt_bearer"' in source and '"tokenUrl": "https://oauth2.example.test/token"' in source
             and '"key": "service_account_key"' in source)
 
@@ -215,18 +216,18 @@ def test_jwt_bearer_passes_and_is_carried_as_described():
 ], ids=["key_not_a_field", "second_field", "key_not_secret"])
 def test_jwt_bearer_rule_2_refuses(mutate, message):
     """Règle 2 : en `oauth2_jwt_bearer`, `key` nomme le seul champ de `credential`, secret."""
-    description = _jwt_bearer(NOTION)
+    description = _jwt_bearer(ATTIO)
     mutate(description["connector"])
     with pytest.raises(DescriptionError, match=message):
-        check(description, NOTION)
+        check(description, ATTIO)
 
 
 def test_jwt_bearer_authorization_header_is_set_once():
     """Règle 3 : l'authentification pose `Authorization` ; un en-tête constant ne le reprend pas."""
-    description = _jwt_bearer(NOTION)
+    description = _jwt_bearer(ATTIO)
     description["connector"].setdefault("headers", {})["Authorization"] = "x"
     with pytest.raises(DescriptionError, match="Authorization"):
-        check(description, NOTION)
+        check(description, ATTIO)
 
 
 def test_basic_username_must_name_a_credential_field():
@@ -693,7 +694,7 @@ def test_resource_in_authorize_params_is_refused():
 
 def test_resource_is_carried_to_typescript():
     description = _load(SELLSY)
-    _consent(description, resource="https://api.example.test")
+    _consent(description, resource="https://api.example.test", scopes=["id"])
     assert '"resource": "https://api.example.test"' in connector_module(check(description, SELLSY)).source
 
 
@@ -719,7 +720,7 @@ def test_connector_carries_settings_urls_and_consent():
 
 def test_a_revocation_is_carried_with_the_stable_identifier():
     description = _load(SELLSY)
-    _consent(description, identity={"function": "list_estimates", "path": "data.0.owner", "subject": "data.0.id"},
+    _consent(description, scopes=["id"], identity={"function": "list_estimates", "path": "data.0.owner", "subject": "data.0.id"},
              revoke={"url": "https://login.example/revoke", "token": "refresh_token", "client_auth": "none",
                      "manage_url": "https://login.example/connections"})
     source = connector_module(check(description, SELLSY)).source

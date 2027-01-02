@@ -149,6 +149,15 @@ export type AuthorizeEndpoint = { readonly authorizeUrl: string; readonly author
  */
 export type OrganizationReading = { readonly urls: UrlsBySetting; readonly path: string; readonly more?: string }
 
+/** Le chemin de l'identifiant stable de qui a consenti, ou plusieurs, dont les valeurs ensemble désignent un compte. */
+export type IdentitySubject = string | readonly string[]
+
+/** Une valeur constante que la réponse d'identité doit porter à ce chemin pointé : la sorte d'application attendue. */
+export interface IdentityRequirement {
+  readonly path: string
+  readonly equals: string | number | boolean
+}
+
 /**
  * Le consentement d'une personne (code d'autorisation, OAuth 2.0). L'application OAuth (identifiant et secret du client)
  * n'est ni dans la description ni dans `credential` : c'est celle de l'hôte, ou celle que pose l'organisation. Les jetons
@@ -167,6 +176,14 @@ export type OAuthUser = {
    */
   readonly organizationHeader?: string
   readonly clientAuth: ClientAuth
+  /** Le corps de chaque demande au point de jeton (code, renouvellement, échange) : un formulaire sans elle (RFC 6749). */
+  readonly tokenRequest?: "json" | "form"
+  /** Des en-têtes constants de chaque demande au point de jeton, que l'hôte DOIT poser tels quels (une version exigée). */
+  readonly tokenHeaders?: { readonly [header: string]: string }
+  /** Le fournisseur ne connaît aucun droit : rien n'est demandé. Ni `scopes`, ni `accessLevels` ne vont avec lui. */
+  readonly noScopes?: true
+  /** Le chemin, dans la réponse de jeton, de la liste des droits accordés, à la place du texte `scope`. */
+  readonly grantedScopesPath?: string
   readonly authorizeParams?: { readonly [param: string]: string }
   /** Preuve de possession du code (PKCE), par SHA-256. */
   readonly pkce?: "S256"
@@ -190,29 +207,40 @@ export type OAuthUser = {
    * a consenti : l'hôte DOIT garder le premier avec l'application, et refuser le compte d'une autre. Chez un fournisseur à
    * régions, `urls` donne l'adresse de chaque région, et `organization` peut être une seconde lecture (`OrganizationReading`).
    * `query` : des paramètres fixes, à envoyer tels quels à cette adresse, jamais à celle de l'organisation ; un hôte qui ne
-   * les envoie pas DOIT refuser la description, car la réponse pourrait nommer une autre personne.
+   * les envoie pas DOIT refuser la description, car la réponse pourrait nommer une autre personne. `introspect` : l'adresse
+   * fixe, à l'hôte de `tokenUrl`, qui dit à qui est un jeton (RFC 7662) ; l'hôte y envoie en formulaire `token`,
+   * `token_type_hint` (`access_token`) et le client selon `clientAuth`, et DOIT refuser une réponse qui ne dit pas `active: true`.
+   * `subject` en liste : ses valeurs, ensemble, désignent le compte. `workspace` : le chemin du nom de l'espace du fournisseur,
+   * que l'hôte DOIT ajouter au nom du compte, pour que la même personne garde un compte par espace. `requires` : ce que la même
+   * réponse doit dire, type compris ; l'hôte DOIT refuser la connexion, et ne rien ranger, si une valeur manque ou diffère.
    */
   readonly identity:
-    | { readonly function: string; readonly path: string; readonly subject?: string; readonly url?: never; readonly urls?: never; readonly scopes?: never }
+    | { readonly function: string; readonly path: string; readonly subject?: IdentitySubject; readonly workspace?: string; readonly requires?: readonly IdentityRequirement[]; readonly introspect?: never; readonly url?: never; readonly urls?: never; readonly scopes?: never }
+    | { readonly introspect: string; readonly clientAuth: ClientAuth; readonly path: string; readonly subject?: IdentitySubject; readonly workspace?: string; readonly requires?: readonly IdentityRequirement[]; readonly function?: never; readonly url?: never; readonly urls?: never; readonly scopes?: never }
     | ({
         readonly path: string
         readonly scopes: readonly string[]
         readonly query?: { readonly [param: string]: string }
-        readonly subject?: string
+        readonly subject?: IdentitySubject
+        readonly workspace?: string; readonly requires?: readonly IdentityRequirement[]
+        readonly introspect?: never
         readonly function?: never
       } & (
         | { readonly url: string; readonly organization?: string; readonly urls?: never }
         | { readonly urls: UrlsBySetting; readonly organization: string | OrganizationReading; readonly url?: never }
       ))
   /**
-   * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton, en formulaire (paramètre `token`), à une
+   * Comment retirer l'autorisation chez le fournisseur : un `POST` du jeton (paramètre `token`), en formulaire, ou selon `request` et `headers`, comme au point de jeton, à une
    * adresse fixe, ou qui commence par le réglage dont vient l'adresse de connexion (RFC 7009). Un fournisseur peut retirer d'un coup tous les jetons que la même personne a donnés à la
    * même application : l'hôte DOIT savoir, par `identity.subject`, quels comptes la partagent. `manageUrl` : la page du
-   * fournisseur où la personne retire elle-même cet accès.
+   * fournisseur où la personne retire elle-même cet accès. `tokenTypeHint` : la sorte du jeton part aussi (`token_type_hint`).
    */
   readonly revoke?: {
     readonly token: "refresh_token" | "access_token"
     readonly clientAuth: ClientAuth | "none"
+    readonly request?: "json" | "form"
+    readonly headers?: { readonly [header: string]: string }
+    readonly tokenTypeHint?: true
     readonly manageUrl?: string
   } & ({ readonly url: string; readonly urls?: never } | { readonly urls: UrlsBySetting; readonly url?: never })
   /**
@@ -905,9 +933,10 @@ export type AccessFields = {
  * personne) : `name`, que l'hôte garde avec chaque compte ouvert par cet accès, `label`, montré à qui connecte, et ses
  * `auth`, `credential` et `modes`. Un compte s'ouvre par un seul accès ; les fonctions, l'adresse et la table d'erreurs
  * sont communes. Les niveaux d'accès (`accessLevels`) sont dans tous les accès ou dans aucun : sans eux, chaque accès
- * ouvre tout le connecteur, et aucune fonction ne porte de `scopes`.
+ * ouvre tout le connecteur, et aucune fonction ne porte de `scopes`. `original`, un au plus : l'accès qu'avait le connecteur
+ * avant d'en déclarer plusieurs ; l'hôte DOIT ouvrir par lui un compte qui n'en retient aucun, sans réécrire ce compte.
  */
-export type Access = { readonly name: string; readonly label: string } & AccessFields
+export type Access = { readonly name: string; readonly label: string; readonly original?: true } & AccessFields
 
 /** Un connecteur à un seul accès porte `auth`, `credential` et `modes` ; à plusieurs, `accesses` à leur place. */
 export type ConnectorAccess =

@@ -20,7 +20,7 @@ const witness = {
   bodyKeys: ["query", "filter", "sort", "start_cursor"],
   errors: [
     { status: 400, message: "Notion rejected the request as invalid: check the arguments." },
-    { status: 401, message: "Notion rejected the integration token: check that it is valid." },
+    { status: 401, message: "Notion rejected the account: an invalid integration token, or a withdrawn sign-in, to connect again." },
     { status: 403, message: "The integration lacks the capability for this action on this resource." },
     { status: 404, message: "Notion object not found, or not shared with the integration." },
     { status: 409, message: "Notion saw a conflicting edit: retry." },
@@ -64,7 +64,7 @@ describe("notion.search_workspace against the hand-written witness", () => {
     expect(connector.timeoutMs).toBe(witness.timeoutMs)
     expect(connector.headers).toEqual(witness.headers)
     expect(connector.headers?.["Notion-Version"]).toBe(connector.apiVersion)
-    expect(connector.auth).toEqual({ kind: "bearer", token: "token" })
+    expect(connector.accesses.find((access) => access.name === "key")?.auth).toEqual({ kind: "bearer", token: "token" })
     expect(connector.errors.map(({ status, message }) => ({ status, message }))).toEqual(witness.errors)
   })
 

@@ -66,6 +66,10 @@ class _CollabMixin:
             params["start_cursor"] = start_cursor
         return self._request('GET', 'users', params=params, use_cache=False)
 
+    def get_me(self) -> Dict:
+        """The bot the token acts as: its workspace, and the person who authorized it."""
+        return self._request('GET', 'users/me', use_cache=False)
+
     def move_page(self, page_id: str, parent_id: str, parent_type: str = "page") -> Dict:
         """Move a page under another page, or into a database.
 

@@ -1,27 +1,55 @@
 # yaml-language-server: $schema=../connector.schema.json
 # Notion API reference: https://developers.notion.com/reference
+#
+# Sign-in (https://developers.notion.com/guides/get-started/authorization and the reference of the three OAuth endpoints,
+# read on 2027-01-02). The person picks the pages they share on Notion's screen. Notion has no scopes: the capabilities of
+# the host's integration decide what its tokens may do. To name the account it needs the user information capability with
+# email addresses; the functions need the content capabilities, and the comments ones for the comments.
+# - The token and revocation endpoints take JSON, HTTP Basic and a Notion-Version among 2026-03-11 and 2026-12-01, where
+#   the functions of this file keep the version of api_version.
+# - Each refresh gives a new access token and a new refresh token. The lifetime comes in the answer when there is one.
+# - The bot user is that of one authorization, one per person and workspace: it is the subject. The page documents no PKCE.
 connector:
   name: notion
   label: Notion
   logo_domain: notion.com
   terms: { url: "https://notion.notion.site/master-subscription-agreement", checked_on: "2026-12-29" }
   namespace: notion
-  version: 1.1.3
+  version: 2.0.0
   api_version: "2025-09-03"
   base_url: https://api.notion.com/v1
-  auth:
-    kind: bearer
-    token: token
-  credential:
-    - { name: token, label: Integration token, secret: true }
-  modes: [byo_user, byo_org]
+  accesses:
+    - name: key
+      label: Integration token
+      original: true
+      auth: { kind: bearer, token: token }
+      credential:
+        - { name: token, label: Integration token, secret: true }
+      modes: [byo_user, byo_org]
+    # The person signs in to Notion and authorizes the host's integration (see « Sign-in »).
+    - name: oauth
+      label: Sign-in of a person to Notion
+      auth:
+        kind: oauth2_user
+        authorize_url: https://api.notion.com/v1/oauth/authorize
+        authorize_params: { owner: user }
+        token_url: https://api.notion.com/v1/oauth/token
+        token_request: json
+        token_headers: { Notion-Version: "2026-12-01" }
+        client_auth: basic
+        no_scopes: true
+        refresh: refresh_token
+        rotates: true
+        identity: { function: get_me, path: bot.owner.user.person.email, subject: id, workspace: bot.workspace_name }
+        revoke: { url: "https://api.notion.com/v1/oauth/revoke", token: access_token, client_auth: basic, request: json, headers: { Notion-Version: "2026-12-01" } }
+      modes: [byo_user]
   timeout_s: 60
   headers: { Notion-Version: "2025-09-03" }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
         message: "Notion rejected the request as invalid: check the arguments." }
     - { status: 401, code: access_rejected, retryable: false, marks_account: credential_rejected,
-        message: "Notion rejected the integration token: check that it is valid." }
+        message: "Notion rejected the account: an invalid integration token, or a withdrawn sign-in, to connect again." }
     - { status: 403, code: permission_missing, retryable: false,
         message: "The integration lacks the capability for this action on this resource." }
     - { status: 404, code: not_found, retryable: false,
@@ -802,6 +830,20 @@ functions:
     pagination: *pagination
     output:
       items: results
+    cost: { per: request }
+
+  - name: get_me
+    class: read
+    description: >-
+      The Notion bot the connected account acts as: its id, its name, under
+      bot its workspace (workspace_name) and its owner, the person who
+      authorized it (bot.owner.user) or the whole workspace. In French: mon
+      compte notion, espace notion connecté, qui a autorisé notion.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - title: Who the account acts as
+        input: {}
+    call: { method: GET, path: /users/me }
     cost: { per: request }
 
 exposure:

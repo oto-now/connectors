@@ -20,6 +20,9 @@ commit, seulement s'il touche `connectors/connector.schema.json` ou `fabrique/` 
 version qui descend n'est jamais dispensée ; une dispense mal formée, hors du bloc de trailers, ou globale sans passe
 sur le format fait échouer le commit.
 
+**Accès d'origine.** La marque `original` d'un accès dit par où s'ouvrent les comptes d'avant les accès : elle ne passe à
+un autre accès, et ne se retire, qu'avec une version majeure, jamais par dispense. La poser la première fois est permis.
+
 **Exceptions en attente.** Un commit n'ajoute aucune entrée aux catégories en attente de `without_description`
 (`fabrique/clients.py`) : un client nouveau entre au format, ou dans une catégorie de principe avec son motif. Il
 n'ajoute pas non plus de connecteur à `connectors/terms_pending.yaml` (`fabrique/terms.py`) : un connecteur nouveau dit
@@ -144,6 +147,12 @@ def _version(commit: str, name: str, root: pathlib.Path) -> str:
     return version
 
 
+def _original(commit: str, name: str, root: pathlib.Path) -> str | None:
+    """Le nom de l'accès marqué d'origine d'un connecteur à ce commit, ou `None`."""
+    connector = (yaml.safe_load(git("show", f"{commit}:connectors/{name}/connector.yaml", root=root)) or {}).get("connector", {})
+    return next((access.get("name") for access in connector.get("accesses") or [] if access.get("original")), None)
+
+
 def _connectors(commit: str, root: pathlib.Path) -> set[str]:
     names = git("ls-tree", "-r", "--name-only", commit, "--", "connectors", root=root).splitlines()
     return {match.group(1) for match in map(DESCRIPTION.match, names) if match}
@@ -214,6 +223,12 @@ def judge_commit(ref: str, root: pathlib.Path = REPO, clients: Clients | None = 
             verdict.failures.append(
                 f"{name}: code changed ({where}), version unchanged: connector.version {old} → {next_patch(old)}, "
                 f"or the trailer '{TRAILER}: {name} — <reason>'"
+            )
+        marked, marks = _original(parent, name, root), _original(sha, name, root)
+        if marked is not None and marks != marked and semver_key(new)[0] <= semver_key(old)[0]:
+            verdict.failures.append(
+                f"{name} {old} -> {new}: the original access {marked!r} {'is no longer marked' if marks is None else f'becomes {marks!r}'}: "
+                f"accounts recorded without an access would stop or open by another one; raise the major version (never dispensed)"
             )
     previous = _clients_at(parent, root)
     if previous is None:

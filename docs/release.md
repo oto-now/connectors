@@ -46,6 +46,9 @@ changement sans importance, ou un correctif urgent, un trailer du commit, à cô
 
     Version-dispense: <connecteur> — <raison>
 
+La marque `original` d'un accès ne passe à un autre accès, et ne se retire, qu'avec une version majeure du connecteur ;
+aucune dispense ne vaut pour elle.
+
 `Version-dispense: * — <raison>` ne vaut que dans un commit qui touche `connectors/connector.schema.json` ou
 `fabrique/`. Un client ajouté a sa description, ou une exception de principe motivée dans `connectors/clients.yaml`
 (`tests/test_clients_described.py`) ; les exceptions en attente ne font que décroître. Détail :

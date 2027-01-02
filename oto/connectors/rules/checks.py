@@ -484,7 +484,7 @@ def check_probe(data: dict, where: str) -> None:
     identity = auth.get("identity")
     if identity is not None and "function" in identity:
         _plain_read(data, "auth.identity", identity["function"], where)
-    if identity is not None and "function" not in identity and "access_levels" not in auth:
+    if identity is not None and "scopes" in identity and "access_levels" not in auth:
         beyond = sorted(set(identity["scopes"]) - set(auth.get("scopes", [])))
         if beyond:
             raise DescriptionError(f"{where}: auth.identity needs {', '.join(beyond)}, which auth.scopes does not ask for")

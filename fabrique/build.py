@@ -5,7 +5,7 @@ import json
 import pathlib
 from dataclasses import dataclass
 
-from . import (auth_cases, background_cases, body_cases, carte, cases, confirm_reads_cases, error_cases, file_cases,
+from . import (auth_cases, background_cases, body_cases, carte, cases, confirm_reads_cases, consent_cases, error_cases, file_cases,
                forward_cases, inline_file_cases, jwt_bearer_cases, keep_cases, list_body_cases, message_cases, multipart_related_cases,
                nested_body_cases, python, query_settings_cases, refresh_token_cases, same_id_cases, sends_cases, served,
                session_login_cases, setting_host_cases, setting_read_cases, strip_cases, terms_cases, text_encoding_cases)
@@ -31,7 +31,7 @@ class Result:
 
 def generate(root: pathlib.Path = CONNECTORS) -> Result:
     """Toutes les descriptions et les cas communs (coût, fichier rendu, retrait de la sortie, clés gardées d'un objet
-    embarqué, authentification, compte de service, jeton de rafraîchissement, connexion par session, texte à encodage de repli, conditions du service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
+    embarqué, authentification, consentement, compte de service, jeton de rafraîchissement, connexion par session, texte à encodage de repli, conditions du service, table d'erreurs, corps entier, fonction longue, corps emboîté, corps
     en liste, fichier dans un corps JSON, corps multipart/related, message construit, transfert, lectures avant l'accord, ce
     qu'une fonction dit envoyer, même identifiant, hôte d'un réglage, réglage lu avec la clé), contrôlés d'abord : un seul fautif, et rien n'est
     généré."""
@@ -47,6 +47,8 @@ def generate(root: pathlib.Path = CONNECTORS) -> Result:
     files[keep_cases.OUTPUT_NAME] = keep_cases.typescript_source(
         keep_cases.load(root / keep_cases.CASES.relative_to(CONNECTORS)))
     files[auth_cases.OUTPUT_NAME] = auth_cases.typescript_source(auth_cases.load(root / auth_cases.CASES.relative_to(CONNECTORS)))
+    files[consent_cases.OUTPUT_NAME] = consent_cases.typescript_source(
+        consent_cases.load(root / consent_cases.CASES.relative_to(CONNECTORS)))
     files[jwt_bearer_cases.OUTPUT_NAME] = jwt_bearer_cases.typescript_source(
         jwt_bearer_cases.load(root / jwt_bearer_cases.CASES.relative_to(CONNECTORS)))
     files[refresh_token_cases.OUTPUT_NAME] = refresh_token_cases.typescript_source(

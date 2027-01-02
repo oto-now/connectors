@@ -177,7 +177,7 @@ pas dire :
    commencent par `custom_`, le préfixe des définitions Custom API d'une organisation (docs/conception/custom-api.md) :
    aucune ne rencontre le catalogue. Jugée sur `connectors/<nom>/connector.yaml` seulement (`check`) ;
 25. les accès (`connector.accesses`, un connecteur qui s'ouvre par plusieurs, voir docs/conception/compte.md,
-   « Plusieurs accès ») : chaque accès a un nom à lui ; les règles 2, 3, 5, 6, 7 et 8, qui lisent `auth`,
+   « Plusieurs accès ») : chaque accès a un nom à lui, et un seul au plus est d'origine (`original`), à clé saisie ; les règles 2, 3, 5, 6, 7 et 8, qui lisent `auth`,
    `credential` ou `modes`, sont jugées pour chaque accès, sur le connecteur tel que cet accès le voit (ses `auth`,
    `credential` et `modes` à la place de `accesses`) : la sonde et chaque fonction servent à chaque accès ;
 26. le profil hôte (docs/conception/profil-hote.md, décidé par Alexis le 2026-11-22) : un connecteur partagé
@@ -290,6 +290,10 @@ pas dire :
    saisie et part en en-tête, l'hôte de l'adresse est celui que `READ_HOSTS` liste pour ce connecteur, le corps ne prend que
    des champs du credential, et un seul réglage se lit (`fabrique/setting_read.py`). Jugée pour chaque accès.
 
+44. ce qu'un consentement envoie au fournisseur (`no_scopes`, `token_headers`, `identity.introspect`,
+   docs/conception/compte.md, « Ce que le fournisseur veut recevoir ») : les codes sont ceux des cas communs
+   (`connectors/_cases/consent.yaml`), jugés dans cet ordre (`fabrique/consent_forms.py`), pour chaque accès.
+
 Les règles 1 à 5, 9 à 11, 15, 18, 20, 22, 23, 32 (sa forme) et 33 vivent dans la lib (`oto/connectors/rules/`), une seule copie, que le profil Custom
 API applique aussi à la définition d'une organisation ; ce module les applique et les réexporte. La règle 37 y vit aussi, pour le
 moteur Python, sans servir au profil.
@@ -328,6 +332,7 @@ from .free_read import check_free_read
 from .forward import check_forward
 from .message import check_message
 from .query_settings import check_query_settings, query_settings
+from .consent_forms import check_consent_forms
 from .setting_read import check_setting_read
 from .login_address import auth_urls_by_setting, check_login_address
 from .logo import LogoError, logo_of
@@ -1274,7 +1279,7 @@ def check_access_levels(data: dict, where: str) -> None:
     roles = []
     if identity is not None and "function" in identity:
         roles.append(("auth.identity", identity["function"], next(f for f in data["functions"] if f["name"] == identity["function"])))
-    elif identity is not None:
+    elif identity is not None and "introspect" not in identity:
         roles.append(("auth.identity", identity.get("url", "urls"), identity))
     if "probe" in data["connector"]:
         name = data["connector"]["probe"]["function"]
@@ -1359,7 +1364,8 @@ def check_reserved_code(data: dict, where: str) -> None:
 
 def access_views(data: dict, where: str) -> list[tuple[dict, str]]:
     """Règle 25 : la description telle que la voit chacun de ses accès, avec où le dire ; elle-même pour un connecteur
-    qui ne déclare qu'un accès. Deux accès du même nom sont refusés."""
+    qui ne déclare qu'un accès. Deux accès du même nom, deux accès d'origine, ou un accès
+    d'origine sans clé saisie (le consentement d'une personne) sont refusés."""
     connector = data["connector"]
     declared = connector.get("accesses")
     if declared is None:
@@ -1368,6 +1374,12 @@ def access_views(data: dict, where: str) -> list[tuple[dict, str]]:
     twice = sorted({name for name in names if names.count(name) > 1})
     if twice:
         raise DescriptionError(f"{where}: access name(s) declared twice: {', '.join(twice)}")
+    original = [access["name"] for access in declared if "original" in access]
+    if len(original) > 1:
+        raise DescriptionError(f"{where}: accesses {', '.join(original)} are all original: one at most, the one the connector had first")
+    keyless = [access["name"] for access in declared if "original" in access and "credential" not in access]
+    if keyless:
+        raise DescriptionError(f"{where}: access {keyless[0]} cannot be original: only an access by a typed key can")
     return [({**data, "connector": merged(connector, access)}, f"{where}: access {access['name']}") for access in declared]
 
 
@@ -1411,6 +1423,7 @@ def check_rules(data: dict, where: str) -> None:
     for view, at in views:
         check_probe(view, at)
         check_access_levels(view, at)
+        check_consent_forms(view["connector"], at)
     check_signals(data, where)
 
 

@@ -376,3 +376,34 @@ def test_terms_pending_list_only_shrinks(repo):
     repo.commit("feat: back" + TRAILERS, {PENDING: "pending:\n  sellsy: to be read\n  microsoft: to be read\n"})
     assert _judge(repo).failures == [
         f"{PENDING}: 'microsoft' enters the list, which only shrinks: write the terms of its service (connector.terms)"]
+
+
+# --- Accès d'origine : la marque ne bouge pas sans version majeure -------------------------
+
+
+def _accesses(version: str, *names: str, original: str | None = None) -> str:
+    """Une description à plusieurs accès, celui-là marqué d'origine ; sans nom, à un seul accès."""
+    entries = "".join(f"    - name: {n}\n" + ("      original: true\n" if n == original else "") for n in names)
+    head = f"connector:\n  name: sellsy\n  version: {version}\n"
+    return head + (f"  accesses:\n{entries}" if names else "") + "functions: []\n"
+
+
+@pytest.mark.parametrize("before, after, ok", [
+    (_accesses("1.0.0"), _accesses("1.1.0", "key", "oauth", original="key"), True),
+    (_accesses("1.0.0", "key", "oauth"), _accesses("1.1.0", "key", "oauth", original="key"), True),
+    (_accesses("1.0.0", "key", "oauth", original="key"), _accesses("1.1.0", "oauth", "key", "other", original="key"), True),
+    (_accesses("1.0.0", "key", "token", original="key"), _accesses("1.1.0", "key", "token", original="token"), False),
+    (_accesses("1.0.0", "key", "oauth", original="key"), _accesses("1.1.0", "key", "oauth"), False),
+    (_accesses("1.0.0", "key", "oauth", original="key"), _accesses("1.1.0"), False),
+    (_accesses("1.0.0", "key", "oauth", original="key"), _accesses("1.0.0", "key", "oauth"), False),
+    (_accesses("1.0.0", "key", "token", original="key"), _accesses("2.0.0", "key", "token", original="token"), True),
+    (_accesses("1.0.0", "key", "oauth", original="key"), _accesses("2.0.0", "key", "oauth"), True),
+], ids=["first_with_several", "first_later", "kept", "moved", "removed", "back_to_one", "dispensed", "moved_major", "removed_major"])
+def test_the_original_mark_moves_or_goes_only_with_a_major_version(repo, before, after, ok):
+    path = "connectors/sellsy/connector.yaml"
+    dispense = TRAILERS + "\nVersion-dispense: sellsy — no effect"
+    repo.commit("feat(sellsy): before" + dispense, {path: before})
+    repo.commit("feat(sellsy): after" + dispense, {path: after})
+    verdict = _judge(repo)
+    assert verdict.ok is ok
+    assert ok or "the original access 'key'" in " ".join(verdict.failures)

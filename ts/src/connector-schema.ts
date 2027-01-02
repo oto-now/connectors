@@ -603,6 +603,18 @@ export const connectorSchema: JsonSchema = {
         "type": "string"
       }
     },
+    "fixed_headers": {
+      "description": "Header name to a constant text, without a template. Never a secret: the file is public.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9-]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[!-z|~]([ -z|~]*[!-z|~])?$"
+      }
+    },
     "check": {
       "description": "A check of the input before the call: when it fails, nothing is sent and the named refusal is returned.",
       "oneOf": [
@@ -1422,6 +1434,10 @@ export const connectorSchema: JsonSchema = {
         "label": {
           "$ref": "#/$defs/text"
         },
+        "original": {
+          "description": "The access the connector had before it declared several: an account recorded without one opens by it. One access at most, by a typed key, never a sign-in (rule 25); it neither moves nor goes without a major version of the connector; without the mark, such an account is refused.",
+          "const": true
+        },
         "auth": {
           "$ref": "#/$defs/auth"
         },
@@ -1694,7 +1710,7 @@ export const connectorSchema: JsonSchema = {
               "$ref": "#/$defs/urls_by_setting"
             },
             "token_url": {
-              "description": "Token endpoint, called with a form body (authorization code, refresh, exchange).",
+              "description": "Token endpoint, called for the authorization code, each refresh and each exchange, with a form body unless token_request says json.",
               "$ref": "#/$defs/url_template"
             },
             "token_urls": {
@@ -1702,6 +1718,25 @@ export const connectorSchema: JsonSchema = {
             },
             "client_auth": {
               "$ref": "#/$defs/client_auth"
+            },
+            "token_request": {
+              "description": "Body of every request to the token endpoint, form without it (RFC 6749).",
+              "enum": [
+                "json",
+                "form"
+              ]
+            },
+            "token_headers": {
+              "description": "Constant headers of every request to the token endpoint (a version the provider requires). Never one that authenticates or frames the request (rule 44).",
+              "$ref": "#/$defs/fixed_headers"
+            },
+            "no_scopes": {
+              "description": "The provider has no scopes: its consent screen, or the settings of the application, decide what the token may do. The host asks for none. Exclusive of scopes and access_levels; one of the three is required (rule 44).",
+              "const": true
+            },
+            "granted_scopes_path": {
+              "description": "Dotted path, in the token response, of the list of the scopes granted, for a provider that gives a list in place of the text scope of RFC 6749.",
+              "$ref": "#/$defs/text"
             },
             "scopes": {
               "description": "Joined by spaces in the authorization request, or by scope_separator. Exclusive of access_levels: a connector without levels keeps scopes, and that is its full level.",
@@ -1803,7 +1838,7 @@ export const connectorSchema: JsonSchema = {
               "minimum": 1
             },
             "identity": {
-              "description": "Who consented, read right after the consent to name the account, and the dotted path of a non-empty value in the response. Either a read function of the connector without required argument, or a full address read with GET outside base_url (a provider's common identity service), with the scopes it requires, which the consent asks for at every level.",
+              "description": "Who consented, read right after the consent to name the account, and the dotted path of a non-empty value in the response. Either a read function of the connector without required argument; or a full address read with GET outside base_url (a provider's common identity service), with the scopes it requires, which the consent asks for at every level; or introspect, the address that says whose a token is (RFC 7662).",
               "oneOf": [
                 {
                   "type": "object",
@@ -1821,6 +1856,12 @@ export const connectorSchema: JsonSchema = {
                     },
                     "subject": {
                       "$ref": "#/$defs/identity_subject"
+                    },
+                    "workspace": {
+                      "$ref": "#/$defs/identity_workspace"
+                    },
+                    "requires": {
+                      "$ref": "#/$defs/identity_requires"
                     }
                   }
                 },
@@ -1870,6 +1911,12 @@ export const connectorSchema: JsonSchema = {
                     "subject": {
                       "$ref": "#/$defs/identity_subject"
                     },
+                    "workspace": {
+                      "$ref": "#/$defs/identity_workspace"
+                    },
+                    "requires": {
+                      "$ref": "#/$defs/identity_requires"
+                    },
                     "organization": {
                       "description": "The identifier of the organization of the provider the person consented in, with a login address that comes from a setting: the host keeps the first one with the application, and refuses an account of another. Either a dotted path in the same response, or, with authorize_urls, a second address read with GET and the same token.",
                       "oneOf": [
@@ -1905,11 +1952,42 @@ export const connectorSchema: JsonSchema = {
                       "$ref": "#/$defs/scope_list"
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "introspect",
+                    "client_auth",
+                    "path"
+                  ],
+                  "properties": {
+                    "introspect": {
+                      "description": "Fixed https address, on the host of token_url since the client secret goes there (rule 44): a form POST of token, token_type_hint (access_token) and the client. An answer that does not say active true names no one.",
+                      "type": "string",
+                      "pattern": "^https://[^\\s{}?#]*[^/\\s{}?#]$"
+                    },
+                    "client_auth": {
+                      "$ref": "#/$defs/client_auth"
+                    },
+                    "path": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "subject": {
+                      "$ref": "#/$defs/identity_subject"
+                    },
+                    "workspace": {
+                      "$ref": "#/$defs/identity_workspace"
+                    },
+                    "requires": {
+                      "$ref": "#/$defs/identity_requires"
+                    }
+                  }
                 }
               ]
             },
             "revoke": {
-              "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
+              "description": "How the host withdraws the authorization at the provider: a POST of the token (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -1952,6 +2030,21 @@ export const connectorSchema: JsonSchema = {
                     "basic",
                     "none"
                   ]
+                },
+                "request": {
+                  "description": "Body of the request, form without it (RFC 7009).",
+                  "enum": [
+                    "json",
+                    "form"
+                  ]
+                },
+                "headers": {
+                  "description": "Constant headers of the request, as token_headers.",
+                  "$ref": "#/$defs/fixed_headers"
+                },
+                "token_type_hint": {
+                  "description": "The kind of the token is sent too, as token_type_hint.",
+                  "const": true
                 },
                 "manage_url": {
                   "description": "Fixed https address where the person sees and withdraws the access of an application at the provider.",
@@ -2015,6 +2108,22 @@ export const connectorSchema: JsonSchema = {
               "not": {
                 "required": [
                   "scopes",
+                  "access_levels"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "no_scopes",
+                  "scopes"
+                ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "no_scopes",
                   "access_levels"
                 ]
               }
@@ -2263,8 +2372,56 @@ export const connectorSchema: JsonSchema = {
       ]
     },
     "identity_subject": {
-      "description": "Dotted path, in the same response, of the identifier the provider never changes for this person (sub in OpenID Connect), unlike an email address. Required with revoke.",
+      "description": "Dotted path, in the same response, of the identifier the provider never changes for this person (sub in OpenID Connect), unlike an email address. A list when one value is not enough: its values together tell two accounts apart (a portal and a person). Required with revoke.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      ]
+    },
+    "identity_workspace": {
+      "description": "Dotted path, in the same response, of the name of the workspace of the provider the person consented in. The host adds it to the name of the account: the same person in two workspaces has two accounts, and connecting one never replaces the other.",
       "$ref": "#/$defs/text"
+    },
+    "identity_requires": {
+      "description": "What the same response must say before anything is stored, whichever way the identity is read: a constant value at each dotted path. A value absent or different, in its type too, means that the application the person went through is not of the kind this connector expects (an application that acts as a person, and not as the whole workspace): the host refuses the connection and says so to whoever runs it. A path is given once (rule 44).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "equals"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/text"
+          },
+          "equals": {
+            "description": "The value, compared as written: true is not the text \"true\".",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      }
     },
     "client_auth": {
       "description": "How the client id and secret reach the token endpoint: in the request body, or as HTTP Basic.",

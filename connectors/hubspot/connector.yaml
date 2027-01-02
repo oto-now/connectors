@@ -55,30 +55,72 @@
 # No probe: the account read that oto 1 probes with (GET /account-info/v3/details) is no method of the client, and
 # list_owners, the only read without a required argument, needs a scope of its own (crm.objects.owners.read) that a
 # working token may lack.
+#
+# Sign-in (HubSpot's OAuth guides, the scopes reference and the user-level access guide, read on 2027-01-02). The
+# access token lives 30 minutes; the refresh answer is not said to replace the refresh token.
+# - The app of the host must be a user-level one (isUserLevel). With an account-level app, HubSpot says that the token
+#   reflects the scopes of the app and not what the person may see: someone limited to their own contacts would read
+#   them all. An existing account-level app cannot be turned into a user-level one.
+# - The scopes are those of the four object types every portal has, of the owners and of the property definitions.
+#   Left out: the lists (crm.lists.*), which HubSpot does not name among the APIs of a user-level app, the deletion of a
+#   property, which it excludes by name,
+#   and the custom objects, kept to Enterprise portals: a required scope that the portal lacks blocks the sign-in for
+#   everyone. An account connected by sign-in gets missing_scopes there; a private app token serves them.
+# - Who consented is read by introspection (token/introspect), which takes the client id and secret and gives the address
+#   of the person, their id and their portal. Two portals may have the same person: the subject is the portal and the
+#   person, and the domain of the portal is in the name of the account. The revocation takes the refresh token.
+# - The access token must be that of a person: signed_access_token.isUserLevel, true in the introspection answer
+#   (identity.requires). Nothing else tells a user-level app from an account-level one.
+# - The paths: HubSpot's list of the APIs of a user-level app (Configure user-level access for an app, read on 2027-01-02)
+#   names the dated ones only (/crm/objects/2026-09); its versioning page says that /crm/v3 stays served, without a word on
+#   the token of a user-level app. Not settled: to try first with a real account. The paths are the same for both accesses.
+# - No pkce: HubSpot's OAuth guides name none; only its remote MCP server documents it.
+# - How many portals may install the app (« Installation limits », Manage apps in HubSpot, page modified on 2026-08-06):
+#   10 with the private distribution, 25 with the marketplace distribution before its listing, no limit once listed.
 connector:
   name: hubspot
   label: HubSpot
   logo_domain: hubspot.com
   terms: { url: "https://legal.hubspot.com/terms-of-service", checked_on: "2026-12-29" }
   namespace: hubspot
-  version: 1.1.2
+  version: 2.0.0
   api_version: v3
   base_url: https://api.hubapi.com
-  auth:
-    kind: bearer
-    token: access_token
-  credential:
-    - { name: access_token, label: Private app access token, secret: true }
-  modes: [byo_user, byo_org]
+  accesses:
+    - name: key
+      label: Access token of a private app of the portal
+      original: true
+      auth: { kind: bearer, token: access_token }
+      credential:
+        - { name: access_token, label: Private app access token, secret: true }
+      modes: [byo_user, byo_org]
+    # The person signs in to HubSpot and authorizes the host's app, which must be a user-level one (see « Sign-in »).
+    - name: oauth
+      label: Sign-in of a person to HubSpot
+      auth:
+        kind: oauth2_user
+        authorize_url: https://app.hubspot.com/oauth/authorize
+        token_url: https://api.hubapi.com/oauth/v3/token
+        client_auth: body
+        scopes: [oauth, crm.objects.contacts.read, crm.objects.contacts.write, crm.objects.companies.read,
+                 crm.objects.companies.write, crm.objects.deals.read, crm.objects.deals.write,
+                 crm.objects.tickets.read, crm.objects.tickets.write, crm.objects.owners.read,
+                 crm.schemas.contacts.read, crm.schemas.companies.read, crm.schemas.deals.read]
+        refresh: refresh_token
+        rotates: false
+        granted_scopes_path: scopes
+        identity: { introspect: "https://api.hubapi.com/oauth/v3/token/introspect", client_auth: body, path: user, subject: [hub_id, user_id], workspace: hub_domain, requires: [{ path: signed_access_token.isUserLevel, equals: true }] }
+        revoke: { url: "https://api.hubapi.com/oauth/v3/token/revoke", token: refresh_token, client_auth: body, token_type_hint: true }
+      modes: [byo_user]
   query_arrays: comma
   rate_limit: { requests: 100, seconds: 10 }
   errors:
     - { status: 400, code: invalid_request, retryable: false,
         message: "HubSpot rejected the request as invalid: check the arguments. A property name that does not exist in this portal is refused here; internal names (dealstage, not Deal stage) are read with list_properties." }
     - { status: 401, code: token_refused, retryable: false, marks_account: credential_rejected,
-        message: "HubSpot rejected the token: it must be the private app's access token, valid and not revoked." }
+        message: "HubSpot rejected the account: an invalid or revoked private app access token, or a withdrawn sign-in, to connect again." }
     - { status: 403, body: { path: category, equals: [MISSING_SCOPES] }, code: missing_scopes, retryable: false,
-        message: "The private app token lacks the scope for this object or action: add it to the private app's scopes in HubSpot. Retrying unchanged fails the same way." }
+        message: "The account lacks the scope for this object or action. With a private app token, add it to the private app's scopes in HubSpot. An account connected by sign-in has no lists, no custom objects and no deletion of a property: a private app token serves them. Retrying unchanged fails the same way." }
     - { status: 403, code: forbidden, retryable: false,
         message: "HubSpot refused this action for this token or this portal's plan." }
     - { status: 404, code: not_found, retryable: false,
@@ -503,7 +545,8 @@ functions:
     class: sensitive
     description: >-
       Archive a custom property of an object type: it disappears from records,
-      forms and reports. HubSpot's own properties cannot be archived. In French:
+      forms and reports. HubSpot's own properties cannot be archived. Needs a
+      private app token: refused to an account connected by sign-in. In French:
       supprimer une propriété, archiver un champ personnalisé.
     input:
       type: object
@@ -546,10 +589,11 @@ functions:
     class: write
     description: >-
       Create a list (a segment) of records of one object type. MANUAL: members
-      added and removed by hand or by add_and_remove_list_memberships.
-      DYNAMIC: members recomputed by HubSpot from filter_branch. SNAPSHOT:
-      filtered once, then managed by hand. The name is unique per object type.
-      In French: créer une liste, créer un segment, nouvelle liste de contacts.
+      added and removed by hand or by add_and_remove_list_memberships. DYNAMIC:
+      members recomputed by HubSpot from filter_branch. SNAPSHOT: filtered once,
+      then managed by hand. The name is unique per object type. Needs a private
+      app token: refused to an account connected by sign-in. In French: créer
+      une liste, créer un segment, nouvelle liste de contacts.
     input:
       type: object
       additionalProperties: false
@@ -590,8 +634,9 @@ functions:
     class: read
     description: >-
       Get a list by its id: name, object type, processing type, size;
-      include_filters adds its filter_branch. In French: détail d'une liste,
-      taille d'une liste hubspot.
+      include_filters adds its filter_branch. Needs a private app token: refused
+      to an account connected by sign-in. In French: détail d'une liste, taille
+      d'une liste hubspot.
     input:
       type: object
       additionalProperties: false
@@ -613,8 +658,9 @@ functions:
   - name: get_list_by_name
     class: read
     description: >-
-      Get a list by its exact name within one object type. In French: trouver
-      une liste par son nom, liste hubspot par nom.
+      Get a list by its exact name within one object type. Needs a private app
+      token: refused to an account connected by sign-in. In French: trouver une
+      liste par son nom, liste hubspot par nom.
     input:
       type: object
       additionalProperties: false
@@ -637,8 +683,9 @@ functions:
     class: read
     description: >-
       Search lists by name, processing type and object type: lists, with
-      hasMore, and offset to pass back for the next page. In French: chercher
-      une liste, lister les listes hubspot, segments existants.
+      hasMore, and offset to pass back for the next page. Needs a private app
+      token: refused to an account connected by sign-in. In French: chercher une
+      liste, lister les listes hubspot, segments existants.
     input:
       type: object
       additionalProperties: false
@@ -663,7 +710,8 @@ functions:
   - name: update_list_name
     class: write
     description: >-
-      Rename a list. In French: renommer une liste, renommer un segment.
+      Rename a list. Needs a private app token: refused to an account connected
+      by sign-in. In French: renommer une liste, renommer un segment.
     input:
       type: object
       additionalProperties: false
@@ -688,9 +736,10 @@ functions:
     description: >-
       Replace the criteria tree of a DYNAMIC or SNAPSHOT list: HubSpot
       recomputes its members, which can add or remove many records, and
-      enroll_objects_in_workflows enrolls the new members in the workflows
-      that use the list. In French: modifier les filtres d'une liste, changer
-      les critères d'un segment.
+      enroll_objects_in_workflows enrolls the new members in the workflows that
+      use the list. Needs a private app token: refused to an account connected
+      by sign-in. In French: modifier les filtres d'une liste, changer les
+      critères d'un segment.
     input:
       type: object
       additionalProperties: false
@@ -723,8 +772,9 @@ functions:
   - name: delete_list
     class: sensitive
     description: >-
-      Delete a list. Its records are untouched; the list is restorable for
-      90 days with restore_list. In French: supprimer une liste, supprimer un
+      Delete a list. Its records are untouched; the list is restorable for 90
+      days with restore_list. Needs a private app token: refused to an account
+      connected by sign-in. In French: supprimer une liste, supprimer un
       segment.
     input:
       type: object
@@ -745,7 +795,8 @@ functions:
   - name: restore_list
     class: write
     description: >-
-      Restore a list deleted less than 90 days ago. In French: restaurer une
+      Restore a list deleted less than 90 days ago. Needs a private app token:
+      refused to an account connected by sign-in. In French: restaurer une
       liste, récupérer une liste supprimée.
     input:
       type: object
@@ -764,11 +815,12 @@ functions:
   - name: get_list_memberships
     class: read
     description: >-
-      List the ids of the records that are members of a list (recordId, and
-      when they joined), at most 250 per page; get_object or search_objects
-      reads their properties. Pass paging.next.after as after for the next
-      page. In French: membres d'une liste, contacts d'une liste, qui est dans
-      le segment.
+      List the ids of the records that are members of a list (recordId, and when
+      they joined), at most 250 per page; get_object or search_objects reads
+      their properties. Pass paging.next.after as after for the next page. Needs
+      a private app token: refused to an account connected by sign-in. In
+      French: membres d'une liste, contacts d'une liste, qui est dans le
+      segment.
     input:
       type: object
       additionalProperties: false
@@ -793,10 +845,11 @@ functions:
   - name: add_and_remove_list_memberships
     class: write
     description: >-
-      Add and remove members of a MANUAL or SNAPSHOT list in one revision of
-      the list, by record id; pass an empty list for the side with nothing to
-      do. A DYNAMIC list refuses it: its members follow its filters. In French:
-      ajouter un contact à une liste, retirer un contact d'une liste.
+      Add and remove members of a MANUAL or SNAPSHOT list in one revision of the
+      list, by record id; pass an empty list for the side with nothing to do. A
+      DYNAMIC list refuses it: its members follow its filters. Needs a private
+      app token: refused to an account connected by sign-in. In French: ajouter
+      un contact à une liste, retirer un contact d'une liste.
     input:
       type: object
       additionalProperties: false
@@ -822,7 +875,9 @@ functions:
     class: sensitive
     description: >-
       Remove every member from a MANUAL or SNAPSHOT list; the list itself and
-      its records stay. In French: vider une liste, retirer tous les membres.
+      its records stay. Needs a private app token: refused to an account
+      connected by sign-in. In French: vider une liste, retirer tous les
+      membres.
     input:
       type: object
       additionalProperties: false
@@ -842,9 +897,10 @@ functions:
   - name: add_memberships_from_list
     class: write
     description: >-
-      Add the members of another list (of the same object type) to a MANUAL
-      or SNAPSHOT list, up to 100,000 records. In French: copier les membres
-      d'une liste, fusionner deux listes.
+      Add the members of another list (of the same object type) to a MANUAL or
+      SNAPSHOT list, up to 100,000 records. Needs a private app token: refused
+      to an account connected by sign-in. In French: copier les membres d'une
+      liste, fusionner deux listes.
     input:
       type: object
       additionalProperties: false
@@ -863,7 +919,8 @@ functions:
   - name: get_record_memberships
     class: read
     description: >-
-      List the lists one record belongs to. In French: listes d'un contact,
+      List the lists one record belongs to. Needs a private app token: refused
+      to an account connected by sign-in. In French: listes d'un contact,
       segments d'une fiche.
     input:
       type: object

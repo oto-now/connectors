@@ -14,11 +14,13 @@ import copy
 import inspect
 import re
 
+import engine_fake
 import yaml
 
 from fabrique import python
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
+from oto.connectors import engine
 from oto.connectors.declared import DECLARED
 from oto.tools.common.path_segment import path_segment
 from oto.tools.hubspot.client import HubSpotClient
@@ -157,9 +159,9 @@ def _client_view(sent: tuple[str, str, dict, dict]) -> tuple[str, str, dict, dic
     return method, url, {k: (_in_query(v) if isinstance(v, (bool, list)) else v) for k, v in params.items()}, body
 
 
-def test_the_description_is_version_1_1_2_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.1.2"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, HUBSPOT)
 
 
@@ -178,13 +180,55 @@ def test_what_the_description_leaves_out_is_named_with_its_reason():
 def test_the_connector_says_what_the_client_does():
     connector = _description()["connector"]
     assert connector["base_url"] == HubSpotClient.BASE_URL
-    assert connector["auth"] == {"kind": "bearer", "token": "access_token"}
-    assert connector["credential"] == [{"name": "access_token", "label": "Private app access token", "secret": True}]
+    key, oauth = connector["accesses"]
+    assert (key["name"], oauth["name"]) == ("key", "oauth") and key["original"] is True and "original" not in oauth
+    assert key["auth"] == {"kind": "bearer", "token": "access_token"}
+    assert key["modes"] == ["byo_user", "byo_org"] and oauth["modes"] == ["byo_user"]
+    assert key["credential"] == [{"name": "access_token", "label": "Private app access token", "secret": True}]
     assert HubSpotClient(api_key="k").session.headers["Authorization"] == "Bearer k"
     assert connector.get("timeout_s", 30) == 30, "the client waits 30 s per request"
     assert connector["query_arrays"] == "comma"
-    assert "platform" not in connector["modes"], "no platform key: each portal brings its own token"
     assert "probe" not in connector, "no account read in the client, and list_owners needs a scope of its own"
+
+
+def test_the_oauth_access_signs_a_person_in_to_their_portal():
+    """L'accès `oauth` : les droits des quatre types d'objet de tout portail, des propriétaires et des définitions de
+    propriétés ; ni les listes, ni les objets personnalisés, ni l'écriture d'une définition ; la personne et son portail se
+    lisent par introspection ; pas de `pkce`, que HubSpot ne documente pas pour ce parcours."""
+    oauth = _description()["connector"]["accesses"][1]
+    auth = oauth["auth"]
+    assert "credential" not in oauth
+    assert auth["kind"] == "oauth2_user" and auth["client_auth"] == "body"
+    assert auth["authorize_url"] == "https://app.hubspot.com/oauth/authorize"
+    assert auth["token_url"] == "https://api.hubapi.com/oauth/v3/token"
+    assert auth["refresh"] == "refresh_token" and auth["rotates"] is False
+    assert auth["granted_scopes_path"] == "scopes" and "pkce" not in auth
+    assert auth["identity"] == {"introspect": "https://api.hubapi.com/oauth/v3/token/introspect", "client_auth": "body",
+                                "path": "user", "subject": ["hub_id", "user_id"], "workspace": "hub_domain",
+                                "requires": [{"path": "signed_access_token.isUserLevel", "equals": True}]}
+    assert auth["revoke"] == {"url": "https://api.hubapi.com/oauth/v3/token/revoke", "token": "refresh_token",
+                              "client_auth": "body", "token_type_hint": True}
+    objects = {f"crm.objects.{kind}.{right}" for kind in ("contacts", "companies", "deals", "tickets")
+               for right in ("read", "write")}
+    schemas = {f"crm.schemas.{kind}.read" for kind in ("contacts", "companies", "deals")}
+    assert set(auth["scopes"]) == {"oauth", "crm.objects.owners.read"} | objects | schemas
+
+
+def test_what_hubspot_leaves_out_of_a_user_level_app_says_so():
+    """Les listes, absentes des API qu'une application « par personne » peut appeler, et la suppression d'une propriété,
+    exclue nommément : leur droit n'est pas demandé, et la description le dit avant l'appel."""
+    warned = {name for name, function in _functions().items() if "refused to an account connected by sign-in" in function["description"]}
+    assert warned == {name for name, function in _functions().items() if "/crm/v3/lists" in function["call"]["path"]} | {"delete_property"}
+    scopes = _description()["connector"]["accesses"][1]["auth"]["scopes"]
+    assert not [scope for scope in scopes if "lists" in scope or scope.startswith("crm.schemas.") and scope.endswith(".write")]
+
+
+def test_both_accesses_send_a_bearer_token():
+    vendor = engine_fake.Vendor(*(engine_fake.answer(200, {"id": "1"}) for _ in range(3)))
+    for how in ({"credential": {"access_token": "k"}}, {"access": "key", "credential": {"access_token": "k"}}, {"access": "oauth", "credential": {}, "token": "t"}):
+        assert engine.call(_description(), "get_object", {"object_type": "contacts", "object_id": "1"},
+                           session=engine_fake.session(vendor), **how) == {"id": "1"}
+    assert [r.headers["Authorization"] for r in vendor.requests] == ["Bearer k", "Bearer k", "Bearer t"]
 
 
 def test_each_function_takes_the_arguments_of_its_client_method():

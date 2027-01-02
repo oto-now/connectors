@@ -769,9 +769,9 @@ class LinearClient:
     _USER_FIELDS = "id name email displayName active admin createdAt"
 
     def get_viewer(self, *, fields: Optional[str] = None) -> Any:
-        """`viewer` — the user who owns the API key."""
+        """`viewer` — the user the account acts as, and their workspace (`organization`)."""
         query = f"""
-            query Viewer {{ viewer {{ {fields or self._USER_FIELDS} }} }}
+            query Viewer {{ viewer {{ {fields or self._USER_FIELDS + ' organization { id name }'} }} }}
         """
         return self._execute(query)["viewer"]
 

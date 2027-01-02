@@ -76,6 +76,26 @@ L'identité d'un `oauth2_user` est exigée : `identity: { function: get_me, path
 
 Retirer l'autorisation chez le fournisseur : `revoke: { url, token, client_auth, manage_url }`, facultatif, exige `identity.subject` (le schéma le refuse sans lui). L'hôte envoie à `url`, en `POST` et en formulaire, le jeton nommé par `token` (`refresh_token` ou `access_token`), dans le paramètre `token` (RFC 7009) ; `client_auth` vaut `body`, `basic`, ou `none` quand le fournisseur n'attend pas le client ; `manage_url`, facultatif, est la page où la personne retire elle-même cet accès. Les deux adresses sont en `https` ; `manage_url` est fixe, `url` l'est ou commence par le réglage de l'adresse de connexion. Un fournisseur peut retirer d'un coup tous les jetons qu'une personne a donnés à la même application, d'un connecteur à l'autre : `identity.subject` dit à l'hôte quels comptes partagent l'autorisation, pour ne pas en couper un qui reste. Sans `revoke`, l'hôte efface ses jetons et l'autorisation demeure chez le fournisseur.
 
+### Ce que le fournisseur veut recevoir
+
+Proposé le 2027-01-02. Un fournisseur s'écarte de la RFC 6749 : la description le dit, l'hôte ne le devine pas (règle 44).
+
+```yaml
+auth:
+  token_request: json                             # le corps de chaque demande au point de jeton ; un formulaire sans elle
+  token_headers: { X-Api-Version: "2026-12-01" }  # des constantes ; jamais un en-tête qui authentifie ou qui dit le corps
+  no_scopes: true                                 # aucun droit : à la place de scopes ou d'access_levels
+  granted_scopes_path: scopes                     # les droits accordés, une liste, à la place du texte scope
+  identity: { introspect: "https://api.example.com/oauth/introspect", client_auth: body, path: user, subject: [hub_id, user_id], workspace: hub_domain, requires: [{ path: signed.person, equals: true }] }
+  revoke: { url: "https://api.example.com/oauth/revoke", token: refresh_token, client_auth: body, request: form, token_type_hint: true }
+```
+
+- **Aucun droit** se dit : sans `scopes`, sans `access_levels` et sans `no_scopes`, la fabrique refuse.
+- **`identity.introspect`** (RFC 7662) : un `POST` en formulaire de `token`, `token_type_hint` et du client. C'est le seul endroit hors du point de jeton et du retrait où part le secret du client : l'adresse est fixe, à l'hôte de `token_url`. Une réponse qui ne dit pas `active: true` ne nomme personne, et rien n'est rangé.
+- **`identity.subject` en liste** : quand l'identifiant de la personne ne suffit pas (la même dans deux portails), ses valeurs ensemble désignent le compte ; toutes sont exigées.
+- **`identity.workspace`** : le nom de l'espace, ajouté à celui du compte. L'hôte reprend le compte du même nom à chaque connexion : sans l'espace, une personne qui connecte son second espace remplacerait le premier.
+- **`identity.requires`** : ce que la réponse d'identité doit dire, quelle que soit la forme de l'identité ; une constante à chaque chemin, comparée type compris. Un fournisseur qui sert deux sortes d'application (au nom de la personne, ou de tout l'espace) rend le même parcours pour les deux : une application de la mauvaise sorte donnerait à une personne ce qu'elle ne voit pas chez lui. Une valeur absente ou différente refuse la connexion, rien n'est rangé, et le message s'adresse à qui gère l'hôte.
+
 ### L'adresse de connexion d'un consentement
 
 Un fournisseur dont chaque organisation a son propre hôte (le « My Domain » de Salesforce) se décrit par un réglage `url` en tête de ses adresses. Le secret de l'application, le code et les jetons ne vont alors qu'à cet hôte (règle 41) :
@@ -164,7 +184,8 @@ connector:
 - **Le nom** de l'accès est gardé par l'hôte avec chaque compte : il dit, à chaque appel, comment ce compte se signe. Un compte ne change pas d'accès ; passer de l'un à l'autre, c'est connecter un autre compte.
 - **Les niveaux d'accès** sont déclarés dans tous les accès ou dans aucun (2026-11-24 ; le schéma refuse un accès sans niveaux à côté d'un accès qui en a, à l'adresse de cet accès). Avec niveaux, chaque fonction déclare ses `scopes`, et ce sont les mêmes droits pour tous les accès ; chaque accès garde la sémantique de son mode : un consentement demande les droits du niveau, un compte de service les revendique. Sans niveaux, chaque accès ouvre tout le connecteur : un `oauth2_user` garde `scopes`, sa portée entière, et aucune fonction ne déclare de `scopes`. C'est le cas d'un service qui s'ouvre par la clé d'une organisation (`bearer`, `api_key`…) ou par la connexion OAuth d'une personne à une seule portée : une clé n'a pas de niveaux, et l'exigence d'en déclarer dans chaque accès l'excluait de `accesses`.
 - **La fabrique** juge chaque accès comme un connecteur à un seul accès : le connecteur vu par cet accès (`auth`, `credential` et `modes` de l'accès à la place de `accesses`) passe les règles 2, 3, 5, 6, 7 et 8 ; un nom d'accès est unique (règle 25). Un refus nomme l'accès.
-- **L'exécution** : l'hôte passe le nom de l'accès du compte à chaque appel ; un connecteur à plusieurs accès sans ce nom, ou avec un nom qu'il ne déclare pas, est refusé avant tout envoi, jamais rabattu sur un accès par défaut ; un nom donné à un connecteur à un seul accès est refusé aussi.
+- **L'exécution** : l'hôte passe le nom de l'accès du compte à chaque appel ; un connecteur à plusieurs accès sans ce nom, ou avec un nom qu'il ne déclare pas, est refusé avant tout envoi, jamais rabattu sur un accès par défaut, sauf celui que la description marque d'origine ; un nom donné à un connecteur à un seul accès est refusé aussi.
+- **L'accès d'origine** (`original: true`, un au plus, à clé saisie, jamais le consentement d'une personne ; proposé le 2027-01-02) : celui qu'avait le connecteur avant d'en déclarer plusieurs. Un compte connecté alors ne retient aucun nom ; il s'ouvre par cet accès, sans être réécrit, et la version d'avant le lit encore. Un compte neuf nomme toujours son accès. Sans marque, un compte sans nom reste refusé, comme un compte qui nomme un accès que la description ne porte plus. Dans un connecteur, la marque ne change pas d'accès et ne se retire pas sans version majeure (`python -m fabrique.commits`) ; la poser la première fois est permis.
 - **La sortie TypeScript** porte `accesses` à la place de `auth`, `credential` et `modes` (`ConnectorAccess`, `Access`, `ts/src/types.ts`) : un hôte qui lit `connector.auth` sans regarder `accesses` ne compile plus, plutôt que de lire un connecteur à moitié.
 
 ### Le compte de service
@@ -329,3 +350,4 @@ auth:
 - 2026-12-31 : `read_from` sur un réglage `text`, lu auprès du service quand la clé est saisie (« Un réglage lu avec la clé », règle 43) ; `payfit` 2.0.0 s'en sert ; porté sans être exécuté par le moteur Python — proposé, à valider par le mainteneur.
 - 2027-01-01 : `gmail` 2.6.0 et `google_drive` 1.5.0 déclarent `identity.subject` et `revoke`, comme `google_calendar` et `google_sheets`, et demandent `openid` et `email` : un compte branché avant se reconnecte — décidé par le responsable des connecteurs Google.
 - 2027-01-02 : un fournisseur à régions (`authorize_urls`, `identity.urls`, `revoke.urls`, l'organisation par une seconde lecture), `identity.query`, `organization_header` et `scope_separator` ; `zohocrm_user` et `zohodesk_user` 1.0.0 s'en servent ; refusés aux définitions Custom API — proposé, à valider par le mainteneur.
+- 2027-01-02 : `original`, l'accès à clé d'un compte qui n'en retient aucun, qui ne bouge pas sans version majeure ; ce que le fournisseur veut recevoir d'un consentement (`token_request`, `token_headers`, `no_scopes`, `granted_scopes_path`, `identity.introspect`, `identity.workspace`, `identity.requires`, `identity.subject` en liste, `request`, `headers` et `token_type_hint` de `revoke`), règle 44 ; cas communs `connectors/_cases/consent.yaml` ; refusés aux définitions Custom API — proposé, à valider par le mainteneur (source : Linear, HubSpot et Notion ouverts par chaque personne).

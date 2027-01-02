@@ -250,6 +250,12 @@ def test_list_users(notion):
     assert calls[0]["params"] == {"page_size": 100}
 
 
+def test_get_me(notion):
+    client, routes, calls = notion
+    routes[("GET", "users/me")] = _Resp(body={"object": "user", "id": "b1"})
+    assert client.get_me()["id"] == "b1"
+
+
 # --- review fixes -------------------------------------------------------------
 
 def test_rate_limit_is_not_misreported_as_sharing(notion):
