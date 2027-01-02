@@ -6,12 +6,30 @@ DESCRIPTION = {'connector': {'name': 'attio',
                'logo': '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',
                'terms': {'url': 'https://attio.com/legal/services-agreement', 'checked_on': '2026-12-29'},
                'namespace': 'attio',
-               'version': '1.5.1',
+               'version': '2.0.0',
                'api_version': 'v2',
                'base_url': 'https://api.attio.com/v2',
-               'auth': {'kind': 'bearer', 'token': 'api_key'},
-               'credential': [{'name': 'api_key', 'label': 'Access token', 'secret': True}],
-               'modes': ['byo_user', 'byo_org'],
+               'accesses': [{'name': 'key',
+                             'label': 'Access token of the workspace',
+                             'auth': {'kind': 'bearer', 'token': 'api_key'},
+                             'credential': [{'name': 'api_key', 'label': 'Access token', 'secret': True}],
+                             'modes': ['byo_user', 'byo_org']},
+                            {'name': 'oauth',
+                             'label': 'Sign-in of a person to Attio',
+                             'auth': {'kind': 'oauth2_user',
+                                      'authorize_url': 'https://app.attio.com/authorize',
+                                      'token_url': 'https://app.attio.com/oauth/token',
+                                      'client_auth': 'body',
+                                      'authorize_params': {'token_level': 'user'},
+                                      'pkce': 'S256',
+                                      'refresh': 'none',
+                                      'identity': {'function': 'identify',
+                                                   'path': 'workspace_name',
+                                                   'subject': 'sub'},
+                                      'revoke': {'url': 'https://app.attio.com/oauth/revoke',
+                                                 'token': 'access_token',
+                                                 'client_auth': 'none'}},
+                             'modes': ['byo_user']}],
                'timeout_s': 60,
                'rate_limit': {'requests': 25, 'seconds': 1},
                'probe': {'function': 'list_objects', 'non_empty': ['data']},
@@ -25,14 +43,16 @@ DESCRIPTION = {'connector': {'name': 'attio',
                            'code': 'key_refused',
                            'retryable': False,
                            'marks_account': 'credential_rejected',
-                           'message': 'Attio rejected the access token: invalid or revoked. A token is made '
+                           'message': 'Attio rejected the access token: invalid or revoked. An account '
+                                      'connected by signing in: connect it again. A pasted token: make one '
                                       'in Attio, Workspace settings, Developers.'},
                           {'status': 403,
                            'code': 'forbidden',
                            'retryable': False,
                            'message': 'Attio refused this call for this token: a scope it lacks (records, '
                                       'notes, tasks, lists, comments, meetings, call recordings and the '
-                                      "schema each have theirs), or a limit of the workspace's plan."},
+                                      'schema each have theirs), a right the signed-in person does not have, '
+                                      "or a limit of the workspace's plan."},
                           {'status': 404,
                            'code': 'not_found',
                            'retryable': False,
@@ -52,7 +72,26 @@ DESCRIPTION = {'connector': {'name': 'attio',
                            'retryable': True,
                            'message': 'Attio is temporarily unavailable: try again later. A write may have '
                                       'gone through: read before writing again.'}]},
- 'functions': [{'name': 'list_records',
+ 'functions': [{'name': 'identify',
+                'class': 'read',
+                'description': 'Say which Attio workspace this connection reaches and how it acts: '
+                               'workspace_name, workspace_slug, workspace_id, token_level (workspace: for '
+                               'the whole workspace; user: as one member, within their rights), scope (the '
+                               'rights granted) and authorized_by_workspace_member_id, the member who '
+                               "authorized it (get_workspace_member names them). The workspace's logo "
+                               'address is never given. In French: quel espace attio, identité du compte '
+                               'attio, droits du jeton attio.',
+                'input': {'type': 'object', 'additionalProperties': False, 'properties': {}},
+                'examples': [{'title': 'Which workspace the connection reaches', 'input': {}}],
+                'refusals': [{'code': 'token_inactive',
+                              'when': 'the response has no workspace_id',
+                              'message': 'Attio says this access token is no longer active: revoked or '
+                                         'deleted. Connect the account again.'}],
+                'expect': [{'kind': 'non_empty', 'refusal': 'token_inactive', 'path': 'workspace_id'}],
+                'call': {'method': 'GET', 'path': '/self'},
+                'output': {'strip': ['workspace_logo_url']},
+                'cost': {'per': 'request'}},
+               {'name': 'list_records',
                 'class': 'read',
                 'description': 'List the records of an object (companies, people, deals, or a custom object, '
                                'by slug or id), with their attribute values. sort is a list of {attribute, '
@@ -1237,7 +1276,8 @@ DESCRIPTION = {'connector': {'name': 'attio',
                                'from this ISO 8601 timestamp, inclusive) and starts_before (starting before '
                                'it, exclusive). sort: start_asc (default) or start_desc. A page holds limit '
                                'meetings, 50 by default, at most 200; pagination.next_cursor, passed back as '
-                               'cursor, gives the next one. In French: lister les réunions, rendez-vous '
+                               "cursor, gives the next one. Attio serves it to the workspace's access token "
+                               "only, not to a person's sign-in. In French: lister les réunions, rendez-vous "
                                'synchronisés, réunions de la semaine.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
@@ -1347,8 +1387,9 @@ DESCRIPTION = {'connector': {'name': 'attio',
                 'description': 'The transcript of a call recording, one page at a time: segments with '
                                "speech, start and end times in seconds and the speaker's name, and the raw "
                                'transcript as text. A long call spans several pages: pagination.next_cursor, '
-                               'passed back as cursor, gives the next one; null on the last page. In French: '
-                               "transcription d'un appel, transcription d'une réunion.",
+                               'passed back as cursor, gives the next one; null on the last page. Attio '
+                               "serves it to the workspace's access token only, not to a person's sign-in. "
+                               "In French: transcription d'un appel, transcription d'une réunion.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['meeting_id', 'call_recording_id'],

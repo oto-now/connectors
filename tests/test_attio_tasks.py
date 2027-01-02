@@ -31,7 +31,7 @@ def _accepts(function: str, arguments: dict) -> bool:
 
 def _sent(function: str, arguments: dict) -> dict:
     assert _accepts(function, arguments)
-    _, vendor = play(descriptions.load("attio"), function, arguments, answer(200, {"data": {}}))
+    _, vendor = play(descriptions.load("attio"), function, arguments, answer(200, {"data": {}}), access="key")
     assert len(vendor.requests) == 1
     return sent(vendor.requests[0], BASE)
 
@@ -98,7 +98,7 @@ def test_what_the_schema_refuses(function, arguments):
 def test_a_404_says_what_is_missing(function, arguments, code):
     body = {"status_code": 404, "type": "invalid_request_error", "code": "not_found", "message": "Object not found."}
     with pytest.raises(EngineError) as refused:
-        play(descriptions.load("attio"), function, arguments, answer(404, body))
+        play(descriptions.load("attio"), function, arguments, answer(404, body), access="key")
     assert refused.value.code == code
 
 

@@ -25,7 +25,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `amplemarket` | Amplemarket | 1.0.4 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.3 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
 | `apollo` | Apollo.io | 1.2.5 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
-| `attio` | Attio | 1.5.1 | clé | non | 50 | 29 | 13 | 8 | oui | 50 | non | 0 |
+| `attio` | Attio | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 51 | 30 | 13 | 8 | oui | 51 | non | 0 |
 | `brevo` | Brevo | 2.1.5 | clé | non | 63 | 37 | 16 | 10 | oui | 63 | non | 0 |
 | `claap` | Claap | 1.0.5 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
 | `companies_house` | Companies House (UK) | 1.0.1 | clé | oui | 16 | 16 | 0 | 0 | oui | 0 | non | 0 |
@@ -110,19 +110,19 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohodesk` | Zoho Desk | 1.0.3 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
 | `zohodesk_articles` | Zoho Desk Articles | 1.0.0 | application du client (OAuth entre machines) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `zohodesk_user` | Zoho Desk Articles (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 92** |  |  |  |  | 1971 | 1256 | 431 | 284 |  | 1251 |  | 0 |
+| **total : 92** |  |  |  |  | 1972 | 1257 | 431 | 284 |  | 1252 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 20 | 317 |
+| connexion d'une personne (OAuth) | 21 | 368 |
 | application du client (OAuth entre machines) | 7 | 48 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 64 | 1682 |
+| clé | 64 | 1683 |
 
 ## Servies en TypeScript seulement
 

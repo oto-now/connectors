@@ -99,12 +99,14 @@ def placed(parts: dict) -> dict:
 
 
 def play(description: dict, function: str, arguments: dict, *answers: Answer, credential: dict | None = None,
-         settings: dict | None = None):
+         settings: dict | None = None, access: str | None = None):
     """Appelle la fonction par le moteur contre le faux tiers ; rend le résultat et le faux (ses requêtes)."""
     from oto.connectors import engine
 
     vendor = Vendor(*(answers or (answer(200, {}),)))
-    fields = {field["name"]: "test-key-not-real" for field in description["connector"].get("credential", [])}
+    connector = description["connector"]
+    opened = connector if access is None else next(a for a in connector["accesses"] if a["name"] == access)
+    fields = {field["name"]: "test-key-not-real" for field in opened.get("credential", [])}
     result = engine.call(description, function, arguments, credential=credential if credential is not None else fields,
-                         settings=settings, session=session(vendor))
+                         settings=settings, session=session(vendor), access=access)
     return result, vendor
