@@ -257,8 +257,10 @@ def _connector_problems(connector: object) -> list[Problem]:
             )
         out += _refused_keys(auth, AUTH_REFUSED, at + ("auth",), "a definition has neither settings nor access levels")
         shared = "only a shared connector declares it"
-        out += _refused_keys(auth, ("revoke", "scope_separator", "organization_header"), at + ("auth",), shared)
-        out += _refused_keys(auth.get("identity"), ("subject", "organization", "urls", "query"), at + ("auth", "identity"), shared)
+        out += _refused_keys(auth, ("revoke", "scope_separator", "organization_header", "token_headers", "no_scopes", "granted_scopes_path"), at + ("auth",), shared)
+        if kind == "oauth2_user":
+            out += _refused_keys(auth, ("token_request",), at + ("auth",), shared)
+        out += _refused_keys(auth.get("identity"), ("subject", "organization", "urls", "query", "introspect", "client_auth", "workspace", "requires"), at + ("auth", "identity"), shared)
         if kind in TOKEN_KINDS and "prefix" in auth:
             out.append(
                 Problem(

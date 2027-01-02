@@ -1,0 +1,166 @@
+# The common cases of a consent (auth.kind: oauth2_user): what goes to the provider and what is read from its answers
+# (docs/conception/compte.md, « Ce que le fournisseur veut recevoir »), and by which access an account opens
+# (« Plusieurs accès »). Invented providers and values.
+#
+# The fabrique checks each auth like the auth of a description, each refused one against rule 44
+# (fabrique/consent_forms.py), then writes ts/src/consent-cases.ts for the host package
+# (`@otomata_tech/connectors/consent-cases`), which runs the consent and plays every case with its engine.
+# tests/test_consent_cases.py plays the accesses against the engine of the Python lib, which runs no consent.
+#
+# The inputs are the same for every case: client id client-not-real and secret secret-not-real, code code-not-real,
+# return address https://host.example.test/callback, verifier verifier-not-real, refresh token refresh-not-real, access
+# token access-not-real. A request is its headers (names in lowercase, those of the case only: never accept) and its
+# body, a form or JSON as content-type says.
+
+cases:
+  - name: form_without_any_key
+    auth:
+      kind: oauth2_user
+      authorize_url: https://login.example.test/authorize
+      token_url: https://login.example.test/token
+      client_auth: body
+      scopes: [read, write]
+      refresh: refresh_token
+      rotates: true
+      identity: { function: get_me, path: email }
+    scope: read write
+    exchange:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { grant_type: authorization_code, code: code-not-real, redirect_uri: "https://host.example.test/callback", code_verifier: verifier-not-real, client_id: client-not-real, client_secret: secret-not-real }
+    renew:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { grant_type: refresh_token, refresh_token: refresh-not-real, client_id: client-not-real, client_secret: secret-not-real }
+    answer: { access_token: access-not-real, scope: read }
+    granted: [read]
+
+  # A provider without scopes, whose token and revocation endpoints take JSON, a version header and HTTP Basic.
+  - name: json_with_headers_and_no_scopes
+    auth:
+      kind: oauth2_user
+      authorize_url: https://api.example.test/oauth/authorize
+      token_url: https://api.example.test/oauth/token
+      token_request: json
+      token_headers: { X-Api-Version: "2026-12-01" }
+      client_auth: basic
+      no_scopes: true
+      refresh: refresh_token
+      rotates: true
+      identity: { function: get_me, path: email, subject: id, workspace: team.name }
+      revoke: { url: "https://api.example.test/oauth/revoke", token: access_token, client_auth: basic, request: json, headers: { X-Api-Version: "2026-12-01" } }
+    scope: null
+    exchange:
+      headers: { content-type: application/json, x-api-version: "2026-12-01", authorization: "Basic Y2xpZW50LW5vdC1yZWFsOnNlY3JldC1ub3QtcmVhbA==" }
+      body: { grant_type: authorization_code, code: code-not-real, redirect_uri: "https://host.example.test/callback", code_verifier: verifier-not-real }
+    renew:
+      headers: { content-type: application/json, x-api-version: "2026-12-01", authorization: "Basic Y2xpZW50LW5vdC1yZWFsOnNlY3JldC1ub3QtcmVhbA==" }
+      body: { grant_type: refresh_token, refresh_token: refresh-not-real }
+    answer: { access_token: access-not-real, refresh_token: null }
+    granted: null
+    revoke:
+      headers: { content-type: application/json, x-api-version: "2026-12-01", authorization: "Basic Y2xpZW50LW5vdC1yZWFsOnNlY3JldC1ub3QtcmVhbA==" }
+      body: { token: access-not-real }
+
+  # The scopes granted come as a list, and who consented is read by introspection, with the client.
+  - name: introspection_and_listed_scopes
+    auth:
+      kind: oauth2_user
+      authorize_url: https://app.example.test/oauth/authorize
+      token_url: https://api.example.test/oauth/token
+      client_auth: body
+      scopes: [contacts.read, contacts.write]
+      granted_scopes_path: scopes
+      refresh: refresh_token
+      rotates: false
+      identity: { introspect: "https://api.example.test/oauth/introspect", client_auth: body, path: user, subject: [hub_id, user_id], workspace: hub_domain, requires: [{ path: signed.person, equals: true }] }
+      revoke: { url: "https://api.example.test/oauth/revoke", token: refresh_token, client_auth: body, token_type_hint: true }
+    scope: contacts.read contacts.write
+    exchange:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { grant_type: authorization_code, code: code-not-real, redirect_uri: "https://host.example.test/callback", code_verifier: verifier-not-real, client_id: client-not-real, client_secret: secret-not-real }
+    renew:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { grant_type: refresh_token, refresh_token: refresh-not-real, client_id: client-not-real, client_secret: secret-not-real }
+    answer: { access_token: access-not-real, refresh_token: refresh-not-real, scopes: [contacts.read] }
+    granted: [contacts.read]
+    introspect:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { token: access-not-real, token_type_hint: access_token, client_id: client-not-real, client_secret: secret-not-real }
+      answers:
+        - answer: { active: true, user: ada@example.test, user_id: 7, hub_id: 42, hub_domain: acme.example.test, signed: { person: true } }
+          consented: { who: ada@example.test, workspace: acme.example.test, subject: '["42","7"]' }
+        - answer: { active: false, user: ada@example.test, user_id: 7, hub_id: 42, signed: { person: true } }
+          consented: null
+        - answer: { user: ada@example.test, user_id: 7, hub_id: 42, signed: { person: true } }
+          consented: null
+        - answer: { active: true, user: ada@example.test, user_id: 7, signed: { person: true } }
+          consented: null
+        - answer: { active: true, user: ada@example.test, user_id: 7, hub_id: 42, signed: { person: false } }
+          consented: null
+    revoke:
+      headers: { content-type: application/x-www-form-urlencoded }
+      body: { token: refresh-not-real, token_type_hint: refresh_token, client_id: client-not-real, client_secret: secret-not-real }
+
+# What rule 44 refuses: the changes to the auth of a case. host: false, the host does not refuse it.
+refused:
+  - name: no_word_of_the_scopes
+    base: form_without_any_key
+    changes: { scopes: null }
+    code: consent_scopes_missing
+    host: false
+  - name: no_scopes_with_a_granted_path
+    base: json_with_headers_and_no_scopes
+    changes: { granted_scopes_path: scopes }
+    code: consent_no_scopes_with
+    host: true
+  - name: no_scopes_with_an_identity_that_needs_some
+    base: json_with_headers_and_no_scopes
+    changes: { identity: { url: "https://id.example.test/me", path: email, subject: id, scopes: [openid] } }
+    code: consent_no_scopes_with
+    host: true
+  - name: header_that_authenticates
+    base: json_with_headers_and_no_scopes
+    changes: { token_headers: { Authorization: Basic abc } }
+    code: consent_header_reserved
+    host: true
+  - name: header_that_frames_the_body
+    base: json_with_headers_and_no_scopes
+    changes: { revoke: { url: "https://api.example.test/oauth/revoke", token: access_token, client_auth: basic, headers: { Content-Type: text/plain } } }
+    code: consent_header_reserved
+    host: true
+  - name: introspection_at_another_host
+    base: introspection_and_listed_scopes
+    changes: { identity: { introspect: "https://id.example.test/oauth/introspect", client_auth: body, path: user, subject: user_id } }
+    code: consent_introspect_host
+    host: true
+  - name: required_path_given_twice
+    base: form_without_any_key
+    changes: { identity: { function: get_me, path: email, requires: [{ path: level, equals: 1 }, { path: level, equals: 2 }] } }
+    code: consent_requires_twice
+    host: true
+
+# What the identity answer must say before anything is stored (identity.requires), whichever way it is read: a function, an
+# address or an introspection. met: false, the connection is refused and nothing is stored.
+requirements:
+  - { name: text_met, requires: [{ path: token_level, equals: user }], answer: { token_level: user }, met: true }
+  - { name: text_different, requires: [{ path: token_level, equals: user }], answer: { token_level: workspace }, met: false }
+  - { name: text_in_another_case, requires: [{ path: token_level, equals: user }], answer: { token_level: User }, met: false }
+  - { name: absent, requires: [{ path: token_level, equals: user }], answer: {}, met: false }
+  - { name: nested_boolean_met, requires: [{ path: signed.person, equals: true }], answer: { signed: { person: true } }, met: true }
+  - { name: nested_boolean_different, requires: [{ path: signed.person, equals: true }], answer: { signed: { person: false } }, met: false }
+  - { name: nested_absent, requires: [{ path: signed.person, equals: true }], answer: { signed: null }, met: false }
+  - { name: text_for_a_boolean, requires: [{ path: signed.person, equals: true }], answer: { signed: { person: "true" } }, met: false }
+  - { name: number_for_a_boolean, requires: [{ path: signed.person, equals: true }], answer: { signed: { person: 1 } }, met: false }
+  - { name: false_met, requires: [{ path: shared, equals: false }], answer: { shared: false }, met: true }
+  - { name: false_absent, requires: [{ path: shared, equals: false }], answer: {}, met: false }
+  - { name: number_met, requires: [{ path: level, equals: 0 }], answer: { level: 0 }, met: true }
+  - { name: text_for_a_number, requires: [{ path: level, equals: 0 }], answer: { level: "0" }, met: false }
+  - { name: all_met, requires: [{ path: token_level, equals: user }, { path: shared, equals: false }], answer: { token_level: user, shared: false }, met: true }
+  - { name: one_of_two, requires: [{ path: token_level, equals: user }, { path: shared, equals: false }], answer: { token_level: user, shared: true }, met: false }
+
+# By which access an account opens: the one it retained (null: none), among those declared. opens null: refused.
+accesses:
+  - { name: retained, declared: [{ name: key, original: true }, { name: oauth }], retained: oauth, opens: oauth }
+  - { name: none_retained, declared: [{ name: key, original: true }, { name: oauth }], retained: null, opens: key }
+  - { name: none_retained_second_marked, declared: [{ name: oauth }, { name: key, original: true }], retained: null, opens: key }
+  - { name: none_retained_none_marked, declared: [{ name: key }, { name: oauth }], retained: null, opens: null }
+  - { name: undeclared, declared: [{ name: key, original: true }, { name: oauth }], retained: former, opens: null }

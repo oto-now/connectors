@@ -27,6 +27,7 @@
     "./strip-cases": "./src/strip-cases.ts",
     "./keep-cases": "./src/keep-cases.ts",
     "./auth-cases": "./src/auth-cases.ts",
+    "./consent-cases": "./src/consent-cases.ts",
     "./jwt-bearer-cases": "./src/jwt-bearer-cases.ts",
     "./refresh-token-cases": "./src/refresh-token-cases.ts",
     "./session-login-cases": "./src/session-login-cases.ts",

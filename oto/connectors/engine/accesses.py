@@ -2,7 +2,8 @@
 
 A connector declares either one access, its `auth`, `credential` and `modes`, or several, `accesses`: each a `name`, a
 `label` and its own `auth`, `credential` and `modes`, the functions, the address and the error table shared. An account
-opens by one access, the one the host recorded with it. `view` gives the description as that access sees it: `accesses`
+opens by one access, the one the host recorded with it, or, when it recorded none, the one the description marks
+`original`: the access by a typed key the connector had before it declared several, never a sign-in. `view` gives the description as that access sees it: `accesses`
 gone, its `auth`, `credential` and `modes` in their place, so that everything after reads one access, as for a
 connector that declares a single one. The fabrique checks each access by the same view (`merged`).
 """
@@ -17,7 +18,7 @@ ACCESS_KEYS = ("auth", "credential", "modes")
 
 
 class UnknownAccess(EngineError, ValueError):
-    """The host named no access for a connector that declares several, one it does not declare, or one for a connector
+    """The host named no access for a connector that declares several and marks none `original`, one it does not declare, or one for a connector
     that declares a single access: nothing was sent."""
 
 
@@ -31,7 +32,8 @@ def merged(connector: dict, access: dict) -> dict:
 
 def view(description: dict, access: Optional[str]) -> dict:
     """The description as the account's access sees it; the description itself for a connector with a single access,
-    which takes no `access`. `UnknownAccess` when the access is missing, undeclared, or given for a single access."""
+    which takes no `access`. Without an `access`, the one marked `original`. `UnknownAccess` when the access is missing and
+    none is marked, undeclared, or given for a single access."""
     connector = description["connector"]
     declared = connector.get("accesses")
     if declared is None:
@@ -40,6 +42,8 @@ def view(description: dict, access: Optional[str]) -> dict:
                                 "single access.")
         return description
     names = [entry["name"] for entry in declared]
+    if access is None:
+        access = next((entry["name"] for entry in declared if entry.get("original") and "credential" in entry), None)
     if access is None:
         raise UnknownAccess(f"{connector['name']}: the connector opens by several accesses ({', '.join(names)}): name "
                             "the one of the account.")

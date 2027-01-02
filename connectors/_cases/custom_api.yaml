@@ -273,6 +273,30 @@ refused:
     base: acme_planning
     changes: [{ path: connector.auth.identity.query, value: { type: me } }]
     codes: [custom_api_key_not_allowed]
+  - name: token_headers
+    base: acme_planning
+    changes: [{ path: connector.auth.token_headers, value: { X-Version: "1" } }]
+    codes: [custom_api_key_not_allowed]
+  - name: consent_token_request
+    base: acme_planning
+    changes: [{ path: connector.auth.token_request, value: json }]
+    codes: [custom_api_key_not_allowed]
+  - name: no_scopes
+    base: acme_planning
+    changes: [{ path: connector.auth.no_scopes, value: true }]
+    codes: [custom_api_key_not_allowed]
+  - name: granted_scopes_path
+    base: acme_planning
+    changes: [{ path: connector.auth.granted_scopes_path, value: scopes }]
+    codes: [custom_api_key_not_allowed]
+  - name: identity_workspace
+    base: acme_planning
+    changes: [{ path: connector.auth.identity.workspace, value: team.name }]
+    codes: [custom_api_key_not_allowed]
+  - name: identity_requires
+    base: acme_planning
+    changes: [{ path: connector.auth.identity.requires, value: [{ path: token_level, equals: user }] }]
+    codes: [custom_api_key_not_allowed]
   - name: name_without_prefix
     base: acme_tickets
     changes: [{ path: connector.name, value: acme_tickets }, { path: connector.namespace, value: acme_tickets }]

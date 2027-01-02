@@ -183,7 +183,7 @@ function connectorProblems(connector: unknown): Problem[] {
       )
     out.push(...refusedKeys(auth, AUTH_REFUSED, [...at, "auth"], "a definition has neither settings nor access levels"))
     const shared = "only a shared connector declares it"
-    out.push(...refusedKeys(auth, ["revoke", "scope_separator", "organization_header"], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject", "organization", "urls", "query"], [...at, "auth", "identity"], shared))
+    out.push(...refusedKeys(auth, ["revoke", "scope_separator", "organization_header", "token_headers", "no_scopes", "granted_scopes_path", ...(kind === "oauth2_user" ? ["token_request"] : [])], [...at, "auth"], shared), ...refusedKeys(auth.identity, ["subject", "organization", "urls", "query", "introspect", "client_auth", "workspace", "requires"], [...at, "auth", "identity"], shared))
     if (typeof kind === "string" && TOKEN_KINDS.includes(kind) && "prefix" in auth)
       out.push(
         problem(

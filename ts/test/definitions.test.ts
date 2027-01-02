@@ -73,6 +73,10 @@ describe("generated definitions", () => {
       const address = login !== undefined && auth.identity.url.startsWith(`${login}/`) ? auth.identity.url.replace(login, "https://login.example.com") : auth.identity.url
       expect(address).toMatch(/^https:\/\/[^\s{}?#]+$/)
       expect(auth.identity.scopes.length).toBeGreaterThan(0)
+    } else if (auth.identity.introspect !== undefined) {
+      // Le jeton et le secret de l'application n'y partent que vers l'hôte du point de jeton (règle 44).
+      expect(new URL(auth.identity.introspect).host).toBe(new URL(auth.tokenUrl as string).host)
+      expect(auth.identity.introspect).toMatch(/^https:\/\/[^\s{}?#]+$/)
     } else {
       const identity = connector.functions.find((fn) => fn.name === auth.identity.function)
       expect(identity?.class).toBe("read")
