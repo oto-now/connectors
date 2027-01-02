@@ -99,7 +99,7 @@ FUNCTION_KEYS = (
 )
 AUTH_KINDS = ("none", "api_key", "bearer", "basic", "oauth2_client_credentials", "oauth2_user")
 #: Keys of `auth` that need settings or access levels, which the profile has not.
-AUTH_REFUSED = ("token_urls", "access_levels", "scope_implies", "default_level", "from_token")
+AUTH_REFUSED = ("token_urls", "authorize_urls", "access_levels", "scope_implies", "default_level", "from_token")
 #: The admitted kinds that send a token, whose Authorization prefix a definition does not change.
 TOKEN_KINDS = ("oauth2_client_credentials", "oauth2_user")
 MODES = ("byo_user", "byo_org")
@@ -256,9 +256,9 @@ def _connector_problems(connector: object) -> list[Problem]:
                 )
             )
         out += _refused_keys(auth, AUTH_REFUSED, at + ("auth",), "a definition has neither settings nor access levels")
-        shared = "the host withdraws an authorization at its provider for a shared connector only"
-        out += _refused_keys(auth, ("revoke",), at + ("auth",), shared)
-        out += _refused_keys(auth.get("identity"), ("subject", "organization"), at + ("auth", "identity"), shared)
+        shared = "only a shared connector declares it"
+        out += _refused_keys(auth, ("revoke", "scope_separator", "organization_header"), at + ("auth",), shared)
+        out += _refused_keys(auth.get("identity"), ("subject", "organization", "urls", "query"), at + ("auth", "identity"), shared)
         if kind in TOKEN_KINDS and "prefix" in auth:
             out.append(
                 Problem(

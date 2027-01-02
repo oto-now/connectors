@@ -64,7 +64,10 @@ describe("generated definitions", () => {
 
   const consents = views.flatMap(([name, c, access]) => (access.auth.kind === "oauth2_user" ? [[name, c, access.auth, access.credential] as const] : []))
   it.each(consents)("%s: the identity of a consent is a read function callable with {} or an https address, and no credential", (_name, connector, auth, credential) => {
-    if (auth.identity.url !== undefined) {
+    if (auth.identity.urls !== undefined) {
+      for (const address of Object.values(auth.identity.urls.values)) expect(address).toMatch(/^https:\/\/[^\s{}?#]+$/)
+      expect(auth.identity.scopes.length).toBeGreaterThan(0)
+    } else if (auth.identity.url !== undefined) {
       // Fixe, ou sur l'adresse de connexion, le réglage qui borne ses hôtes (règle 41).
       const [login] = (connector.settings ?? []).flatMap((setting) => (setting.type === "url" && setting.host !== undefined ? [`{${setting.name}}`] : []))
       const address = login !== undefined && auth.identity.url.startsWith(`${login}/`) ? auth.identity.url.replace(login, "https://login.example.com") : auth.identity.url
@@ -89,7 +92,7 @@ describe("generated definitions", () => {
       expect(fn.scopes?.length, fn.name).toBeGreaterThan(0)
       for (const scope of fn.scopes ?? []) expect(full.has(scope), `${fn.name}: ${scope}`).toBe(true)
     }
-    const who = identity.url !== undefined ? identity.scopes : connector.functions.find((fn) => fn.name === identity.function)?.scopes
+    const who = identity.function === undefined ? identity.scopes : connector.functions.find((fn) => fn.name === identity.function)?.scopes
     expect(Object.keys(levels).length).toBeGreaterThan(1)
     for (const [level, { scopes }] of Object.entries(levels)) {
       const granted = covered(scopes, implies)

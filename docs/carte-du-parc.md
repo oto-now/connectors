@@ -106,15 +106,17 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zeendoc` | Zeendoc | 1.0.1 | compte utilisateur (identifiant et mot de passe) | non | 7 | 7 | 0 | 0 | oui | 7 | non | 0 |
 | `zohoanalytics` | Zoho Analytics | 1.0.3 | application du client (OAuth entre machines) | non | 4 | 4 | 0 | 0 | oui | 0 | non | 0 |
 | `zohocrm` | Zoho CRM | 1.0.2 | application du client (OAuth entre machines) | non | 10 | 7 | 3 | 0 | oui | 0 | non | 0 |
+| `zohocrm_user` | Zoho CRM (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 7 | 7 | 0 | 0 | oui | 0 | non | 0 |
 | `zohodesk` | Zoho Desk | 1.0.3 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
 | `zohodesk_articles` | Zoho Desk Articles | 1.0.0 | application du client (OAuth entre machines) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 90** |  |  |  |  | 1961 | 1246 | 431 | 284 |  | 1251 |  | 0 |
+| `zohodesk_user` | Zoho Desk Articles (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
+| **total : 92** |  |  |  |  | 1971 | 1256 | 431 | 284 |  | 1251 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 18 | 307 |
+| connexion d'une personne (OAuth) | 20 | 317 |
 | application du client (OAuth entre machines) | 7 | 48 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |

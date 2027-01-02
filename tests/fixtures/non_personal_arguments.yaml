@@ -581,6 +581,10 @@ zohocrm:
   - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
     arguments: [fields, module]
 
+zohocrm_user:
+  - reason: nom d'un champ, d'un objet ou d'une colonne, ou clé de tri
+    arguments: [fields]
+
 zohodesk:
   - reason: "valeur d'une liste fermée par le service : état, type, langue, fuseau"
     arguments: [channel, data.category, data.channel, data.classification, data.language, data.priority, data.status,
@@ -593,5 +597,9 @@ zohodesk:
     arguments: [tag]
 
 zohodesk_articles:
+  - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
+    arguments: [tag]
+
+zohodesk_user:
   - reason: "nom d'un objet de réglage : campagne, liste, modèle, étiquette"
     arguments: [tag]

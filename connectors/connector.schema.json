@@ -839,10 +839,17 @@
           "properties": {
             "kind": { "const": "oauth2_user" },
             "authorize_url": { "$ref": "#/$defs/url_template" },
+            "authorize_urls": { "description": "The authorization address of a provider with regions, one per region, in place of authorize_url: token_urls, identity.urls, revoke.urls and base_urls then follow the same setting (rule 41).", "$ref": "#/$defs/urls_by_setting" },
             "token_url": { "description": "Token endpoint, called with a form body (authorization code, refresh, exchange).", "$ref": "#/$defs/url_template" },
             "token_urls": { "$ref": "#/$defs/urls_by_setting" },
             "client_auth": { "$ref": "#/$defs/client_auth" },
-            "scopes": { "description": "Joined by spaces in the authorization request. Exclusive of access_levels: a connector without levels keeps scopes, and that is its full level.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+            "scopes": { "description": "Joined by spaces in the authorization request, or by scope_separator. Exclusive of access_levels: a connector without levels keeps scopes, and that is its full level.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+            "scope_separator": { "description": "What joins the scopes in the authorization request, for a provider that does not take the space of RFC 6749: a comma, which no scope may hold.", "const": "," },
+            "organization_header": {
+              "description": "The header that carries, on every call, the identifier of the organization of the provider kept with the OAuth application (identity.organization). The host sets it: no function takes nor sets a header of that name, and nothing is sent while no organization is kept (rule 41).",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]+$"
+            },
             "access_levels": { "$ref": "#/$defs/access_levels" },
             "scope_implies": {
               "description": "With access_levels: a scope that covers others, as the provider defines it. Never a guessed rule: a broad scope covers a narrower one only when this file says so.",
@@ -899,12 +906,36 @@
                 {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["url", "path", "scopes"],
+                  "required": ["path", "scopes"],
+                  "oneOf": [{ "required": ["url"] }, { "required": ["urls"] }],
                   "properties": {
                     "url": { "description": "Https address called with the access token and no argument: fixed, or starting with the url setting the login address comes from.", "type": "string", "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$" },
+                    "urls": { "description": "With authorize_urls: the address of each region.", "$ref": "#/$defs/urls_by_setting" },
+                    "query": {
+                      "description": "Constant query parameters of this address, sent as written, for a provider that names the connected person by a parameter (type=CurrentUser). Never sent to the address of identity.organization.",
+                      "type": "object",
+                      "minProperties": 1,
+                      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+                      "additionalProperties": { "$ref": "#/$defs/text" }
+                    },
                     "path": { "$ref": "#/$defs/text" },
                     "subject": { "$ref": "#/$defs/identity_subject" },
-                    "organization": { "description": "Dotted path, in the same response, of the identifier of the organization of the provider the person consented in. With a login address that comes from a setting: the host keeps the first one with the application, and refuses an account of another.", "$ref": "#/$defs/text" },
+                    "organization": {
+                      "description": "The identifier of the organization of the provider the person consented in, with a login address that comes from a setting: the host keeps the first one with the application, and refuses an account of another. Either a dotted path in the same response, or, with authorize_urls, a second address read with GET and the same token.",
+                      "oneOf": [
+                        { "$ref": "#/$defs/text" },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["urls", "path"],
+                          "properties": {
+                            "urls": { "description": "The address of each region.", "$ref": "#/$defs/urls_by_setting" },
+                            "path": { "description": "Dotted path of the identifier; through a list, that of every item (data.id). An account of several organizations is refused, unless organization_header names the one already kept.", "$ref": "#/$defs/text" },
+                            "more": { "description": "Dotted path that says another page follows (info.more_records): true there, no organization is read, since the list is partial.", "$ref": "#/$defs/text" }
+                          }
+                        }
+                      ]
+                    },
                     "scopes": { "description": "Scopes this address requires, all of them.", "$ref": "#/$defs/scope_list" }
                   }
                 }
@@ -914,8 +945,10 @@
               "description": "How the host withdraws the authorization at the provider: a POST of the token, form encoded (RFC 7009). It needs identity.subject: the provider may withdraw at once every token the same person gave to the same application, so the host must know which accounts share it.",
               "type": "object",
               "additionalProperties": false,
-              "required": ["url", "token", "client_auth"],
+              "required": ["token", "client_auth"],
+              "oneOf": [{ "required": ["url"] }, { "required": ["urls"] }],
               "properties": {
+                "urls": { "description": "With authorize_urls: the address of each region.", "$ref": "#/$defs/urls_by_setting" },
                 "url": { "description": "Https address that takes the token: fixed, or starting with the url setting the login address comes from.", "type": "string", "pattern": "^(?:https://[^\\s{}?#]*|\\{[a-z][a-z0-9_]*\\}/[^\\s{}?#]*)[^/\\s{}?#]$" },
                 "token": { "description": "The token sent, as parameter token.", "enum": ["refresh_token", "access_token"] },
                 "client_auth": { "description": "How the client id and secret reach the revocation endpoint: in the body, as HTTP Basic, or not at all.", "enum": ["body", "basic", "none"] },
@@ -931,10 +964,11 @@
             },
             "prefix": { "$ref": "#/$defs/token_prefix" }
           },
-          "required": ["kind", "authorize_url", "client_auth", "refresh", "identity"],
+          "required": ["kind", "client_auth", "refresh", "identity"],
           "oneOf": [{ "required": ["token_url"] }, { "required": ["token_urls"] }],
           "dependentRequired": { "scope_implies": ["access_levels"] },
           "allOf": [
+            { "oneOf": [{ "required": ["authorize_url"] }, { "required": ["authorize_urls"] }] },
             { "not": { "required": ["scopes", "access_levels"] } },
             {
               "if": { "required": ["revoke"] },

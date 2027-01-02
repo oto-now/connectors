@@ -87,8 +87,10 @@ import * as yousign from "./yousign"
 import * as zeendoc from "./zeendoc"
 import * as zohoanalytics from "./zohoanalytics"
 import * as zohocrm from "./zohocrm"
+import * as zohocrmUser from "./zohocrm_user"
 import * as zohodesk from "./zohodesk"
 import * as zohodeskArticles from "./zohodesk_articles"
+import * as zohodeskUser from "./zohodesk_user"
 import type { Connector } from "./types"
 
 export { affinity }
@@ -179,8 +181,10 @@ export { yousign }
 export { zeendoc }
 export { zohoanalytics }
 export { zohocrm }
+export { zohocrmUser }
 export { zohodesk }
 export { zohodeskArticles }
+export { zohodeskUser }
 export type * from "./types"
 export * from "./adapters/index"
 
@@ -274,6 +278,8 @@ export const connectors: readonly Connector[] = [
   zeendoc.connector,
   zohoanalytics.connector,
   zohocrm.connector,
+  zohocrmUser.connector,
   zohodesk.connector,
   zohodeskArticles.connector,
+  zohodeskUser.connector,
 ]
