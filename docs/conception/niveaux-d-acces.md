@@ -45,8 +45,9 @@ auth:
 Côté hôte :
 - le niveau se règle par organisation, puis par équipe. Une équipe peut restreindre le niveau de son organisation, jamais l'élargir ;
 - au niveau `full`, rien n'est filtré ;
-- une fonction non couverte est retirée de ce que voit l'agent. Quand un outil regroupe plusieurs fonctions sous un paramètre d'opération, les opérations non couvertes sortent de son schéma. Un appel direct est refusé avec `access_level_denied`, qui nomme le niveau et l'opération ;
-- le consentement demande les droits du niveau en vigueur au départ, signe ce niveau dans l'état du flux et le rejoue au retour. Les droits que le fournisseur dit avoir accordés sont gardés avec le compte ;
+- une fonction non couverte n'est pas servie : l'agent la voit marquée, jamais cachée, pour proposer de reconnecter le compte au lieu de dire qu'elle n'existe pas. Un appel est refusé avant tout envoi avec `access_level_denied`, qui nomme le niveau, sans la fonction ni les droits du fournisseur ;
+- le consentement demande les droits du niveau en vigueur au départ, retient ce niveau côté serveur avec la demande, retrouvée au retour par son état à usage unique, et le garde avec le compte ; aucun argument de l'agent ni paramètre du retour ne le porte. Les droits que le fournisseur dit avoir accordés sont gardés avec le compte ;
+- un niveau restreint ne s'offre au choix que si l'application OAuth de l'hôte a déclaré ses droits chez le fournisseur ; sinon le consentement demande `full` ;
 - passer d'un niveau restreint à `full` demande un nouveau consentement : un jeton obtenu pour `read` n'a pas les droits d'écriture.
 
 ### Le compte de service
