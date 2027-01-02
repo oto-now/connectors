@@ -53,7 +53,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `google_slides` | Google Slides | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 1 | 4 | 2 | non | 7 | oui | 0 |
 | `granola` | Granola | 1.0.4 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |
 | `heyreach` | HeyReach | 1.0.7 | clé | non | 32 | 20 | 4 | 8 | oui | 0 | non | 0 |
-| `higgsfield` | Higgsfield | 1.1.6 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
+| `higgsfield` | Higgsfield | 1.1.7 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
 | `hubspot` | HubSpot | 1.1.2 | clé | non | 25 | 13 | 7 | 5 | non | 25 | non | 0 |
 | `hunter` | Hunter.io | 2.0.1 | clé | non | 4 | 1 | 3 | 0 | oui, avec solde | 3 | non | 0 |
 | `instantly` | Instantly | 1.1.4 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |

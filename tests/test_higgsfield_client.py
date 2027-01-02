@@ -288,6 +288,23 @@ def test_gpt_image_references_are_refused_where_their_charge_is_not_measured():
     assert "reference-image charge measured for 1:1 high 2k; measured: 1:1 high 4k" in p["basis"]
 
 
+@pytest.mark.parametrize("model", ["marketing-studio/image/flare", "marketing-studio/image/sunburst", "/marketing-studio/image/flare/"])
+def test_gpt_image_is_priced_for_the_two_measured_models(model):
+    p = hf.price_of({"pricing_description": GPT_IMAGE}, {"quality": "high", "resolution": "4k"}, model)
+    assert p["usd"] == pytest.approx(0.1886, abs=1e-4)
+
+
+@pytest.mark.parametrize("model", ["marketing-studio/image/other", "flare", ""])
+def test_gpt_image_another_model_at_the_same_rates_is_not_priced(model):
+    p = hf.price_of({"pricing_description": GPT_IMAGE}, {"quality": "high", "resolution": "4k"}, model)
+    assert p["usd"] is None and p["basis"].startswith("higgsfield_price_unknown: no charge measured for the model ")
+
+
+def test_the_model_changes_nothing_to_a_price_read_in_the_answer():
+    estimate = {"pricing_description": SEEDANCE}
+    assert hf.price_of(estimate, {"duration": 4}, "another/model") == hf.price_of(estimate, {"duration": 4})
+
+
 def test_gpt_image_other_token_rates_are_not_priced():
     # Higgsfield changed its rates: the measures no longer hold.
     sentence = GPT_IMAGE.replace("image output $30", "image output $40")
