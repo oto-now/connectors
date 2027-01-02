@@ -85,7 +85,7 @@ connector:
   logo_domain: apollo.io
   terms: { url: "https://www.apollo.io/terms", checked_on: "2026-12-29" }
   namespace: apollo
-  version: 1.2.5
+  version: 1.2.6
   api_version: v1
   base_url: https://api.apollo.io/api/v1
   auth:
@@ -1061,8 +1061,9 @@ functions:
       note is the brief its owner reads when they dial. Apollo does not
       deduplicate tasks: the same call twice makes two, so list the open tasks
       first (search_tasks) when a run may replay. contact_id is a contact id,
-      never a person id. Needs a master API key. Costs no credit. In French:
-      créer une tâche apollo, tâche d'appel, note d'appel, ajouter un appel à
+      never a person id. A LinkedIn step is a reminder for a person, who does it
+      by hand on LinkedIn: never carry it out with another connector. Needs a
+      master API key. Costs no credit. In French: créer une tâche apollo, tâche d'appel, note d'appel, ajouter un appel à
       passer.
     input:
       type: object
@@ -1093,8 +1094,9 @@ functions:
       Create the same task on several contacts of this team, one task per
       contact, assigned to one user: same type, due date, priority and note
       for all (no title). A brief written per contact goes through
-      create_task, one call each. Apollo does not deduplicate tasks. Needs a
-      master API key. Costs no credit. In French: créer des tâches en masse,
+      create_task, one call each. Apollo does not deduplicate tasks. A LinkedIn
+      step is a reminder for a person, who does it by hand on LinkedIn: never
+      carry it out with another connector. Needs a master API key. Costs no credit. In French: créer des tâches en masse,
       tâches d'appel pour une liste de contacts.
     input:
       type: object
