@@ -54,7 +54,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `granola` | Granola | 1.0.4 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |
 | `heyreach` | HeyReach | 1.0.7 | clé | non | 32 | 20 | 4 | 8 | oui | 0 | non | 0 |
 | `higgsfield` | Higgsfield | 1.1.7 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
-| `hubspot` | HubSpot | 1.1.2 | clé | non | 25 | 13 | 7 | 5 | non | 25 | non | 0 |
+| `hubspot` | HubSpot | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 25 | 13 | 7 | 5 | non | 25 | non | 0 |
 | `hunter` | Hunter.io | 2.0.1 | clé | non | 4 | 1 | 3 | 0 | oui, avec solde | 3 | non | 0 |
 | `instantly` | Instantly | 1.1.4 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
 | `jefacture` | jefacture.com | 1.0.2 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
@@ -116,7 +116,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 21 | 344 |
+| connexion d'une personne (OAuth) | 22 | 369 |
 | application du client (OAuth entre machines) | 7 | 48 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |

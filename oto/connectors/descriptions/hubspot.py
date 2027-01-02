@@ -6,12 +6,51 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                'logo': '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',
                'terms': {'url': 'https://legal.hubspot.com/terms-of-service', 'checked_on': '2026-12-29'},
                'namespace': 'hubspot',
-               'version': '1.1.2',
+               'version': '2.0.0',
                'api_version': 'v3',
                'base_url': 'https://api.hubapi.com',
-               'auth': {'kind': 'bearer', 'token': 'access_token'},
-               'credential': [{'name': 'access_token', 'label': 'Private app access token', 'secret': True}],
-               'modes': ['byo_user', 'byo_org'],
+               'accesses': [{'name': 'key',
+                             'label': 'Access token of a private app of the portal',
+                             'original': True,
+                             'auth': {'kind': 'bearer', 'token': 'access_token'},
+                             'credential': [{'name': 'access_token',
+                                             'label': 'Private app access token',
+                                             'secret': True}],
+                             'modes': ['byo_user', 'byo_org']},
+                            {'name': 'oauth',
+                             'label': 'Sign-in of a person to HubSpot',
+                             'auth': {'kind': 'oauth2_user',
+                                      'authorize_url': 'https://app.hubspot.com/oauth/authorize',
+                                      'token_url': 'https://api.hubapi.com/oauth/v3/token',
+                                      'client_auth': 'body',
+                                      'scopes': ['oauth',
+                                                 'crm.objects.contacts.read',
+                                                 'crm.objects.contacts.write',
+                                                 'crm.objects.companies.read',
+                                                 'crm.objects.companies.write',
+                                                 'crm.objects.deals.read',
+                                                 'crm.objects.deals.write',
+                                                 'crm.objects.tickets.read',
+                                                 'crm.objects.tickets.write',
+                                                 'crm.objects.owners.read',
+                                                 'crm.schemas.contacts.read',
+                                                 'crm.schemas.companies.read',
+                                                 'crm.schemas.deals.read'],
+                                      'refresh': 'refresh_token',
+                                      'rotates': False,
+                                      'granted_scopes_path': 'scopes',
+                                      'identity': {'introspect': 'https://api.hubapi.com/oauth/v3/token/introspect',
+                                                   'client_auth': 'body',
+                                                   'path': 'user',
+                                                   'subject': ['hub_id', 'user_id'],
+                                                   'workspace': 'hub_domain',
+                                                   'requires': [{'path': 'signed_access_token.isUserLevel',
+                                                                 'equals': True}]},
+                                      'revoke': {'url': 'https://api.hubapi.com/oauth/v3/token/revoke',
+                                                 'token': 'refresh_token',
+                                                 'client_auth': 'body',
+                                                 'token_type_hint': True}},
+                             'modes': ['byo_user']}],
                'query_arrays': 'comma',
                'rate_limit': {'requests': 100, 'seconds': 10},
                'errors': [{'status': 400,
@@ -25,15 +64,17 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                            'code': 'token_refused',
                            'retryable': False,
                            'marks_account': 'credential_rejected',
-                           'message': "HubSpot rejected the token: it must be the private app's access "
-                                      'token, valid and not revoked.'},
+                           'message': 'HubSpot rejected the account: an invalid or revoked private app '
+                                      'access token, or a withdrawn sign-in, to connect again.'},
                           {'status': 403,
                            'body': {'path': 'category', 'equals': ['MISSING_SCOPES']},
                            'code': 'missing_scopes',
                            'retryable': False,
-                           'message': 'The private app token lacks the scope for this object or action: add '
-                                      "it to the private app's scopes in HubSpot. Retrying unchanged fails "
-                                      'the same way.'},
+                           'message': 'The account lacks the scope for this object or action. With a private '
+                                      "app token, add it to the private app's scopes in HubSpot. An account "
+                                      'connected by sign-in has no lists, no custom objects and no deletion '
+                                      'of a property: a private app token serves them. Retrying unchanged '
+                                      'fails the same way.'},
                           {'status': 403,
                            'code': 'forbidden',
                            'retryable': False,
@@ -647,7 +688,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'delete_property',
                 'class': 'sensitive',
                 'description': 'Archive a custom property of an object type: it disappears from records, '
-                               "forms and reports. HubSpot's own properties cannot be archived. In French: "
+                               "forms and reports. HubSpot's own properties cannot be archived. Needs a "
+                               'private app token: refused to an account connected by sign-in. In French: '
                                'supprimer une propriété, archiver un champ personnalisé.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
@@ -688,8 +730,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'description': 'Create a list (a segment) of records of one object type. MANUAL: members '
                                'added and removed by hand or by add_and_remove_list_memberships. DYNAMIC: '
                                'members recomputed by HubSpot from filter_branch. SNAPSHOT: filtered once, '
-                               'then managed by hand. The name is unique per object type. In French: créer '
-                               'une liste, créer un segment, nouvelle liste de contacts.',
+                               'then managed by hand. The name is unique per object type. Needs a private '
+                               'app token: refused to an account connected by sign-in. In French: créer une '
+                               'liste, créer un segment, nouvelle liste de contacts.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['name', 'object_type_id', 'processing_type'],
@@ -746,8 +789,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'get_list',
                 'class': 'read',
                 'description': 'Get a list by its id: name, object type, processing type, size; '
-                               "include_filters adds its filter_branch. In French: détail d'une liste, "
-                               "taille d'une liste hubspot.",
+                               'include_filters adds its filter_branch. Needs a private app token: refused '
+                               "to an account connected by sign-in. In French: détail d'une liste, taille "
+                               "d'une liste hubspot.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -770,7 +814,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'cost': {'per': 'request'}},
                {'name': 'get_list_by_name',
                 'class': 'read',
-                'description': 'Get a list by its exact name within one object type. In French: trouver une '
+                'description': 'Get a list by its exact name within one object type. Needs a private app '
+                               'token: refused to an account connected by sign-in. In French: trouver une '
                                'liste par son nom, liste hubspot par nom.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
@@ -797,7 +842,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'search_lists',
                 'class': 'read',
                 'description': 'Search lists by name, processing type and object type: lists, with hasMore, '
-                               'and offset to pass back for the next page. In French: chercher une liste, '
+                               'and offset to pass back for the next page. Needs a private app token: '
+                               'refused to an account connected by sign-in. In French: chercher une liste, '
                                'lister les listes hubspot, segments existants.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
@@ -858,7 +904,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'cost': {'per': 'request'}},
                {'name': 'update_list_name',
                 'class': 'write',
-                'description': 'Rename a list. In French: renommer une liste, renommer un segment.',
+                'description': 'Rename a list. Needs a private app token: refused to an account connected by '
+                               'sign-in. In French: renommer une liste, renommer un segment.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'list_name'],
@@ -888,8 +935,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'description': 'Replace the criteria tree of a DYNAMIC or SNAPSHOT list: HubSpot recomputes '
                                'its members, which can add or remove many records, and '
                                'enroll_objects_in_workflows enrolls the new members in the workflows that '
-                               "use the list. In French: modifier les filtres d'une liste, changer les "
-                               "critères d'un segment.",
+                               'use the list. Needs a private app token: refused to an account connected by '
+                               "sign-in. In French: modifier les filtres d'une liste, changer les critères "
+                               "d'un segment.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'filter_branch'],
@@ -934,7 +982,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'delete_list',
                 'class': 'sensitive',
                 'description': 'Delete a list. Its records are untouched; the list is restorable for 90 days '
-                               'with restore_list. In French: supprimer une liste, supprimer un segment.',
+                               'with restore_list. Needs a private app token: refused to an account '
+                               'connected by sign-in. In French: supprimer une liste, supprimer un segment.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -951,8 +1000,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'cost': {'per': 'request'}},
                {'name': 'restore_list',
                 'class': 'write',
-                'description': 'Restore a list deleted less than 90 days ago. In French: restaurer une '
-                               'liste, récupérer une liste supprimée.',
+                'description': 'Restore a list deleted less than 90 days ago. Needs a private app token: '
+                               'refused to an account connected by sign-in. In French: restaurer une liste, '
+                               'récupérer une liste supprimée.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -966,7 +1016,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'class': 'read',
                 'description': 'List the ids of the records that are members of a list (recordId, and when '
                                'they joined), at most 250 per page; get_object or search_objects reads their '
-                               'properties. Pass paging.next.after as after for the next page. In French: '
+                               'properties. Pass paging.next.after as after for the next page. Needs a '
+                               'private app token: refused to an account connected by sign-in. In French: '
                                "membres d'une liste, contacts d'une liste, qui est dans le segment.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
@@ -1008,8 +1059,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'class': 'write',
                 'description': 'Add and remove members of a MANUAL or SNAPSHOT list in one revision of the '
                                'list, by record id; pass an empty list for the side with nothing to do. A '
-                               'DYNAMIC list refuses it: its members follow its filters. In French: ajouter '
-                               "un contact à une liste, retirer un contact d'une liste.",
+                               'DYNAMIC list refuses it: its members follow its filters. Needs a private app '
+                               'token: refused to an account connected by sign-in. In French: ajouter un '
+                               "contact à une liste, retirer un contact d'une liste.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'record_ids_to_add', 'record_ids_to_remove'],
@@ -1046,7 +1098,8 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'delete_all_list_memberships',
                 'class': 'sensitive',
                 'description': 'Remove every member from a MANUAL or SNAPSHOT list; the list itself and its '
-                               'records stay. In French: vider une liste, retirer tous les membres.',
+                               'records stay. Needs a private app token: refused to an account connected by '
+                               'sign-in. In French: vider une liste, retirer tous les membres.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id'],
@@ -1064,8 +1117,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                {'name': 'add_memberships_from_list',
                 'class': 'write',
                 'description': 'Add the members of another list (of the same object type) to a MANUAL or '
-                               "SNAPSHOT list, up to 100,000 records. In French: copier les membres d'une "
-                               'liste, fusionner deux listes.',
+                               'SNAPSHOT list, up to 100,000 records. Needs a private app token: refused to '
+                               "an account connected by sign-in. In French: copier les membres d'une liste, "
+                               'fusionner deux listes.',
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['list_id', 'source_list_id'],
@@ -1087,8 +1141,9 @@ DESCRIPTION = {'connector': {'name': 'hubspot',
                 'cost': {'per': 'request'}},
                {'name': 'get_record_memberships',
                 'class': 'read',
-                'description': "List the lists one record belongs to. In French: listes d'un contact, "
-                               "segments d'une fiche.",
+                'description': 'List the lists one record belongs to. Needs a private app token: refused to '
+                               "an account connected by sign-in. In French: listes d'un contact, segments "
+                               "d'une fiche.",
                 'input': {'type': 'object',
                           'additionalProperties': False,
                           'required': ['object_type_id', 'record_id'],
