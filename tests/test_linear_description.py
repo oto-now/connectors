@@ -15,12 +15,14 @@ import inspect
 import re
 from unittest import mock
 
+import engine_fake
 import jsonschema
 import yaml
 
 from fabrique import python
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
+from oto.connectors import engine
 from oto.tools.linear import client as linear_client
 from oto.tools.linear.client import LinearClient
 
@@ -166,9 +168,9 @@ def _argument_sets(function: dict):
         yield required | {argument: VALUES[argument]}
 
 
-def test_the_description_is_version_1_0_4_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.0.4"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, LINEAR)
 
 
@@ -179,15 +181,47 @@ def test_the_connector_says_what_the_client_does():
     for function in _functions().values():
         assert connector["base_url"] + function["call"]["path"] == LinearClient.ENDPOINT
         assert function["call"]["method"] == "POST"
-    assert connector["auth"] == {"kind": "api_key", "in": "header", "name": "Authorization", "key": "api_key"}
-    assert "prefix" not in connector["auth"]
-    assert connector["credential"] == [{"name": "api_key", "label": "API key", "secret": True}]
+    key, oauth = connector["accesses"]
+    assert (key["name"], oauth["name"]) == ("key", "oauth") and key["original"] is True and "original" not in oauth
+    assert key["auth"] == {"kind": "api_key", "in": "header", "name": "Authorization", "key": "api_key"}
+    assert key["credential"] == [{"name": "api_key", "label": "API key", "secret": True}]
     sent, _ = _sent_by_the_client("get_viewer", {})
     assert sent["headers"]["Authorization"] == "k"
     assert sent["timeout"] == (10, connector["timeout_s"]) == linear_client._HTTP_TIMEOUT
-    assert connector["modes"] == ["byo_user", "byo_org"]
+    assert key["modes"] == ["byo_user", "byo_org"] and oauth["modes"] == ["byo_user"]
     assert connector["probe"] == {"function": "get_viewer", "non_empty": ["data.viewer.id"]}
     assert "headers" not in connector and "query_arrays" not in connector
+
+
+def test_the_oauth_access_signs_a_person_in():
+    """L'accès `oauth` : les droits de lecture et d'écriture, joints par des virgules, jamais `admin` ; le jeton de
+    rafraîchissement tourne ; la personne se lit par `get_viewer`, qui rend son adresse et son identifiant ; les trois
+    fonctions des webhooks, que Linear réserve à `admin`, le disent."""
+    oauth = _description()["connector"]["accesses"][1]
+    auth = oauth["auth"]
+    assert "credential" not in oauth
+    assert auth["kind"] == "oauth2_user" and auth["client_auth"] == "body" and auth["pkce"] == "S256"
+    assert auth["authorize_url"] == "https://linear.app/oauth/authorize"
+    assert auth["token_url"] == "https://api.linear.app/oauth/token"
+    assert auth["scopes"] == ["read", "write"] and auth["scope_separator"] == ","
+    assert auth["refresh"] == "refresh_token" and auth["rotates"] is True
+    assert auth["identity"] == {"function": "get_viewer", "path": "data.viewer.email", "subject": "data.viewer.id",
+                                "workspace": "data.viewer.organization.name"}
+    functions = _functions()
+    assert {"id", "email", "organization"} <= set(re.findall(r"\w+", functions["get_viewer"]["call"]["constants"]["body"]["query"]))
+    assert auth["revoke"] == {"url": "https://api.linear.app/oauth/revoke", "token": "refresh_token",
+                              "client_auth": "none", "token_type_hint": True}
+    warned = {n for n, f in functions.items() if "connected by sign-in is refused" in f["description"]}
+    assert warned == {"create_webhook", "update_webhook", "delete_webhook"}
+
+
+def test_a_signed_in_account_goes_as_a_bearer_token_and_a_key_without_prefix():
+    """Le moteur Python : la clé part telle quelle, le compte d'avant les accès compris, le jeton d'un consentement derrière `Bearer`."""
+    vendor = engine_fake.Vendor(*(engine_fake.answer(200, {"data": {"viewer": {"id": "u"}}}) for _ in range(3)))
+    description = yaml.safe_load((CONNECTORS / "linear" / "connector.yaml").read_text())
+    for how in ({"credential": {"api_key": "k"}}, {"access": "key", "credential": {"api_key": "k"}}, {"access": "oauth", "credential": {}, "token": "t"}):
+        engine.call(description, "get_viewer", {}, session=engine_fake.session(vendor), **how)
+    assert [r.headers["Authorization"] for r in vendor.requests] == ["k", "k", "Bearer t"]
 
 
 def test_each_function_takes_the_arguments_its_method_names_save_those_named():

@@ -60,38 +60,70 @@
 # Rate: 5,000 requests per hour per key, Linear's rate limiting page. The client does not pace.
 #
 # Probe: get_viewer, as oto 1, a read without argument, data.viewer.id non-empty.
+#
+# Sign-in (https://linear.app/developers/oauth-2-0-authentication, read on 2027-01-02). The access token goes as
+# Authorization: Bearer <token>, where the personal key goes with no prefix. It lives 24 hours; each refresh returns a
+# new refresh token, valid 30 days. Linear joins the scopes with commas, and takes the client secret along with PKCE.
+# The consent screen always shows (prompt=consent), so that a person can connect a second workspace. The user id is
+# per workspace: it is the subject that tells two accounts apart, and the name of the workspace is in the name of the
+# account, since the same address may be in several. Revocation: a form POST of the token and its kind
+# (token_type_hint), for which the page names no client authentication; 200 is revoked, 400 a token already revoked or that cannot be.
+# The scopes are read and write, not admin: Linear keeps webhooks to workspace admins or to an application with the
+# admin scope (https://linear.app/developers/webhooks), which would open every admin endpoint for three functions. They
+# are served by the personal key of an admin; their descriptions say so.
 connector:
   name: linear
   label: Linear
   logo_domain: linear.app
   terms: { url: "https://linear.app/terms", checked_on: "2026-12-29" }
   namespace: linear
-  version: 1.0.4
+  version: 2.0.0
   api_version: GraphQL (unversioned)
   base_url: https://api.linear.app
-  auth: { kind: api_key, in: header, name: Authorization, key: api_key }
-  credential:
-    - { name: api_key, label: API key, secret: true }
-  # A personal API key (Settings, Security and access, Personal API keys): it acts as its holder. No platform key.
-  modes: [byo_user, byo_org]
+  accesses:
+    # A personal API key (Settings, Security and access, Personal API keys): it acts as its holder. No platform key.
+    - name: key
+      label: Personal API key
+      original: true
+      auth: { kind: api_key, in: header, name: Authorization, key: api_key }
+      credential:
+        - { name: api_key, label: API key, secret: true }
+      modes: [byo_user, byo_org]
+    # The person signs in to Linear and authorizes the host's OAuth application: it acts as them (see « Sign-in » above).
+    - name: oauth
+      label: Sign-in of a person to Linear
+      auth:
+        kind: oauth2_user
+        authorize_url: https://linear.app/oauth/authorize
+        token_url: https://api.linear.app/oauth/token
+        client_auth: body
+        scopes: [read, write]
+        scope_separator: ","
+        authorize_params: { prompt: consent }
+        pkce: S256
+        refresh: refresh_token
+        rotates: true
+        identity: { function: get_viewer, path: data.viewer.email, subject: data.viewer.id, workspace: data.viewer.organization.name }
+        revoke: { url: "https://api.linear.app/oauth/revoke", token: refresh_token, client_auth: none, token_type_hint: true }
+      modes: [byo_user]
   timeout_s: 60
   rate_limit: { requests: 5000, seconds: 3600 }
   probe: { function: get_viewer, non_empty: [data.viewer.id] }
   errors:
     - { status: [200, 400, 401], body: { path: errors.0.extensions.code, equals: [AUTHENTICATION_ERROR] },
         code: key_refused, retryable: false, marks_account: credential_rejected,
-        message: "Linear rejected the API key: invalid or revoked. A personal key is made in Linear, Settings, Security and access." }
+        message: "Linear rejected the account: an invalid or revoked API key (made in Linear, Settings, Security and access), or a withdrawn sign-in, to connect again." }
     - { status: [400, 429], body: { path: errors.0.extensions.code, equals: [RATELIMITED] },
         code: rate_limited, retryable: false,
-        message: "Linear's hourly quota for this key is reached (5,000 requests or 3,000,000 complexity points): stop until the reset, do not retry now." }
+        message: "Linear's hourly quota for this account is reached (5,000 requests or 3,000,000 complexity points): stop until the reset, do not retry now." }
     - { status: 400, code: invalid_request, retryable: false,
         message: "Linear rejected the request: an unknown id or an invalid value. Check the arguments." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
-        message: "Linear rejected the API key: invalid or revoked. A personal key is made in Linear, Settings, Security and access." }
+        message: "Linear rejected the account: an invalid or revoked API key (made in Linear, Settings, Security and access), or a withdrawn sign-in, to connect again." }
     - { status: 403, code: forbidden, retryable: false,
-        message: "Linear refused: the key's holder lacks the right for this object or action." }
+        message: "Linear refused: the person behind this account, or its sign-in, lacks the right for this object or action." }
     - { status: 429, code: rate_limited, retryable: false,
-        message: "Linear's hourly quota for this key is reached: stop until the reset, do not retry now." }
+        message: "Linear's hourly quota for this account is reached: stop until the reset, do not retry now." }
     - { status: [500, 502, 503, 504], code: upstream_unavailable, retryable: true,
         message: "Linear is temporarily unavailable: try again later." }
 
@@ -574,7 +606,7 @@ functions:
   - name: list_teams
     class: read
     description: >-
-      The Linear teams the key's holder sees, a page at a time, under
+      The Linear teams the connected person sees, a page at a time, under
       data.teams.nodes (each as get_team); data.teams.pageInfo.endCursor is
       the after of the next page while hasNextPage is true. In French: lister
       les équipes, équipes linear.
@@ -742,13 +774,14 @@ functions:
   - name: get_viewer
     class: read
     description: >-
-      The Linear user who holds the API key, under data.viewer: id, name,
-      email, display name, whether active and admin, creation date. Use it to
-      know on whose behalf the key acts. In French: mon compte linear,
+      The Linear user the account acts as, under data.viewer: id, name,
+      email, display name, whether active and admin, creation date, and the
+      organization, its workspace (id, name). Use it to
+      know on whose behalf the account acts. In French: mon compte linear,
       utilisateur de la clé linear.
     input: { type: object, additionalProperties: false, properties: {} }
     examples:
-      - { title: Who holds the key, input: {} }
+      - { title: Who the account acts as, input: {} }
     refusals: [*no_result]
     expect: [{ kind: non_empty, refusal: no_result, path: data.viewer }]
     call:
@@ -756,7 +789,7 @@ functions:
       path: /graphql
       constants:
         body:
-          query: "query Viewer { viewer { id name email displayName active admin createdAt } }"
+          query: "query Viewer { viewer { id name email displayName active admin createdAt organization { id name } } }"
           variables: {}
 
   - name: get_user
@@ -827,7 +860,8 @@ functions:
       (all_public_teams). Disabled from the start with enabled false. Linear
       makes the signing secret, readable in its settings only. The answer is
       under data.webhookCreate: success and the webhook (url, enabled,
-      resource types, team, date). In French: créer un webhook, s'abonner aux
+      resource types, team, date). Needs the API key of a workspace admin: an
+      account connected by sign-in is refused. In French: créer un webhook, s'abonner aux
       événements linear.
     input:
       type: object
@@ -864,6 +898,8 @@ functions:
       Change a Linear webhook: its address, its resource types, or enable or
       disable it; only what is given changes. The answer is under
       data.webhookUpdate: success and the webhook. At least one change.
+      Needs the API key of a workspace admin: an account connected by sign-in
+      is refused.
       In French: modifier un webhook, désactiver un webhook.
     input:
       type: object
@@ -895,7 +931,7 @@ functions:
 
   - name: delete_webhook
     class: sensitive
-    description: "Delete a Linear webhook; Linear stops posting to its address. The answer is data.webhookDelete.success. In French: supprimer un webhook, arrêter un webhook."
+    description: "Delete a Linear webhook; Linear stops posting to its address. The answer is data.webhookDelete.success. Needs the API key of a workspace admin: an account connected by sign-in is refused. In French: supprimer un webhook, arrêter un webhook."
     input:
       type: object
       additionalProperties: false

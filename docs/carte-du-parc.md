@@ -60,7 +60,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `jefacture` | jefacture.com | 1.0.2 | connexion d'une personne (OAuth) | non | 11 | 11 | 0 | 0 | non | 11 | non | 0 |
 | `klaviyo` | Klaviyo | 1.0.5 | clé | non | 25 | 19 | 2 | 4 | oui | 25 | non | 0 |
 | `lemlist` | lemlist | 3.0.3 | clé | non | 129 | 59 | 34 | 36 | oui | 129 | non | 0 |
-| `linear` | Linear | 1.0.4 | clé | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
+| `linear` | Linear | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 27 | 12 | 9 | 6 | oui | 0 | non | 0 |
 | `linkedin_unipile` | LinkedIn (Unipile) | 1.11.0 | clé de l'hôte | oui | 59 | 38 | 6 | 15 | oui | 0 | non | 0 |
 | `mailpool` | Mailpool | 2.0.5 | clé | non | 22 | 16 | 6 | 0 | non | 22 | non | 0 |
 | `malibou` | Malibou | 1.0.2 | clé | non | 4 | 4 | 0 | 0 | oui | 4 | non | 0 |
@@ -116,7 +116,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 20 | 317 |
+| connexion d'une personne (OAuth) | 21 | 344 |
 | application du client (OAuth entre machines) | 7 | 48 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
