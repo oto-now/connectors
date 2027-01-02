@@ -73,7 +73,7 @@ wttj_ats:
 allo:
   - reason: identifiant technique d'un objet du compte
     arguments: [item_id, "ids[]", entity_id, note_id, comment_id, thread_id, company_id, deal_id, queue_id,
-                session_id, template_id, summary_template_id, webhook_id, website_id, file_id,
+                template_id, summary_template_id, webhook_id, website_id, file_id,
                 calendar_id, "scheduling.calendars.*[].id", voice_id]
   - reason: clé technique d'un champ
     arguments: [key, "options[].key"]

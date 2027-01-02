@@ -129,6 +129,8 @@ _GPT_IMAGE_PER_REFERENCE = {("1:1", "high", "4k"): 0.0130}
 _GPT_IMAGE_DEFAULT_QUALITY = "high"  # "Quality defaults to high", in the sentence itself
 _GPT_IMAGE_DEFAULT_SHAPE = "1:1"  # no `aspect_ratio` was measured to cost what 1:1 does
 _GPT_IMAGE_MEASURED_ON = "2026-11-09"
+# The only models these charges were measured on.
+_GPT_IMAGE_MODELS = ("marketing-studio/image/flare", "marketing-studio/image/sunburst")
 
 
 def model_path(model: Any) -> str:
@@ -186,13 +188,17 @@ def _gpt_image_refused(why: str) -> Dict[str, Any]:
     return {"usd": None, "approximate": False, "basis": f"{PRICE_UNKNOWN}: {why}"}
 
 
-def _price_of_gpt_image(sentence: str, params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def _price_of_gpt_image(sentence: str, params: Dict[str, Any],
+                        model: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """The measured charge of a GPT Image 2.5 job, or None when `sentence` is
     not its per-1M-token price sentence. A combination of shape, quality,
     resolution and reference images not measured is refused (`usd` None, the
-    basis naming `higgsfield_price_unknown` and the measured combinations)."""
+    basis naming `higgsfield_price_unknown` and the measured combinations), and
+    so is a `model` other than the two measured ones."""
     if not sentence.lstrip().lower().startswith("per 1m tokens"):
         return None
+    if model is not None and str(model).strip().strip("/") not in _GPT_IMAGE_MODELS:
+        return _gpt_image_refused(f"no charge measured for the model {model!r}; measured: " + ", ".join(_GPT_IMAGE_MODELS))
     rates = {name: float(rate) for name, rate in _TOKEN_RATE.findall(sentence)}
     if any(rates.get(name) != rate for name, rate in _TOKEN_RATES.items()):
         return _gpt_image_refused("a per-token price sentence whose rates differ from the measured "
@@ -219,7 +225,7 @@ def _price_of_gpt_image(sentence: str, params: Dict[str, Any]) -> Optional[Dict[
                       "no margin: Higgsfield bills tokens and reports no cost per job")}
 
 
-def price_of(estimate: Any, params: Dict[str, Any]) -> Dict[str, Any]:
+def price_of(estimate: Any, params: Dict[str, Any], model: Optional[str] = None) -> Dict[str, Any]:
     """A dollar amount read out of an `estimate` answer for `params`.
 
     Returns `{"usd": float | None, "approximate": bool, "basis": str}`.
@@ -227,7 +233,9 @@ def price_of(estimate: Any, params: Dict[str, Any]) -> Dict[str, Any]:
     computed. An amount computed from a per-second sentence is approximate:
     the sentence prices a 16:9 output before any discount. GPT Image 2.5's
     per-token sentence is priced at its measured charge, also approximate, and
-    a combination not measured is refused (`higgsfield_price_unknown`).
+    a combination not measured is refused (`higgsfield_price_unknown`). Give
+    `model`, the slug of the estimated job: a per-token sentence of any model but
+    the two measured ones is then refused. Without it, the model is not checked.
     """
     if not isinstance(estimate, dict):
         return {"usd": None, "approximate": False, "basis": "the estimate answer is not an object"}
@@ -239,7 +247,7 @@ def price_of(estimate: Any, params: Dict[str, Any]) -> Dict[str, Any]:
     sentence = estimate.get("pricing_description")
     if not isinstance(sentence, str) or not sentence.strip():
         return {"usd": None, "approximate": False, "basis": "the estimate gives no amount"}
-    gpt_image = _price_of_gpt_image(sentence, params)
+    gpt_image = _price_of_gpt_image(sentence, params, model)
     if gpt_image is not None:
         return gpt_image
     # The rates are in the first sentence; later ones price video tokens at the

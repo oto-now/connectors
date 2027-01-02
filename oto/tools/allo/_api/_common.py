@@ -56,3 +56,18 @@ def _items_without(answer: Any, *, under: Optional[str] = None,
         for entry in data if isinstance(data, list) else [data]:
             _without_fields(entry.get(under) if under and isinstance(entry, dict) else entry, fields)
     return answer
+
+
+def _without_addresses(value: Any) -> Any:
+    """The same answer without a call's recording fields nor any web address, at any depth: for an answer whose shape Allo
+    does not publish."""
+    if isinstance(value, dict):
+        return {key: _without_addresses(held) for key, held in value.items()
+                if key not in RECORDING_ADDRESS_FIELDS and not _is_address(held)}
+    if isinstance(value, list):
+        return [_without_addresses(held) for held in value if not _is_address(held)]
+    return value
+
+
+def _is_address(value: Any) -> bool:
+    return isinstance(value, str) and "://" in value

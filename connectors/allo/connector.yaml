@@ -10,12 +10,14 @@
 # of people and companies, tag and note edits, discussion threads, summary templates, webhooks, the call flow and the AI
 # receptionist of a line, calendars and voices, named Power Dialer queues and sessions. Deletes, publishing a call flow
 # and switching the receptionist are sensitive. Threads and queues name a call by its id, never embed it: nothing to
-# strip; the shape of a dialer session is unpublished, and a strip follows if it carries a call. list_voices strips
-# demo_url, the address of a voice's audio sample: no audio address reaches the agent. A dialer session's answer is
-# unpublished and still to be checked. No secret reaches the agent either: every answer that carries a webhook's
-# signing_secret (list_webhooks, get_webhook, create_webhook, update_webhook) strips it; it is read in Allo.
+# strip. list_voices strips demo_url, the address of a voice's audio sample: no audio address reaches the agent. No
+# secret reaches the agent either: every answer that carries a webhook's signing_secret (list_webhooks, get_webhook,
+# create_webhook, update_webhook) strips it; it is read in Allo.
+# 2.0.0: get_dialer_session is no longer described. The shape of its answer is unpublished, and a strip names a path: it
+# could not take out the address of a recording wherever it stands. The Python client keeps it and takes out every
+# address, at any depth.
 # The named queues (/v2/api/dialing-queues, /{queue_id}, /{queue_id}/numbers, /{queue_id}/assignee aside), DELETE
-# /current and the sessions are served to the key (get_me) but absent from the OpenAPI and the reference: their
+# /current and the sessions (not described, see 2.0.0) are served to the key (get_me) but absent from the OpenAPI and the reference: their
 # arguments mirror those of /current, without user_id and email on a queue named by id.
 # Lists are paged by number from 1 and answer pagination {page, size, total_count, total_pages, has_more}, without the
 # next page number that the format's pagination reads: no pagination is declared, the agent passes page itself.
@@ -25,7 +27,7 @@ connector:
   logo_domain: withallo.com
   terms: { url: "https://www.withallo.com/terms-conditions", checked_on: "2026-12-29" }
   namespace: allo
-  version: 1.2.6
+  version: 2.0.0
   api_version: v2 (SMS on v1)
   base_url: https://api.withallo.com
   auth:
@@ -1463,22 +1465,6 @@ functions:
       - title: Give a queue to a teammate
         input: { queue_id: pdl-abc123, email: rep@example.com }
     call: { method: PATCH, path: "/v2/api/dialing-queues/{queue_id}/assignee", body: { user_id: user_id, email: email } }
-
-  - name: get_dialer_session
-    class: read
-    description: >-
-      One Power Dialer session, by id. In French: session de power dialer,
-      détail d'une session d'appels.
-    input:
-      type: object
-      additionalProperties: false
-      required: [session_id]
-      properties:
-        session_id: { type: string, minLength: 1 }
-    examples:
-      - title: A session
-        input: { session_id: pds-abc123 }
-    call: { method: GET, path: "/v2/api/dialing-queues/sessions/{session_id}" }
 
   - name: get_team_metrics
     class: read

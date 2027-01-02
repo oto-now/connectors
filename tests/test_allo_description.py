@@ -43,15 +43,20 @@ def _addresses(value) -> list[str]:
     return [value] if isinstance(value, str) and "://" in value else []
 
 
-def test_the_description_is_version_1_2_4_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.2.6"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, ALLO)
 
 
 def test_the_signed_link_is_no_function_any_more():
     names = {f["name"] for f in _description()["functions"]}
     assert "get_recording_link" not in names and "get_call_recording" in names
+
+
+def test_the_dialer_session_whose_answer_is_unpublished_is_not_described_2_0_0():
+    """A strip names a path: without a published shape, no path takes out the address of a recording wherever it is."""
+    assert "get_dialer_session" not in {f["name"] for f in _description()["functions"]}
 
 
 def test_each_call_read_strips_every_address_field_and_keeps_the_whole_answer():

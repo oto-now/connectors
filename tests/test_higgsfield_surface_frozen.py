@@ -57,7 +57,8 @@ def test_noms_importables():
     assert pkg.__all__ == ["HiggsfieldClient", "price_of"]
     assert pkg.HiggsfieldClient is mod.HiggsfieldClient
     assert pkg.price_of is mod.price_of
-    assert str(inspect.signature(mod.price_of)) == "(estimate: 'Any', params: 'Dict[str, Any]') -> 'Dict[str, Any]'"
+    assert str(inspect.signature(mod.price_of)) == (
+        "(estimate: 'Any', params: 'Dict[str, Any]', model: 'Optional[str]' = None) -> 'Dict[str, Any]'")
     assert mod.BASE_URL == "https://api.higgsfield.ai"
 
 

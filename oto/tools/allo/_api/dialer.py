@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ..const import DO_NOT_DISTURB, VOICEMAIL_HANDLING
-from ._common import _choice, _segment, _size
+from ._common import _choice, _segment, _size, _without_addresses
 
 
 def _numbers(numbers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -124,5 +124,6 @@ class _DialerMixin:
                              body={"user_id": user_id, "email": email})
 
     def get_dialer_session(self, session_id: str) -> Any:
-        """One Power Dialer session."""
-        return self._request("GET", f"/v2/api/dialing-queues/sessions/{_segment(session_id, 'session_id')}")
+        """One Power Dialer session, without any address: Allo publishes no shape for it, and it may carry a call."""
+        return _without_addresses(
+            self._request("GET", f"/v2/api/dialing-queues/sessions/{_segment(session_id, 'session_id')}"))

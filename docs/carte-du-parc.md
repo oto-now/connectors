@@ -20,11 +20,11 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: |
 | `affinity` | Affinity | 1.0.3 | clé | non | 33 | 24 | 7 | 2 | non | 0 | non | 0 |
 | `aircall` | Aircall | 1.1.2 | clé | non | 20 | 20 | 0 | 0 | non | 20 | non | 0 |
-| `allo` | Allo | 1.2.6 | clé | non | 95 | 40 | 41 | 14 | oui | 1 | non | 0 |
+| `allo` | Allo | 2.0.0 | clé | non | 94 | 39 | 41 | 14 | oui | 1 | non | 0 |
 | `alma` | Alma | 1.0.3 | clé | non | 3 | 3 | 0 | 0 | oui | 3 | non | 0 |
 | `amplemarket` | Amplemarket | 1.0.4 | clé | non | 48 | 28 | 15 | 5 | oui | 48 | non | 0 |
 | `amplitude` | Amplitude | 1.2.3 | clé | non | 16 | 16 | 0 | 0 | non | 0 | non | 0 |
-| `apollo` | Apollo.io | 1.2.5 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
+| `apollo` | Apollo.io | 1.2.6 | clé | non | 33 | 17 | 12 | 4 | non | 33 | non | 0 |
 | `attio` | Attio | 1.5.1 | clé | non | 50 | 29 | 13 | 8 | oui | 50 | non | 0 |
 | `brevo` | Brevo | 2.1.5 | clé | non | 63 | 37 | 16 | 10 | oui | 63 | non | 0 |
 | `claap` | Claap | 1.0.5 | clé | non | 6 | 5 | 0 | 1 | non | 6 | non | 0 |
@@ -53,7 +53,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `google_slides` | Google Slides | 1.0.2 | connexion d'une personne (OAuth) | non | 7 | 1 | 4 | 2 | non | 7 | oui | 0 |
 | `granola` | Granola | 1.0.4 | clé | non | 8 | 5 | 2 | 1 | oui | 8 | non | 0 |
 | `heyreach` | HeyReach | 1.0.7 | clé | non | 32 | 20 | 4 | 8 | oui | 0 | non | 0 |
-| `higgsfield` | Higgsfield | 1.1.6 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
+| `higgsfield` | Higgsfield | 1.1.7 | clé | non | 5 | 2 | 2 | 1 | oui | 5 | non | 0 |
 | `hubspot` | HubSpot | 1.1.2 | clé | non | 25 | 13 | 7 | 5 | non | 25 | non | 0 |
 | `hunter` | Hunter.io | 2.0.1 | clé | non | 4 | 1 | 3 | 0 | oui, avec solde | 3 | non | 0 |
 | `instantly` | Instantly | 1.1.4 | clé | non | 36 | 21 | 6 | 9 | oui | 0 | non | 0 |
@@ -110,7 +110,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohodesk` | Zoho Desk | 1.0.3 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
 | `zohodesk_articles` | Zoho Desk Articles | 1.0.0 | application du client (OAuth entre machines) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `zohodesk_user` | Zoho Desk Articles (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 92** |  |  |  |  | 1971 | 1256 | 431 | 284 |  | 1251 |  | 0 |
+| **total : 92** |  |  |  |  | 1970 | 1255 | 431 | 284 |  | 1251 |  | 0 |
 
 ## Par type
 
@@ -122,7 +122,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 64 | 1682 |
+| clé | 64 | 1681 |
 
 ## Servies en TypeScript seulement
 
