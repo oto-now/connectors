@@ -73,7 +73,7 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `modjo` | Modjo | 2.0.4 | clé | non | 29 | 26 | 2 | 1 | oui | 29 | non | 0 |
 | `mux` | Mux | 1.0.4 | clé | non | 5 | 3 | 2 | 0 | oui | 5 | non | 0 |
 | `nextmotion` | Nextmotion | 7.0.0 | clé | non | 126 | 69 | 36 | 21 | non | 0 | non | 0 |
-| `notion` | Notion | 1.1.3 | clé | non | 22 | 9 | 10 | 3 | non | 22 | non | 0 |
+| `notion` | Notion | 2.0.0 | clé ou connexion d'une personne (OAuth) | non | 23 | 10 | 10 | 3 | non | 23 | non | 0 |
 | `onoff` | Onoff Business | 1.0.2 | clé | non | 18 | 14 | 3 | 1 | oui | 0 | non | 0 |
 | `openai` | OpenAI Images | 2.1.1 | clé | non | 3 | 1 | 2 | 0 | oui | 0 | non | 0 |
 | `origami` | Origami | 1.0.4 | clé | non | 19 | 12 | 2 | 5 | oui | 19 | non | 0 |
@@ -110,19 +110,19 @@ Un connecteur à plusieurs accès (`accesses`) a le type de chacun, et compte da
 | `zohodesk` | Zoho Desk | 1.0.3 | application du client (OAuth entre machines) | non | 21 | 17 | 4 | 0 | oui | 0 | non | 0 |
 | `zohodesk_articles` | Zoho Desk Articles | 1.0.0 | application du client (OAuth entre machines) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
 | `zohodesk_user` | Zoho Desk Articles (personal account) | 1.0.0 | connexion d'une personne (OAuth) | non | 3 | 3 | 0 | 0 | oui | 0 | non | 0 |
-| **total : 92** |  |  |  |  | 1970 | 1255 | 431 | 284 |  | 1251 |  | 0 |
+| **total : 92** |  |  |  |  | 1971 | 1256 | 431 | 284 |  | 1252 |  | 0 |
 
 ## Par type
 
 | type | connecteurs | fonctions |
 | --- | ---: | ---: |
-| connexion d'une personne (OAuth) | 22 | 369 |
+| connexion d'une personne (OAuth) | 23 | 392 |
 | application du client (OAuth entre machines) | 7 | 48 |
 | compte de service (assertion signée) | 1 | 6 |
 | compte utilisateur (identifiant et mot de passe) | 1 | 7 |
 | clé de l'hôte | 3 | 68 |
 | sans clé | 0 | 0 |
-| clé | 64 | 1681 |
+| clé | 64 | 1682 |
 
 ## Servies en TypeScript seulement
 
