@@ -1,4 +1,6 @@
-"""La description `attio` 1.4.0 : celle du client existant (`oto.tools.attio`), ses écritures comprises.
+"""La description `attio` 2.0.0 : celle du client existant (`oto.tools.attio`), ses écritures comprises ; depuis 2.0.0,
+deux accès : `key` (le jeton de l'espace, collé) et `oauth` (la connexion d'une personne), et `identify`, qui nomme
+l'espace du compte connecté.
 
 Le client range ses méthodes par ressource (`client.notes.list`, `client.attributes.options`…) : chaque fonction est
 une méthode, nommée de son verbe et de sa ressource (`FUNCTIONS`), avec les arguments que la méthode nomme ; les clés
@@ -23,7 +25,7 @@ dans `{"data": {...}}`, est un corps emboîté : la constante du corps, puis cha
 - ce que le schéma refuse et que le client laisse passer (`NARROWER`), et ce que le client refuse lui-même
   (`CLIENT_REFUSES`).
 Rien ne revient à l'agent d'une adresse ouverte sans connexion : l'adresse vidéo d'un enregistrement d'appel et celle
-de l'avatar d'un membre sont retirées par la description et par le client.
+de l'avatar d'un membre sont retirées par la description et par le client, comme celle du logo de l'espace.
 Les gardes ci-dessous lisent le client lui-même : une méthode, un argument ou une clé qu'il ajoute sans la description
 fait échouer le test ; une écriture servie du côté lecture aussi.
 """
@@ -39,11 +41,14 @@ import jsonschema
 import pytest
 import yaml
 
+from engine_fake import answer, play
 from fabrique import python
 from fabrique.descriptions import CONNECTORS, check
 from fabrique.typescript import connector_module
 from fabrique.descriptions import body_entries
+from oto.connectors import descriptions
 from oto.connectors.declared import DECLARED
+from oto.connectors.engine import EngineError
 from oto.tools.attio import client as attio_client
 from oto.tools.attio.client import AttioClient, AttioResource
 
@@ -51,6 +56,7 @@ ATTIO = CONNECTORS / "attio" / "connector.yaml"
 
 # La ressource (attribut du client, `records` pour `AttioResource`) et la méthode de chaque fonction.
 FUNCTIONS = {
+    "identify": ("meta", "identify"),
     "list_records": ("records", "list"), "get_record": ("records", "get"),
     "search_records": ("records", "search"), "delete_record": ("records", "delete"),
     "list_notes": ("notes", "list"), "get_note": ("notes", "get"), "delete_note": ("notes", "delete"),
@@ -94,7 +100,7 @@ LEFT_OUT = {}
 RESOURCES = {"records": AttioResource, **{
     attr: type(getattr(AttioClient(api_key="k"), attr)) for attr in (
         "notes", "tasks", "lists", "entries", "workspace_members", "comments", "threads", "meetings",
-        "call_recordings", "objects", "attributes")}}
+        "call_recordings", "objects", "attributes", "meta")}}
 # Les fiches de tous les objets : l'objet de la ressource est un argument de la fonction.
 ARGUMENTS_ADDED = {name: {"object"} for name, (resource, _) in FUNCTIONS.items() if resource == "records"}
 # Les arguments d'une méthode que sa fonction ne prend pas, et pourquoi.
@@ -124,7 +130,7 @@ CLIENT_FILLS = {
 }
 POST_READS = {"list_records", "search_records", "query_entries"}
 CLASSES = {
-    "read": {n for n in FUNCTIONS if n.split("_")[0] in ("list", "get", "search", "query")},
+    "read": {n for n in FUNCTIONS if n.split("_")[0] in ("identify", "list", "get", "search", "query")},
     "write": {"create_attribute", "create_record", "create_note", "create_list", "update_list", "create_entry",
               "create_comment", "create_attribute_option", "create_attribute_status", "update_record", "update_entry",
               "create_task", "update_task"},
@@ -234,6 +240,10 @@ class _Answer:
 
 def _description() -> dict:
     return copy.deepcopy(yaml.safe_load(ATTIO.read_text(encoding="utf-8")))
+
+
+def _access(name: str) -> dict:
+    return next(a for a in _description()["connector"]["accesses"] if a["name"] == name)
 
 
 def _functions() -> dict[str, dict]:
@@ -371,9 +381,9 @@ def _shaped(answer, paths: list[str]):
     return answer
 
 
-def test_the_description_is_version_1_5_1_and_passes_the_fabrique():
+def test_the_description_is_version_2_0_0_and_passes_the_fabrique():
     description = _description()
-    assert description["connector"]["version"] == "1.5.1"
+    assert description["connector"]["version"] == "2.0.0"
     check(description, ATTIO)
 
 
@@ -394,15 +404,71 @@ def test_the_connector_says_what_the_client_does():
     que toute fonction admet ; sonde par la liste des objets ; ni clé de la plateforme ni en-tête constant."""
     connector = _description()["connector"]
     assert connector["base_url"] == AttioClient.BASE_URL
-    assert connector["auth"] == {"kind": "bearer", "token": "api_key"}
-    assert connector["credential"] == [{"name": "api_key", "label": "Access token", "secret": True}]
+    key = _access("key")
+    assert key["auth"] == {"kind": "bearer", "token": "api_key"}
+    assert key["credential"] == [{"name": "api_key", "label": "Access token", "secret": True}]
     sent, _ = _call_the_client("list_objects", {})
     assert sent["headers"]["Authorization"] == "Bearer attio-k"
     assert sent["timeout"] == (10, connector["timeout_s"]) == attio_client._HTTP_TIMEOUT
     assert connector["rate_limit"] == {"requests": 25, "seconds": 1}
-    assert connector["modes"] == ["byo_user", "byo_org"]
+    assert key["modes"] == ["byo_user", "byo_org"]
     assert connector["probe"] == {"function": "list_objects", "non_empty": ["data"]}
     assert "headers" not in connector and "query_arrays" not in connector
+
+
+# Ce que GET /v2/self rend pour un jeton de personne, forme de la référence d'Attio, valeurs inventées.
+SELF = {"active": True, "scope": "note:read-write record_permission:read-write", "client_id": "app-0",
+        "token_type": "Bearer", "exp": None, "iat": 1672585200, "sub": "wsm_w-0_m-0", "aud": "app-0", "iss": "attio.com",
+        "token_level": "user", "authorized_by_workspace_member_id": "m-0", "workspace_id": "w-0",
+        "workspace_name": "Acme", "workspace_slug": "acme", "workspace_logo_url": "https://img.example.test/logo.png"}
+
+
+def test_the_oauth_access_signs_one_person_in_and_can_be_withdrawn():
+    """L'accès `oauth` : un jeton de personne (`token_level=user`), jamais un jeton d'espace ; PKCE et le secret de
+    l'application ; aucun renouvellement (le jeton d'Attio n'expire pas) ; aucun droit demandé à l'adresse, ils se
+    règlent sur l'application ; l'espace nomme le compte, `sub` la personne ; la révocation prend le jeton d'accès."""
+    assert [a["name"] for a in _description()["connector"]["accesses"]] == ["key", "oauth"]
+    oauth = _access("oauth")
+    assert oauth["modes"] == ["byo_user"] and "credential" not in oauth
+    assert oauth["auth"] == {
+        "kind": "oauth2_user", "authorize_url": "https://app.attio.com/authorize",
+        "token_url": "https://app.attio.com/oauth/token", "client_auth": "body",
+        "authorize_params": {"token_level": "user"}, "pkce": "S256", "refresh": "none",
+        "identity": {"function": "identify", "path": "workspace_name", "subject": "sub"},
+        "revoke": {"url": "https://app.attio.com/oauth/revoke", "token": "access_token", "client_auth": "none"}}
+
+
+def test_identify_names_the_workspace_without_its_logo_address():
+    """`identify` rend l'espace et la personne stable ; l'adresse publique du logo est retirée, par la description et par
+    le client. Un jeton révoqué rend 200 et `active: false` seul : refus nommé, jamais une identité vide."""
+    function = _functions()["identify"]
+    assert function["output"]["strip"] == ["workspace_logo_url"] and "never given" in function["description"]
+    _, returned = _call_the_client("identify", {}, SELF)
+    assert returned == _shaped(SELF, function["output"]["strip"]) == {k: v for k, v in SELF.items() if k != "workspace_logo_url"}
+    identity = _access("oauth")["auth"]["identity"]
+    assert returned[identity["path"]] == "Acme" and returned[identity["subject"]] == "wsm_w-0_m-0"
+    assert function["expect"] == [{"kind": "non_empty", "refusal": "token_inactive", "path": "workspace_id"}]
+    _, dead = _call_the_client("identify", {}, {"active": False})
+    assert dead == {"active": False}
+    alive, _ = play(descriptions.load("attio"), "identify", {}, answer(200, SELF), access="key")
+    assert alive == returned
+    with pytest.raises(EngineError) as refused:
+        play(descriptions.load("attio"), "identify", {}, answer(200, {"active": False}), access="key")
+    assert refused.value.code == "token_inactive"
+
+
+def test_what_a_persons_sign_in_does_not_open_is_said():
+    """Deux lectures ne prennent qu'un jeton d'espace (référence d'Attio, « Supported token levels ») : leur description
+    le dit, l'en-tête les nomme avec les droits à régler sur l'application."""
+    functions = _functions()
+    said = {n for n, f in functions.items() if "not to a person's sign-in" in " ".join(f["description"].split())}
+    assert said == {"list_meetings", "get_call_recording_transcript"}
+    header = ATTIO.read_text(encoding="utf-8").split("\nconnector:")[0]
+    assert "list_meetings and get_call_recording_transcript take a workspace token only" in header
+    for scope in ("record_permission:read-write", "object_configuration:read-write", "list_configuration:read-write",
+                  "list_entry:read-write", "note:read-write", "task:read-write", "comment:read-write",
+                  "user_management:read", "meeting:read", "call_recording:read"):
+        assert re.search(rf"{scope}(?![\w-])", header), scope
 
 
 def test_each_function_takes_the_arguments_its_client_method_names():
@@ -550,7 +616,7 @@ def test_no_address_that_opens_content_reaches_the_agent_description_and_client(
     sans connexion : la description les retire (`output.strip`), le client de même ; le reste demeure."""
     functions = _functions()
     stripped = {n for n, f in functions.items() if "strip" in f.get("output", {})}
-    assert stripped == set(ADDRESSES)
+    assert stripped == set(ADDRESSES) | {"identify"}
     for name, (path, shape) in ADDRESSES.items():
         function = functions[name]
         assert function["output"]["strip"] == [path], name
@@ -576,6 +642,7 @@ def test_the_401_marks_the_account_and_429_and_5xx_are_retried_as_oto_1_says():
     assert {e["code"] for e in errors if e["retryable"]} == {"rate_limited", "upstream_unavailable"}
     assert next(e for e in errors if e["code"] == "upstream_unavailable")["status"] == [500, 502, 503, 504]
     assert {n: [(r["code"], r["when"]) for r in f["refusals"]] for n, f in _functions().items() if "refusals" in f} == {
+        "identify": [("token_inactive", "the response has no workspace_id")],
         "create_task": [("linked_object_not_found", 404)], "update_task": [("task_or_object_not_found", 404)]}
     transport = inspect.getsource(AttioClient._request)
     assert "UpstreamHTTPError.from_response" in transport

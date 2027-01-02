@@ -106,6 +106,10 @@ EXPECTED_MEMBERS = {
         'options': '(self, target: str, identifier: str, attribute: str) -> Dict[str, Any]',
         'statuses': '(self, target: str, identifier: str, attribute: str) -> Dict[str, Any]',
     },
+    'AttioMeta': {
+        '__init__': _CLIENT,
+        'identify': '(self) -> Dict[str, Any]',
+    },
     'AttioClient': {
         '__init__': '(self, api_key: str = None)',
         '_request': '(self, method: str, endpoint: str, **kwargs) -> Any',
@@ -117,7 +121,7 @@ EXPECTED_RESOURCES = {
     'tasks': 'AttioTasks', 'lists': 'AttioLists', 'entries': 'AttioEntries',
     'workspace_members': 'AttioWorkspaceMembers', 'comments': 'AttioComments', 'threads': 'AttioThreads',
     'meetings': 'AttioMeetings', 'call_recordings': 'AttioCallRecordings', 'objects': 'AttioObjects',
-    'attributes': 'AttioAttributes',
+    'attributes': 'AttioAttributes', 'meta': 'AttioMeta',
 }
 
 
@@ -150,5 +154,5 @@ def test_noms_importables():
 def test_chaque_fonction_decrite_est_une_methode_publique_dune_ressource():
     functions = [f["name"] for f in yaml.safe_load(DESCRIPTION.read_text(encoding="utf-8"))["functions"]]
     public = sum(1 for members in EXPECTED_MEMBERS.values() for n in members if not n.startswith("_"))
-    assert len(functions) == len(set(functions)) == 50
-    assert public == 48, "50 functions describe 48 methods (two methods, one function per verb: BY_VERB), none left to the client (tests/test_attio_description.py, LEFT_OUT)"
+    assert len(functions) == len(set(functions)) == 51
+    assert public == 49, "51 functions describe 49 methods (two methods, one function per verb: BY_VERB), none left to the client (tests/test_attio_description.py, LEFT_OUT)"

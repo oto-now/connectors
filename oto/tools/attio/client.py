@@ -5,7 +5,7 @@ Requires: requests
 
 No address that opens content without a login leaves the client: the call
 recordings drop `video_url` (a signed download link), the workspace members
-drop `avatar_url`.
+drop `avatar_url`, the identity of the token drops `workspace_logo_url`.
 """
 
 import re
@@ -739,6 +739,23 @@ class AttioAttributes:
                                     json={"data": {"title": title}})
 
 
+class AttioMeta:
+    """Meta — what the access token is, and the workspace it reaches."""
+
+    def __init__(self, client: "AttioClient"):
+        self.client = client
+
+    def identify(self) -> Dict[str, Any]:
+        """Identify the access token (GET /v2/self): workspace, level, scopes, without the logo address.
+
+        A revoked or unknown token is not an error for Attio: 200 with `{"active": false}` and nothing else.
+        """
+        answer = self.client._request("GET", "self")
+        if isinstance(answer, dict):
+            answer.pop("workspace_logo_url", None)
+        return answer
+
+
 class AttioClient:
     """
     Attio CRM API client.
@@ -775,6 +792,7 @@ class AttioClient:
         self.call_recordings = AttioCallRecordings(self)
         self.objects = AttioObjects(self)
         self.attributes = AttioAttributes(self)
+        self.meta = AttioMeta(self)
 
     def _request(self, method: str, endpoint: str, **kwargs) -> Any:
         """Make API request."""

@@ -83,23 +83,64 @@
 # plan limit (code billing_error): not a refused key. The 429 and the 5xx are retryable, as oto 1 says ("retry after a
 # short pause", "retry later"); a 5xx on create_attribute may have created it.
 #
-# Probe: list_objects, a read without argument, with data non-empty (every workspace has its standard objects). oto 1
-# probes GET /v2/self, which no method of the client reads; a token without the object_configuration:read scope fails
-# this probe.
+# Probe: list_objects, a read without argument, with data non-empty (every workspace has its standard objects). Not
+# identify: Attio answers it 200 with active false for a dead token. A token without the object_configuration:read scope
+# fails this probe.
+#
+# Two accesses, since 2.0.0 (docs/conception/compte.md, "Plusieurs accès"), the functions, the address and the error
+# table shared:
+# - key: an access token made by a workspace admin, as before. It acts for the whole workspace.
+# - oauth: a person signs in to Attio (oauth2_user), with the host's OAuth application. Attio's reference, read on
+#   2027-01-02 (docs/oauth/authorize, token, revoke; rest-api/guides/authentication; GET /v2/self):
+#   - token_level: user. The token acts as that workspace member, within what they may see and do. Without it Attio gives
+#     a workspace token, which only an admin can grant and which acts beyond the person.
+#   - PKCE S256 is required for a user token, and the token endpoint requires client_id and client_secret as well.
+#   - No refresh: the token answer holds access_token and token_type only, and Attio tokens do not currently expire
+#     (exp is always null). The token lives until it is revoked.
+#   - No scopes here: Attio's authorize address documents no scope parameter. The scopes are set on the application, in
+#     Attio's developer console ("User scopes"), and a workspace admin approves them at the installation. What the
+#     functions below require, and nothing more:
+#       record_permission:read-write, object_configuration:read-write, list_configuration:read-write,
+#       list_entry:read-write, note:read-write, task:read-write, comment:read-write, user_management:read,
+#       meeting:read, call_recording:read
+#   - identity: identify (GET /v2/self) names the workspace; sub is the stable identifier of the member. Attio gives
+#     neither the name nor the email of the person there.
+#   - revoke: a POST of the access token, form encoded, without the client; 204 on success, 400 when no token is given.
+#     The answer for a token already dead is not documented.
+#   list_meetings and get_call_recording_transcript take a workspace token only, says their reference: each says it, and
+#   a person's sign-in does not serve them. Every other function takes both levels.
+#   Not tried against a real Attio application. To check at the first real trial: /v2/self answers token_level user. Were
+#   the parameter ignored, the token would act for the whole workspace.
 connector:
   name: attio
   label: Attio
   logo_domain: attio.com
   terms: { url: "https://attio.com/legal/services-agreement", checked_on: "2026-12-29" }
   namespace: attio
-  version: 1.5.1
+  version: 2.0.0
   api_version: v2
   base_url: https://api.attio.com/v2
-  auth: { kind: bearer, token: api_key }
-  credential:
-    - { name: api_key, label: Access token, secret: true }
-  # An access token made by a workspace admin (Workspace settings, Developers), with its scopes. No platform key.
-  modes: [byo_user, byo_org]
+  accesses:
+    # An access token made by a workspace admin (Workspace settings, Developers), with its scopes. No platform key.
+    - name: key
+      label: Access token of the workspace
+      auth: { kind: bearer, token: api_key }
+      credential:
+        - { name: api_key, label: Access token, secret: true }
+      modes: [byo_user, byo_org]
+    - name: oauth
+      label: Sign-in of a person to Attio
+      auth:
+        kind: oauth2_user
+        authorize_url: https://app.attio.com/authorize
+        token_url: https://app.attio.com/oauth/token
+        client_auth: body
+        authorize_params: { token_level: user }
+        pkce: S256
+        refresh: none
+        identity: { function: identify, path: workspace_name, subject: sub }
+        revoke: { url: "https://app.attio.com/oauth/revoke", token: access_token, client_auth: none }
+      modes: [byo_user]
   timeout_s: 60
   rate_limit: { requests: 25, seconds: 1 }
   probe: { function: list_objects, non_empty: [data] }
@@ -107,9 +148,9 @@ connector:
     - { status: 400, code: invalid_request, retryable: false,
         message: "Attio rejected the request: an invalid value or filter, an unknown record or option, or a unique value already taken. Check the slugs with list_attributes." }
     - { status: 401, code: key_refused, retryable: false, marks_account: credential_rejected,
-        message: "Attio rejected the access token: invalid or revoked. A token is made in Attio, Workspace settings, Developers." }
+        message: "Attio rejected the access token: invalid or revoked. An account connected by signing in: connect it again. A pasted token: make one in Attio, Workspace settings, Developers." }
     - { status: 403, code: forbidden, retryable: false,
-        message: "Attio refused this call for this token: a scope it lacks (records, notes, tasks, lists, comments, meetings, call recordings and the schema each have theirs), or a limit of the workspace's plan." }
+        message: "Attio refused this call for this token: a scope it lacks (records, notes, tasks, lists, comments, meetings, call recordings and the schema each have theirs), a right the signed-in person does not have, or a limit of the workspace's plan." }
     - { status: 404, code: not_found, retryable: false,
         message: "Not found in Attio: wrong id or slug, or out of this token's reach." }
     - { status: 409, code: conflict, retryable: false,
@@ -120,6 +161,29 @@ connector:
         message: "Attio is temporarily unavailable: try again later. A write may have gone through: read before writing again." }
 
 functions:
+  # --- Identity ----------------------------------------------------------------------
+
+  - name: identify
+    class: read
+    description: >-
+      Say which Attio workspace this connection reaches and how it acts:
+      workspace_name, workspace_slug, workspace_id, token_level (workspace: for
+      the whole workspace; user: as one member, within their rights), scope
+      (the rights granted) and authorized_by_workspace_member_id, the member
+      who authorized it (get_workspace_member names them). The workspace's logo
+      address is never given. In French: quel espace attio, identité du compte
+      attio, droits du jeton attio.
+    input: { type: object, additionalProperties: false, properties: {} }
+    examples:
+      - { title: Which workspace the connection reaches, input: {} }
+    refusals:
+      - { code: token_inactive, when: the response has no workspace_id, message: "Attio says this access token is no longer active: revoked or deleted. Connect the account again." }
+    expect:
+      - { kind: non_empty, refusal: token_inactive, path: workspace_id }
+    call: { method: GET, path: /self }
+    output: { strip: [workspace_logo_url] }
+    cost: &request { per: request }
+
   # --- Records, of any object --------------------------------------------------------
 
   - name: list_records
@@ -159,7 +223,7 @@ functions:
       method: POST
       path: "/objects/{object}/records/query"
       body: { limit: limit, offset: offset, sorts: sort }
-    cost: &request { per: request }
+    cost: *request
 
   - name: get_record
     class: read
@@ -955,7 +1019,8 @@ functions:
       starts_before (starting before it, exclusive). sort: start_asc (default)
       or start_desc. A page holds limit meetings, 50 by default, at most 200;
       pagination.next_cursor, passed back as cursor, gives the next one.
-      In French: lister les réunions, rendez-vous synchronisés, réunions de la
+      Attio serves it to the workspace's access token only, not to a person's
+      sign-in. In French: lister les réunions, rendez-vous synchronisés, réunions de la
       semaine.
     input:
       type: object
@@ -1043,8 +1108,9 @@ functions:
       speech, start and end times in seconds and the speaker's name, and the
       raw transcript as text. A long call spans several pages:
       pagination.next_cursor, passed back as cursor, gives the next one; null
-      on the last page. In French: transcription d'un appel, transcription d'une
-      réunion.
+      on the last page. Attio serves it to the workspace's access token only,
+      not to a person's sign-in. In French: transcription d'un appel,
+      transcription d'une réunion.
     input:
       type: object
       additionalProperties: false
